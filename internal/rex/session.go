@@ -220,8 +220,14 @@ func (c *Client) FindSession(ctx context.Context, label string) (*Session, bool,
 }
 
 // EnsureSession attaches to the first session labeled label, creating it,
-// with no windows, when there is none.
+// with no windows, when there is none. Its errors are ConnErrors (step
+// StepAttach).
 func (c *Client) EnsureSession(ctx context.Context, label string) (*Session, error) {
+	s, err := c.ensureSession(ctx, label)
+	return s, Wrap(StepAttach, err)
+}
+
+func (c *Client) ensureSession(ctx context.Context, label string) (*Session, error) {
 	s, ok, err := c.FindSession(ctx, label)
 	if err != nil || ok {
 		return s, err

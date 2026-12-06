@@ -169,6 +169,7 @@ type Client struct {
 	rejoin   bool            // continuing
 	looping  bool            // rejoinLoop runs
 	closed   bool
+	version  string // the server's, as server.version said; "" unknown
 
 	subMu sync.Mutex
 	subs  map[int]func(Event)
@@ -190,8 +191,16 @@ func unixHTTP(sock string) *http.Client {
 	}}
 }
 
-// Connect connects to the server listening on the Unix socket sock.
+// Connect connects to the server listening on the Unix socket sock, and
+// asks its version: one known not to work (deniedVersions) it turns
+// down. Its errors are ConnErrors.
 func Connect(ctx context.Context, sock string, opts Options) (*Client, error) {
+	if sock == "" {
+		return nil, &ConnError{Step: StepFindSocket, Kind: KindNotFound, Err: errors.New("rex: no socket to connect to")}
+	}
+	if _, err := sysStat(sock); err != nil {
+		return nil, Wrap(StepFindSocket, fmt.Errorf("rex: %w", err))
+	}
 	if opts.RejoinFor == 0 {
 		opts.RejoinFor = defaultRejoin
 	}
@@ -208,7 +217,39 @@ func Connect(ctx context.Context, sock string, opts Options) (*Client, error) {
 		return nil, err
 	}
 	go c.dispatch()
+	if err := c.checkVersion(ctx); err != nil {
+		c.Close()
+		return nil, err
+	}
 	return c, nil
+}
+
+// ServerVersion is the version of Rex the server runs, as it said when
+// the client connected; "" when it didn't.
+func (c *Client) ServerVersion() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.version
+}
+
+// checkVersion asks the server's version, and turns down one known not
+// to work. A server that can't tell is tried.
+func (c *Client) checkVersion(ctx context.Context) error {
+	vctx, cancel := context.WithTimeout(ctx, helloTimeout)
+	defer cancel()
+	var r struct {
+		Version string `json:"rex_version"`
+	}
+	if err := c.Call(vctx, "server.version", nil, &r); err != nil || r.Version == "" {
+		return nil
+	}
+	c.mu.Lock()
+	c.version = r.Version
+	c.mu.Unlock()
+	if versionDenied(r.Version) {
+		return &ConnError{Step: StepConnect, Kind: KindServerOld, Err: fmt.Errorf("rex: Rex Server %s is known not to work with this client", r.Version)}
+	}
+	return nil
 }
 
 // ID is the client's ID, which stays while it continues itself.
@@ -223,13 +264,16 @@ func (c *Client) ID() string {
 func (c *Client) dial(ctx context.Context) (resumed bool, err error) {
 	dctx, cancel := context.WithTimeout(ctx, helloTimeout)
 	defer cancel()
-	conn, _, err := websocket.Dial(dctx, "ws://localhost/api/control", &websocket.DialOptions{
+	conn, resp, err := websocket.Dial(dctx, "ws://localhost/api/control", &websocket.DialOptions{
 		HTTPClient:      c.http,
 		Subprotocols:    []string{controlProtocol},
 		CompressionMode: websocket.CompressionDisabled, // the hello's token is a secret
 	})
 	if err != nil {
-		return false, fmt.Errorf("rex: connecting to %s: %w", c.sock, err)
+		if resp != nil && (resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden) {
+			return false, &ConnError{Step: StepAuth, Kind: KindRefused, Err: fmt.Errorf("rex: connecting to %s: %w", c.sock, err)}
+		}
+		return false, Wrap(StepConnect, fmt.Errorf("rex: connecting to %s: %w", c.sock, err))
 	}
 	conn.SetReadLimit(readLimit)
 	c.mu.Lock()
@@ -242,21 +286,21 @@ func (c *Client) dial(ctx context.Context) (resumed bool, err error) {
 	b, _ := json.Marshal(hello)
 	if err := conn.Write(dctx, websocket.MessageText, b); err != nil {
 		conn.CloseNow()
-		return false, fmt.Errorf("rex: hello: %w", err)
+		return false, Wrap(StepAuth, fmt.Errorf("rex: hello: %w", err))
 	}
 	_, b, err = conn.Read(dctx)
 	if err != nil {
 		conn.CloseNow()
-		return false, fmt.Errorf("rex: welcome: %w", err)
+		return false, Wrap(StepAuth, fmt.Errorf("rex: welcome: %w", err))
 	}
 	var w welcome
 	if err := json.Unmarshal(b, &w); err != nil || w.Type != "welcome" || w.Protocol != controlProtocol {
 		conn.CloseNow()
-		return false, errors.New("rex: the server did not welcome the client")
+		return false, &ConnError{Step: StepAuth, Kind: KindRefused, Err: errors.New("rex: the server did not welcome the client")}
 	}
 	if w.APIRevision != APIRevision {
 		conn.CloseNow()
-		return false, fmt.Errorf("rex: the server speaks API revision %d, not %d", w.APIRevision, APIRevision)
+		return false, &ConnError{Step: StepAuth, Kind: KindVersion, Err: fmt.Errorf("rex: the server speaks API revision %d, not %d", w.APIRevision, APIRevision)}
 	}
 	c.mu.Lock()
 	if c.closed {

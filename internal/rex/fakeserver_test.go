@@ -29,11 +29,17 @@ type fakeRex struct {
 	// then, deafData the data connections, so that a close handshake is
 	// never answered.
 	helloDelay time.Duration
-	deaf       bool
-	deafData   bool
-	accepted   int
-	live       map[*websocket.Conn]bool
-	requests   []fakeRequest
+	// version is what server.version answers: nothing when "".
+	version string
+	// close, when set, closes each control connection after its hello
+	// with this status and reason in place of a welcome.
+	close       websocket.StatusCode
+	closeReason string
+	deaf        bool
+	deafData    bool
+	accepted    int
+	live        map[*websocket.Conn]bool
+	requests    []fakeRequest
 }
 
 type fakeRequest struct {
@@ -77,6 +83,12 @@ func (f *fakeRex) control(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f.mu.Lock()
+	if f.close != 0 {
+		st, reason := f.close, f.closeReason
+		f.mu.Unlock()
+		conn.Close(st, reason)
+		return
+	}
 	f.accepted++
 	delay := f.helloDelay
 	if f.accepted == 1 {
@@ -124,6 +136,12 @@ func (f *fakeRex) control(w http.ResponseWriter, r *http.Request) {
 		switch m.Method {
 		case "session.attach":
 			out = map[string]any{"view": map[string]any{"session_id": "s1", "revision": 1}}
+		case "server.version":
+			f.mu.Lock()
+			if f.version != "" {
+				out = map[string]any{"rex_version": f.version, "platform": "darwin_arm64"}
+			}
+			f.mu.Unlock()
 		case "data.connect":
 			out = map[string]any{"ticket": base64.RawURLEncoding.EncodeToString(make([]byte, 16))}
 		}

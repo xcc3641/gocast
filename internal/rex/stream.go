@@ -109,7 +109,8 @@ type input struct {
 	data  []byte
 }
 
-// Attach opens a stream of the terminal block.
+// Attach opens a stream of the terminal block. Its errors are ConnErrors
+// (step StepData).
 func (s *Session) Attach(ctx context.Context, blockID string, opts StreamOptions) (*Stream, error) {
 	if opts.Decoder == nil {
 		opts.Decoder = GhosttyDecoder{}
@@ -119,7 +120,7 @@ func (s *Session) Attach(ctx context.Context, blockID string, opts StreamOptions
 	st.wcond = sync.NewCond(&st.wmu)
 	conn, err := st.hello(ctx)
 	if err != nil {
-		return nil, err
+		return nil, Wrap(StepData, err)
 	}
 	st.conn = conn
 	go st.run(conn)
