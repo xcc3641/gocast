@@ -135,3 +135,15 @@ func TestNotesPasteRichOfText(t *testing.T) {
 		}
 	}
 }
+
+func TestNotesPasteSpacesOutsideMarks(t *testing.T) {
+	// The spaces at the ends of bold, italic, struck or linked text go
+	// outside its marks (Colo, msg 1223).
+	nt := notesTester(t)
+	html := `<p>a<b> bold </b>b<i>it </i>c<s> gone</s> d<a href="https://x.com"> link </a>e</p>`
+	nt.tt.SetClipboardData(clipData(transfer.Bytes(transfer.HTML, []byte(html)), transfer.Bytes(transfer.Text, []byte("x"))))
+	nt.key(ui.Cmd, ui.KeyV)
+	if got, want := nt.md(), "a **bold** b*it* c ~~gone~~ d [link](https://x.com) e\n"; got != want {
+		t.Errorf("pasted %q, want %q", got, want)
+	}
+}
