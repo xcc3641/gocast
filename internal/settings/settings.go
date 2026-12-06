@@ -74,6 +74,11 @@ type Settings struct {
 	// TerminalLooks; "" for LookGhostty, everyone's from the version
 	// that brought it (copy.md 20).
 	TerminalLook string `json:"terminalLook,omitempty"`
+	// TerminalBackend is where new tabs of the floating terminal run, one
+	// of TerminalBackends; "" for BackendGocast, Gocast's own terminal
+	// host (design.md 4.4, copy.md 21). Tabs already open stay where they
+	// were opened.
+	TerminalBackend string `json:"terminalBackend,omitempty"`
 	// TerminalDir is the folder new plain terminals start in, and presets
 	// without a folder of their own, as the user reads it (~/Work); empty
 	// for the home folder.
@@ -388,6 +393,37 @@ func (s *Settings) SetTermLook(look string) {
 	s.TerminalLook = look
 	if look == LookGhostty {
 		s.TerminalLook = ""
+	}
+}
+
+// Where the floating terminal's tabs run (design.md 4.4, copy.md 21):
+// Gocast's own terminal host, the default, or a Rex server, offered on
+// macOS 15 or later with Rex installed (rex.Available).
+const (
+	BackendGocast = "gocast"
+	BackendRex    = "rex"
+)
+
+// TerminalBackends are the floating terminal's backends, in the order
+// Settings lists them.
+var TerminalBackends = []string{BackendGocast, BackendRex}
+
+// TermBackend is where new tabs of the floating terminal run: one of
+// TerminalBackends, BackendGocast while unset or for any other value
+// (settings.json edited by hand, or by a later Gocast).
+func (s Settings) TermBackend() string {
+	if slices.Contains(TerminalBackends, s.TerminalBackend) {
+		return s.TerminalBackend
+	}
+	return BackendGocast
+}
+
+// SetTermBackend makes backend where new tabs run, "" again for the
+// default.
+func (s *Settings) SetTermBackend(backend string) {
+	s.TerminalBackend = backend
+	if backend == BackendGocast {
+		s.TerminalBackend = ""
 	}
 }
 

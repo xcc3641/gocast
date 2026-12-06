@@ -328,3 +328,36 @@ func TestTerminalLook(t *testing.T) {
 		}
 	}
 }
+
+// Where new tabs run survives a restart; it is Gocast until the user
+// chooses Rex, and a value Gocast does not know reads as the default.
+func TestTerminalBackend(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	for _, backend := range TerminalBackends {
+		var s Settings
+		s.SetTermBackend(backend)
+		if err := s.Save(path); err != nil {
+			t.Fatal(err)
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if backend == BackendGocast && strings.Contains(string(data), "terminalBackend") {
+			t.Errorf("the default is saved: %s", data)
+		}
+		got, err := Load(path)
+		if err != nil || got.TermBackend() != backend {
+			t.Errorf("%s: Load = %q, %v", backend, got.TermBackend(), err)
+		}
+	}
+	for _, raw := range []string{`{}`, `{"terminalBackend": "Rex"}`, `{"terminalBackend": "herdr"}`, `{"terminalBackend": ""}`} {
+		if err := os.WriteFile(path, []byte(raw), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		got, err := Load(path)
+		if err != nil || got.TermBackend() != BackendGocast {
+			t.Errorf("%s: Load = %q, %v", raw, got.TermBackend(), err)
+		}
+	}
+}
