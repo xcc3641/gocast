@@ -1,4 +1,6 @@
-# Gocast 界面文案 v1.43（搜索面板 · 悬浮终端 · 笔记 · 设置）
+# Gocast 界面文案 v1.44（搜索面板 · 悬浮终端 · 笔记 · 设置）
+
+v1.44 改动：新增第 21 节「终端运行在 Gocast / Rex」。
 
 v1.43 改动：16.9b 笔记右上角目录。
 
@@ -1218,14 +1220,13 @@ English:
 
 | 位置 | 中文 | English |
 |---|---|---|
-| 展开后列表顶上的小标题 | 目录 | Contents |
 | 列表里的每一项 | 就是标题本身（去掉 #） | The heading text itself |
 | 标题是空的那一项 | 未命名标题 | Untitled Heading |
 | 收起时（几根横线）· 鼠标停留 | 不出提示：移上去就展开了，提示只会挡着 | No tooltip |
 | 读屏 · 整块 | 目录，{n} 个标题 | Contents, {n} headings |
 | 读屏 · 每一项 | {标题}，标题 {级别}{，当前} | {heading}, heading level {level}{, current} |
 
-用词：叫「目录」，不叫「大纲」「导航」「TOC」：书和文档里都叫目录，人人认得。小标题要不要放听 Colo；放的话就这两个字。跳过去以后不出提示胶囊，标题闪一下就是反馈。
+用词：叫「目录」，不叫「大纲」「导航」「TOC」：书和文档里都叫目录，人人认得。卡片顶上不放「目录」小标题（Colo 定），「目录 / Contents」只在读屏里用。跳过去以后不出提示胶囊，标题闪一下就是反馈。
 
 ### 16.10 别处跟着改的字（发版时再动）
 
@@ -1460,3 +1461,54 @@ CHANGELOG 一条，README 不改（开头那段讲的是搜索、终端、剪贴
 - 说明里不写配置文件路径、不写「libghostty」「主题」这些词；用户在乎的是字体、颜色像不像。路径给会去翻的人，写在 README 或支持页。
 - 读配置出错不弹窗、不标红，只在说明里加半句（需求：读不懂的忽略、不报错）。
 - 「字号」不补说明（Pluso 已确认）：没在 Gocast 里调过时跟着 Ghostty 配置走，设置里显示的就是那个数；调过就以 Gocast 的为准。看到的数就是用的数，不用解释来源。
+
+## 21. 悬浮终端跑在哪里：Gocast / Rex（v1.44；需求见 Ato 2026-12-06，样子以 design.md 为准）
+
+### 21.0 用词
+
+- 界面不说「后台」「server」「会话」（统一用词禁用「会话」「后台进程」）。用户关心的是终端在哪个程序里跑、哪里还能看到，所以说「运行在」。
+- Rex 照原名写，不翻译；Rex App、iPhone 也照原样。
+- 在 Rex 里，Gocast 那一块就叫「Gocast」，用户在 Rex App 和 iPhone 上看到的名字就是它。
+
+### 21.1 设置 › 悬浮终端（放在「终端外观」下面，位置听 Colo）
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 设置名 | 终端运行在 | Run Terminals In |
+| 选项 1（默认） | Gocast | Gocast |
+| 选项 2 | Rex | Rex |
+| 选 Gocast 时的说明 | 退出或更新 Gocast，终端也不会停。 | Terminals keep running when you quit or update Gocast. |
+| 选 Rex 时的说明 | 标签和分屏放在 Rex 里一个叫“Gocast”的地方，在 Rex App 和 iPhone 上也能接着用。 | Tabs and panes live in a “Gocast” space in Rex, so you can pick them up in the Rex app and on iPhone. |
+
+- 没装 Rex 或系统低于 macOS 15：这一行整行不出现（只有一个选项，没东西可选）。不写「需要 macOS 15」之类的引导：没用过 Rex 的人不需要知道这一项。
+- 如果 Colo 要灰着显示 Rex：灰字说明写「需要 macOS 15 和 Rex。」/ “Requires macOS 15 and Rex.”
+
+### 21.2 切换时开着的标签（确认框，「取消」是默认按钮；只在有终端开着时弹）
+
+做法以 Pluso 的实现为准，两种写法：
+
+A. 开着的标签留在原处，关掉为止（推荐，不丢东西）——不弹确认，切换后左下胶囊：
+
+| 中文 | English |
+|---|---|
+| 新开的终端会在 Rex 里运行，开着的标签照旧。 | New terminals run in Rex. Open tabs stay as they are. |
+| 新开的终端会在 Gocast 里运行，开着的标签照旧。 | New terminals run in Gocast. Open tabs stay as they are. |
+
+B. 开着的标签必须结束：
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 标题 | 换成在 {Rex / Gocast} 里运行？ | Run terminals in {Rex / Gocast}? |
+| 说明 | 开着的 {n} 个标签会结束，正在跑的命令也会停。 | Your {n} open tabs will close, and running commands will stop. |
+| 按钮 | 换过去 / 取消 | Switch / Cancel |
+
+### 21.3 连不上 Rex（悬浮终端里，样子同终端里的提示块）
+
+| 情况 | 中文 | English |
+|---|---|---|
+| Rex 没开或连不上 | 连不上 Rex。打开 Rex 后再试一次，或者在设置里换回 Gocast。 | Can’t reach Rex. Open Rex and try again, or switch back to Gocast in Settings. |
+| 按钮 | 重试 / 打开设置 | Try Again / Open Settings |
+| 断了又连上（胶囊，3 秒） | 已重新连上 Rex | Reconnected to Rex |
+| 一个分屏在 Rex App 里也开着，尺寸跟着那边（不出字） | — | — |
+
+尺寸跟着对方那条不出提示：用户两边都看得到，看得出是同一块；写出来反倒像出了错。
