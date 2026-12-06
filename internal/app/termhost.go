@@ -90,18 +90,22 @@ func termHostDir(dir, bundleID string, dev bool) string {
 	return d
 }
 
-// termHost is Gocast's side of the terminal host: its connection, made
-// when first needed, and the requests to it, which run in order off the
-// main thread.
+// termHost is Gocast's side of the terminal host, or of the backend
+// Settings has in its place (termBackend): its connection, made when
+// first needed, and the requests to it, which run in order off the main
+// thread.
 type termHost struct {
 	dir string
+	// backend connects to the backend for the folder dir, starting it
+	// with spawn; nil for the terminal host (builtinBackend).
+	backend func(dir string, spawn bool) (termBackend, error)
 	// run runs a request: on the host's goroutine, in order, after those
 	// before it; one with a key in place of the one with the same key
 	// still waiting. At once in tests.
 	run func(key string, fn func())
 
 	mu sync.Mutex
-	c  *termhost.Client
+	c  termBackend
 }
 
 func newTermHost(dir string) *termHost {
@@ -165,7 +169,7 @@ func (q *requestQueue) loop() {
 
 // client is the connection to the host, made again when it broke; with
 // spawn, a host starts when none runs.
-func (h *termHost) client(spawn bool) (*termhost.Client, error) {
+func (h *termHost) client(spawn bool) (termBackend, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.c != nil && !h.c.Lost() {
@@ -175,7 +179,11 @@ func (h *termHost) client(spawn bool) (*termhost.Client, error) {
 		h.c.Close()
 		h.c = nil
 	}
-	c, err := sysTermHost(h.dir, spawn)
+	connect := h.backend
+	if connect == nil {
+		connect = builtinBackend
+	}
+	c, err := connect(h.dir, spawn)
 	if err != nil {
 		return nil, err
 	}
@@ -186,12 +194,12 @@ func (h *termHost) client(spawn bool) (*termhost.Client, error) {
 // do runs fn with the host, again with a host started anew when the one
 // it had went away meanwhile (exited after Close All, or died): fn must
 // be a single request, which the host never took when it went away.
-func (h *termHost) do(spawn bool, fn func(c *termhost.Client) error) error {
+func (h *termHost) do(spawn bool, fn func(c termBackend) error) error {
 	c, err := h.client(spawn)
 	if err != nil {
 		return err
 	}
-	if err = fn(c); errors.Is(err, termhost.ErrLost) {
+	if err = fn(c); errors.Is(err, errTermLost) {
 		if c, err = h.client(spawn); err == nil {
 			err = fn(c)
 		}
@@ -202,7 +210,7 @@ func (h *termHost) do(spawn bool, fn func(c *termhost.Client) error) error {
 // request runs fn with the running host, if any, in order with the other
 // requests, logging its error: requests whose answer nothing waits for.
 // One with a key replaces the one with that key still waiting.
-func (h *termHost) request(what, key string, fn func(c *termhost.Client) error) {
+func (h *termHost) request(what, key string, fn func(c termBackend) error) {
 	h.run(key, func() {
 		if err := h.do(false, fn); err != nil {
 			log.Printf("terminal host: %s: %v", what, err)
@@ -215,9 +223,9 @@ func (h *termHost) request(what, key string, fn func(c *termhost.Client) error) 
 // started. Only the start is tried again with a host started anew: a
 // stream that can't be opened ends the terminal started for it, which
 // would run on unseen.
-func (h *termHost) open(req termhost.CreateRequest, id string) (st *termhost.Stream, created string, err error) {
-	var c *termhost.Client
-	err = h.do(id == "", func(cl *termhost.Client) error {
+func (h *termHost) open(req termhost.CreateRequest, id string) (st termStream, created string, err error) {
+	var c termBackend
+	err = h.do(id == "", func(cl termBackend) error {
 		c = cl
 		if id != "" {
 			return nil
@@ -248,7 +256,7 @@ func (h *termHost) open(req termhost.CreateRequest, id string) (st *termhost.Str
 // gone.
 func (h *termHost) has(id string) bool {
 	found := false
-	err := h.do(false, func(c *termhost.Client) error {
+	err := h.do(false, func(c termBackend) error {
 		list, _, err := c.List()
 		found = slices.ContainsFunc(list, func(s termhost.Session) bool { return s.ID == id })
 		return err
@@ -303,7 +311,7 @@ type hostConn struct {
 	once  sync.Once
 
 	mu      sync.Mutex
-	st      *termhost.Stream
+	st      termStream
 	failed  bool // the host could not start it: Read ends at once
 	closed  bool
 	input   [][]byte
@@ -319,7 +327,7 @@ func newHostConn() *hostConn { return &hostConn{ready: make(chan struct{})} }
 // bind joins the conn to the host's terminal, whose frames resize the
 // tab's terminal with resize. It reports false, the stream closed, once
 // the conn closed.
-func (c *hostConn) bind(st *termhost.Stream, resize func(cols, rows int)) bool {
+func (c *hostConn) bind(st termStream, resize func(cols, rows int)) bool {
 	c.mu.Lock()
 	if c.closed {
 		c.mu.Unlock()
@@ -356,7 +364,7 @@ func (c *hostConn) fail() {
 }
 
 // stream is the host's terminal, nil until bind.
-func (c *hostConn) stream() *termhost.Stream {
+func (c *hostConn) stream() termStream {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.st
@@ -453,9 +461,10 @@ func (c *hostConn) Close() error {
 }
 
 // cursor is where the frames of the host's terminal last left its cursor
-// (termhost.Stream.Cursor); not Known before the host started it.
+// (termhost.Stream.Cursor); not Known before the host started it, nor
+// from a backend that tells none.
 func (c *hostConn) cursor() termhost.Cursor {
-	st := c.stream()
+	st, _ := c.stream().(cursorStream)
 	if st == nil {
 		return termhost.Cursor{}
 	}

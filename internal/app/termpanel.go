@@ -956,7 +956,7 @@ func (p *termPanel) activate(i int) {
 func (p *termPanel) tellActive(s *session) {
 	if s.id != "" {
 		id := s.id
-		p.request("set active", "active", func(c *termhost.Client) error { return c.SetActive(id) })
+		p.request("set active", "active", func(c termBackend) error { return c.SetActive(id) })
 	}
 }
 
@@ -1011,7 +1011,7 @@ func (p *termPanel) focusPane(s *session) {
 
 // request sends the host a request whose answer nothing waits for; one
 // with a key replaces the one with that key not sent yet.
-func (p *termPanel) request(what, key string, fn func(c *termhost.Client) error) {
+func (p *termPanel) request(what, key string, fn func(c termBackend) error) {
 	if p.g.host != nil {
 		p.g.host.request(what, key, fn)
 	}
@@ -1024,7 +1024,7 @@ func (p *termPanel) saveMeta(s *session) {
 		return
 	}
 	id, meta := s.id, s.meta()
-	p.request("set meta", "meta "+id, func(c *termhost.Client) error { return c.SetMeta(id, meta) })
+	p.request("set meta", "meta "+id, func(c termBackend) error { return c.SetMeta(id, meta) })
 }
 
 // saveTabMeta keeps the meta of each of the tab's panes in the host: its
@@ -1089,7 +1089,7 @@ func (p *termPanel) endPane(s *session) {
 	}
 	if s.id != "" {
 		id := s.id
-		p.request("close", "", func(c *termhost.Client) error { return c.CloseTerminal(id) })
+		p.request("close", "", func(c termBackend) error { return c.CloseTerminal(id) })
 	}
 }
 
@@ -1154,7 +1154,7 @@ func (p *termPanel) closeAll() {
 	p.menu = false
 	p.g.updateTray()
 	p.hide()
-	p.request("close all", "", func(c *termhost.Client) error { return c.CloseAll() })
+	p.request("close all", "", func(c termBackend) error { return c.CloseAll() })
 	if p.win != nil {
 		p.win.Invalidate()
 	}
@@ -1315,7 +1315,7 @@ func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn,
 					st.Close()
 				}
 				if created != "" {
-					p.request("close", "", func(c *termhost.Client) error { return c.CloseTerminal(created) })
+					p.request("close", "", func(c termBackend) error { return c.CloseTerminal(created) })
 				}
 			case err != nil && restored:
 				log.Printf("terminal host: attach: %v", err)
@@ -1397,7 +1397,7 @@ func (p *termPanel) restore() {
 	h.run("", func() {
 		var list []termhost.Session
 		var active string
-		err := h.do(false, func(c *termhost.Client) error {
+		err := h.do(false, func(c termBackend) error {
 			var err error
 			list, active, err = c.List()
 			return err
