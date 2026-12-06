@@ -8,6 +8,12 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
+## [Unreleased]
+
+- 悬浮终端的标签可以改名：双击标签的名字，或者右键选「重命名标签」，直接在标签上改，按 ↵ 确定、Esc 取消。改过的名字不会被自动标题盖掉，Gocast 重启后还在；名字清空就回到自动标题。在 Rex 里运行的标签，名字和 Rex 里的窗口名互相同步。
+
+- Floating-terminal tabs can be renamed: double-click a tab's name, or right-click it and choose Rename Tab, and type on the tab itself; ↵ keeps the name, Esc cancels. A name you give stays put over the automatic title and survives restarting Gocast; clear it to get the automatic title back. For tabs running in Rex, the name and the Rex window's name stay in sync both ways.
+
 ## [0.3.6] - 2026-12-06
 
 - 笔记有了目录：有两个以上标题时，右上角出几根短横线，一根一个标题，正在看的那段颜色深一些。鼠标停上去展开成标题列表，点一个就滚到那里，标题闪一下。
