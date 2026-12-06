@@ -79,6 +79,11 @@ type rexState struct {
 	// Active is the block the user last had, "" when the tab last shown
 	// was one of the terminal host's.
 	Active string `json:"active,omitempty"`
+	// Closing are the blocks the user closed that the session's view
+	// still had when last read: the close may not have reached Rex (out
+	// of reach then), and is made again as Gocast connects; till a view
+	// no longer has them, they make no tabs.
+	Closing map[string]bool `json:"closing,omitempty"`
 }
 
 // loadRexStore reads the store of the file path, empty when there is
@@ -139,6 +144,17 @@ func (s *rexStore) active() string {
 	return s.st.Active
 }
 
+// activeBlock is the block the user last had, if the store still keeps
+// it: "" when the tab last shown was one of the terminal host's.
+func (s *rexStore) activeBlock() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.st.Meta[s.st.Active]; !ok {
+		return ""
+	}
+	return s.st.Active
+}
+
 func (s *rexStore) setActive(id string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -174,9 +190,54 @@ func (s *rexStore) drop(id string) {
 	}
 }
 
+// closing forgets the block id, which the user closed, and notes it
+// closing till a view no longer has it (settle).
+func (s *rexStore) closing(id string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.st.Closing == nil {
+		s.st.Closing = map[string]bool{}
+	}
+	delete(s.st.Meta, id)
+	s.st.Closing[id] = true
+	s.save()
+}
+
+// isClosing reports whether the block id is closing.
+func (s *rexStore) isClosing(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.st.Closing[id]
+}
+
+// closingIDs are the blocks closing, to close again.
+func (s *rexStore) closingIDs() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Sorted(maps.Keys(s.st.Closing))
+}
+
+// settle forgets the blocks closing that the view v no longer has: closed.
+func (s *rexStore) settle(v rex.View) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.st.Closing) == 0 {
+		return
+	}
+	n := len(s.st.Closing)
+	maps.DeleteFunc(s.st.Closing, func(id string, _ bool) bool {
+		_, ok := v.WindowOf(id)
+		return !ok
+	})
+	if len(s.st.Closing) != n {
+		s.save()
+	}
+}
+
 // keep forgets every block but those of view, and the labels of its
-// windows gone.
+// windows gone; the blocks closing it no longer has (settle).
 func (s *rexStore) keep(v rex.View) {
+	s.settle(v)
 	blocks, wins := map[string]bool{}, map[string]bool{}
 	for _, w := range v.Windows {
 		wins[w.ID] = true
@@ -194,11 +255,11 @@ func (s *rexStore) keep(v rex.View) {
 	}
 }
 
-// clear forgets every block.
+// clear forgets every block, but those closing.
 func (s *rexStore) clear() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.st = rexState{}
+	s.st = rexState{Closing: s.st.Closing}
 	s.save()
 }
 
@@ -359,10 +420,15 @@ func (b *rexBackend) Create(req termhost.CreateRequest, at newPlace) (string, er
 	return id, nil
 }
 
+// CloseTerminal closes the block id, closing till a view no longer has
+// it (rexStore.closing): Rex out of reach, it closes once Gocast is back.
 func (b *rexBackend) CloseTerminal(id string) error {
 	ctx, cancel := rexCtx()
 	defer cancel()
-	b.store.drop(id)
+	b.store.closing(id)
+	b.mu.Lock()
+	maps.DeleteFunc(b.keys, func(_ int, block string) bool { return block == id })
+	b.mu.Unlock()
 	if err := b.s.CloseBlock(ctx, id); err != nil && !rex.IsNotFound(err) {
 		return err
 	}
@@ -378,6 +444,9 @@ func (b *rexBackend) CloseAll() error {
 		return err
 	}
 	b.store.clear()
+	b.mu.Lock()
+	clear(b.keys)
+	b.mu.Unlock()
 	for _, w := range v.Windows {
 		if err := b.s.CloseWindow(ctx, w.ID); err != nil && !rex.IsNotFound(err) {
 			return err
@@ -443,7 +512,7 @@ func rexShell(req termhost.CreateRequest, label string) rex.Shell {
 }
 
 // rexSessions are the terminal blocks of the view v as the host lists
-// its terminals: each window's in its layout's order, a window of more
+// its terminals, but those closing: each window's in its layout's order, a window of more
 // than one a tab split as Rex has it, its place among the tabs the one
 // store keeps (Rex.app's windows, which have none, after the others), the
 // meta store keeps for each; done once the store says so, or ended, the
@@ -451,7 +520,7 @@ func rexShell(req termhost.CreateRequest, label string) rex.Shell {
 func rexSessions(v rex.View, store *rexStore, ended func(id string) bool) []termhost.Session {
 	var out []termhost.Session
 	for i, w := range v.Windows {
-		blocks := rexTerminals(w)
+		blocks := slices.DeleteFunc(rexTerminals(w), func(b rex.Block) bool { return store.isClosing(b.ID) })
 		if len(blocks) == 0 {
 			continue
 		}
@@ -714,6 +783,7 @@ func (p *termPanel) watchRex(c termBackend) {
 		}
 		p.win.Update(func() { p.rexChanged(ch) })
 	})
+	p.win.Update(p.closeRexAgain) // what Rex out of reach left open
 	go func() {
 		ctx, cancel := rexCtx()
 		defer cancel()
@@ -731,12 +801,55 @@ func (p *termPanel) rexChanged(ch rex.Change) {
 		p.rexDropped(false)
 	case rex.EventRejoined:
 		p.rexUp()
+		p.closeRexAgain()
 	}
 	switch {
 	case ch.Destroyed:
 		p.syncRex(rex.View{})
 	case ch.View != nil:
 		p.syncRex(*ch.View)
+	}
+}
+
+// rexClosing notes the block id of the host h closing, if h is Rex's
+// (rexStore.closing), at once: whether or not the close reaches Rex, a
+// view read before it did makes no tab of it.
+func (p *termPanel) rexClosing(h *termHost, id string) {
+	if p.isRex(h) && p.g.rexStore != nil {
+		p.g.rexStore.closing(id)
+	}
+}
+
+// closeRexAgain closes again the blocks closing, as Gocast connects to
+// Rex, or Rex is back: the close may not have reached it.
+func (p *termPanel) closeRexAgain() {
+	h, store := p.g.rexHost, p.g.rexStore
+	if h == nil || store == nil {
+		return
+	}
+	for _, id := range store.closingIDs() {
+		p.request(h, "close", "", func(c termBackend) error { return c.CloseTerminal(id) })
+	}
+}
+
+// rexReplay follows the session's last view again, the blocks the panel
+// was making made: windows made in Rex.app meanwhile, which waited, are
+// tabs now.
+func (p *termPanel) rexReplay() {
+	v := p.rexView
+	if v == nil || p.g.rexHost == nil {
+		return
+	}
+	for _, w := range v.Windows {
+		for _, b := range rexTerminals(w) {
+			if p.g.rexStore != nil && p.g.rexStore.isClosing(b.ID) {
+				continue
+			}
+			if !slices.ContainsFunc(p.sessions(), func(s *session) bool { return s.host == p.g.rexHost && s.id == b.ID }) {
+				p.syncRex(*v)
+				return
+			}
+		}
 	}
 }
 
@@ -816,10 +929,26 @@ func (p *termPanel) rexFailed(s *session, term *terminal.Terminal, conn *hostCon
 	p.rexDropped(true)
 }
 
-// rexRejoinGap is how soon after a stream ended without its block another
-// may: sooner, the stream can't be read (its snapshot doesn't decode), and
-// the pane waits for Try Again rather than join again and again.
-const rexRejoinGap = 5 * time.Second
+// A stream that ended without its block rexMaxLosses times in a row,
+// each within rexRejoinGap of the one before, can't be read (its snapshot
+// doesn't decode, say): the pane waits for Try Again rather than join
+// again and again.
+const (
+	rexRejoinGap = 30 * time.Second
+	rexMaxLosses = 3
+)
+
+// rexGiveUp notes the stream of the pane s ended without its block at
+// now, and reports whether it ended too often to join again.
+func (s *session) rexGiveUp(now time.Time) bool {
+	if !s.rexLostAt.IsZero() && now.Sub(s.rexLostAt) < rexRejoinGap {
+		s.rexLosses++
+	} else {
+		s.rexLosses = 1
+	}
+	s.rexLostAt = now
+	return s.rexLosses >= rexMaxLosses
+}
 
 // rexLost follows a pane whose stream ended without its block closing:
 // joined again where Rex still has the block, taken away where it
@@ -827,15 +956,13 @@ const rexRejoinGap = 5 * time.Second
 func (p *termPanel) rexLost(s *session) {
 	old := s.term
 	h, id := s.host, s.id
-	if now := time.Now(); now.Sub(s.rexLostAt) < rexRejoinGap {
-		log.Printf("rex: the stream of %s ended again at once", id)
+	if s.rexGiveUp(time.Now()) {
+		log.Printf("rex: the stream of %s ended %d times in a row", id, s.rexLosses)
 		old.Close()
 		s.term, s.conn = nil, nil
 		s.rexOff = true
 		p.rexDropped(true)
 		return
-	} else {
-		s.rexLostAt = now
 	}
 	h.run("", func() {
 		found, err := h.find(id)
@@ -902,6 +1029,7 @@ func (p *termPanel) rexBack() {
 			continue
 		}
 		s.rexOff = false
+		s.rexLosses = 0
 		switch {
 		case s.rexReq != nil:
 			req := *s.rexReq
@@ -1033,13 +1161,18 @@ func (p *termPanel) rexSeenID(id string) {
 // shows is a pane of its tab, a window it doesn't a tab at the end; each
 // tab of Rex's split as its window is, and called by its window's label.
 // A block seen once and gone is gone; a block not yet seen may be one the
-// panel is making (rexPending), or restoring (rexReady), and waits.
+// panel is making (rexPending), or restoring (rexReady), and waits; a
+// block the user closed (rexStore.closing) is gone, whatever the view.
 func (p *termPanel) syncRex(v rex.View) {
 	h := p.g.rexHost
 	if h == nil {
 		return
 	}
 	p.rexView = &v
+	store := p.g.rexStore
+	if store != nil {
+		store.settle(v)
+	}
 	win := map[string]rex.Window{}
 	for _, w := range v.Windows {
 		for _, b := range rexTerminals(w) {
@@ -1075,7 +1208,7 @@ func (p *termPanel) syncRex(v rex.View) {
 				}
 			}
 			for _, b := range rexTerminals(w) {
-				if have[b.ID] != nil {
+				if have[b.ID] != nil || store != nil && store.isClosing(b.ID) {
 					continue
 				}
 				p.keys++

@@ -92,7 +92,7 @@ func rexOutput(t *testing.T, st termStream, want ...string) string {
 // environment set, its exit code said in the dim line, the title that
 // says it ended; split, its window holds both blocks in their tab's
 // place, as List gives them; ⌘W closes a block, then the window with its
-// last.
+// last, and the store keeps nothing of them once a view says so.
 func TestRexBackend(t *testing.T) {
 	inLocale(t, "en")
 	h, store := rexForTest(t)
@@ -147,11 +147,19 @@ func TestRexBackend(t *testing.T) {
 		if err == nil && len(v.Windows) != 0 {
 			t.Errorf("after closing its last block, %d windows", len(v.Windows))
 		}
+		b.mu.Lock()
+		if len(b.keys) != 0 {
+			t.Errorf("the panes' keys kept: %v", b.keys)
+		}
+		b.mu.Unlock()
+		if err == nil {
+			store.settle(v)
+		}
 		return err
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if store.used() {
-		t.Errorf("the store still keeps %+v", store.st.Meta)
+	if store.used() || len(store.closingIDs()) != 0 {
+		t.Errorf("the store still keeps %+v, closing %q", store.st.Meta, store.closingIDs())
 	}
 }

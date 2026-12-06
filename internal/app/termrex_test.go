@@ -133,6 +133,7 @@ func TestRexStore(t *testing.T) {
 // fake terminal host.
 func rexPanel(t *testing.T) (p *termPanel, host, rexH *termHost, sent *[]string) {
 	t.Helper()
+	t.Setenv(rex.EnvAvailable, "1")
 	sent = new([]string)
 	host, rexH = fakeHost("host", sent), fakeHost("rex", sent)
 	g := &gocast{host: host, rexHost: rexH, rexStore: loadRexStore(filepath.Join(t.TempDir(), rexStoreName))}
@@ -158,6 +159,12 @@ func TestNewTabInRex(t *testing.T) {
 	p.newTab(nil)
 	if s := p.tabs[1].focus; s.host != host || p.isRexTab(p.tabs[1]) {
 		t.Errorf("Gocast chosen again, the new tab runs in %p, want %p", s.host, host)
+	}
+	p.g.settings.SetTermBackend(settings.BackendRex)
+	t.Setenv(rex.EnvAvailable, "0") // Rex.app removed since
+	p.newTab(nil)
+	if s := p.tabs[2].focus; s.host != host {
+		t.Errorf("Rex chosen but gone, the new tab runs in %p, want Gocast's %p", s.host, host)
 	}
 }
 
@@ -340,5 +347,155 @@ func TestRexSyncWaitsForRestore(t *testing.T) {
 	p.syncRex(rex.View{Windows: []rex.Window{win("w3", "r3"), win("w9", "r9")}})
 	if want := []string{"h2", "r3", "r9"}; !slices.Equal(ids(), want) {
 		t.Fatalf("a window closed in Rex.app: tabs %q, want %q", ids(), want)
+	}
+}
+
+// rexWin is a window of Rex's with a terminal block each of blocks, the
+// first alone in its layout.
+func rexWin(id string, blocks ...string) rex.Window {
+	var bs []rex.Block
+	for _, b := range blocks {
+		bs = append(bs, rex.Block{ID: b, Flavor: rex.ShellFlavor})
+	}
+	return rex.Window{ID: id, Layers: []rex.Layer{{Kind: "tiled", Blocks: bs, Layout: &rex.Node{BlockID: blocks[0]}}}}
+}
+
+func tabIDs(p *termPanel) (out []string) {
+	for _, t := range p.tabs {
+		out = append(out, t.focus.id)
+	}
+	return out
+}
+
+// lostCloses is Rex out of reach: a block's close fails.
+type lostCloses struct{ fakeBackend }
+
+func (b lostCloses) CloseTerminal(id string) error {
+	b.tell("close " + id)
+	return rex.ErrLost
+}
+
+// A tab of Rex's closed stays closed: a view read before the close
+// reached Rex makes no tab of it, nor does one after Rex was out of
+// reach as it closed; the close is made again once Rex is back, and
+// Gocast started again lists the block no more, till a view without it
+// says it closed.
+func TestRexClosedTabStaysClosed(t *testing.T) {
+	p, _, rexH, sent := rexPanel(t)
+	rexH.backend = func(string, bool) (termBackend, error) { return lostCloses{fakeBackend{name: "rex", sent: sent}}, nil }
+	store := p.g.rexStore
+	m := func(seq int) json.RawMessage { b, _ := json.Marshal(tabMeta{Seq: seq}); return b }
+	store.setMeta("r1", m(1))
+	store.setMeta("r2", m(2))
+	p.rexReady = true
+	p.addRestored(rexH, []termhost.Session{{ID: "r1", Meta: m(1)}, {ID: "r2", Meta: m(2)}}, "")
+	both := rex.View{Revision: 1, Windows: []rex.Window{rexWin("w1", "r1"), rexWin("w2", "r2")}}
+	p.syncRex(both)
+	p.closePane(p.tabs[0].focus)
+	if !slices.Contains(*sent, "rex close r1") || !store.isClosing("r1") || store.meta("r1") != nil {
+		t.Fatalf("closing r1: sent %q, closing %v", *sent, store.isClosing("r1"))
+	}
+	p.syncRex(both) // read before the close, or Rex out of reach since
+	if want := []string{"r2"}; !slices.Equal(tabIDs(p), want) {
+		t.Fatalf("after a view that still has r1: tabs %q, want %q", tabIDs(p), want)
+	}
+	if list := rexSessions(both, store, nil); len(list) != 1 || list[0].ID != "r2" {
+		t.Errorf("listed as Gocast starts again: %+v", list)
+	}
+	*sent = nil
+	p.rexChanged(rex.Change{Event: rex.Event{Type: rex.EventRejoined}})
+	if !slices.Contains(*sent, "rex close r1") {
+		t.Errorf("Rex back: sent %q, want r1 closed again", *sent)
+	}
+	p.syncRex(rex.View{Revision: 2, Windows: []rex.Window{rexWin("w2", "r2")}})
+	if store.isClosing("r1") || len(store.closingIDs()) != 0 {
+		t.Errorf("closed in a view, still closing: %q", store.closingIDs())
+	}
+	if want := []string{"r2"}; !slices.Equal(tabIDs(p), want) {
+		t.Errorf("tabs %q, want %q", tabIDs(p), want)
+	}
+
+	old := sysConfirmCloseAll
+	t.Cleanup(func() { sysConfirmCloseAll = old })
+	sysConfirmCloseAll = func() bool { return true }
+	p.closeAll()
+	if !store.isClosing("r2") {
+		t.Error("Close All Terminals: r2 not closing")
+	}
+	p.syncRex(rex.View{Revision: 3, Windows: []rex.Window{rexWin("w2", "r2")}})
+	if len(p.tabs) != 0 {
+		t.Errorf("after Close All, a view of before: tabs %q", tabIDs(p))
+	}
+}
+
+// After a restart the tab shown is the one the user last had, of either
+// backend, whichever answers first: a tab of Rex's last, the terminal
+// host's own idea of its active terminal, of before, counts for nothing.
+func TestRexActiveAfterRestart(t *testing.T) {
+	m := func(seq int) json.RawMessage { b, _ := json.Marshal(tabMeta{Seq: seq}); return b }
+	hostList := []termhost.Session{{ID: "h1", Meta: m(1)}, {ID: "h3", Meta: m(3)}}
+	rexList := []termhost.Session{{ID: "r2", Meta: m(2)}, {ID: "r4", Meta: m(4)}}
+	for _, rexFirst := range []bool{false, true} {
+		p, host, rexH, _ := rexPanel(t)
+		p.g.rexStore.setMeta("r2", m(2))
+		p.g.rexStore.setMeta("r4", m(4))
+		p.g.rexStore.setActive("r2")
+		if rexFirst {
+			p.addRestored(rexH, rexList, "r2")
+			p.addRestored(host, hostList, "h3")
+		} else {
+			p.addRestored(host, hostList, "h3")
+			p.addRestored(rexH, rexList, "r2")
+		}
+		if got := p.currentTab().focus.id; got != "r2" {
+			t.Errorf("Rex first %v: showing %q, want r2", rexFirst, got)
+		}
+	}
+	// A tab of the host's last (the store's active "" or gone): the host's.
+	p, host, rexH, _ := rexPanel(t)
+	p.g.rexStore.setMeta("r2", m(2))
+	p.g.rexStore.setActive("gone")
+	p.addRestored(rexH, rexList, "")
+	p.addRestored(host, hostList, "h3")
+	if got := p.currentTab().focus.id; got != "h3" {
+		t.Errorf("the host's tab last: showing %q, want h3", got)
+	}
+}
+
+// A window made in Rex.app while the panel made a block waits, and is a
+// tab once the block is made, without another change of Rex's; a block
+// closing never is.
+func TestRexReplayAfterPending(t *testing.T) {
+	p, _, _, _ := rexPanel(t)
+	p.rexReady = true
+	p.rexPending = 1
+	p.g.rexStore.closing("r8")
+	p.syncRex(rex.View{Windows: []rex.Window{rexWin("w8", "r8"), rexWin("w9", "r9")}})
+	if len(p.tabs) != 0 {
+		t.Fatalf("tabs %q while a block is made", tabIDs(p))
+	}
+	p.rexPending = 0
+	p.rexReplay()
+	if want := []string{"r9"}; !slices.Equal(tabIDs(p), want) {
+		t.Errorf("tabs %q, want %q", tabIDs(p), want)
+	}
+}
+
+// A pane whose stream keeps ending without its block, each soon after the
+// one before, joins again twice, then waits for Try Again; one that ends
+// now and then joins again each time.
+func TestRexGiveUp(t *testing.T) {
+	s := &session{}
+	now := time.Now()
+	for i, want := range []bool{false, false, true} {
+		if got := s.rexGiveUp(now.Add(time.Duration(i) * 10 * time.Second)); got != want {
+			t.Errorf("end %d, 10 s apart: gave up %v", i+1, got)
+		}
+	}
+	s = &session{}
+	for i := range 5 {
+		if s.rexGiveUp(now.Add(time.Duration(i) * time.Minute)) {
+			t.Errorf("end %d, a minute apart: gave up", i+1)
+		}
 	}
 }

@@ -100,9 +100,11 @@ type session struct {
 	// never started (termrex.go).
 	rexOff bool
 	rexReq *termhost.CreateRequest
-	// rexLostAt is when its stream last ended without its block: joined
-	// again at once, it waits for Try Again (rexLost).
+	// rexLostAt is when its stream last ended without its block, the
+	// rexLosses-th time in a row, each soon after the one before: joined
+	// again so often, it waits for Try Again (rexLost).
 	rexLostAt time.Time
+	rexLosses int
 }
 
 func (s *session) plain() bool { return s.presetID == "" }
@@ -982,8 +984,11 @@ func (p *termPanel) newTab(pr *presets.Preset) {
 // newTabHost is where a new tab's terminals run, the backend Settings
 // has; nil runs them in Gocast. A tab keeps its own for its whole life,
 // whatever Settings has later: its splits run there too.
+//
+// Rex chosen but no longer offered (Rex.app removed, or macOS before 15:
+// rex.Available), a new tab runs in Gocast.
 func (p *termPanel) newTabHost() *termHost {
-	if p.g.rexHost != nil && p.g.settings.TermBackend() == settings.BackendRex {
+	if p.g.rexHost != nil && p.g.settings.TermBackend() == settings.BackendRex && rex.Available() {
 		return p.g.rexHost
 	}
 	return p.g.host
@@ -1179,6 +1184,7 @@ func (p *termPanel) endPane(s *session) {
 	}
 	if s.id != "" {
 		id := s.id
+		p.rexClosing(s.host, id)
 		p.request(s.host, "close", "", func(c termBackend) error { return c.CloseTerminal(id) })
 	}
 }
@@ -1235,6 +1241,9 @@ func (p *termPanel) closeAll() {
 	}
 	hosts := p.hosts()
 	for _, s := range p.sessions() {
+		if s.id != "" {
+			p.rexClosing(s.host, s.id)
+		}
 		if s.term != nil {
 			t := s.term
 			s.term = nil
@@ -1416,6 +1425,7 @@ func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn,
 					st.Close()
 				}
 				if created != "" {
+					p.rexClosing(h, created)
 					p.request(h, "close", "", func(c termBackend) error { return c.CloseTerminal(created) })
 				}
 			case err != nil && inRex && !(restored && rex.IsNotFound(err)):
@@ -1450,9 +1460,17 @@ func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn,
 					p.saveTabMeta(s.tab)
 				}
 				if inRex {
-					p.rexSeenID(s.id)
+					if restored {
+						// Seen in a view, or come back, for good. A block
+						// just made is seen once a view has it: one read
+						// before it was made has not.
+						p.rexSeenID(s.id)
+					}
 					p.rexUp()
 				}
+			}
+			if inRex && !restored && p.rexPending == 0 {
+				p.rexReplay() // the windows made in Rex.app meanwhile
 			}
 		})
 	})
@@ -1529,6 +1547,11 @@ func (p *termPanel) restore() {
 // shown), and in Settings' font size unless a pane had its own. A
 // terminal of before splits is a tab of its own, as it was.
 func (p *termPanel) addRestored(h *termHost, list []termhost.Session, active string) {
+	if !p.isRex(h) && p.g.rexStore != nil && p.g.rexStore.activeBlock() != "" {
+		// The tab last shown was one of Rex's (tellRexActive): the host's
+		// active is of before, whichever backend answers first.
+		active = ""
+	}
 	have := p.sessions()
 	var panes []restoredPane
 	for _, ts := range list {

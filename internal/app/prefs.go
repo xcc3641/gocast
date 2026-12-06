@@ -99,6 +99,7 @@ type prefsWindow struct {
 	termBackend  string
 	rexAvailable bool
 	rexReachable bool
+	rexCheck     int // counts checkRex: the answer of the last counts
 	backendNote  string
 	backendTill  time.Time
 
@@ -130,7 +131,7 @@ type prefsWindow struct {
 }
 
 func newPrefsWindow(g *gocast) *prefsWindow {
-	p := &prefsWindow{g: g, page: pageShortcuts}
+	p := &prefsWindow{g: g, page: pageShortcuts, rexReachable: true} // till told otherwise (checkRex)
 	p.win = mygo.NewWindow(mygo.WindowOptions{
 		Title:         locales.SettingsTitle(),
 		Hidden:        true,
@@ -1213,10 +1214,30 @@ func backendLabel(b string) string {
 }
 
 // checkRex looks whether Rex is installed, and, chosen, whether it can be
-// reached: as Settings shows, and each time it comes to the front.
+// reached: as Settings shows, and each time it comes to the front. Its
+// socket is tried off the main thread (it may take up to 500 ms), the
+// answer before kept meanwhile; at once in a test, drawn with no window.
 func (p *prefsWindow) checkRex() {
 	p.rexAvailable = rex.Available()
-	p.rexReachable = p.g.settings.TermBackend() != settings.BackendRex || sysRexReachable()
+	p.rexCheck++
+	if p.g.settings.TermBackend() != settings.BackendRex {
+		p.rexReachable = true
+		return
+	}
+	if p.win == nil {
+		p.rexReachable = sysRexReachable()
+		return
+	}
+	gen := p.rexCheck
+	go func() {
+		ok := sysRexReachable()
+		p.win.Update(func() {
+			if gen == p.rexCheck {
+				p.rexReachable = ok
+				p.win.Invalidate()
+			}
+		})
+	}()
 }
 
 // endBackendNote puts the usual note back under 终端运行在: the user left
