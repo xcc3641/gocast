@@ -9810,6 +9810,74 @@ func (msgs Messages) NotesCodeCopied() string {
 	return Catalog.Format(msgs.locale, "notesCodeCopied", nil)
 }
 
+// NotesUntitledHeading says "Untitled Heading"
+// in the language the app shows.
+//
+// Notes: an empty heading's row in the contents card at the top right
+// (copy.md 16.9b).
+func NotesUntitledHeading() string { return In(i18n.Locale()).NotesUntitledHeading() }
+
+// NotesUntitledHeading says "Untitled Heading"
+// in the language of msgs.
+//
+// Notes: an empty heading's row in the contents card at the top right
+// (copy.md 16.9b).
+func (msgs Messages) NotesUntitledHeading() string {
+	return Catalog.Format(msgs.locale, "notesUntitledHeading", nil)
+}
+
+// NotesContentsLabel says "{n, plural, one {Contents, # heading} other {Contents, # headings}}"
+// in the language the app shows.
+//
+// Notes: the contents at the top right, its dashes and its card, as
+// assistive technology reads them (copy.md 16.9b).
+func NotesContentsLabel(n int) string { return In(i18n.Locale()).NotesContentsLabel(n) }
+
+// NotesContentsLabel says "{n, plural, one {Contents, # heading} other {Contents, # headings}}"
+// in the language of msgs.
+//
+// Notes: the contents at the top right, its dashes and its card, as
+// assistive technology reads them (copy.md 16.9b).
+func (msgs Messages) NotesContentsLabel(n int) string {
+	return Catalog.Format(msgs.locale, "notesContentsLabel", map[string]any{"n": n})
+}
+
+// NotesContentsItem says "{heading}, heading level {level}"
+// in the language the app shows.
+//
+// Notes: a row of the contents card, a heading, as assistive technology
+// reads it (copy.md 16.9b).
+func NotesContentsItem(heading string, level string) string {
+	return In(i18n.Locale()).NotesContentsItem(heading, level)
+}
+
+// NotesContentsItem says "{heading}, heading level {level}"
+// in the language of msgs.
+//
+// Notes: a row of the contents card, a heading, as assistive technology
+// reads it (copy.md 16.9b).
+func (msgs Messages) NotesContentsItem(heading string, level string) string {
+	return Catalog.Format(msgs.locale, "notesContentsItem", map[string]any{"heading": heading, "level": level})
+}
+
+// NotesContentsItemCurrent says "{heading}, heading level {level}, current"
+// in the language the app shows.
+//
+// Notes: the row of the contents card of the section in view, as assistive
+// technology reads it (copy.md 16.9b).
+func NotesContentsItemCurrent(heading string, level string) string {
+	return In(i18n.Locale()).NotesContentsItemCurrent(heading, level)
+}
+
+// NotesContentsItemCurrent says "{heading}, heading level {level}, current"
+// in the language of msgs.
+//
+// Notes: the row of the contents card of the section in view, as assistive
+// technology reads it (copy.md 16.9b).
+func (msgs Messages) NotesContentsItemCurrent(heading string, level string) string {
+	return Catalog.Format(msgs.locale, "notesContentsItemCurrent", map[string]any{"heading": heading, "level": level})
+}
+
 // NotesBrowseTip says "Browse Notes ⌘P"
 // in the language the app shows.
 //

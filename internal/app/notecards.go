@@ -514,10 +514,14 @@ func (n *notesWindow) command(key ui.Key, mods ui.Modifiers) bool {
 }
 
 // escape is Esc's (design.md 11.2): the input method's while it
-// composes, else it closes the card, else the find bar, else the window.
+// composes, else it closes the card (the contents' too, 11.4a), else
+// the find bar, else the window.
 func (n *notesWindow) escape() {
 	switch {
 	case n.composing:
+	case n.toc.open:
+		n.closeToc()
+		n.redraw()
 	case n.browse.open:
 		n.closeBrowse()
 	case n.menu.open:

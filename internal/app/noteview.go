@@ -42,6 +42,7 @@ func (n *notesWindow) view(c *ui.Context) {
 	}
 	w, h := c.Size()
 	root := ui.Column(c).Fill().Background(glassFill(c, k, terminalTint)).ObserveInput(n.observe)
+	n.pointerX, n.pointerY, _ = root.PointerPosition()
 	panelOutline(root, k).Children(func() {
 		n.topBar(c, k)
 		if n.find.open && n.cur != nil {
@@ -60,6 +61,7 @@ func (n *notesWindow) view(c *ui.Context) {
 			shown.iconColor, shown.color = k.textOnGlass, k.text
 			noticeCapsule(c, k, noteNoticeIn, noteNoticeIn, w-2*noteNoticeIn, shown)
 		}
+		n.contents(c, k, w, h)
 		if n.browse.open {
 			n.browseCard(c, k, w, h)
 		}
@@ -204,6 +206,7 @@ func (n *notesWindow) editorArea(c *ui.Context, k tokens) {
 			SpansVersion: n.spansVer,
 			Space:        n.space,
 		}
+		n.tocBefore(c, d, th.Padding[0])
 		c.Key(d) // a view a note: each keeps its scroll
 		// Editor, for Padding, without its field's look.
 		e := richtext.Editor(c, d.doc, opts).Bind(&n.editor).Grow(1).
@@ -223,6 +226,7 @@ func (n *notesWindow) editorArea(c *ui.Context, k tokens) {
 			n.seenDoc, n.seenVer = d, d.doc.Version()
 		}
 		n.codeCopyButton(c, k, e, d, th.Padding[0])
+		n.tocAfter(e, d, th.Padding[0])
 		vis := d.doc.VisibleParagraphs()
 		n.scrolled = len(vis) > 0 && (vis[0].Index > 0 || vis[0].Top < notePadTop-0.5)
 	})

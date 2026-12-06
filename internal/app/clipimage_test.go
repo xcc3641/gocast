@@ -146,10 +146,3 @@ func TestClipPreviewBoxKnownBeforeLayout(t *testing.T) {
 		v.choose(v.chosen + 1)
 	}
 }
-
-func abs32(f float32) float32 {
-	if f < 0 {
-		return -f
-	}
-	return f
-}

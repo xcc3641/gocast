@@ -8,6 +8,12 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
+## [Unreleased]
+
+- 笔记有了目录：有两个以上标题时，右上角出几根短横线，一根一个标题，正在看的那段颜色深一些。鼠标停上去展开成标题列表，点一个就滚到那里，标题闪一下。
+
+- Notes have contents: with two headings or more, short dashes at the top right show them, one each, the section you're reading darker. Rest the pointer on them for a list of the headings; click one to scroll there, and it flashes.
+
 ## [0.3.5] - 2026-12-06
 
 - 从网页、备忘录、Notion、Word 等地方粘贴到笔记时保留格式：标题、粗体、斜体、删除线、代码、引用、列表、链接和分割线都留下，字体、颜色和图片去掉，表格每行变成一行文字。复制来的 Markdown 文字也会变成对应的格式。想只贴文字就按 ⌘⇧V；按一次 ⌘Z 撤掉整次粘贴。

@@ -2946,6 +2946,48 @@
   "@notesCodeCopied": {
     "description": "Notes: the copy button's tooltip and VoiceOver label while its check shows, 1.5 seconds after a click (copy.md 16.9a)."
   },
+  "notesUntitledHeading": "Untitled Heading",
+  "@notesUntitledHeading": {
+    "description": "Notes: an empty heading's row in the contents card at the top right (copy.md 16.9b)."
+  },
+  "notesContentsLabel": "{n, plural, one {Contents, # heading} other {Contents, # headings}}",
+  "@notesContentsLabel": {
+    "description": "Notes: the contents at the top right, its dashes and its card, as assistive technology reads them (copy.md 16.9b).",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "notesContentsItem": "{heading}, heading level {level}",
+  "@notesContentsItem": {
+    "description": "Notes: a row of the contents card, a heading, as assistive technology reads it (copy.md 16.9b).",
+    "placeholders": {
+      "heading": {
+        "type": "String",
+        "example": "Install"
+      },
+      "level": {
+        "type": "String",
+        "example": "2"
+      }
+    }
+  },
+  "notesContentsItemCurrent": "{heading}, heading level {level}, current",
+  "@notesContentsItemCurrent": {
+    "description": "Notes: the row of the contents card of the section in view, as assistive technology reads it (copy.md 16.9b).",
+    "placeholders": {
+      "heading": {
+        "type": "String",
+        "example": "Install"
+      },
+      "level": {
+        "type": "String",
+        "example": "2"
+      }
+    }
+  },
   "notesBrowseTip": "Browse Notes ⌘P",
   "@notesBrowseTip": {
     "description": "Notes: the tooltip of the top bar's Browse button (copy.md 16.2)."
