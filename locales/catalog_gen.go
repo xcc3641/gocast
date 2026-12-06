@@ -628,6 +628,38 @@ func (msgs Messages) TermCloseTabTip() string {
 	return Catalog.Format(msgs.locale, "termCloseTabTip", nil)
 }
 
+// TermRenameTab says "Rename Tab"
+// in the language the app shows.
+//
+// Floating terminal, a tab's context menu: renames the tab in place, no
+// ellipsis as no window opens (copy.md 22).
+func TermRenameTab() string { return In(i18n.Locale()).TermRenameTab() }
+
+// TermRenameTab says "Rename Tab"
+// in the language of msgs.
+//
+// Floating terminal, a tab's context menu: renames the tab in place, no
+// ellipsis as no window opens (copy.md 22).
+func (msgs Messages) TermRenameTab() string {
+	return Catalog.Format(msgs.locale, "termRenameTab", nil)
+}
+
+// TermRenameField says "Rename “{name}”"
+// in the language the app shows.
+//
+// Floating terminal: what VoiceOver reads of the field a tab turns into
+// while it is renamed; VoiceOver adds “text field” itself (copy.md 22).
+func TermRenameField(name string) string { return In(i18n.Locale()).TermRenameField(name) }
+
+// TermRenameField says "Rename “{name}”"
+// in the language of msgs.
+//
+// Floating terminal: what VoiceOver reads of the field a tab turns into
+// while it is renamed; VoiceOver adds “text field” itself (copy.md 22).
+func (msgs Messages) TermRenameField(name string) string {
+	return Catalog.Format(msgs.locale, "termRenameField", map[string]any{"name": name})
+}
+
 // TermHide says "Hide (press {shortcut} to come back)"
 // in the language the app shows.
 //

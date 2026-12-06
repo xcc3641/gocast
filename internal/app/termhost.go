@@ -280,8 +280,9 @@ func (h *termHost) find(id string) (found bool, err error) {
 // Gocast, to show it again after Gocast restarted: its preset, as when it
 // started, its font size, its folder, and whether it is a plain terminal
 // now (its command ended, or it took the place of one cut off); the
-// tab's place among the tabs, and, for a tab split, the key its panes
-// share and its split tree (termsplit.go).
+// tab's place among the tabs, the name the user gave it (termrename.go),
+// and, for a tab split, the key its panes share and its split tree
+// (termsplit.go).
 //
 // The host keeps it as it is, never reading it, as every host has, so
 // that splits come back with a host older than them (still running
@@ -296,6 +297,7 @@ type tabMeta struct {
 	Seq      int             `json:"seq,omitempty"`
 	Tab      string          `json:"tab,omitempty"`
 	Split    *splitMeta      `json:"split,omitempty"`
+	Name     string          `json:"name,omitempty"`
 }
 
 func (s *session) meta() json.RawMessage {
@@ -305,7 +307,7 @@ func (s *session) meta() json.RawMessage {
 		m.PresetID, m.Preset = s.presetID, &pr
 	}
 	if t := s.tab; t != nil {
-		m.Seq = t.seq
+		m.Seq, m.Name = t.seq, t.name
 		if t.isSplit() {
 			m.Tab, m.Split = t.group, t.layout()
 		}

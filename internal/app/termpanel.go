@@ -161,6 +161,10 @@ type termPanel struct {
 	// badgeFaded: the 「Rex」 badge faded away, or fading, in the last
 	// frame, over text or near the pointer (termbadge.go).
 	badgeFaded bool
+	// ren is the tab being renamed, nil for none; tabAct what a tab's
+	// context menu chose, once the tabs are built (termrename.go).
+	ren    *tabRename
+	tabAct func()
 
 	// Rex (termrex.go): out of reach since rexDownAt, which the tabs of
 	// Rex's say after rexGrace; said so (rexSaid), and read out; the
@@ -719,7 +723,9 @@ func (p *termPanel) shortcuts(c *ui.Context) {
 // on the glass, as the search bar (design.md 3.4); the tabs' numbers with
 // the hints.
 func (p *termPanel) tabBar(c *ui.Context, k tokens, hints bool) {
-	bar := ui.Row(c).Height(tabBarH).Shrink(0).Padding(0, 12, 0, 20).Gap(12).AlignItems(ui.Center)
+	// The tabs' row is padded renameRing, for the ring of a tab being
+	// renamed to show, its gap to Gocast's mark less by as much.
+	bar := ui.Row(c).Height(tabBarH).Shrink(0).Padding(0, 12, 0, 20).Gap(12 - renameRing).AlignItems(ui.Center)
 	// Its blank, and Gocast's mark, move the panel, as a title bar, once
 	// it is still where it showed: not as it moves in. A double click
 	// there does nothing, not zooming it (design.md 3.4).
@@ -741,11 +747,12 @@ func (p *termPanel) tabBar(c *ui.Context, k tokens, hints bool) {
 		scroll := ui.ScrollHorizontal(c).Grow(1).Shrink(1)
 		view := scroll.Bounds()
 		scroll.Children(func() {
-			ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
+			ui.Row(c).Gap(4).Padding(renameRing).AlignItems(ui.Center).Children(func() {
 				for i, t := range p.tabs {
 					p.taken = append(p.taken, clipRect(p.tab(c, k, i, t, hints).Bounds(), view))
 				}
 			})
+			p.afterTabs(c)
 		})
 		buttons := ui.Row(c).Gap(4).Shrink(0).AlignItems(ui.Center)
 		p.taken = append(p.taken, buttons.Bounds())
@@ -779,12 +786,26 @@ func (p *termPanel) tab(c *ui.Context, k tokens, i int, t *tab, hints bool) ui.E
 		tip += "  ⌘" + strconv.Itoa(i+1)
 	}
 	c.Key(t.key)
+	if p.renaming(t) {
+		return p.renameField(c, k, t)
+	}
 	title := t.title()
 	tab := ui.Row(c).Height(tabH).Width(tabWidth(c, title)).Padding(0, tabPadR, 0, tabPadL).Radius(tabH / 2).Background(bg).
 		Gap(tabGap).AlignItems(ui.Center).Tooltip(tip).Label(p.tabLabel(t, title))
 	hovered := tab.Hovered()
 	idx := i
-	tab.OnClick(func() { p.activate(idx) }).Children(func() {
+	// A double click renames it, the first click showing it; its context
+	// menu leaves the tab showing as it is (design.md 3.4a).
+	if tab.DoubleClicked() {
+		p.startRename(t)
+		c.Invalidate()
+	}
+	tab.ContextMenu(p.tabMenu(t))
+	tab.OnClick(func() {
+		if !p.renaming(t) {
+			p.activate(idx)
+		}
+	}).Children(func() {
 		ui.Text(c, title).FontSize(13).TextColor(fg).SingleLine().Grow(1).Shrink(1)
 		if hints {
 			if i < 9 {
@@ -1045,6 +1066,7 @@ func (p *termPanel) nextSeq() int {
 }
 
 func (p *termPanel) activate(i int) {
+	p.commitRename(false) // the shortcut, or click, that shows a tab keeps the name first
 	p.active = i
 	p.reveal = true
 	if s := p.current(); s != nil {
@@ -1089,6 +1111,7 @@ func (p *termPanel) syncVisible() {
 // folder comes from Settings, never from another tab), the second, which
 // takes the keyboard. It starts in the frame that shows it, at its size.
 func (p *termPanel) split(dir splitDir) {
+	p.commitRename(false)
 	t := p.currentTab()
 	if t == nil || t.focus == nil {
 		return
@@ -1108,6 +1131,7 @@ func (p *termPanel) focusPane(s *session) {
 	if s == nil || p.tabIndex(s) < 0 || s.tab.focus == s {
 		return
 	}
+	p.commitRename(false)
 	t := s.tab
 	t.focus = s
 	t.rev++
@@ -1176,6 +1200,7 @@ func (p *termPanel) saveTabMeta(t *tab) {
 // pressed again within cmdWTwice, it hides the panel instead, the other
 // panes and tabs staying open, their programs running.
 func (p *termPanel) closeKey(now time.Time) {
+	p.commitRename(false)
 	last := p.cmdW
 	p.cmdW = now
 	p.g.termCloseAt = now // which hiding keeps (gocast.closeKey)
@@ -1257,6 +1282,9 @@ func (p *termPanel) removeTab(t *tab) {
 	i := slices.Index(p.tabs, t)
 	if i < 0 {
 		return
+	}
+	if p.renaming(t) {
+		p.ren = nil // its program ended, or Rex closed its window
 	}
 	p.tabs = slices.Delete(p.tabs, i, i+1)
 	switch {
@@ -2183,6 +2211,7 @@ func termPercent(px, wa, lo, hi int) int {
 // hide moves the panel back out to the side it came from as it fades out
 // (fades it only, with Reduce Motion), its tabs and programs kept.
 func (p *termPanel) hide() {
+	p.commitRename(false)
 	if !p.shown {
 		return
 	}

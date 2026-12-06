@@ -105,7 +105,8 @@ func (h *cmdHints) input(ev ui.InputEvent) {
 // hintsShown follows Command in this frame (cmdHints): whether the hints
 // show, asking for the frame they show in.
 func (p *termPanel) hintsShown(c *ui.Context) bool {
-	open := p.shown && c.WindowActive() && !p.g.suspended
+	// None while a tab is renamed: ⌘ there is the field's (design.md 3.4a).
+	open := p.shown && c.WindowActive() && !p.g.suspended && p.ren == nil
 	show, wait := p.hints.update(c.Now(), c.Modifiers(), len(c.KeysDown()), open)
 	if wait > 0 {
 		c.After(wait)

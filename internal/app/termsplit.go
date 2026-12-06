@@ -122,6 +122,9 @@ type tab struct {
 	// A tab of Rex's: its window, and the window's label in Rex, "" for
 	// Rex's own; the label Gocast gave it (termrex.go).
 	rexWindow, rexLabel, rexLabelSet string
+	// name is the name the user gave the tab, "" for none: the automatic
+	// title (termrename.go). A tab of Rex's has its window's label instead.
+	name string
 }
 
 // newTabOf is a tab of the session s alone.
@@ -174,8 +177,12 @@ func (t *tab) leaf(s *session) *pane {
 	return find(t.root)
 }
 
-// title is what the tab bar calls the tab: its pane focused's title.
+// title is what the tab bar calls the tab: the name the user gave it,
+// else its pane focused's title.
 func (t *tab) title() string {
+	if t.name != "" {
+		return t.name
+	}
 	if l := t.rexTitle(); l != "" {
 		return l
 	}
@@ -492,11 +499,12 @@ func restoredTabs(list []restoredPane, active string, key func() int) []*tab {
 	for _, g := range groups {
 		byID := map[string]*session{}
 		var best *splitMeta
-		t := &tab{group: g.name}
+		t := &tab{group: g.name, name: g.members[0].m.Name}
 		for _, rp := range g.members {
 			byID[rp.s.id] = rp.s
 			if sm := rp.m.Split; sm != nil && sm.Root != nil && (best == nil || sm.Rev > best.Rev) {
 				best = sm
+				t.name = rp.m.Name // a pane's of before may have an old one
 			}
 			t.seq = max(t.seq, rp.m.Seq)
 		}
