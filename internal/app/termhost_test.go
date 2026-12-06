@@ -42,7 +42,7 @@ func TestTrayCloseAllTerminals(t *testing.T) {
 	if got := strings.Join(trayLabels(g), "|"); strings.Contains(got, "结束所有终端") {
 		t.Fatalf("no tab: %s", got)
 	}
-	g.term.tabs = []*session{{key: 1}}
+	g.term.tabs = tabsOf(&session{key: 1})
 	labels := trayLabels(g)
 	n := len(labels)
 	if n < 3 || labels[n-3] != "-" || labels[n-2] != "结束所有终端" || labels[n-1] != "退出 Gocast" {
@@ -69,7 +69,7 @@ func TestCloseAllTerminals(t *testing.T) {
 	sysConfirmCloseAll = func() bool { asked++; return confirm }
 
 	g := &gocast{host: &termHost{dir: t.TempDir(), run: func(_ string, fn func()) { fn() }}}
-	g.term = &termPanel{g: g, tabs: []*session{{key: 1, id: "a"}, {key: 2}}, active: 1}
+	g.term = &termPanel{g: g, tabs: tabsOf(&session{key: 1, id: "a"}, &session{key: 2}), active: 1}
 	g.term.closeAll()
 	if asked != 1 || len(g.term.tabs) != 2 || g.term.active != 1 || len(spawns) != 0 {
 		t.Fatalf("canceled: asked %d, %d tabs, active %d, host %v", asked, len(g.term.tabs), g.term.active, spawns)
@@ -106,10 +106,10 @@ func TestRestoredTabs(t *testing.T) {
 		{ID: "t3", Meta: meta(&session{presetID: "p2", preset: presets.Preset{ID: "p2", Name: "Gone", Command: "x"}, dir: "/tmp/c"}), Done: true},
 		{ID: "t4"}, // no meta: a plain terminal
 	}
-	p.tabs = []*session{{key: 99, fontSize: 14}} // opened before the host answered
+	p.tabs = tabsOf(&session{key: 99, fontSize: 14}) // opened before the host answered
 	p.active = 0
 	p.addRestored(list, "t2")
-	if len(p.tabs) != 5 || p.tabs[4].key != 99 {
+	if len(p.tabs) != 5 || p.tabs[4].focus.key != 99 {
 		t.Fatalf("%d tabs, the new one at the end: %+v", len(p.tabs), p.tabs)
 	}
 	if p.active != 4 {
@@ -125,13 +125,13 @@ func TestRestoredTabs(t *testing.T) {
 		{"t4", "Terminal", "", 14},
 	}
 	for i, w := range want {
-		s := p.tabs[i]
+		s := p.tabs[i].focus
 		if s.id != w.id || s.title() != w.title || s.dir != w.dir || s.fontSize != w.font || !s.restored {
 			t.Errorf("tab %d: %s %q %q %v restored %v, want %+v", i, s.id, s.title(), s.dir, s.fontSize, s.restored, w)
 		}
 	}
-	if p.tabs[2].plain() || !p.tabs[2].done {
-		t.Errorf("the ended preset's tab: preset %q, done %v", p.tabs[2].presetID, p.tabs[2].done)
+	if s := p.tabs[2].focus; s.plain() || !s.done {
+		t.Errorf("the ended preset's tab: preset %q, done %v", s.presetID, s.done)
 	}
 
 	// Alone, the tab last shown is active; listed again, nothing doubles.

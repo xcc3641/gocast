@@ -311,7 +311,7 @@ func TestGhosttyConfigReload(t *testing.T) {
 		".config/ghostty/more": "font-size = 14\n",
 	})
 	p := &termPanel{g: &gocast{}}
-	p.tabs = []*session{{fontSize: 14}, {fontSize: 18}}
+	p.tabs = tabsOf(&session{fontSize: 14}, &session{fontSize: 18})
 	show := func() { p.readConf(); p.applyLook(p.prefs) } // as show does
 	show()
 	if p.look.theme.Background != ui.Hex("#1e1e2e") || p.fontSize() != 14 {
@@ -324,8 +324,8 @@ func TestGhosttyConfigReload(t *testing.T) {
 	}
 	writeGhosttyFile(t, home, ".config/ghostty/more", "font-size = 16\n")
 	show()
-	if p.fontSize() != 16 || p.tabs[0].fontSize != 16 || p.tabs[1].fontSize != 18 {
-		t.Errorf("include edited: base %v, tabs %v, %v", p.fontSize(), p.tabs[0].fontSize, p.tabs[1].fontSize)
+	if p.fontSize() != 16 || p.tabs[0].focus.fontSize != 16 || p.tabs[1].focus.fontSize != 18 {
+		t.Errorf("include edited: base %v, tabs %v, %v", p.fontSize(), p.tabs[0].focus.fontSize, p.tabs[1].focus.fontSize)
 	}
 	writeGhosttyFile(t, home, ghosttyThemeShipped, "background = #000001\n")
 	show()

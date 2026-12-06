@@ -1,7 +1,8 @@
 package app
 
 import (
-	"encoding/json"
+	"bytes"
+	"fmt"
 	"log"
 	"math"
 	"os"
@@ -56,11 +57,14 @@ const (
 	cmdWTwice = 500 * time.Millisecond
 )
 
-// session is a tab: a terminal running a preset, or a plain one (no
-// preset), which keeps running while the panel hides, and while Gocast
-// quits, in the terminal host (termhost.go), until its program ends or
-// the user closes the tab.
+// session is a pane of a tab (termsplit.go), a tab's only one unless it
+// is split: a terminal running a preset, or a plain one (no preset),
+// which keeps running while the panel hides, and while Gocast quits, in
+// the terminal host (termhost.go), until its program ends or the user
+// closes the pane or its tab.
 type session struct {
+	tab *tab // the tab it is a pane of; nil before it has one
+
 	presetID string         // "" for a plain terminal
 	preset   presets.Preset // as when it last started
 	term     *terminal.Terminal
@@ -71,8 +75,9 @@ type session struct {
 	restored bool   // the host's, from before Gocast started: joined as the panel first shows
 	dir      string // the folder it started in
 	gen      int    // a new view for each run, keyed by it
-	key      int    // the tab's key, for its whole life
+	key      int    // the pane's key, for its whole life
 	focus    ui.Handle
+	rect     ui.Rect // the pane, as the last frame drew it
 
 	pending    bool   // to start in the next frame, which sizes it
 	missingDir string // the folder of the preset, gone: opened in the home folder
@@ -97,7 +102,7 @@ func (s *session) title() string {
 type termPanel struct {
 	g      *gocast
 	win    *mygo.Window
-	tabs   []*session
+	tabs   []*tab
 	active int // the tab showing, -1 for none
 	keys   int
 
@@ -178,7 +183,7 @@ func newTermPanel(g *gocast) *termPanel {
 	// The host's terminals go on as Gocast quits (copy.md 13); those
 	// running in Gocast end with it.
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
-		for _, s := range p.tabs {
+		for _, s := range p.sessions() {
 			if s.term != nil && s.conn == nil {
 				s.term.Close()
 			}
@@ -187,11 +192,38 @@ func newTermPanel(g *gocast) *termPanel {
 	return p
 }
 
-func (p *termPanel) current() *session {
+// currentTab is the tab showing, nil for none.
+func (p *termPanel) currentTab() *tab {
 	if p.active < 0 || p.active >= len(p.tabs) {
 		return nil
 	}
 	return p.tabs[p.active]
+}
+
+// current is the pane focused in the tab showing, which the keyboard
+// goes to: the tab's terminal, unless it is split. nil for no tab.
+func (p *termPanel) current() *session {
+	if t := p.currentTab(); t != nil {
+		return t.focus
+	}
+	return nil
+}
+
+// sessions are the panes of every tab.
+func (p *termPanel) sessions() []*session {
+	var out []*session
+	for _, t := range p.tabs {
+		out = append(out, t.panes()...)
+	}
+	return out
+}
+
+// tabIndex is the index of the tab of the pane s, -1 for none (closed).
+func (p *termPanel) tabIndex(s *session) int {
+	if s.tab == nil || s.tab.leaf(s) == nil {
+		return -1
+	}
+	return slices.Index(p.tabs, s.tab)
 }
 
 func (p *termPanel) view(c *ui.Context) {
@@ -213,23 +245,10 @@ func (p *termPanel) view(c *ui.Context) {
 			bottom = p.look.padCapsules // the last line and the cursor above the capsules
 		}
 		ui.Column(c).Grow(1).Padding(p.look.padTop, p.look.padRight, bottom, p.look.padLeft).Children(func() {
-			if s == nil {
-				return
+			if t := p.currentTab(); t != nil {
+				divider, overlay := p.look.splitColors(c, k)
+				p.paneTree(c, t, t.root, divider, overlay).Grow(1)
 			}
-			if s.pending {
-				// Started in the frame that shows it, so that the program
-				// starts at the size of the view, not at 80×24 (which
-				// agents' interfaces, as pi's, keep drawing at until they
-				// redraw).
-				s.pending = false
-				p.start(s)
-			}
-			if s.term == nil {
-				ui.Box(c).Grow(1) // it could not start: the capsule says why
-				return
-			}
-			c.Key(strconv.Itoa(s.key) + "#" + strconv.Itoa(s.gen))
-			terminal.View(c, s.term).Grow(1).Bind(&s.focus).AutoFocus()
 		})
 		var card hintSize
 		if hints {
@@ -245,6 +264,160 @@ func (p *termPanel) view(c *ui.Context) {
 			p.newTabMenu(c, k)
 		}
 	})
+}
+
+// paneTree shows the tab's tree n: a pane, or a split's two halves side
+// by side or one over the other, by its ratio, with a divider in the
+// divider color between them, splitGap from each (design.md 3.5b). Its
+// parent sizes it (Grow).
+func (p *termPanel) paneTree(c *ui.Context, t *tab, n *pane, divider, overlay ui.Color) ui.Element {
+	if n.s != nil {
+		return p.paneView(c, t, n.s, overlay)
+	}
+	down := n.dir == splitDown
+	box := ui.Row(c)
+	if down {
+		box = ui.Column(c)
+	}
+	// The room as the last frame laid it out, which the divider's drag
+	// moves along.
+	total := box.Bounds().W
+	if down {
+		total = box.Bounds().H
+	}
+	box.MinWidth(0).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
+		a := p.paneTree(c, t, n.a, divider, overlay)
+		p.divider(c, t, n, total, divider)
+		b := p.paneTree(c, t, n.b, divider, overlay)
+		// Both from no size, sharing the room the divider leaves.
+		r := n.shown(total)
+		a.Grow(r).Basis(0).MinWidth(0).MinHeight(0)
+		b.Grow(1 - r).Basis(0).MinWidth(0).MinHeight(0)
+	})
+	return box
+}
+
+// divider is the line between the halves of the split n, total long along
+// it, splitLine thick, which the pointer grabs from splitGrab either side of
+// it, the resize arrows showing, and drags as far as leaves each pane its
+// least room (pane.fit); a double click shares the room half and half
+// again. The line keeps its color, held or not. While it moves, the tab's
+// terminals keep their size in the host (hostConn.hold), which hears the
+// last as it lets go, with the tree.
+func (p *termPanel) divider(c *ui.Context, t *tab, n *pane, total float32, color ui.Color) {
+	down := n.dir == splitDown
+	c.Key(fmt.Sprintf("divider-%p", n))
+	h := ui.Box(c).Shrink(0).AccessHidden(true)
+	if down {
+		h.Height(splitLine + 2*splitGrab).MarginY(splitGap - splitGrab).Cursor(ui.CursorResizeNS)
+	} else {
+		h.Width(splitLine + 2*splitGrab).MarginX(splitGap - splitGrab).Cursor(ui.CursorResizeEW)
+	}
+	h.Draw(func(pt *ui.Painter, r ui.Rect) {
+		line := ui.Rect{X: r.X + splitGrab, Y: r.Y, W: splitLine, H: r.H}
+		if down {
+			line = ui.Rect{X: r.X, Y: r.Y + splitGrab, W: r.W, H: splitLine}
+		}
+		pt.Fill(line, color, 0)
+	})
+	if h.DoubleClicked() {
+		p.endDrag(t, n)
+		if r := n.fit(0.5, total); r != n.share() {
+			n.ratio = r
+			p.ratioChanged(t)
+		}
+		return
+	}
+	dx, dy, held := h.Dragged()
+	switch {
+	case held:
+		if !n.dragging {
+			n.dragging, n.dragFrom, n.dragBy = true, n.shown(total), 0
+			p.holdSizes(t, true)
+		}
+		d := dx
+		if down {
+			d = dy
+		}
+		if room := total - splitRoom; d != 0 && room > 0 {
+			// Past a pane's least room the divider stops, the pointer
+			// going on: it moves again once the pointer comes back to it.
+			n.dragBy += d
+			n.ratio = n.fit(n.dragFrom+n.dragBy/room, total)
+		}
+	case n.dragging && h.PressCanceled():
+		n.ratio = n.dragFrom
+		p.endDrag(t, n)
+	case n.dragging:
+		moved := n.ratio != n.dragFrom
+		p.endDrag(t, n)
+		if moved {
+			p.ratioChanged(t)
+		}
+	}
+}
+
+// endDrag ends the drag of the divider of n, if one is in progress: the
+// tab's terminals take their sizes in the host.
+func (p *termPanel) endDrag(t *tab, n *pane) {
+	if n.dragging {
+		n.dragging = false
+		p.holdSizes(t, false)
+	}
+}
+
+// holdSizes keeps the sizes of the tab's terminals from the host while on
+// (hostConn.hold), telling it each one's last once off.
+func (p *termPanel) holdSizes(t *tab, on bool) {
+	for _, s := range t.panes() {
+		if s.conn != nil {
+			s.conn.hold(on)
+		}
+	}
+}
+
+// ratioChanged keeps the tab's tree, a divider moved, in the host.
+func (p *termPanel) ratioChanged(t *tab) {
+	t.rev++
+	p.saveTabMeta(t)
+	if p.win != nil { // nil: drawn in a test
+		p.win.Invalidate()
+	}
+}
+
+// paneView shows a pane's terminal; one not focused, in a tab split, under
+// the overlay, its cursor hollow (the terminal's, without the keyboard).
+// A press in it focuses it.
+func (p *termPanel) paneView(c *ui.Context, t *tab, s *session, overlay ui.Color) ui.Element {
+	if s.pending {
+		// Started in the frame that shows it, so that the program starts
+		// at the size of the view, not at 80×24 (which agents'
+		// interfaces, as pi's, keep drawing at until they redraw).
+		s.pending = false
+		startPane(p, s)
+	}
+	c.Key("pane-" + strconv.Itoa(s.key))
+	cell := ui.Column(c).ObserveInput(func(ev ui.InputEvent) {
+		if ev.Kind == ui.InputPointerDown && t.focus != s {
+			p.focusPane(s)
+		}
+	})
+	s.rect = cell.Bounds()
+	if t.isSplit() && t.focus != s {
+		cell.DrawOver(func(pt *ui.Painter, r ui.Rect) { pt.Fill(r, overlay, 0) })
+	}
+	cell.Children(func() {
+		if s.term == nil {
+			ui.Box(c).Grow(1) // it could not start: the capsule says why
+			return
+		}
+		c.Key(strconv.Itoa(s.key) + "#" + strconv.Itoa(s.gen))
+		v := terminal.View(c, s.term).Grow(1).Bind(&s.focus)
+		if t.focus == s {
+			v.AutoFocus()
+		}
+	})
+	return cell
 }
 
 // followLook gives the panel the look Settings names, for the user's
@@ -271,7 +444,7 @@ func (p *termPanel) applyLook(prefs ui.Preferences) {
 			// theme.
 			p.themed = p.sysDark
 			theme, dark := p.look.termThemes(p.sysDark)
-			for _, s := range p.tabs {
+			for _, s := range p.sessions() {
 				if s.term != nil {
 					s.term.SetTheme(theme, dark)
 				}
@@ -285,7 +458,7 @@ func (p *termPanel) applyLook(prefs ui.Preferences) {
 	p.themed = p.sysDark
 	theme, dark := p.look.termThemes(p.sysDark)
 	size := p.fontSize()
-	for _, s := range p.tabs {
+	for _, s := range p.sessions() {
 		resized := s.fontSize == base && size != base
 		if resized {
 			s.fontSize = size
@@ -363,8 +536,9 @@ func (p *termPanel) fontSize() float32 {
 }
 
 // shortcuts are the panel's Command keys, which never reach the program:
-// Cmd-T, Cmd-W, Cmd-Shift-[ and ], Cmd-1…9, and the font size; the keys of
-// the new tab menu while it shows; Enter once a preset's command ended.
+// Cmd-T, Cmd-W, Cmd-Shift-[ and ], Cmd-1…9, the splits' (Cmd-D,
+// Cmd-Shift-D, Cmd-[ and ], Cmd-Option and the arrows), and the font
+// size; the keys of the new tab menu while it shows.
 func (p *termPanel) shortcuts(c *ui.Context) {
 	if p.menu {
 		p.menuKeys(c)
@@ -376,6 +550,25 @@ func (p *termPanel) shortcuts(c *ui.Context) {
 	// panel sees it only where the menu does not.
 	if c.Shortcut(ui.Cmd, ui.KeyW) {
 		p.closeKey(c.Now())
+	}
+	if c.Shortcut(ui.Cmd, ui.KeyD) {
+		p.split(splitRight)
+	}
+	if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyD) {
+		p.split(splitDown)
+	}
+	if t := p.currentTab(); t != nil && t.isSplit() {
+		if c.Shortcut(ui.Cmd, ui.KeyBracketRight) {
+			p.focusPane(t.cycle(t.focus, false))
+		}
+		if c.Shortcut(ui.Cmd, ui.KeyBracketLeft) {
+			p.focusPane(t.cycle(t.focus, true))
+		}
+		for key, d := range map[ui.Key]moveDir{ui.KeyLeft: moveLeft, ui.KeyRight: moveRight, ui.KeyUp: moveUp, ui.KeyDown: moveDown} {
+			if c.Shortcut(ui.Cmd|ui.Alt, key) {
+				p.focusPane(t.neighbor(t.focus, d))
+			}
+		}
 	}
 	digits := []ui.Key{ui.Key1, ui.Key2, ui.Key3, ui.Key4, ui.Key5, ui.Key6, ui.Key7, ui.Key8, ui.Key9}
 	for i, key := range digits {
@@ -441,8 +634,8 @@ func (p *termPanel) tabBar(c *ui.Context, k tokens, hints bool) {
 		view := scroll.Bounds()
 		scroll.Children(func() {
 			ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
-				for i, s := range p.tabs {
-					p.taken = append(p.taken, clipRect(p.tab(c, k, i, s, hints).Bounds(), view))
+				for i, t := range p.tabs {
+					p.taken = append(p.taken, clipRect(p.tab(c, k, i, t, hints).Bounds(), view))
 				}
 			})
 		})
@@ -457,13 +650,14 @@ func (p *termPanel) tabBar(c *ui.Context, k tokens, hints bool) {
 	})
 }
 
-// tab is a tab of the tab bar, a capsule as a search result: its title, a
-// dot once its program ended, and its close button, on the tab showing
+// tab is a tab of the tab bar, a capsule as a search result: its title,
+// its pane focused's, and its close button, on the tab showing
 // and the one under the pointer. With the hints, the first nine show
 // their number in its place, and none its close button; the tab keeps its
 // width (design.md 3.5a), which its title sets, and the title is cut
 // where the number's key, wider than the button, needs the room.
-func (p *termPanel) tab(c *ui.Context, k tokens, i int, s *session, hints bool) ui.Element {
+func (p *termPanel) tab(c *ui.Context, k tokens, i int, t *tab, hints bool) ui.Element {
+	s := t.focus
 	on := i == p.active
 	bg, fg := ui.Transparent, k.textOnGlass
 	if on {
@@ -476,8 +670,8 @@ func (p *termPanel) tab(c *ui.Context, k tokens, i int, s *session, hints bool) 
 	if i < 9 {
 		tip += "  ⌘" + strconv.Itoa(i+1)
 	}
-	c.Key(s.key)
-	title := s.title()
+	c.Key(t.key)
+	title := t.title()
 	tab := ui.Row(c).Height(tabH).Width(tabWidth(c, title)).Padding(0, tabPadR, 0, tabPadL).Radius(tabH / 2).Background(bg).
 		Gap(tabGap).AlignItems(ui.Center).Tooltip(tip).Label(title)
 	hovered := tab.Hovered()
@@ -495,7 +689,7 @@ func (p *termPanel) tab(c *ui.Context, k tokens, i int, s *session, hints bool) 
 		closeBox := ui.Box(c).Size(tabClose, tabClose).Radius(8).Center().Shrink(0)
 		if on || hovered {
 			closeBox.Label(locales.TermCloseTabTip()).Tooltip(locales.TermCloseTabTip()).
-				OnClick(func() { p.closeTab(s) }).Children(func() {
+				OnClick(func() { p.closeTab(t) }).Children(func() {
 				sfsymbols.Symbol(c, "xmark").Size(10).Color(closeColor(k, fg))
 			})
 		}
@@ -711,11 +905,22 @@ func (p *termPanel) newTab(pr *presets.Preset) {
 	if pr != nil {
 		s.presetID, s.preset = pr.ID, *pr
 	}
-	p.tabs = append(p.tabs, s)
+	t := newTabOf(p.keys, s)
+	t.seq = p.nextSeq()
+	p.tabs = append(p.tabs, t)
 	if len(p.tabs) == 1 {
 		p.g.updateTray() // Close All Terminals shows
 	}
 	p.activate(len(p.tabs) - 1)
+}
+
+// nextSeq is the place of a tab opened after the others, as the host
+// keeps it (tabMeta.Seq).
+func (p *termPanel) nextSeq() int {
+	if n := len(p.tabs); n > 0 {
+		return p.tabs[n-1].seq + 1
+	}
+	return 1
 }
 
 func (p *termPanel) activate(i int) {
@@ -723,10 +928,7 @@ func (p *termPanel) activate(i int) {
 	p.reveal = true
 	if s := p.current(); s != nil {
 		s.focus.Focus()
-		if s.id != "" {
-			id := s.id
-			p.request("set active", "active", func(c *termhost.Client) error { return c.SetActive(id) })
-		}
+		p.tellActive(s)
 	}
 	p.syncVisible()
 	if p.win != nil { // nil: drawn in a test
@@ -734,14 +936,61 @@ func (p *termPanel) activate(i int) {
 	}
 }
 
-// syncVisible tells the host which terminal shows: the active tab's, while
-// the panel shows. The others it looks at less often.
+// tellActive tells the host the terminal the user last had: the pane
+// focused of the tab showing, which comes back focused.
+func (p *termPanel) tellActive(s *session) {
+	if s.id != "" {
+		id := s.id
+		p.request("set active", "active", func(c *termhost.Client) error { return c.SetActive(id) })
+	}
+}
+
+// syncVisible tells the host which terminals show: the active tab's
+// panes, while the panel shows. The others it looks at less often.
 func (p *termPanel) syncVisible() {
-	cur := p.current()
-	for _, s := range p.tabs {
+	cur := p.currentTab()
+	for _, s := range p.sessions() {
 		if s.conn != nil {
-			s.conn.setVisible(p.shown && s == cur)
+			s.conn.setVisible(p.shown && cur != nil && s.tab == cur)
 		}
+	}
+}
+
+// split splits the pane focused in the tab showing in two along dir, half
+// and half (design.md 3.5b): it keeps the first half, and a new pane, a
+// plain terminal in the default folder, as the new tab menu's (a tab's
+// folder comes from Settings, never from another tab), the second, which
+// takes the keyboard. It starts in the frame that shows it, at its size.
+func (p *termPanel) split(dir splitDir) {
+	t := p.currentTab()
+	if t == nil || t.focus == nil {
+		return
+	}
+	p.keys++
+	s := &session{pending: true, key: p.keys, fontSize: p.fontSize()}
+	t.splitAt(t.focus, s, dir)
+	p.saveTabMeta(t)
+	if p.win != nil { // nil: drawn in a test
+		p.win.Invalidate()
+	}
+}
+
+// focusPane gives the pane s the keyboard, in its tab, and the tab's
+// pane focused, kept in the host, nil doing nothing.
+func (p *termPanel) focusPane(s *session) {
+	if s == nil || p.tabIndex(s) < 0 || s.tab.focus == s {
+		return
+	}
+	t := s.tab
+	t.focus = s
+	t.rev++
+	if t == p.currentTab() {
+		s.focus.Focus()
+		p.tellActive(s)
+	}
+	p.saveTabMeta(t)
+	if p.win != nil { // nil: drawn in a test
+		p.win.Invalidate()
 	}
 }
 
@@ -753,7 +1002,7 @@ func (p *termPanel) request(what, key string, fn func(c *termhost.Client) error)
 	}
 }
 
-// saveMeta keeps what the tab shows with its terminal in the host, for a
+// saveMeta keeps what the pane shows with its terminal in the host, for a
 // Gocast started again.
 func (p *termPanel) saveMeta(s *session) {
 	if s.id == "" {
@@ -763,9 +1012,18 @@ func (p *termPanel) saveMeta(s *session) {
 	p.request("set meta", "meta "+id, func(c *termhost.Client) error { return c.SetMeta(id, meta) })
 }
 
-// closeKey is ⌘W at now (design.md 3.5): it closes the current tab, the
-// panel hiding with the last; pressed again within cmdWTwice, it hides
-// the panel instead, the other tabs staying open, their programs running.
+// saveTabMeta keeps the meta of each of the tab's panes in the host: its
+// split tree changed, which they all keep.
+func (p *termPanel) saveTabMeta(t *tab) {
+	for _, s := range t.panes() {
+		p.saveMeta(s)
+	}
+}
+
+// closeKey is ⌘W at now (design.md 3.5): it closes the focused pane of a
+// tab split, else the current tab, the panel hiding with the last;
+// pressed again within cmdWTwice, it hides the panel instead, the other
+// panes and tabs staying open, their programs running.
 func (p *termPanel) closeKey(now time.Time) {
 	last := p.cmdW
 	p.cmdW = now
@@ -777,20 +1035,38 @@ func (p *termPanel) closeKey(now time.Time) {
 	p.closeFocused()
 }
 
-// closeFocused closes what a single ⌘W closes: the current tab, else the
-// panel hides. Split panes, once tabs have them, close here first, the
-// focused pane, and its tab with its last pane.
+// closeFocused closes what a single ⌘W closes: the focused pane of a tab
+// split, the current tab once it has one pane; with none, the panel
+// hides.
 func (p *termPanel) closeFocused() {
-	if s := p.current(); s != nil {
-		p.closeTab(s)
-	} else {
+	switch t := p.currentTab(); {
+	case t == nil:
 		p.hide()
+	case t.isSplit():
+		p.closePane(t.focus)
+	default:
+		p.closeTab(t)
 	}
 }
 
-// closeTab ends a tab's program and shows the tab after it, or the one
-// before; the panel hides with the last.
-func (p *termPanel) closeTab(s *session) {
+// closeTab ends the programs of a tab's panes and shows the tab after it,
+// or the one before; the panel hides with the last.
+func (p *termPanel) closeTab(t *tab) {
+	for _, s := range t.panes() {
+		p.endPane(s)
+	}
+	p.removeTab(t)
+}
+
+// closePane ends a pane's program and takes it away, its sibling taking
+// its room; its tab goes with its last (closeTab).
+func (p *termPanel) closePane(s *session) {
+	p.endPane(s)
+	p.dropPane(s)
+}
+
+// endPane ends a pane's program: its terminal, and the host's.
+func (p *termPanel) endPane(s *session) {
 	if s.term != nil {
 		t := s.term
 		s.term = nil
@@ -800,12 +1076,33 @@ func (p *termPanel) closeTab(s *session) {
 		id := s.id
 		p.request("close", "", func(c *termhost.Client) error { return c.CloseTerminal(id) })
 	}
-	p.removeTab(s)
 }
 
-// removeTab takes the tab away, its terminal ended.
-func (p *termPanel) removeTab(s *session) {
-	i := slices.Index(p.tabs, s)
+// dropPane takes the pane away, its terminal ended: out of its tab's
+// tree, the pane beside it focused where it was, or the tab with its last
+// pane (removeTab).
+func (p *termPanel) dropPane(s *session) {
+	t := s.tab
+	if p.tabIndex(s) < 0 {
+		return
+	}
+	if !t.remove(s) {
+		p.removeTab(t)
+		return
+	}
+	if t == p.currentTab() {
+		t.focus.focus.Focus()
+		p.tellActive(t.focus)
+	}
+	p.saveTabMeta(t)
+	if p.win != nil { // nil: drawn in a test
+		p.win.Invalidate()
+	}
+}
+
+// removeTab takes the tab away, its terminals ended.
+func (p *termPanel) removeTab(t *tab) {
+	i := slices.Index(p.tabs, t)
 	if i < 0 {
 		return
 	}
@@ -831,7 +1128,7 @@ func (p *termPanel) closeAll() {
 	if len(p.tabs) == 0 || !sysConfirmCloseAll() {
 		return
 	}
-	for _, s := range p.tabs {
+	for _, s := range p.sessions() {
 		if s.term != nil {
 			t := s.term
 			s.term = nil
@@ -847,6 +1144,10 @@ func (p *termPanel) closeAll() {
 		p.win.Invalidate()
 	}
 }
+
+// startPane starts the pane's terminal (start), as it first shows; a fake
+// in tests, which start no program.
+var startPane = (*termPanel).start
 
 // start runs the session's preset (or the user's shell) in a new
 // terminal: a preset's command through the user's shell as a login and
@@ -926,16 +1227,7 @@ func (p *termPanel) run(s *session, req termhost.CreateRequest, id string, inHos
 			})
 		},
 		OnExit: func(int) {
-			p.win.Update(func() {
-				if s.term != term {
-					return
-				}
-				if conn != nil && conn.lost() {
-					p.lost(s) // the host went away
-					return
-				}
-				p.closeTab(s) // the shell exited, as in every terminal app
-			})
+			p.win.Update(func() { p.exited(s, term, conn) })
 		},
 	}
 	if inHost {
@@ -975,6 +1267,22 @@ func (p *termPanel) run(s *session, req termhost.CreateRequest, id string, inHos
 	p.connect(s, t, conn, req, id)
 }
 
+// exited follows the end of the program of the pane s's terminal term
+// (conn, in the host): the shell exited, as in every terminal app, and
+// its pane closes, the one beside it taking its room, its tab with the
+// last; the host went away, it is lost. A terminal of the pane's before
+// this one is let be.
+func (p *termPanel) exited(s *session, term *terminal.Terminal, conn *hostConn) {
+	if s.term != term {
+		return
+	}
+	if conn != nil && conn.lost() {
+		p.lost(s) // the host went away
+		return
+	}
+	p.closePane(s)
+}
+
 // connect has the host start the terminal req asks, or find its terminal
 // id, and joins conn to it; with no host, the terminal runs in Gocast
 // instead, and a terminal of the host's that ended meanwhile closes its
@@ -999,7 +1307,7 @@ func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn,
 				s.term, s.conn, s.id = nil, nil, ""
 				conn.fail()
 				term.Close()
-				p.removeTab(s) // its program ended while no Gocast showed it
+				p.dropPane(s) // its program ended while no Gocast showed it
 				if len(p.tabs) == 0 && p.shown {
 					p.newTab(p.g.defaultPreset())
 				}
@@ -1015,8 +1323,13 @@ func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn,
 				}
 				conn.bind(st, term.Resize)
 				if s == p.current() {
-					sid := s.id
-					p.request("set active", "active", func(c *termhost.Client) error { return c.SetActive(sid) })
+					p.tellActive(s)
+				}
+				// Its id, now known, goes in the split tree its tab's panes
+				// keep; and its tab's place, which may have moved meanwhile
+				// (addRestored).
+				if s.tab != nil && !bytes.Equal(s.meta(), req.Meta) {
+					p.saveTabMeta(s.tab)
 				}
 			}
 		})
@@ -1036,7 +1349,7 @@ func (p *termPanel) lost(s *session) {
 	h.run("", func() {
 		alive := id != "" && h.has(id)
 		p.win.Update(func() {
-			if s.term != old || !slices.Contains(p.tabs, s) { // closed meanwhile
+			if s.term != old || p.tabIndex(s) < 0 { // closed meanwhile
 				return
 			}
 			old.Close()
@@ -1085,17 +1398,18 @@ func (p *termPanel) restore() {
 }
 
 // addRestored adds the tabs of the host's terminals list before those
-// opened meanwhile, in the order they were made, showing active's, and
-// in Settings' font size unless a tab had its own.
+// opened meanwhile, in the order they were opened, split as they were
+// (restoredTabs), showing active's (the pane focused of the tab last
+// shown), and in Settings' font size unless a pane had its own. A
+// terminal of before splits is a tab of its own, as it was.
 func (p *termPanel) addRestored(list []termhost.Session, active string) {
-	var tabs []*session
-	sel := -1
+	have := p.sessions()
+	var panes []restoredPane
 	for _, ts := range list {
-		if slices.ContainsFunc(p.tabs, func(s *session) bool { return s.id == ts.ID }) {
+		if slices.ContainsFunc(have, func(s *session) bool { return s.id == ts.ID }) {
 			continue
 		}
-		var m tabMeta
-		_ = json.Unmarshal(ts.Meta, &m)
+		m := readMeta(ts.Meta)
 		p.keys++
 		s := &session{id: ts.ID, key: p.keys, restored: true, dir: m.Dir, done: ts.Done || m.Done, fontSize: m.FontSize}
 		if s.fontSize <= 0 {
@@ -1104,15 +1418,14 @@ func (p *termPanel) addRestored(list []termhost.Session, active string) {
 		if m.Preset != nil {
 			s.presetID, s.preset = m.PresetID, *m.Preset
 		}
-		if ts.ID == active {
-			sel = len(tabs)
-		}
-		tabs = append(tabs, s)
+		panes = append(panes, restoredPane{s, m})
 	}
-	if len(tabs) == 0 {
+	if len(panes) == 0 {
 		return
 	}
-	cur := p.current()
+	tabs := restoredTabs(panes, active, func() int { p.keys++; return p.keys })
+	sel := slices.IndexFunc(tabs, func(t *tab) bool { return t.focus.id == active })
+	cur := p.currentTab()
 	was := len(p.tabs)
 	p.tabs = append(tabs, p.tabs...)
 	switch {
@@ -1123,7 +1436,18 @@ func (p *termPanel) addRestored(list []termhost.Session, active string) {
 	default:
 		p.active = len(tabs) - 1
 	}
-	for _, s := range p.tabs {
+	// The tabs' places in order, as the host keeps them: those opened
+	// meanwhile after the restored, and tabs of a Gocast before splits,
+	// which kept none, as they come.
+	prev := 0
+	for _, t := range p.tabs {
+		if t.seq <= prev {
+			t.seq = prev + 1
+			p.saveTabMeta(t)
+		}
+		prev = t.seq
+	}
+	for _, s := range p.sessions() {
 		if i := presets.Find(p.g.presets, s.presetID); i >= 0 {
 			s.preset.Name = p.g.presets[i].Name
 		}
@@ -1136,7 +1460,7 @@ func (p *termPanel) addRestored(list []termhost.Session, active string) {
 // attachRestored joins the restored tabs to the host's terminals, as the
 // panel shows: their output and programs, as they are.
 func (p *termPanel) attachRestored() {
-	for _, s := range p.tabs {
+	for _, s := range p.sessions() {
 		if s.restored {
 			s.restored = false
 			p.run(s, termhost.CreateRequest{}, s.id, true)
@@ -1151,12 +1475,14 @@ func (p *termPanel) openPreset(id string, newTab bool) {
 	if i < 0 {
 		return
 	}
-	j := slices.IndexFunc(p.tabs, func(s *session) bool { return s.presetID == id && !s.done })
+	j := slices.IndexFunc(p.sessions(), func(s *session) bool { return s.presetID == id && !s.done })
 	if newTab || j < 0 {
 		pr := p.g.presets[i]
 		p.newTab(&pr)
 	} else {
-		p.activate(j)
+		s := p.sessions()[j]
+		p.activate(slices.Index(p.tabs, s.tab))
+		p.focusPane(s)
 	}
 	p.show()
 }
@@ -1164,7 +1490,7 @@ func (p *termPanel) openPreset(id string, newTab bool) {
 // presetsChanged follows renamed presets in the tab titles. Tabs of
 // presets deleted keep running (copy.md 4.2).
 func (p *termPanel) presetsChanged() {
-	for _, s := range p.tabs {
+	for _, s := range p.sessions() {
 		if i := presets.Find(p.g.presets, s.presetID); i >= 0 && s.preset.Name != p.g.presets[i].Name {
 			s.preset.Name = p.g.presets[i].Name
 			p.saveMeta(s)
@@ -1186,7 +1512,7 @@ func closeColor(k tokens, fg ui.Color) ui.Color {
 // fontChanged sets the font size of Settings in every tab.
 func (p *termPanel) fontChanged() {
 	size := p.fontSize()
-	for _, s := range p.tabs {
+	for _, s := range p.sessions() {
 		s.fontSize = size
 		if s.term != nil {
 			s.term.SetFont(p.look.font(size))

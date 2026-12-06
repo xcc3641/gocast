@@ -199,7 +199,7 @@ func TestTabBarArmsMove(t *testing.T) {
 		}
 		return ""
 	}
-	if p.tabs[0].term != nil {
+	if p.tabs[0].focus.term != nil {
 		was := focused()
 		tt.ClickAt(600, tabBarH/2)
 		tt.Frame()

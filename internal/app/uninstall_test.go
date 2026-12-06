@@ -136,7 +136,7 @@ func TestUninstallWithMole(t *testing.T) {
 	if len(tabs) != 1 || len(f.asked) != 0 || len(f.trashed) != 0 {
 		t.Fatalf("%d tabs, asked %q, trashed %q", len(tabs), f.asked, f.trashed)
 	}
-	s := tabs[0]
+	s := tabs[0].focus
 	if s.plain() || s.title() != "卸载 Zed" || s.preset.Command != "/opt/homebrew/bin/mo uninstall 'Zed 编辑器'" {
 		t.Errorf("tab %q runs %q", s.title(), s.preset.Command)
 	}

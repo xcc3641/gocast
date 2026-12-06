@@ -619,7 +619,7 @@ func (g *gocast) presetHotkeyPressed(id string) {
 	t := g.term
 	tabs := make([]string, len(t.tabs))
 	for i, s := range t.tabs {
-		tabs[i] = s.presetID
+		tabs[i] = s.focus.presetID // the pane focused: the one the tab bar names
 	}
 	hide, tab := presetHotkeyAction(t.shown, t.active, tabs, id)
 	switch {

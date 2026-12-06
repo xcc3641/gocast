@@ -256,16 +256,26 @@ func (h *termHost) has(id string) bool {
 	return err == nil && found
 }
 
-// tabMeta is what the host keeps of a tab for Gocast, to show it again
-// after Gocast restarted: its preset, as when it started, its font size,
-// its folder, and whether it is a plain terminal now (its command ended,
-// or it took the place of one cut off).
+// tabMeta is what the host keeps of a tab's pane (a terminal) for
+// Gocast, to show it again after Gocast restarted: its preset, as when it
+// started, its font size, its folder, and whether it is a plain terminal
+// now (its command ended, or it took the place of one cut off); the
+// tab's place among the tabs, and, for a tab split, the key its panes
+// share and its split tree (termsplit.go).
+//
+// The host keeps it as it is, never reading it, as every host has, so
+// that splits come back with a host older than them (still running
+// after an update); a Gocast older than splits, reading none of Tab and
+// Split, shows each pane as a tab.
 type tabMeta struct {
 	PresetID string          `json:"presetID,omitempty"`
 	Preset   *presets.Preset `json:"preset,omitempty"`
 	FontSize float32         `json:"fontSize,omitempty"`
 	Dir      string          `json:"dir,omitempty"`
 	Done     bool            `json:"done,omitempty"`
+	Seq      int             `json:"seq,omitempty"`
+	Tab      string          `json:"tab,omitempty"`
+	Split    *splitMeta      `json:"split,omitempty"`
 }
 
 func (s *session) meta() json.RawMessage {
@@ -273,6 +283,12 @@ func (s *session) meta() json.RawMessage {
 	if !s.plain() {
 		pr := s.preset
 		m.PresetID, m.Preset = s.presetID, &pr
+	}
+	if t := s.tab; t != nil {
+		m.Seq = t.seq
+		if t.isSplit() {
+			m.Tab, m.Split = t.group, t.layout()
+		}
 	}
 	b, _ := json.Marshal(m)
 	return b
@@ -292,6 +308,8 @@ type hostConn struct {
 	closed  bool
 	input   [][]byte
 	size    [4]int // cols, rows, cell width and height; cols 0 unset
+	sent    [4]int // the size the host was last told
+	held    bool   // sizes wait for hold(false), as a split's divider moves
 	theme   *terminal.Theme
 	visible int // 0 unset, 1 hidden, 2 visible
 }
@@ -317,6 +335,7 @@ func (c *hostConn) bind(st *termhost.Stream, resize func(cols, rows int)) bool {
 		st.SetVisible(c.visible == 2)
 	}
 	if c.size[0] > 0 {
+		c.sent = c.size
 		_ = st.ResizePixels(c.size[0], c.size[1], c.size[2], c.size[3])
 	}
 	for _, b := range c.input {
@@ -368,14 +387,30 @@ func (c *hostConn) Write(p []byte) (int, error) {
 }
 
 func (c *hostConn) ResizePixels(cols, rows, cellWidth, cellHeight int) error {
+	// Sent with the lock held, as bind and hold send, so that the host
+	// hears the sizes in their order.
 	c.mu.Lock()
+	defer c.mu.Unlock()
 	c.size = [4]int{cols, rows, cellWidth, cellHeight}
-	st := c.st
-	c.mu.Unlock()
-	if st == nil {
+	if c.st == nil || c.held {
 		return nil
 	}
-	return st.ResizePixels(cols, rows, cellWidth, cellHeight)
+	c.sent = c.size
+	return c.st.ResizePixels(cols, rows, cellWidth, cellHeight)
+}
+
+// hold keeps the sizes the view asks for from the host while on, as the
+// user drags a split's divider, telling it the last once off: the
+// program redraws once, at the size the pane comes to, not at each it
+// went through.
+func (c *hostConn) hold(on bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.held = on
+	if !on && c.st != nil && c.size[0] > 0 && c.size != c.sent {
+		c.sent = c.size
+		_ = c.st.ResizePixels(c.size[0], c.size[1], c.size[2], c.size[3])
+	}
 }
 
 func (c *hostConn) UseTheme(theme *terminal.Theme) error {

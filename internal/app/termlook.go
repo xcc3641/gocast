@@ -428,6 +428,34 @@ func (l *termLook) setTheme(c *ui.Context) tokens {
 	return k
 }
 
+// splitColors are the colors of a tab split, in this frame's
+// appearance (design.md 3.5b): its dividers', in Ghostty's look the
+// terminals' text at 12% over their background, in Gocast's the
+// hairline; and the overlay of the panes not focused, the terminals'
+// background at 30%, Reduce Transparency or not.
+func (l *termLook) splitColors(c *ui.Context, k tokens) (divider, overlay ui.Color) {
+	th := l.theme
+	if c.Theme().Dark && l.darkTheme != nil {
+		th = l.darkTheme
+	}
+	var bg, fg ui.Color
+	switch {
+	case l.grounds != nil:
+		g := l.grounds[l.ground]
+		bg, fg = g.bg, g.fg
+	case th != nil:
+		bg = th.Background
+	default:
+		bg = k.surface
+	}
+	bg.A = 255
+	divider = k.hairline
+	if l.grounds != nil {
+		divider = fg.Alpha(0.12)
+	}
+	return divider, bg.Alpha(0.30)
+}
+
 // ownThemes reports whether the terminals' theme follows the system's
 // appearance, not the panel's (setTheme): in the Ghostty look of a theme
 // of light:…,dark:….

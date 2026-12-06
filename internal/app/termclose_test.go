@@ -21,7 +21,7 @@ func closePanel(t *testing.T, n int) (*termPanel, *ui.Tester) {
 	g.term = p
 	for range n {
 		p.keys++
-		p.tabs = append(p.tabs, &session{key: p.keys, fontSize: 13})
+		p.tabs = append(p.tabs, tabsOf(&session{key: p.keys, fontSize: 13})...)
 	}
 	p.activate(0)
 	tt := ui.NewTester(p.view, 1000, 600)
@@ -149,7 +149,7 @@ func TestCmdWAfterTerminalHidSparesOtherWindows(t *testing.T) {
 	// Pressed twice, the terminal hides with tabs open: the same.
 	p.shown, *termKey = true, true
 	p.keys++
-	p.tabs = append(p.tabs, &session{key: p.keys}, &session{key: p.keys + 1})
+	p.tabs = append(p.tabs, tabsOf(&session{key: p.keys}, &session{key: p.keys + 1})...)
 	p.activate(0)
 	*now = now.Add(time.Second)
 	click(nil)

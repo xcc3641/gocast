@@ -347,16 +347,16 @@ func TestTypedAnchor(t *testing.T) {
 	if got := p.typedAnchor(569); got != 500 {
 		t.Errorf("no tab: %d, want 500", got)
 	}
-	p.tabs, p.active = []*session{{presetID: "claude", pending: true, fontSize: 13}}, 0
+	p.tabs, p.active = tabsOf(&session{presetID: "claude", pending: true, fontSize: 13}), 0
 	if got := p.typedAnchor(569); got != 500 {
 		t.Errorf("a new tab: %d, want 500", got)
 	}
-	p.tabs[0].presetID = "" // a plain terminal with no presets: the tip shows
+	p.tabs[0].focus.presetID = "" // a plain terminal with no presets: the tip shows
 	if got := p.typedAnchor(569); got != 452 {
 		t.Errorf("under the tip: %d, want 452", got)
 	}
 	row = 4
-	p.tabs[0].fontSize = 16
+	p.tabs[0].focus.fontSize = 16
 	if got, want := p.typedAnchor(569), cursorAnchor(569, p.look.font(16), 2, 0, termPadCapsules, 4); got != want {
 		t.Errorf("on row 4 at 16 points: %d, want %d", got, want)
 	}
