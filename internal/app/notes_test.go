@@ -1089,10 +1089,14 @@ func TestNotesAccess(t *testing.T) {
 // allBlocks is a note with each of design.md 11.4's blocks.
 const allBlocks = "# Heading one\nText under it.\n## Heading two\nMore text.\n### Heading three\n- one\n- two\n1. first\n2. second\n- [ ] open task\n- [x] done task\nText after.\n```\ncode line\ncode two\n```\nText.\n> a quote\n> two\nText.\n---\nText after the rule.\n"
 
+// noteCodeLine is a line of code at 100%: richtext gives code the text's
+// line height in ems of its size.
+const noteCodeLine = float32(noteCodeSize) * noteBodyLine / noteBodySize
+
 func TestNotesTypography(t *testing.T) {
 	// design.md 11.12 (1, 2): the text 24 from the window's left; each
 	// block's line height and the room between blocks as 11.4 has them,
-	// within 1 point; the rule's hairline 16 from the text around it.
+	// within 1 point; the rule's hairline 20 from the text around it.
 	nt := notesTester(t, allBlocks)
 	nt.tt.SetSize(notesWidth, 1100)
 	nt.frame()
@@ -1112,12 +1116,12 @@ func TestNotesTypography(t *testing.T) {
 	// Each paragraph's line height and the room above it (above its
 	// line, from the line before).
 	want := []struct{ line, above float32 }{
-		{30, 0}, {22, 8}, {26, 16}, {22, 6}, {22, 12}, // headings
-		{22, 4}, {22, 4}, {22, 4}, {22, 4}, {22, 4}, {22, 4}, // lists
-		{22, 8},                // text after a list
-		{19, 12 + 10}, {19, 0}, // code: 12 outside, 10 inside
-		{22, 10 + 12},             // and after it
-		{22, 8}, {22, 8}, {22, 8}, // a quotation, and after it
+		{32, 0}, {25, 12}, {27, 24}, {25, 10}, {24, 20}, // headings
+		{25, 8}, {25, 6}, {25, 6}, {25, 6}, {25, 6}, {25, 6}, // lists
+		{25, 12},                                   // text after a list
+		{noteCodeLine, 16 + 10}, {noteCodeLine, 0}, // code: 16 outside, 10 inside
+		{25, 10 + 16},                // and after it
+		{25, 12}, {25, 12}, {25, 12}, // a quotation, and after it
 	}
 	for i, w := range want {
 		p := ps[i]
@@ -1130,7 +1134,7 @@ func TestNotesTypography(t *testing.T) {
 			t.Errorf("paragraph %d: line %v, room above %v; want %v, %v", i, p.Height, above, w.line, w.above)
 		}
 	}
-	// The rule: its hairline 16 from the lines around it.
+	// The rule: its hairline 20 from the lines around it.
 	img := nt.tt.Image()
 	top := a.Bounds.Y
 	hair := float32(-1)

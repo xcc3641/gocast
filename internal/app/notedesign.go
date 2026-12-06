@@ -19,12 +19,12 @@ type noteDesign struct {
 
 // The 11.4 sizes at 100%, in DIPs.
 const (
-	noteBodySize, noteBodyLine = 15, 22
+	noteBodySize, noteBodyLine = 15, 25
 	noteCodeSize               = 13
-	noteParaGap                = 8  // between paragraphs of text
-	noteListGap                = 4  // between the items of a list
-	noteCodeGap                = 12 // around a block of code, outside its background
-	noteRuleGap                = 16 // from a rule's hairline to the text around it
+	noteParaGap                = 12 // between paragraphs of text, and around a list
+	noteListGap                = 6  // between the items of a list
+	noteCodeGap                = 16 // around a block of code, outside its background
+	noteRuleGap                = 20 // from a rule's hairline to the text around it
 )
 
 func (d noteDesign) z() float32 {
@@ -53,7 +53,7 @@ func (d noteDesign) quoteBar() ui.Color {
 	return ui.RGBA(0, 0, 0, 0.15)
 }
 
-// font is the text's: 15 on lines of 22 at 100%.
+// font is the text's: 15 on lines of 25 at 100%.
 func (d noteDesign) font() ui.Font {
 	return ui.Font{Size: noteBodySize * d.z(), LineHeight: float32(noteBodyLine) / noteBodySize}
 }
@@ -81,10 +81,10 @@ func (d noteDesign) theme() *richtext.Theme {
 		QuoteBarWidth:       3 * d.z(),
 	}
 	// Top in ems of the heading, Bottom of the text, LineHeight of the
-	// heading: 24 on 30, 20 / 8; 19 on 26, 16 / 6; 16 on 22, 12 / 4.
-	th.Headings[0] = richtext.HeadingStyle{Size: 24.0 / noteBodySize, Weight: 700, Top: 20.0 / 24, Bottom: em(8), LineHeight: 30.0 / 24}
-	th.Headings[1] = richtext.HeadingStyle{Size: 19.0 / noteBodySize, Weight: 600, Top: 16.0 / 19, Bottom: em(6), LineHeight: 26.0 / 19}
-	th.Headings[2] = richtext.HeadingStyle{Size: 16.0 / noteBodySize, Weight: 600, Top: 12.0 / 16, Bottom: em(4), LineHeight: 22.0 / 16}
+	// heading: 24 on 32, 28 / 12; 19 on 27, 24 / 10; 16 on 24, 20 / 8.
+	th.Headings[0] = richtext.HeadingStyle{Size: 24.0 / noteBodySize, Weight: 700, Top: 28.0 / 24, Bottom: em(12), LineHeight: 32.0 / 24}
+	th.Headings[1] = richtext.HeadingStyle{Size: 19.0 / noteBodySize, Weight: 600, Top: 24.0 / 19, Bottom: em(10), LineHeight: 27.0 / 19}
+	th.Headings[2] = richtext.HeadingStyle{Size: 16.0 / noteBodySize, Weight: 600, Top: 20.0 / 16, Bottom: em(8), LineHeight: 24.0 / 16}
 	return th
 }
 
@@ -156,17 +156,17 @@ const ruleObject = 10
 // leaves (ParagraphSpacing) above a rule and below it, at 100%, for
 // noteRuleGap from its hairline to the lines of text around it: the
 // rule's line is a line of text, noteBodyLine high, its attachment
-// standing on the baseline, its hairline 12.4 below the line's top, 9.6
+// standing on the baseline, its hairline 14.9 below the line's top, 10.1
 // above its bottom (TestNotesTypography measures them).
 const (
-	ruleAbove = noteRuleGap - 12.4 - noteParaGap
-	ruleBelow = noteRuleGap - 9.6 - noteParaGap
+	ruleAbove = noteRuleGap - 14.9 - noteParaGap
+	ruleBelow = noteRuleGap - 10.1 - noteParaGap
 )
 
 // space is the room in DIPs Space adds to the theme's above paragraph p,
-// given the paragraphs' styles and which are rules: 4 between the items
-// of a list, 8 around a list, 12 around a block of code, outside its
-// background, and 16 from a rule's hairline to the text around it.
+// given the paragraphs' styles and which are rules: 6 between the items
+// of a list, 12 around a list, 16 around a block of code, outside its
+// background, and 20 from a rule's hairline to the text around it.
 func (d noteDesign) space(styles []richtext.ParagraphStyle, rules []bool, p int) float32 {
 	if p <= 0 || p >= len(styles) {
 		return 0

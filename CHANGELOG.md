@@ -11,8 +11,10 @@ English.
 ## [Unreleased]
 
 - 从网页、备忘录、Notion、Word 等地方粘贴到笔记时保留格式：标题、粗体、斜体、删除线、代码、引用、列表、链接和分割线都留下，字体、颜色和图片去掉，表格每行变成一行文字。复制来的 Markdown 文字也会变成对应的格式。想只贴文字就按 ⌘⇧V；按一次 ⌘Z 撤掉整次粘贴。
+- 笔记的行距放宽了：正文约 1.67 倍行高，段落、标题、列表、引用、代码块和分割线之间也空得更开，中文长段落读起来不挤。
 
 - Pasting into a note from a web page, Notes, Notion, Word and the like keeps its formatting: headings, bold, italic, strikethrough, code, quotes, lists, links and rules stay; fonts, colors and pictures go, and each table row becomes a line of text. Markdown copied as text turns into the same formatting. Press ⌘⇧V to paste just the text; one ⌘Z undoes the whole paste.
+- Notes have roomier spacing: body text on about 1.67× line height, and more room between paragraphs, headings, list items, quotes, code blocks and rules, so long Chinese paragraphs read easily.
 
 ## [0.3.4] - 2026-12-06
 
