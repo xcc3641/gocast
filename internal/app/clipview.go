@@ -698,8 +698,7 @@ func (v *clipView) genericAppIcon(size int) *ui.Bitmap {
 		if err != nil {
 			return nil
 		}
-		b, _ := ui.DecodeBitmap(data)
-		return b
+		return iconBitmap(data)
 	})
 }
 

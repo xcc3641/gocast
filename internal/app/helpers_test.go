@@ -79,6 +79,10 @@ func TestMain(m *testing.M) {
 	sysNotesKey = func(*notesWindow) bool { return false }
 	sysPanelKey = func(*launcher) bool { return false }
 	sysTermKey = func(*termPanel) bool { return false }
+	sysPrefsKey = func(*prefsWindow) bool { return false }
+	sysCloseWindow = func(*mygo.Window) {}
+	// The cached icons' files are looked at at once (iconCache.shown).
+	sysIconCheck = func(work func() func()) { work()() }
 	// Nor the user's Ghostty config: a home folder with none
 	// (useGhosttyConfig gives a test one).
 	noHome, err := os.MkdirTemp("", "gocast-ghostty")

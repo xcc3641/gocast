@@ -769,6 +769,7 @@ func (p *termPanel) saveMeta(s *session) {
 func (p *termPanel) closeKey(now time.Time) {
 	last := p.cmdW
 	p.cmdW = now
+	p.g.termCloseAt = now // which hiding keeps (gocast.closeKey)
 	if d := now.Sub(last); !last.IsZero() && d >= 0 && d < cmdWTwice {
 		p.hide() // which forgets the press: a third starts afresh
 		return
