@@ -157,6 +157,9 @@ type termPanel struct {
 	sysDark bool                // the system's appearance in the last frame, which applyLook takes too
 	themed  bool                // the appearance the terminals' themes are of (termLook.termThemes)
 	hints   cmdHints            // the shortcut hints while Command is held (cmdhints.go)
+	// badgeFaded: the 「Rex」 badge faded away, or fading, in the last
+	// frame, over text or near the pointer (termbadge.go).
+	badgeFaded bool
 
 	// Rex (termrex.go): out of reach since rexDownAt, which the tabs of
 	// Rex's say after rexGrace; said so (rexSaid), and read out; the
@@ -320,12 +323,24 @@ func (p *termPanel) view(c *ui.Context) {
 		if hints {
 			card = p.hintCardSize(c)
 		}
+		// The 「Rex」 badge of a tab of Rex's, where the hint card would
+		// be (design.md 4.4); a capsule leaves it its room, as the card.
+		badge := p.rexBadgeShown(t, hints, covered)
+		corner := card.w
+		if badge {
+			corner = rexBadgeWidth(c)
+		}
 		switch {
 		case covered:
 		case p.rexPillShown(t, c.Now()):
-			p.rexPillCapsule(c, k, card.w)
+			p.rexPillCapsule(c, k, corner)
 		case s != nil:
-			p.capsules(c, k, s, card.w)
+			p.capsules(c, k, s, corner)
+		}
+		if badge {
+			p.rexBadge(c, k, t, corner)
+		} else {
+			p.badgeFaded = false
 		}
 		if hints {
 			p.hintCard(c, k, card)
@@ -740,7 +755,7 @@ func (p *termPanel) tab(c *ui.Context, k tokens, i int, t *tab, hints bool) ui.E
 	c.Key(t.key)
 	title := t.title()
 	tab := ui.Row(c).Height(tabH).Width(tabWidth(c, title)).Padding(0, tabPadR, 0, tabPadL).Radius(tabH / 2).Background(bg).
-		Gap(tabGap).AlignItems(ui.Center).Tooltip(tip).Label(title)
+		Gap(tabGap).AlignItems(ui.Center).Tooltip(tip).Label(p.tabLabel(t, title))
 	hovered := tab.Hovered()
 	idx := i
 	tab.OnClick(func() { p.activate(idx) }).Children(func() {

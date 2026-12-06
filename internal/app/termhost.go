@@ -483,6 +483,25 @@ func (c *hostConn) cursor() termhost.Cursor {
 	return st.Cursor()
 }
 
+// grid is the size of the terminal the view last asked for: its columns
+// and rows, and its cells in pixels; zero before it asked.
+func (c *hostConn) grid() (cols, rows, cellW, cellH int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.size[0], c.size[1], c.size[2], c.size[3]
+}
+
+// corner reports whether the last n columns of the last row of the conn's
+// terminal show text or the cursor, as a stream that keeps a copy of its
+// screen tells (cornerStream); false from one that doesn't.
+func (c *hostConn) corner(n int, wake func()) bool {
+	st, _ := c.stream().(cornerStream)
+	if st == nil {
+		return false
+	}
+	return st.corner(n, wake)
+}
+
 // lost reports whether the host went away under the conn's terminal.
 func (c *hostConn) lost() bool {
 	st := c.stream()

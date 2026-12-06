@@ -11179,3 +11179,21 @@ func TermRexReconnected() string { return In(i18n.Locale()).TermRexReconnected()
 func (msgs Messages) TermRexReconnected() string {
 	return Catalog.Format(msgs.locale, "termRexReconnected", nil)
 }
+
+// TermTabInRex says "{tab}, running in Rex"
+// in the language the app shows.
+//
+// Floating terminal: what assistive technology calls a tab whose terminals
+// run in Rex: its name, then that it runs there; the 「Rex」 badge says
+// it on screen (copy.md 21.4).
+func TermTabInRex(tab string) string { return In(i18n.Locale()).TermTabInRex(tab) }
+
+// TermTabInRex says "{tab}, running in Rex"
+// in the language of msgs.
+//
+// Floating terminal: what assistive technology calls a tab whose terminals
+// run in Rex: its name, then that it runs there; the 「Rex」 badge says
+// it on screen (copy.md 21.4).
+func (msgs Messages) TermTabInRex(tab string) string {
+	return Catalog.Format(msgs.locale, "termTabInRex", map[string]any{"tab": tab})
+}

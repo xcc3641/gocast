@@ -3501,5 +3501,15 @@
   "termRexReconnected": "Reconnected to Rex",
   "@termRexReconnected": {
     "description": "Floating terminal: the capsule shown for 3 seconds once Rex can be reached again (copy.md 21.3)."
+  },
+  "termTabInRex": "{tab}, running in Rex",
+  "@termTabInRex": {
+    "description": "Floating terminal: what assistive technology calls a tab whose terminals run in Rex: its name, then that it runs there; the 「Rex」 badge says it on screen (copy.md 21.4).",
+    "placeholders": {
+      "tab": {
+        "type": "String",
+        "example": "Terminal"
+      }
+    }
   }
 }

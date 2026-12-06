@@ -626,10 +626,22 @@ type rexStream struct {
 	own   bool
 	clear bool
 	once  sync.Once
+
+	// scr is a copy of the screen of the terminal it feeds, nil without
+	// libghostty-vt; which tells whether the 「Rex」 badge covers text
+	// (corner).
+	scr *rex.Screen
+	cornerTracker
 }
 
 func newRexStream(sess *rex.Session, st *rex.Stream) *rexStream {
 	r := &rexStream{st: st, sess: sess, wake: make(chan struct{}, 1), done: make(chan struct{})}
+	if scr, err := rex.NewScreen(); err == nil {
+		r.scr = scr
+		r.cornerTracker.of = scr
+	} else {
+		log.Printf("rex: no copy of the screen: %v", err)
+	}
 	go r.loop()
 	return r
 }
@@ -673,10 +685,41 @@ func (r *rexStream) loop() {
 	}
 }
 
-func (r *rexStream) Read(p []byte) (int, error)           { return r.st.Read(p) }
+// Read reads what the terminal shows, which its copy of the screen takes
+// too.
+func (r *rexStream) Read(p []byte) (int, error) {
+	n, err := r.st.Read(p)
+	if n > 0 && r.scr != nil {
+		r.scr.Write(p[:n])
+		r.recheck()
+	}
+	return n, err
+}
+
+// Bind binds resize, which resizes the copy of the screen too.
+func (r *rexStream) Bind(resize func(cols, rows int)) {
+	if r.scr == nil {
+		r.st.Bind(resize)
+		return
+	}
+	r.st.Bind(func(cols, rows int) {
+		resize(cols, rows)
+		r.scr.Resize(cols, rows)
+		r.recheck()
+	})
+}
+
+func (r *rexStream) Close() error {
+	r.once.Do(func() {
+		close(r.done)
+		if r.scr != nil {
+			r.scr.Close()
+		}
+	})
+	return r.st.Close()
+}
+
 func (r *rexStream) Write(p []byte) (int, error)          { return r.st.Write(p) }
-func (r *rexStream) Bind(resize func(cols, rows int))     { r.st.Bind(resize) }
-func (r *rexStream) Close() error                         { r.once.Do(func() { close(r.done) }); return r.st.Close() }
 func (r *rexStream) set(f func())                         { r.mu.Lock(); f(); r.mu.Unlock(); r.kick() }
 func (r *rexStream) SetVisible(visible bool)              { r.set(func() { r.own = r.own || visible }) }
 func (r *rexStream) Clear() bool                          { r.set(func() { r.clear = true }); return true }

@@ -728,5 +728,6 @@
   "termRexUnreachable": "连不上 Rex。打开 Rex 后再试一次，或者在设置里换回 Gocast。",
   "termRexRetry": "重试",
   "termRexOpenSettings": "打开设置",
-  "termRexReconnected": "已重新连上 Rex"
+  "termRexReconnected": "已重新连上 Rex",
+  "termTabInRex": "{tab}，在 Rex 里运行"
 }
