@@ -1,4 +1,10 @@
-# Gocast 界面文案 v1.44（搜索面板 · 悬浮终端 · 笔记 · 设置）
+# Gocast 界面文案 v1.47（搜索面板 · 悬浮终端 · 笔记 · 设置）
+
+v1.47 改动：新增第 22 节「给标签改名」。
+
+v1.46 改动：21.5 补 Rex Server 旧版本那句、自动重连时的字、设置里试连的字。
+
+v1.45 改动：21.5 连不上 Rex 时写出原因和「拷贝诊断信息」。
 
 v1.44 改动：新增第 21 节「终端运行在 Gocast / Rex」；切换用做法 A；设置里连不上时那句另写（不叫用户「在设置里换回」）。
 
@@ -1513,3 +1519,74 @@ CHANGELOG 一条，README 不改（开头那段讲的是搜索、终端、剪贴
 | 鼠标停留 | 不出提示（这版不能点，只是标示） | No tooltip |
 
 标记本身不单独让读屏停一次：读屏用户在标签上就听到「在 Rex 里运行」，跟设置里「终端运行在」同一个说法。自带的标签不加任何字。
+
+### 21.5 连不上 Rex 时写出原因（v1.45；样子以 design.md 为准）
+
+终端里那块空状态：原来那句不变，下面加一行灰字说原因，再加一个按钮。
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 第一行（不变） | 连不上 Rex。打开 Rex 后再试一次，或者在设置里换回 Gocast。 | Can’t reach Rex. Open Rex and try again, or switch back to Gocast in Settings. |
+| 原因 · 找不到 Rex | 没找到正在运行的 Rex。 | Couldn’t find a running Rex. |
+| 原因 · 被拒 | Rex 没让 Gocast 连上。 | Rex didn’t let Gocast connect. |
+| 原因 · 版本对不上 | 这个版本的 Rex 跟 Gocast 对不上，更新 Rex 或 Gocast 后再试。 | This version of Rex doesn’t work with Gocast. Update Rex or Gocast and try again. |
+| 原因 · Rex Server 是旧版本（连之前先问版本，只挡已知不行的） | Rex Server 还是旧版本，在 Rex 里更新或重启它后再试。 | Rex Server is out of date. Update or restart it in Rex, then try again. |
+| 原因 · 超时 | Rex 太久没回应。 | Rex took too long to respond. |
+| 原因 · 断开 | 和 Rex 的连接断了。 | The connection to Rex was lost. |
+| 原因 · 其他 | 出了点问题：{错误原文第一行} | Something went wrong: {first line of the error} |
+| 按钮（原来两个之外，第三个，文字按钮） | 拷贝诊断信息 | Copy Diagnostics |
+| 点了以后按钮就地变成（2 秒） | 已拷贝 | Copied |
+
+设置里这一行连不上时（21.3 那句「连不上 Rex，请先打开 Rex。」）后面也接上同一句原因；「打开 Rex」只在原因是「找不到 Rex」时说，其他原因时说明换成「连不上 Rex。」加原因。
+
+拷贝出来的诊断信息（纯文本，给 Hugo 贴进来、给开发看，用英文，不翻译）：
+
+```
+Gocast {version} · macOS {version}
+Rex {version or "not found"}
+Socket: {path}
+Step: {find socket | connect | auth | attach | data stream}
+Error: {raw error}
+Time: {ISO time}
+```
+
+不放票据、密钥、会话 ID 和标签里的内容。
+
+自动重连（v1.46）：
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 正在自动重试时，主句换成 | 正在重新连接 Rex… | Reconnecting to Rex… |
+| 主句下面的原因行 | 照上表，写上一次没连上的原因 | Same as above |
+| 按钮 | 「重试」改叫「现在重试」，其余不变 | Retry Now |
+| 连上后 | 这一块消失，标签自己回来；胶囊「已重新连上 Rex」（21.3） | Same |
+
+设置里选 Rex 时先试连：
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 正在试连（这一行说明的位置） | 正在连接 Rex… | Connecting to Rex… |
+| 连上了 | 回到平常的说明（21.1），不另说「连接成功」 | Back to the usual description |
+| 没连上（警告样式，下拉仍停在 Rex） | 连不上 Rex：{原因，用上表那句} | Can’t reach Rex: {reason} |
+
+没连上也不把下拉跳回 Gocast：用户选了 Rex 就是想用它，修好 Rex 以后自动连上就行；想换回自己会换。
+
+用词：
+- Rex 的服务就照它自己的名字写「Rex Server」，Rex App 里就叫这个，用户在那里能找到；不说「后台」「服务端」。
+- 原因句子说发生了什么，不说「错误码」「socket」「票据」「握手」这些词；那些放进诊断信息里。
+- 「被拒」不写「授权失败」：用户没做过授权这一步，写了会去找哪里要点允许。
+- 按钮写「拷贝诊断信息」，不写「复制日志」：用统一用词的「拷贝」；拷出来的不是整份日志，只是这几行。
+
+## 22. 给标签改名（v1.47；悬浮终端，样子以 design.md 为准）
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 标签右键菜单 · 第一项 | 重命名标签 | Rename Tab |
+| 右键菜单（如果一起做） | 关闭标签 ⌘W | Close Tab ⌘W |
+| 正在改名、名字清空时的灰字占位 | 现在的自动标题（如「zsh」「npm run dev」） | The current automatic title |
+| 读屏 · 进入改名 | 重命名“{名称}”，文本框 | Rename “{name}”, text field |
+| 读屏 · 改过名的标签 | 照常读名字，不额外说「已改名」 | Just the name |
+
+- 「重命名」不带省略号：点了是就地改，不弹窗口（访达里也是这样）。
+- 改名后不出提示胶囊；清空名字回到自动标题也不出，标签上看得到。
+- 叫「重命名」，不叫「改名」「编辑标题」：Mac 上右键菜单都是「重命名」。
