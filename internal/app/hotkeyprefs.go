@@ -953,6 +953,9 @@ func (p *prefsWindow) hotkeysEmpty(c *ui.Context, k tokens) {
 func (p *prefsWindow) hotkeyList(c *ui.Context, k tokens) {
 	h := &p.hk
 	h.list.Selected = &h.chosen
+	// Up, Down and Return move it from the search field too, which has the
+	// focus: the chosen row stays in Gocast's selection, never MyGo's gray.
+	h.list.KeepAccent = true
 	h.list.Key = p.lineKey
 	h.list.Label = p.hotkeyRowLabel
 	n := len(h.lines)

@@ -442,6 +442,9 @@ func (l *launcher) choose(i int) {
 
 func (l *launcher) resultList(c *ui.Context, k tokens) {
 	l.list.Selected = &l.chosen
+	// The keys move it from the field, which keeps the focus: the chosen
+	// row stays in Gocast's selection, never MyGo's gray.
+	l.list.KeepAccent = true
 	l.list.Key = l.rowKey
 	l.list.Label = l.rowLabel
 	var list ui.Element

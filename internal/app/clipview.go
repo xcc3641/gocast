@@ -487,6 +487,9 @@ func (v *clipView) move(step int) {
 
 func (v *clipView) listPane(c *ui.Context, k tokens) {
 	v.list.Selected = &v.chosen
+	// The keys move it from the field, which keeps the focus: the chosen
+	// row stays in Gocast's selection, never MyGo's gray.
+	v.list.KeepAccent = true
 	v.list.Key = func(i int) any {
 		if r := v.rows[i]; r.title {
 			return r.section

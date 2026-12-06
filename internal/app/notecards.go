@@ -559,6 +559,9 @@ func (n *notesWindow) browseCard(c *ui.Context, k tokens, w, h float32) {
 			return
 		}
 		b.list.Selected = &b.chosen
+		// The keys move it from the field, which keeps the focus: the
+		// chosen row stays in Gocast's selection, never MyGo's gray.
+		b.list.KeepAccent = true
 		b.list.Key = func(i int) any {
 			if r := b.rows[i]; r.title != "" {
 				return "title:" + r.title
