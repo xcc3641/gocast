@@ -3,6 +3,7 @@ module gocast
 go 1.27.3
 
 require (
+	github.com/coder/websocket v1.8.15
 	github.com/ebitengine/purego v0.11.1
 	github.com/egoist/mygo v0.11.1
 	github.com/mozillazg/go-pinyin v0.21.0
