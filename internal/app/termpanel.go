@@ -244,12 +244,30 @@ func (p *termPanel) view(c *ui.Context) {
 		if s != nil && p.hasCapsules(s) {
 			bottom = p.look.padCapsules // the last line and the cursor above the capsules
 		}
-		ui.Column(c).Grow(1).Padding(p.look.padTop, p.look.padRight, bottom, p.look.padLeft).Children(func() {
-			if t := p.currentTab(); t != nil {
-				divider, overlay := p.look.splitColors(c, k)
-				p.paneTree(c, t, t.root, divider, overlay).Grow(1)
+		top, right, left := p.look.padTop, p.look.padRight, p.look.padLeft
+		area := ui.Column(c).Grow(1).Padding(top, right, bottom, left)
+		t := p.currentTab()
+		divider, overlay := p.look.splitColors(c, k)
+		area.Children(func() {
+			if t != nil {
+				p.paneTree(c, t, t.root, divider).Grow(1)
 			}
 		})
+		if t != nil && t.isSplit() {
+			// Over each pane not focused, its whole cell, full bleed: the
+			// padding round the panes and its side of the gaps up to the
+			// dividers' lines, round where it meets the window's bottom
+			// corners (design.md 3.5b).
+			focus := t.focus
+			area.DrawOver(func(pt *ui.Painter, r ui.Rect) {
+				inner := ui.Rect{X: r.X + left, Y: r.Y + top, W: max(r.W-left-right, 0), H: max(r.H-top-bottom, 0)}
+				for s, cell := range paneCells(t.root, r, inner, [4]bool{false, false, true, true}) {
+					if s != focus {
+						pt.FillRadii(cell.r, cell.radii(panelRadius), overlay)
+					}
+				}
+			})
+		}
 		var card hintSize
 		if hints {
 			card = p.hintCardSize(c)
@@ -270,9 +288,9 @@ func (p *termPanel) view(c *ui.Context) {
 // by side or one over the other, by its ratio, with a divider in the
 // divider color between them, splitGap from each (design.md 3.5b). Its
 // parent sizes it (Grow).
-func (p *termPanel) paneTree(c *ui.Context, t *tab, n *pane, divider, overlay ui.Color) ui.Element {
+func (p *termPanel) paneTree(c *ui.Context, t *tab, n *pane, divider ui.Color) ui.Element {
 	if n.s != nil {
-		return p.paneView(c, t, n.s, overlay)
+		return p.paneView(c, t, n.s)
 	}
 	down := n.dir == splitDown
 	box := ui.Row(c)
@@ -286,9 +304,9 @@ func (p *termPanel) paneTree(c *ui.Context, t *tab, n *pane, divider, overlay ui
 		total = box.Bounds().H
 	}
 	box.MinWidth(0).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-		a := p.paneTree(c, t, n.a, divider, overlay)
+		a := p.paneTree(c, t, n.a, divider)
 		p.divider(c, t, n, total, divider)
-		b := p.paneTree(c, t, n.b, divider, overlay)
+		b := p.paneTree(c, t, n.b, divider)
 		// Both from no size, sharing the room the divider leaves.
 		r := n.shown(total)
 		a.Grow(r).Basis(0).MinWidth(0).MinHeight(0)
@@ -385,10 +403,10 @@ func (p *termPanel) ratioChanged(t *tab) {
 	}
 }
 
-// paneView shows a pane's terminal; one not focused, in a tab split, under
-// the overlay, its cursor hollow (the terminal's, without the keyboard).
-// A press in it focuses it.
-func (p *termPanel) paneView(c *ui.Context, t *tab, s *session, overlay ui.Color) ui.Element {
+// paneView shows a pane's terminal; one not focused, in a tab split, its
+// cursor hollow (the terminal's, without the keyboard), under the overlay
+// the terminal area draws over its cell (view). A press in it focuses it.
+func (p *termPanel) paneView(c *ui.Context, t *tab, s *session) ui.Element {
 	if s.pending {
 		// Started in the frame that shows it, so that the program starts
 		// at the size of the view, not at 80×24 (which agents'
@@ -403,9 +421,6 @@ func (p *termPanel) paneView(c *ui.Context, t *tab, s *session, overlay ui.Color
 		}
 	})
 	s.rect = cell.Bounds()
-	if t.isSplit() && t.focus != s {
-		cell.DrawOver(func(pt *ui.Painter, r ui.Rect) { pt.Fill(r, overlay, 0) })
-	}
 	cell.Children(func() {
 		if s.term == nil {
 			ui.Box(c).Grow(1) // it could not start: the capsule says why

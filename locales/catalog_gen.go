@@ -738,6 +738,24 @@ func (msgs Messages) TermHintCloseTab() string {
 	return Catalog.Format(msgs.locale, "termHintCloseTab", nil)
 }
 
+// TermHintClosePane says "Close Pane"
+// in the language the app shows.
+//
+// Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
+// the row of ⌘W in place of Close Tab while the tab is split, as ⌘W
+// closes the focused pane first.
+func TermHintClosePane() string { return In(i18n.Locale()).TermHintClosePane() }
+
+// TermHintClosePane says "Close Pane"
+// in the language of msgs.
+//
+// Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
+// the row of ⌘W in place of Close Tab while the tab is split, as ⌘W
+// closes the focused pane first.
+func (msgs Messages) TermHintClosePane() string {
+	return Catalog.Format(msgs.locale, "termHintClosePane", nil)
+}
+
 // TermHintHide says "Press Twice to Hide"
 // in the language the app shows.
 //
@@ -8447,15 +8465,17 @@ func (msgs Messages) RowHiddenSpoken() string {
 // ActionHideFromSearch says "Hide from Search"
 // in the language the app shows.
 //
-// Search panel, Cmd-K menu: the last item, hides the row's item in the
-// search (copy.md 19.6).
+// Search panel, Cmd-K menu: the last of the usual items (an app's
+// Uninstall… alone after it), hides the row's item in the search (copy.md
+// 19.6).
 func ActionHideFromSearch() string { return In(i18n.Locale()).ActionHideFromSearch() }
 
 // ActionHideFromSearch says "Hide from Search"
 // in the language of msgs.
 //
-// Search panel, Cmd-K menu: the last item, hides the row's item in the
-// search (copy.md 19.6).
+// Search panel, Cmd-K menu: the last of the usual items (an app's
+// Uninstall… alone after it), hides the row's item in the search (copy.md
+// 19.6).
 func (msgs Messages) ActionHideFromSearch() string {
 	return Catalog.Format(msgs.locale, "actionHideFromSearch", nil)
 }

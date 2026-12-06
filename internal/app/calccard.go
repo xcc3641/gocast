@@ -382,10 +382,10 @@ func fitHead(s string, max float32, measure func(string) float32) string {
 // dimmed while it has no answer (launcher.menuDim).
 func (l *launcher) calcActions() []action {
 	return []action{
-		{"doc.on.doc", locales.CalcCopyAnswer(), []string{"↩"}, l.primary},
-		{"doc.on.clipboard", l.target.label(l.target.app.Name), []string{"⌘", "↩"}, l.secondary},
-		{"equal.square", locales.CalcCopyEquation(), nil, func() { l.calcCopy(func(c calcCard) string { return c.equation }) }},
-		{"number", locales.CalcCopyNumber(), nil, func() { l.calcCopy(func(c calcCard) string { return c.number }) }},
+		{"doc.on.doc", locales.CalcCopyAnswer(), []string{"↩"}, l.primary, false},
+		{"doc.on.clipboard", l.target.label(l.target.app.Name), []string{"⌘", "↩"}, l.secondary, false},
+		{"equal.square", locales.CalcCopyEquation(), nil, func() { l.calcCopy(func(c calcCard) string { return c.equation }) }, false},
+		{"number", locales.CalcCopyNumber(), nil, func() { l.calcCopy(func(c calcCard) string { return c.number }) }, false},
 	}
 }
 

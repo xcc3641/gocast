@@ -260,6 +260,10 @@
   "@termHintCloseTab": {
     "description": "Shortcut hints while ⌘ is held in the floating terminal (copy.md 14): the row of ⌘W."
   },
+  "termHintClosePane": "Close Pane",
+  "@termHintClosePane": {
+    "description": "Shortcut hints while ⌘ is held in the floating terminal (copy.md 14): the row of ⌘W in place of Close Tab while the tab is split, as ⌘W closes the focused pane first."
+  },
   "termHintHide": "Press Twice to Hide",
   "@termHintHide": {
     "description": "Shortcut hints while ⌘ is held in the floating terminal (copy.md 14): the row of ⌘W pressed twice quickly, which hides the terminal."
@@ -2562,7 +2566,7 @@
   },
   "actionHideFromSearch": "Hide from Search",
   "@actionHideFromSearch": {
-    "description": "Search panel, Cmd-K menu: the last item, hides the row's item in the search (copy.md 19.6)."
+    "description": "Search panel, Cmd-K menu: the last of the usual items (an app's Uninstall… alone after it), hides the row's item in the search (copy.md 19.6)."
   },
   "hiddenFromSearchNotice": "Hidden from search. Undo in Settings.",
   "@hiddenFromSearchNotice": {

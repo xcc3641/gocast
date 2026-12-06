@@ -356,3 +356,76 @@ func TestScreensCmdHints(t *testing.T) {
 	shot("cmdhints-on-zh-dark", "zh-Hans", 1000, 600, true, true)
 	shot("cmdhints-capsule-zh", "zh-Hans", 760, 400, false, true)
 }
+
+// Too short for every row, the card leaves out ⌘0 first, then ⌘V, then
+// ⌘C (design.md 3.5a).
+func TestHintCardDropOrder(t *testing.T) {
+	inLocale(t, "en")
+	rows := hintRows(false)
+	measure := func(string, float32) float32 { return 0 }
+	need := func(n int) float32 { return float32(n)*hintRowHShort + 2*hintPadShort + termInset + hintShortTop }
+	for _, tc := range []struct {
+		termH float32
+		gone  []string
+	}{
+		{need(len(rows)), nil},
+		{need(len(rows)) - 1, []string{locales.TermHintActualSize()}},
+		{need(len(rows)-1) - 1, []string{locales.TermHintActualSize(), locales.TermHintPaste()}},
+		{need(len(rows)-2) - 1, []string{locales.TermHintActualSize(), locales.TermHintPaste(), locales.TermHintCopy()}},
+		{100, []string{locales.TermHintActualSize(), locales.TermHintPaste(), locales.TermHintCopy()}},
+	} {
+		sz := hintCardFor(rows, tc.termH, measure)
+		shown := map[string]bool{}
+		for _, r := range sz.rows {
+			shown[r.name] = true
+		}
+		var gone []string
+		for _, name := range []string{locales.TermHintActualSize(), locales.TermHintPaste(), locales.TermHintCopy()} {
+			if !shown[name] {
+				gone = append(gone, name)
+			}
+		}
+		if fmt.Sprint(gone) != fmt.Sprint(tc.gone) || len(sz.rows) != len(rows)-len(tc.gone) {
+			t.Errorf("%v high: left out %v (%d rows), want %v", tc.termH, gone, len(sz.rows), tc.gone)
+		}
+	}
+}
+
+// ⌘W's row is Close Tab, but Close Pane in a tab split, which ⌘W closes
+// a pane of first (copy.md 14), in both languages; back to Close Tab as
+// the tab is one pane again.
+func TestHintCloseRowFollowsSplit(t *testing.T) {
+	for _, loc := range []string{"en", "zh-Hans"} {
+		p, tt := splitPanel(t, 1)
+		inLocale(t, loc)
+		shows := func(when string, want, not string) {
+			t.Helper()
+			cmdUp(tt, 0) // after a shortcut, ⌘ let go first
+			tt.Frame()
+			cmdDown(tt, ui.Cmd)
+			tt.Advance(cmdHintDelay)
+			if !has(tt, want) || has(tt, not) {
+				t.Errorf("%s, %s: %q %v, %q %v", loc, when, want, has(tt, want), not, has(tt, not))
+			}
+			cmdUp(tt, 0)
+			tt.Frame()
+		}
+		closeTab, closePane := locales.TermHintCloseTab(), locales.TermHintClosePane()
+		shows("one pane", closeTab, closePane)
+		tt.Key(ui.Cmd, ui.KeyD)
+		settle(tt)
+		if !p.tabs[0].isSplit() {
+			t.Fatal("⌘D did not split")
+		}
+		shows("split", closePane, closeTab)
+		tt.Key(ui.Cmd, ui.KeyW)
+		settle(tt)
+		if len(p.tabs) != 1 || p.tabs[0].isSplit() {
+			t.Fatalf("⌘W: %d tabs, split %v", len(p.tabs), len(p.tabs) == 1 && p.tabs[0].isSplit())
+		}
+		shows("one pane again", closeTab, closePane)
+	}
+	if locales.TermHintClosePane() == "" {
+		t.Fatal("no Close Pane")
+	}
+}

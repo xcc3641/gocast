@@ -141,13 +141,18 @@ type hintRow struct {
 	spare  bool
 }
 
-// hintRows are the card's rows (copy.md 14).
-func hintRows() []hintRow {
+// hintRows are the card's rows (copy.md 14): ⌘W's, in a tab split, Close
+// Pane, which it closes first (design.md 3.5).
+func hintRows(split bool) []hintRow {
 	one := func(name string, caps ...string) hintRow { return hintRow{name: name, combos: [][]string{caps}} }
 	spare := func(r hintRow) hintRow { r.spare = true; return r }
+	closeName := locales.TermHintCloseTab()
+	if split {
+		closeName = locales.TermHintClosePane()
+	}
 	return []hintRow{
 		one(locales.TermHintNewTab(), "⌘", "T"),
-		one(locales.TermHintCloseTab(), "⌘", "W"),
+		one(closeName, "⌘", "W"),
 		one(locales.TermHintHide(), "⌘", "W"),
 		one(locales.TermHintPrevTab(), "⌘", "⇧", "["),
 		one(locales.TermHintNextTab(), "⌘", "⇧", "]"),
@@ -171,7 +176,8 @@ type hintSize struct {
 // hintCardSize is the size of the hint card in this frame.
 func (p *termPanel) hintCardSize(c *ui.Context) hintSize {
 	_, h := c.Size()
-	return hintCardFor(hintRows(), h-tabBarH, func(text string, size float32) float32 {
+	t := p.currentTab()
+	return hintCardFor(hintRows(t != nil && t.isSplit()), h-tabBarH, func(text string, size float32) float32 {
 		tw, _ := c.MeasureText(0, ui.Span{Text: text, Size: size})
 		return tw
 	})

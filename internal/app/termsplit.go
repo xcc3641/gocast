@@ -256,6 +256,77 @@ func paneRects(n *pane, r ui.Rect, into map[*session]ui.Rect) map[*session]ui.Re
 	return into
 }
 
+// paneCell is the room of a pane that the overlay of a pane not focused
+// covers (design.md 3.5b), and which of its corners are the window's:
+// round, clockwise from the top left.
+type paneCell struct {
+	r     ui.Rect
+	round [4]bool
+}
+
+// radii are the cell's corner radii: radius at the window's corners,
+// clockwise from the top left (Painter.FillRadii), none at the others.
+func (c paneCell) radii(radius float32) [4]float32 {
+	var out [4]float32
+	for i, on := range c.round {
+		if on {
+			out[i] = radius
+		}
+	}
+	return out
+}
+
+// paneCells are the cells of the panes of the tree n laid out in inner
+// (paneRects), in outer, the terminal area with its padding (from the
+// tab bar's bottom edge to the window's edges): each pane's rect stretched
+// to outer's edges where it touches them, the padding taken in, and to the
+// divider's line where it meets a divider, the line itself left out.
+// round are outer's corners that are the window's, clockwise from the top
+// left; a cell's corner is round where it is one of those.
+func paneCells(n *pane, outer, inner ui.Rect, round [4]bool) map[*session]paneCell {
+	into := map[*session]paneCell{}
+	// Edges as left, top, right and bottom; touch, those that are
+	// outer's.
+	type edges struct{ l, t, r, b float32 }
+	var walk func(n *pane, cell edges, touch [4]bool, lay ui.Rect)
+	walk = func(n *pane, cell edges, touch [4]bool, lay ui.Rect) {
+		switch {
+		case n == nil:
+		case n.s != nil:
+			// Corners clockwise from the top left: each between two edges.
+			at := [4]bool{touch[0] && touch[1], touch[1] && touch[2], touch[2] && touch[3], touch[3] && touch[0]}
+			var pc paneCell
+			pc.r = ui.Rect{X: cell.l, Y: cell.t, W: max(cell.r-cell.l, 0), H: max(cell.b-cell.t, 0)}
+			for i := range at {
+				pc.round[i] = at[i] && round[i]
+			}
+			into[n.s] = pc
+		case n.dir == splitRight:
+			room := max(lay.W-splitRoom, 0)
+			w := room * n.shown(lay.W)
+			line := lay.X + w + splitGap
+			a, b := cell, cell
+			a.r, b.l = line, line+splitLine
+			ta, tb := touch, touch
+			ta[2], tb[0] = false, false
+			walk(n.a, a, ta, ui.Rect{X: lay.X, Y: lay.Y, W: w, H: lay.H})
+			walk(n.b, b, tb, ui.Rect{X: lay.X + w + splitRoom, Y: lay.Y, W: room - w, H: lay.H})
+		default:
+			room := max(lay.H-splitRoom, 0)
+			h := room * n.shown(lay.H)
+			line := lay.Y + h + splitGap
+			a, b := cell, cell
+			a.b, b.t = line, line+splitLine
+			ta, tb := touch, touch
+			ta[3], tb[1] = false, false
+			walk(n.a, a, ta, ui.Rect{X: lay.X, Y: lay.Y, W: lay.W, H: h})
+			walk(n.b, b, tb, ui.Rect{X: lay.X, Y: lay.Y + h + splitRoom, W: lay.W, H: room - h})
+		}
+	}
+	walk(n, edges{outer.X, outer.Y, outer.X + outer.W, outer.Y + outer.H}, [4]bool{true, true, true, true}, inner)
+	return into
+}
+
 // A direction focus moves in, to the pane next to the focused one
 // (⌘⌥ and the arrows).
 type moveDir uint8

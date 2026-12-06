@@ -480,6 +480,27 @@ func menuRowDim(c *ui.Context, k tokens, icon, label, note string, caps []string
 	})
 }
 
+// menuRowDanger is menuRow for an action that can't be undone (the search
+// panel's Uninstall…, design.md 2.5c): its icon and name in the system's
+// red (destructive), its keys and chosen gray as any row's.
+func menuRowDanger(c *ui.Context, k tokens, icon, label string, caps []string, chosen bool, act func()) {
+	bg := ui.Transparent
+	if chosen {
+		bg = k.selection
+	}
+	c.Key(label)
+	ui.Row(c).Height(menuRowHeight).Padding(0, menuRowPadR, 0, menuRowPad).Radius(8).Gap(8).AlignItems(ui.Center).Background(bg).
+		Role(ui.RoleMenuItem).Label(label).OnClick(act).Children(func() {
+		if icon != "" {
+			sfsymbols.Symbol(c, icon).Size(16).Color(k.destructive)
+		}
+		ui.Text(c, label).FontSize(13).TextColor(k.destructive).SingleLine().Shrink(1).Grow(1).Margin(0, menuNameGap-8, 0, 0)
+		if len(caps) > 0 {
+			keycapsColored(c, k, caps, 12, k.textOnGlass)
+		}
+	})
+}
+
 // menuTitle is the small title over a popup menu's rows.
 func menuTitle(c *ui.Context, k tokens, title string) {
 	ui.Text(c, title).FontSize(12).TextColor(k.textOnGlass).Padding(6, menuRowPad, 4, menuRowPad).SingleLine()
