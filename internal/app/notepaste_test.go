@@ -22,10 +22,10 @@ func TestNotesPasteHTML(t *testing.T) {
 	html := `<meta charset="utf-8"><h2 style="font-family:Arial;color:red;font-size:30px"><b>Title</b></h2>` +
 		`<p><span style="color:#888;font-size:18px">Some </span><b>bold</b>, <i>italic</i>, <s>gone</s>, <a href="https://example.com">link</a> and <code>code</code></p>` +
 		`<ul><li>one</li><li>two</li></ul><ol><li>first</li><li>second</li></ol>` +
-		`<blockquote>quoted</blockquote><pre><code>let x = 1</code></pre><hr><table><tr><td>a</td><td>b</td></tr></table><p><img src="x.png">after</p>`
+		`<blockquote>quoted</blockquote><pre><code>let x = 1</code></pre><hr><table><tr><td>a</td><td>b</td></tr></table><p><img src="x.png"> after</p><p><img src="y.png"></p><p>end</p>`
 	nt.tt.SetClipboardData(clipData(transfer.Bytes(transfer.HTML, []byte(html)), transfer.Bytes(transfer.Text, []byte("Title"))))
 	nt.key(ui.Cmd, ui.KeyV)
-	want := "## Title\nSome **bold**, *italic*, ~~gone~~, [link](https://example.com) and `code`\n- one\n- two\n1. first\n2. second\n> quoted\n```\nlet x = 1\n```\n***\na b\nafter\n"
+	want := "## Title\nSome **bold**, *italic*, ~~gone~~, [link](https://example.com) and `code`\n- one\n- two\n1. first\n2. second\n> quoted\n```\nlet x = 1\n```\n***\na b\nafter\nend\n"
 	if got := nt.md(); got != want {
 		t.Errorf("pasted\n%s\nwant\n%s", got, want)
 	}

@@ -2,6 +2,7 @@ package app
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/transfer"
@@ -127,10 +128,12 @@ func noteFormats(t richtext.Text, ink notes.Ink) (richtext.Text, bool) {
 			continue
 		}
 		runs := make([]richtext.Run, 0, len(p.Runs))
+		pictures := false
 		for _, r := range p.Runs {
 			a := r.Attributes
 			if a.Attachment != nil {
-				continue // pictures go
+				pictures = true // pictures go
+				continue
 			}
 			if p.Style.Heading > 0 {
 				a.Weight = 0 // a heading is bold already
@@ -138,6 +141,18 @@ func noteFormats(t richtext.Text, ink notes.Ink) (richtext.Text, bool) {
 			r.Attributes = a
 			r.Text = strings.ReplaceAll(r.Text, ruleSentinel, "")
 			runs = append(runs, r)
+		}
+		if pictures {
+			// The spaces beside a picture gone go too, and a line of
+			// pictures alone.
+			if len(runs) > 0 {
+				runs[0].Text = strings.TrimLeft(runs[0].Text, " \u00a0")
+				runs[len(runs)-1].Text = strings.TrimRight(runs[len(runs)-1].Text, " \u00a0")
+			}
+			runs = slices.DeleteFunc(runs, func(r richtext.Run) bool { return r.Text == "" })
+			if len(runs) == 0 {
+				continue
+			}
 		}
 		p.Runs = runs
 		out = append(out, p)
