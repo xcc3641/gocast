@@ -14,11 +14,13 @@ English.
 - 刚装好或刚更新的应用不再一直没有图标：下次唤出面板就补上，应用更新换了图标也会跟着换。
 - 在悬浮终端里按 ⌘W 只关当前标签，不再把整个终端收起；想收起就连按两次 ⌘W，其余标签和里面的程序照常跑。按住 ⌘ 的提示里也写上了。
 - 悬浮终端可以分屏了：⌘D 向右分、⌘⇧D 向下分，每块是一个独立的终端。点一下或按 ⌘⌥ 方向键切换，拖中间的线调大小，双击线回到一半一半；⌘W 先关当前这块。分屏和比例在 Gocast 重开后都还在。
+- 修好了一个少见的问题：悬浮终端的后台刚启动时，偶尔会马上退出，或者还在跑却再也连不上，终端只好在 Gocast 里跑，Gocast 重开后也找不回来。
 
 - Select an app in the search panel, press ⌘K and choose Uninstall…. With [Mole](https://github.com/tw93/Mole) installed, Mole does it in a new floating-terminal tab; without it, the app goes to the Trash once you confirm, and you can put it back. System and Apple apps don’t have this action.
 - Apps that were just installed or updated no longer stay without an icon: it shows the next time you open the panel, and an app that changes its icon in an update shows the new one.
 - In the floating terminal, ⌘W closes just the current tab instead of hiding the whole terminal. Press ⌘W twice quickly to hide it; the other tabs and their programs keep running. The hints shown while you hold ⌘ say so too.
 - Split the floating terminal into panes, each its own terminal: ⌘D splits right, ⌘⇧D splits down. Click a pane or press ⌘⌥ and an arrow key to switch, drag the line between panes to resize them, and double-click it to share the room evenly again; ⌘W closes the current pane first. Panes and their sizes come back when Gocast restarts.
+- Fixed a rare problem where the floating terminal’s background process, just after it started, quit at once or kept running but could no longer be reached, so terminals ran in Gocast instead and didn’t come back after Gocast restarted.
 
 ## [0.3.3] - 2026-11-25
 

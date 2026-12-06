@@ -764,26 +764,70 @@ func TestMalformedFrame(t *testing.T) {
 	}
 }
 
-// The host closes the descriptors it got without close-on-exec, which
-// its programs would get too, and keeps its own.
-func TestCloseInherited(t *testing.T) {
-	inherited, err := syscall.Open("/dev/null", syscall.O_RDONLY, 0)
+// The host keeps the programs it starts from the descriptors that lack
+// close-on-exec, and closes none of them: code of the host's own may hold
+// one. It closed them, and Metal, whose shader cache package init opens
+// with fopen, then closed its number again, which the host's socket or
+// the runtime's signal pipe had taken by then: Gocast found the host
+// gone, or the host crashed.
+func TestNoInherit(t *testing.T) {
+	held, err := syscall.Open("/dev/null", syscall.O_RDONLY, 0) // as fopen opens
 	if err != nil {
 		t.Fatal(err)
 	}
-	own, err := os.Open("/dev/null")
+	noInherit(held, held+1)
+	flags, err := fcntl(held, syscall.F_GETFD, 0)
+	if err != nil {
+		t.Fatalf("closed under its owner: %v", err)
+	}
+	if flags&syscall.FD_CLOEXEC == 0 {
+		t.Error("not close-on-exec: programs get it")
+	}
+	if err := syscall.Close(held); err != nil { // its owner's close
+		t.Errorf("its owner's close: %v", err)
+	}
+}
+
+// The host starts in a session of its own, in /, reading /dev/null and
+// writing its log, with the environment it is given and no other
+// descriptor of Gocast's, even one without close-on-exec, which it would
+// have to close itself (TestNoInherit).
+func TestStartDetached(t *testing.T) {
+	const perl = "/usr/bin/perl"
+	if _, err := os.Stat(perl); err != nil {
+		t.Skip("no perl")
+	}
+	leak, err := syscall.Open("/dev/null", syscall.O_RDONLY, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer own.Close()
-	closeInherited(inherited, inherited+1)
-	closeInherited(int(own.Fd()), int(own.Fd())+1)
-	if _, err := fcntl(inherited, syscall.F_GETFD, 0); err != syscall.EBADF {
-		syscall.Close(inherited)
-		t.Errorf("inherited: %v, want closed", err)
+	defer syscall.Close(leak)
+	out, err := os.Create(filepath.Join(t.TempDir(), "log"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, err := fcntl(int(own.Fd()), syscall.F_GETFD, 0); err != nil {
-		t.Errorf("own: %v", err)
+	defer out.Close()
+	script := `use Cwd; $| = 1;
+print "fd ", (-e "/dev/fd/$ARGV[0]" ? "open" : "closed"), "\n";
+print "leader ", (getpgrp() == $$ ? "yes" : "no"), "\n";
+print "cwd ", getcwd(), "\n";
+print "stdin ", ((stat STDIN)[6] == (stat "/dev/null")[6] ? "null" : "other"), "\n";
+print "env $ENV{GOCAST_TEST}\n";
+print STDERR "stderr\n";`
+	p, err := startDetached([]string{perl, "-e", script, fmt.Sprint(leak)}, []string{"GOCAST_TEST=yes"}, out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st, err := p.Wait(); err != nil || !st.Success() {
+		t.Fatalf("%v %v", st, err)
+	}
+	b, err := os.ReadFile(out.Name())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "fd closed\nleader yes\ncwd /\nstdin null\nenv yes\nstderr\n"
+	if string(b) != want {
+		t.Errorf("got\n%s\nwant\n%s", b, want)
 	}
 }
 

@@ -133,8 +133,8 @@ func Ensure(dir, exe string) (*Client, error) {
 }
 
 // spawn starts the host, in a session of its own, so that it outlives
-// Gocast: no terminal, no MYGO_AUTOMATION (the automation plugin would
-// listen there too), its output in its log.
+// Gocast: no terminal, no descriptor of Gocast's, no MYGO_AUTOMATION (the
+// automation plugin would listen there too), its output in its log.
 func spawn(dir, exe string) (exited <-chan struct{}, err error) {
 	// Appended to: a host still ending writes its last lines there too.
 	// Cut short once it grew past a megabyte.
@@ -147,24 +147,36 @@ func spawn(dir, exe string) (exited <-chan struct{}, err error) {
 		return nil, err
 	}
 	defer logf.Close()
-	cmd := exec.Command(exe, Flag, dir)
-	cmd.Dir = "/"
-	cmd.Stdout, cmd.Stderr = logf, logf
+	var env []string
 	for _, kv := range os.Environ() {
 		if !strings.HasPrefix(kv, "MYGO_AUTOMATION=") {
-			cmd.Env = append(cmd.Env, kv)
+			env = append(env, kv)
 		}
 	}
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	if err := cmd.Start(); err != nil {
+	p, err := startDetached([]string{exe, Flag, dir}, env, logf)
+	if err != nil {
 		return nil, err
 	}
 	done := make(chan struct{})
 	go func() {
-		_ = cmd.Wait() // no zombie while Gocast runs
+		_, _ = p.Wait() // no zombie while Gocast runs
 		close(done)
 	}()
 	return done, nil
+}
+
+// startDetachedExec is startDetached with Go's fork and exec, which pass
+// on every descriptor that lacks close-on-exec.
+func startDetachedExec(argv, env []string, out *os.File) (*os.Process, error) {
+	cmd := exec.Command(argv[0], argv[1:]...)
+	cmd.Dir = "/"
+	cmd.Env = env
+	cmd.Stdout, cmd.Stderr = out, out
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+	return cmd.Process, nil
 }
 
 // lockWait is how long a host started waits for the one before it,
@@ -175,9 +187,16 @@ const lockWait = closeGrace + 5*time.Second
 // terminal ended (or the app was uninstalled): the executable's whole life
 // when started with Flag. A host already running keeps the folder.
 func Main(dir, build string) {
-	// Before anything opens a file: what Gocast left open without
-	// close-on-exec would go on to every program.
-	closeInherited(3, maxFD())
+	// What was left open without close-on-exec would go on to every
+	// program (Gocast passes none, an older one did): marked so, never
+	// closed. The process's own threads hold some already, which they
+	// close later themselves: Metal opens its shader cache with fopen as
+	// package init compiles a shader (plugins/glass). Closed here, a
+	// number went on to the lock, the socket or the runtime's signal pipe,
+	// which their close then closed: Gocast found the host gone, its
+	// socket refusing it, or the host crashed (signal_recv: inconsistent
+	// state), its terminals with it.
+	noInherit(3, maxFD())
 	log.SetPrefix("terminal host: ")
 	log.SetFlags(log.LstdFlags)
 	sock, err := SocketPath(dir)
@@ -280,7 +299,7 @@ func hostSignals() (stop func()) {
 }
 
 // maxFD is the highest number a descriptor may have, plus one, as far as
-// closeInherited looks.
+// noInherit looks.
 func maxFD() int {
 	var lim syscall.Rlimit
 	if syscall.Getrlimit(syscall.RLIMIT_NOFILE, &lim) != nil || lim.Cur > 1<<16 {
@@ -289,14 +308,16 @@ func maxFD() int {
 	return int(lim.Cur)
 }
 
-// closeInherited closes the descriptors from to before that lack
-// close-on-exec: those the process got from the one that started it
-// (Go opens its own with close-on-exec, and the runtime's too).
-func closeInherited(from, before int) {
+// noInherit marks close-on-exec the descriptors from to before that lack
+// it, for no program the host starts to get them: those the process got
+// from the one that started it, and those C code opened (Go opens its
+// own with close-on-exec, and the runtime's too). None is closed: who
+// opened it may still use it, and closes it.
+func noInherit(from, before int) {
 	for fd := from; fd < before; fd++ {
 		flags, err := fcntl(fd, syscall.F_GETFD, 0)
 		if err == nil && flags&syscall.FD_CLOEXEC == 0 {
-			syscall.Close(fd)
+			_, _ = fcntl(fd, syscall.F_SETFD, flags|syscall.FD_CLOEXEC)
 		}
 	}
 }
