@@ -10,6 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 
@@ -75,6 +76,10 @@ func (n *notesWindow) formatKey(d *richtext.Document, key ui.Key, mods ui.Modifi
 		}
 	case ui.Cmd | ui.Shift:
 		switch key {
+		case ui.KeyV:
+			// Paste and Match Style is the editor's, but in a block of
+			// code, which the clipboard's text stays in.
+			return codePasteFunc(d, n.services.ReadClipboardData(transfer.HTML, richtext.RTF, transfer.Text))
 		case ui.KeyS:
 			return d.ToggleStrikethrough
 		case ui.KeyB:

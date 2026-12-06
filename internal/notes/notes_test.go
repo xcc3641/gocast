@@ -280,3 +280,42 @@ func TestStoreScanReadsChanges(t *testing.T) {
 		t.Errorf("changed outside: %v %q", changed, s.Note("n").Title())
 	}
 }
+
+// A block of code whose lines hold a fence is fenced longer, so that
+// they stay code when the note is read back.
+func TestCodeFenceInCode(t *testing.T) {
+	code := func(lines ...string) richtext.Text {
+		var ps []richtext.Paragraph
+		for _, l := range lines {
+			p := richtext.Paragraph{Style: richtext.ParagraphStyle{CodeBlock: true}}
+			if l != "" {
+				p.Runs = []richtext.Run{{Text: l}}
+			}
+			ps = append(ps, p)
+		}
+		return richtext.TextOf(ps...)
+	}
+	for _, c := range []struct {
+		lines []string
+		md    string
+	}{
+		{[]string{"x"}, "```\nx\n```\n"},
+		{[]string{"```", "x", "```"}, "````\n```\nx\n```\n````\n"},
+		{[]string{"  ````go", "x"}, "`````\n  ````go\nx\n`````\n"},
+	} {
+		md := Encode(code(c.lines...))
+		if md != c.md {
+			t.Errorf("%q: wrote %q, want %q", c.lines, md, c.md)
+		}
+		var back []string
+		for _, p := range Decode(md, nil).Paragraphs() {
+			if !p.Style.CodeBlock {
+				t.Errorf("%q: read back a paragraph not code", c.lines)
+			}
+			back = append(back, plain(p))
+		}
+		if !slices.Equal(back, c.lines) {
+			t.Errorf("%q: read back %q", c.lines, back)
+		}
+	}
+}

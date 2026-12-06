@@ -227,14 +227,23 @@ func (n *notesWindow) editorArea(c *ui.Context, k tokens) {
 	})
 }
 
-// onCommand takes the menus' Paste as ⌘V: over a selection of a URL on the
-// clipboard: the selection becomes a link to it (design.md 11.9), as ⌘V
-// does where the menu bar does not take it.
+// onCommand takes the menus' Paste as ⌘V and Paste and Match Style as
+// ⇧⌘V, as the keys do where the menu bar does not take them: a URL over
+// a selection links it (design.md 11.9), another app's copy keeps the
+// note's formats, and in a block of code the text pastes as code.
 func (n *notesWindow) onCommand(name string) bool {
-	if name != "paste" || n.cur == nil {
+	if n.cur == nil {
 		return false
 	}
-	if fn := n.formatKey(n.cur.doc, ui.KeyV, ui.Cmd); fn != nil {
+	mods := ui.Cmd
+	switch name {
+	case "paste":
+	case "pasteAndMatchStyle":
+		mods |= ui.Shift
+	default:
+		return false
+	}
+	if fn := n.formatKey(n.cur.doc, ui.KeyV, mods); fn != nil {
 		fn()
 		return true
 	}

@@ -68,20 +68,25 @@ func IsRuleParagraph(p richtext.Paragraph) bool {
 func Encode(t richtext.Text) string {
 	var lines []string
 	var numbers []int
-	inCode, codeQuote := false, ""
+	inCode, codeQuote, codeFence := false, "", ""
+	var paras []richtext.Paragraph
 	for _, p := range t.Paragraphs() {
+		paras = append(paras, p)
+	}
+	for i, p := range paras {
 		st := p.Style
 		q := ""
 		if st.Quote {
 			q = strings.Repeat("> ", max(st.QuoteDepth, 1))
 		}
 		if inCode && (!st.CodeBlock || q != codeQuote) {
-			lines = append(lines, codeQuote+"```")
+			lines = append(lines, codeQuote+codeFence)
 			inCode = false
 		}
 		if st.CodeBlock {
 			if !inCode {
-				lines = append(lines, q+"```")
+				codeFence = fenceFor(paras[i:], q)
+				lines = append(lines, q+codeFence)
 				inCode, codeQuote = true, q
 			}
 			lines = append(lines, q+plain(p))
@@ -122,9 +127,30 @@ func Encode(t richtext.Text) string {
 		lines = append(lines, q+prefix+inline(p, prefix))
 	}
 	if inCode {
-		lines = append(lines, codeQuote+"```")
+		lines = append(lines, codeQuote+codeFence)
 	}
 	return strings.Join(lines, "\n") + "\n"
+}
+
+// fenceFor is the fence of the block of code that paras start with, in
+// quotation q: "```", or a backtick longer than the longest run of them
+// a line of it starts with, so that no line of code closes it.
+func fenceFor(paras []richtext.Paragraph, q string) string {
+	n := 3
+	for _, p := range paras {
+		st := p.Style
+		pq := ""
+		if st.Quote {
+			pq = strings.Repeat("> ", max(st.QuoteDepth, 1))
+		}
+		if !st.CodeBlock || pq != q {
+			break
+		}
+		line := strings.TrimLeft(plain(p), " ")
+		run := len(line) - len(strings.TrimLeft(line, "`"))
+		n = max(n, run+1)
+	}
+	return strings.Repeat("`", n)
 }
 
 func plain(p richtext.Paragraph) string {

@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui/richtext"
@@ -192,7 +193,11 @@ func paraString(p richtext.Paragraph) string {
 // pasteFunc is what ⌘V does in the note, as pasteText reads the
 // clipboard; nil leaves the paste to the editor.
 func (n *notesWindow) pasteFunc(d *richtext.Document) func() {
-	p := pasteText(n.services.ReadClipboardData(richtext.Format, transfer.HTML, richtext.RTF, transfer.Markdown, transfer.Text), n.ruleInk)
+	data := n.services.ReadClipboardData(richtext.Format, transfer.HTML, richtext.RTF, transfer.Markdown, transfer.Text)
+	if fn := codePasteFunc(d, data); fn != nil {
+		return fn
+	}
+	p := pasteText(data, n.ruleInk)
 	switch p.kind {
 	case pasteRich:
 		return func() { d.Insert(p.rich) }
@@ -200,4 +205,69 @@ func (n *notesWindow) pasteFunc(d *richtext.Document) func() {
 		return func() { d.InsertText(p.plain) }
 	}
 	return nil
+}
+
+// fenceLine is a line that a block of code starts with as it is typed,
+// the editor's Return making it the block: "```", or "```go".
+var fenceLine = regexp.MustCompile("^ {0,3}```[^`]*$")
+
+// codePasteFunc is what a paste does with the caret in a block of code,
+// or at the end of a fence typed for one ("```" not yet a block): the
+// clipboard's text goes in as code, as it is, its indents and blank
+// lines kept, a "```" in it a line of code; no formats, no Markdown
+// read. Nil where the caret is elsewhere, or the clipboard has no text.
+func codePasteFunc(d *richtext.Document, data transfer.Data) func() {
+	anchor, caret := d.Selection()
+	a, z := min(anchor, caret), max(anchor, caret)
+	t := d.Text()
+	st := t.ParagraphStyleAt(a)
+	ps, pe := t.ParagraphRange(a)
+	fence := false
+	if !st.CodeBlock {
+		if a != z || a != pe || st.Heading > 0 || st.List != richtext.NoList || !fenceLine.MatchString(t.Slice(ps, pe).String()) {
+			return nil
+		}
+		fence = true
+	}
+	s := clipboardText(data)
+	if s == "" {
+		return nil
+	}
+	code := richtext.ParagraphStyle{CodeBlock: true, Indent: st.Indent, Quote: st.Quote, QuoteDepth: st.QuoteDepth}
+	return func() {
+		d.Edit(func(e *richtext.Edit) {
+			start := a
+			if fence {
+				start = ps
+				e.ReplaceString(ps, pe, s, richtext.Attributes{})
+			} else {
+				e.ReplaceString(a, z, s, richtext.Attributes{})
+			}
+			end := start + utf8.RuneCountInString(s)
+			e.FormatParagraphs(start, end, func(p *richtext.ParagraphStyle) {
+				id := p.ID
+				*p = code
+				p.ID = id
+			})
+			e.Select(end, end)
+		})
+	}
+}
+
+// clipboardText is the clipboard's text, as code pastes: its plain text,
+// else the text of its HTML or RTF, newlines as the note's.
+func clipboardText(data transfer.Data) string {
+	s := ""
+	if b, err := data.Read(transfer.Text); err == nil && len(b) > 0 {
+		s = string(b)
+	} else if b, err := data.Read(transfer.HTML); err == nil && len(b) > 0 {
+		s = richtext.ParseHTML(string(b)).String()
+	} else if b, err := data.Read(richtext.RTF); err == nil && len(b) > 0 {
+		s = richtext.ParseRTF(b).String()
+	}
+	s = strings.ReplaceAll(s, "\r\n", "\n")
+	s = strings.ReplaceAll(s, "\r", "\n")
+	s = strings.ReplaceAll(s, "\u2029", "\n")
+	s = strings.ReplaceAll(s, "\u2028", "\n")
+	return s
 }
