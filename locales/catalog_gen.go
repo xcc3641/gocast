@@ -11168,22 +11168,6 @@ func (msgs Messages) GeneralTermBackendToGocast() string {
 	return Catalog.Format(msgs.locale, "generalTermBackendToGocast", nil)
 }
 
-// GeneralTermBackendUnreachable says "Can’t reach Rex. Open Rex first."
-// in the language the app shows.
-//
-// Settings › Floating Terminal › Run Terminals In: the warning under it
-// while Rex is chosen but can't be reached (copy.md 21.3).
-func GeneralTermBackendUnreachable() string { return In(i18n.Locale()).GeneralTermBackendUnreachable() }
-
-// GeneralTermBackendUnreachable says "Can’t reach Rex. Open Rex first."
-// in the language of msgs.
-//
-// Settings › Floating Terminal › Run Terminals In: the warning under it
-// while Rex is chosen but can't be reached (copy.md 21.3).
-func (msgs Messages) GeneralTermBackendUnreachable() string {
-	return Catalog.Format(msgs.locale, "generalTermBackendUnreachable", nil)
-}
-
 // TermRexUnreachable says "Can’t reach Rex. Open Rex and try again, or switch back to Gocast in Settings."
 // in the language the app shows.
 //
