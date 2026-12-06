@@ -293,7 +293,7 @@ func TestPrefsBackendRow(t *testing.T) {
 			connErr = &rex.ConnError{Step: rex.StepFindSocket, Kind: rex.KindNotFound, Err: os.ErrNotExist}
 			p.checkRex() // Settings to the front, Rex quit meanwhile
 			tt.Frame()
-			if tt.HasText(locales.GeneralTermBackendToRex()) || !tt.HasText(locales.GeneralTermBackendUnreachable()) {
+			if tt.HasText(locales.GeneralTermBackendToRex()) || !tt.HasText(locales.GeneralTermBackendUnreachableReason(locales.TermRexReasonNotFound())) {
 				t.Errorf("after the note, Rex out of reach: %q", tt.Texts())
 			}
 			connErr = nil
@@ -547,8 +547,8 @@ func TestPrefsRexTestConnect(t *testing.T) {
 	p.checkRex() // to the front again
 	answer()
 	tt.Frame()
-	if !tt.HasText(locales.GeneralTermBackendUnreachable()) {
-		t.Errorf("not running: %q", tt.Texts())
+	if want := locales.GeneralTermBackendUnreachableReason(locales.TermRexReasonNotFound()); !tt.HasText(want) || tt.HasText("连不上 Rex，请先打开 Rex。") {
+		t.Errorf("not running: %q, want %q", tt.Texts(), want)
 	}
 
 	connErr = &rex.ConnError{Step: rex.StepAuth, Kind: rex.KindRefused, Err: errors.New("x")}

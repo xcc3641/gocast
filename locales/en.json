@@ -3538,10 +3538,6 @@
   "@generalTermBackendToGocast": {
     "description": "Settings › Floating Terminal › Run Terminals In: the note for 6 seconds after switching to Gocast (copy.md 21.2)."
   },
-  "generalTermBackendUnreachable": "Can’t reach Rex. Open Rex first.",
-  "@generalTermBackendUnreachable": {
-    "description": "Settings › Floating Terminal › Run Terminals In: the warning under it while Rex is chosen but can't be reached (copy.md 21.3)."
-  },
   "termRexUnreachable": "Can’t reach Rex. Open Rex and try again, or switch back to Gocast in Settings.",
   "@termRexUnreachable": {
     "description": "Floating terminal: in place of a tab running in Rex while Rex can't be reached (copy.md 21.3)."

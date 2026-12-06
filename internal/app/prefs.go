@@ -1303,9 +1303,8 @@ func (p *prefsWindow) backendRow(c *ui.Context, k tokens, g *group) {
 				ui.Text(c, locales.GeneralTermBackendConnecting()).FontSize(12).LineHeight(1.4).TextColor(k.textSecondary)
 			})
 		}
-	case chosen == settings.BackendRex && p.rexFail != nil && p.rexFail.Kind == rex.KindNotFound:
-		note, noteColor = locales.GeneralTermBackendUnreachable(), k.warning
 	case chosen == settings.BackendRex && p.rexFail != nil:
+		// Can't reach Rex: and why, whatever the reason (copy.md 21.5).
 		note, noteColor = locales.GeneralTermBackendUnreachableReason(rexReason(p.rexFail)), k.warning
 	case p.backendNote != "":
 		note = p.backendNote
