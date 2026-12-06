@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"log"
 	"math"
@@ -20,6 +21,7 @@ import (
 
 	"gocast/internal/ghosttyconf"
 	"gocast/internal/presets"
+	"gocast/internal/rex"
 	"gocast/internal/settings"
 	"gocast/internal/shortcut"
 	"gocast/internal/sysact"
@@ -88,6 +90,19 @@ type session struct {
 	fontSize   float32
 	announced  bool // the banner was read out
 	done       bool // its command ended: a plain terminal now (design.md 3.6)
+
+	// splitFrom is the pane it was split from, under it with splitDown:
+	// where Rex places its block (newPlace).
+	splitFrom *session
+	splitDown bool
+	// rexOff: its terminal in Rex could not start, or come back, Rex out
+	// of reach; rexReq is what to start once it is back, for one that
+	// never started (termrex.go).
+	rexOff bool
+	rexReq *termhost.CreateRequest
+	// rexLostAt is when its stream last ended without its block: joined
+	// again at once, it waits for Try Again (rexLost).
+	rexLostAt time.Time
 }
 
 func (s *session) plain() bool { return s.presetID == "" }
@@ -140,6 +155,19 @@ type termPanel struct {
 	sysDark bool                // the system's appearance in the last frame, which applyLook takes too
 	themed  bool                // the appearance the terminals' themes are of (termLook.termThemes)
 	hints   cmdHints            // the shortcut hints while Command is held (cmdhints.go)
+
+	// Rex (termrex.go): out of reach since rexDownAt, which the tabs of
+	// Rex's say after rexGrace; said so (rexSaid), and read out; the
+	// pill that says it is back, till rexPill; Try Again in progress; the
+	// blocks seen in the session's view; the blocks being made.
+	rexDown      bool
+	rexDownAt    time.Time
+	rexSaid      bool
+	rexAnnounced bool
+	rexPill      time.Time
+	rexTrying    bool
+	rexSeen      map[string]bool
+	rexPending   int
 }
 
 func newTermPanel(g *gocast) *termPanel {
@@ -251,12 +279,22 @@ func (p *termPanel) view(c *ui.Context) {
 		area := ui.Column(c).Grow(1).Padding(top, right, bottom, left)
 		t := p.currentTab()
 		divider, overlay := p.look.splitColors(c, k)
+		// Rex out of reach, its tab says so in place of its terminals
+		// (design.md 4.4); the tab bar stays.
+		covered := p.rexCovers(t, c.Now())
+		p.rexWake(c, t, c.Now())
+		if !covered {
+			p.rexAnnounced = false
+		}
 		area.Children(func() {
-			if t != nil {
+			switch {
+			case covered:
+				p.rexEmpty(c, k)
+			case t != nil:
 				p.paneTree(c, t, t.root, divider).Grow(1)
 			}
 		})
-		if t != nil && t.isSplit() {
+		if t != nil && t.isSplit() && !covered {
 			// Over each pane not focused, its whole cell, full bleed: the
 			// padding round the panes and its side of the gaps up to the
 			// dividers' lines, round where it meets the window's bottom
@@ -275,7 +313,11 @@ func (p *termPanel) view(c *ui.Context) {
 		if hints {
 			card = p.hintCardSize(c)
 		}
-		if s != nil {
+		switch {
+		case covered:
+		case p.rexPillShown(t, c.Now()):
+			p.rexPillCapsule(c, k, card.w)
+		case s != nil:
 			p.capsules(c, k, s, card.w)
 		}
 		if hints {
@@ -935,7 +977,12 @@ func (p *termPanel) newTab(pr *presets.Preset) {
 // newTabHost is where a new tab's terminals run, the backend Settings
 // has; nil runs them in Gocast. A tab keeps its own for its whole life,
 // whatever Settings has later: its splits run there too.
-func (p *termPanel) newTabHost() *termHost { return p.g.host }
+func (p *termPanel) newTabHost() *termHost {
+	if p.g.rexHost != nil && p.g.settings.TermBackend() == settings.BackendRex {
+		return p.g.rexHost
+	}
+	return p.g.host
+}
 
 // nextSeq is the place of a tab opened after the others, as the host
 // keeps it (tabMeta.Seq).
@@ -962,10 +1009,16 @@ func (p *termPanel) activate(i int) {
 // tellActive tells the host the terminal the user last had: the pane
 // focused of the tab showing, which comes back focused.
 func (p *termPanel) tellActive(s *session) {
-	if s.id != "" {
-		id := s.id
-		p.request(s.host, "set active", "active", func(c termBackend) error { return c.SetActive(id) })
+	if s.id == "" {
+		return
 	}
+	id := s.id
+	if p.isRex(s.host) {
+		p.tellRexActive(id)
+		return
+	}
+	p.request(s.host, "set active", "active", func(c termBackend) error { return c.SetActive(id) })
+	p.tellRexActive("")
 }
 
 // syncVisible tells the host which terminals show: the active tab's
@@ -990,7 +1043,7 @@ func (p *termPanel) split(dir splitDir) {
 		return
 	}
 	p.keys++
-	s := &session{pending: true, key: p.keys, fontSize: p.fontSize(), host: t.focus.host}
+	s := &session{pending: true, key: p.keys, fontSize: p.fontSize(), host: t.focus.host, splitFrom: t.focus, splitDown: dir == splitDown}
 	t.splitAt(t.focus, s, dir)
 	p.saveTabMeta(t)
 	if p.win != nil { // nil: drawn in a test
@@ -1048,6 +1101,14 @@ func (p *termPanel) saveMeta(s *session) {
 		return
 	}
 	id, meta := s.id, s.meta()
+	if p.isRex(s.host) {
+		// Gocast keeps it, not Rex: without connecting to it.
+		if store := p.g.rexStore; store != nil {
+			s.host.run("meta "+id, func() { store.setMeta(id, meta) })
+		}
+		p.labelRex(s.tab)
+		return
+	}
 	p.request(s.host, "set meta", "meta "+id, func(c termBackend) error { return c.SetMeta(id, meta) })
 }
 
@@ -1333,9 +1394,17 @@ func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn,
 	h := s.host
 	restored := id != ""
 	req.Meta = s.meta()
+	at := p.placeOf(s)
+	inRex := p.isRex(h)
+	if inRex && !restored {
+		p.rexPending++
+	}
 	h.run("", func() {
-		st, created, err := h.open(req, id)
+		st, created, err := h.open(req, at, id)
 		p.win.Update(func() {
+			if inRex && !restored {
+				p.rexPending--
+			}
 			switch {
 			case s.term != term: // closed meanwhile
 				if st != nil {
@@ -1344,6 +1413,8 @@ func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn,
 				if created != "" {
 					p.request(h, "close", "", func(c termBackend) error { return c.CloseTerminal(created) })
 				}
+			case err != nil && inRex && !(restored && rex.IsNotFound(err)):
+				p.rexFailed(s, term, conn, req, restored, err)
 			case err != nil && restored:
 				log.Printf("terminal host: attach: %v", err)
 				s.term, s.conn, s.id = nil, nil, ""
@@ -1373,6 +1444,10 @@ func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn,
 				if s.tab != nil && !bytes.Equal(s.meta(), req.Meta) {
 					p.saveTabMeta(s.tab)
 				}
+				if inRex {
+					p.rexSeenID(s.id)
+					p.rexUp()
+				}
 			}
 		})
 	})
@@ -1384,6 +1459,10 @@ func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn,
 // dim line under it, over a new shell in its folder, a plain terminal
 // now, in a host started anew.
 func (p *termPanel) lost(s *session) {
+	if p.isRex(s.host) {
+		p.rexLost(s)
+		return
+	}
 	old := s.term
 	cols, rows := old.Size()
 	prefill := disconnected(old.History())
@@ -1466,17 +1545,35 @@ func (p *termPanel) addRestored(h *termHost, list []termhost.Session, active str
 		return
 	}
 	tabs := restoredTabs(panes, active, func() int { p.keys++; return p.keys })
-	sel := slices.IndexFunc(tabs, func(t *tab) bool { return t.focus.id == active })
+	for _, t := range tabs {
+		t.back = true
+	}
+	sel := -1
+	if active != "" {
+		sel = slices.IndexFunc(tabs, func(t *tab) bool { return t.focus.id == active })
+	}
 	cur := p.currentTab()
 	was := len(p.tabs)
-	p.tabs = append(tabs, p.tabs...)
+	// Among the tabs restored before, of the other backend, in their
+	// places (tabMeta.Seq), before those opened meanwhile.
+	var back, rest []*tab
+	for _, t := range p.tabs {
+		if t.back {
+			back = append(back, t)
+		} else {
+			rest = append(rest, t)
+		}
+	}
+	back = append(back, tabs...)
+	slices.SortStableFunc(back, func(a, b *tab) int { return cmp.Compare(a.seq, b.seq) })
+	p.tabs = append(back, rest...)
 	switch {
-	case cur != nil:
+	case cur != nil && (!cur.back || sel < 0):
 		p.active = slices.Index(p.tabs, cur)
 	case sel >= 0:
-		p.active = sel
+		p.active = slices.Index(p.tabs, tabs[sel])
 	default:
-		p.active = len(tabs) - 1
+		p.active = slices.Index(p.tabs, tabs[len(tabs)-1])
 	}
 	// The tabs' places in order, as the host keeps them: those opened
 	// meanwhile after the restored, and tabs of a Gocast before splits,

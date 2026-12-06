@@ -117,6 +117,11 @@ type tab struct {
 	group string
 	seq   int
 	rev   int
+	// back: restored, from before Gocast started (addRestored).
+	back bool
+	// A tab of Rex's: its window, and the window's label in Rex, "" for
+	// Rex's own; the label Gocast gave it (termrex.go).
+	rexWindow, rexLabel, rexLabelSet string
 }
 
 // newTabOf is a tab of the session s alone.
@@ -170,7 +175,12 @@ func (t *tab) leaf(s *session) *pane {
 }
 
 // title is what the tab bar calls the tab: its pane focused's title.
-func (t *tab) title() string { return t.focus.title() }
+func (t *tab) title() string {
+	if l := t.rexTitle(); l != "" {
+		return l
+	}
+	return t.focus.title()
+}
 
 // splitAt splits the pane of cur in two along dir, cur in the first half
 // (left, or top), s in the second; s is focused.

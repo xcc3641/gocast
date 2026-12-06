@@ -248,7 +248,7 @@ func TestTermHostOpen(t *testing.T) {
 	h := &termHost{dir: t.TempDir(), run: func(_ string, fn func()) { fn() }}
 	req := termhost.CreateRequest{Argv: []string{"/bin/sleep", "30"}, Dir: "/", Cols: 20, Rows: 5}
 
-	st, created, err := h.open(req, "")
+	st, created, err := h.open(req, newPlace{}, "")
 	if err != nil || created == "" {
 		t.Fatalf("open: %v", err)
 	}
@@ -264,7 +264,7 @@ func TestTermHostOpen(t *testing.T) {
 		failing = true // the client connected; the stream can't
 		return c, err
 	}
-	if _, _, err := h.open(req, ""); err == nil {
+	if _, _, err := h.open(req, newPlace{}, ""); err == nil {
 		t.Fatal("opened with no stream")
 	}
 	failing = false

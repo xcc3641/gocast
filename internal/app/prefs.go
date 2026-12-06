@@ -15,6 +15,7 @@ import (
 
 	"gocast/icon"
 	"gocast/internal/presets"
+	"gocast/internal/rex"
 	"gocast/internal/settings"
 	"gocast/internal/shortcut"
 	"gocast/locales"
@@ -92,6 +93,14 @@ type prefsWindow struct {
 	termWidth  float64 // percent of the work area
 	termHeight float64
 	hideBlur   bool
+	// 终端运行在 (design.md 4.4): the option chosen, its label; whether
+	// Rex is installed, and reachable, as of the last look; the note
+	// after a switch, till backendTill (zero: from the next frame).
+	termBackend  string
+	rexAvailable bool
+	rexReachable bool
+	backendNote  string
+	backendTill  time.Time
 
 	// Clipboard.
 	clipKeep, clipPaste bool
@@ -133,8 +142,9 @@ func newPrefsWindow(g *gocast) *prefsWindow {
 		Vibrancy:      mygo.VibrancySidebar,
 		Content:       ui.View(p.view),
 	})
-	p.win.OnFocus(func() { // the default folder, gone or back meanwhile
+	p.win.OnFocus(func() { // the default folder, gone or back meanwhile; Rex too
 		p.checkDefaultFolder()
+		p.checkRex()
 		p.win.Invalidate()
 	})
 	p.win.OnClose(func(e *mygo.CloseEvent) {
@@ -173,7 +183,9 @@ func (p *prefsWindow) show(page string) {
 	p.termWidth = float64(p.g.settings.TermWidth())
 	p.termHeight = float64(p.g.settings.TermHeight())
 	p.hideBlur = !p.g.settings.KeepTerminalOnBlur
+	p.termBackend = backendLabel(p.g.settings.TermBackend())
 	p.checkDefaultFolder()
+	p.checkRex()
 	p.loadClipboard()
 	if !p.win.IsVisible() {
 		p.win.Center()
@@ -198,6 +210,7 @@ func (p *prefsWindow) showLook() {
 // the app the user was in.
 func (p *prefsWindow) hide() {
 	p.stopRecording(false)
+	p.endBackendNote()
 	p.win.Hide()
 	mygo.App.Hide()
 }
@@ -379,6 +392,9 @@ func (p *prefsWindow) sidebar(c *ui.Context, k tokens) {
 
 func (p *prefsWindow) goTo(page string) {
 	p.stopRecording(false)
+	if page != p.page {
+		p.endBackendNote()
+	}
 	p.page = page
 	if page == pageShortcuts {
 		p.enterShortcuts()
@@ -555,6 +571,7 @@ func (p *prefsWindow) terminalGroup(c *ui.Context, k tokens) {
 	lo := settings.MinTermWidth(p.g.term.workAreaWidth())
 	p.termWidth = max(p.termWidth, float64(lo))
 	newGroupNoted(c, k, locales.GeneralTerminalGroupHint(), func(g *group) {
+		p.backendRow(c, k, g)
 		p.defaultFolderRow(c, k, g)
 		p.lookRow(c, k, g)
 		g.row(c, k, locales.GeneralFontSize(), "", k.textSecondary, func() {
@@ -1179,4 +1196,86 @@ func (p *prefsWindow) chooseDefaultFolder() {
 func (p *prefsWindow) checkDefaultFolder() {
 	dir := p.g.settings.TerminalDir
 	p.folderGone = strings.TrimSpace(dir) != "" && !isDir(presets.ExpandHome(dir))
+}
+
+// --- 终端运行在 (design.md 4.4, copy.md 21) ---
+
+// backendNoteFor is how long the note after a switch shows.
+const backendNoteFor = 6 * time.Second
+
+// backendLabel is the option of the backend b (settings.TerminalBackends)
+// in 终端运行在.
+func backendLabel(b string) string {
+	if b == settings.BackendRex {
+		return locales.GeneralTermBackendRex()
+	}
+	return locales.GeneralTermBackendGocast()
+}
+
+// checkRex looks whether Rex is installed, and, chosen, whether it can be
+// reached: as Settings shows, and each time it comes to the front.
+func (p *prefsWindow) checkRex() {
+	p.rexAvailable = rex.Available()
+	p.rexReachable = p.g.settings.TermBackend() != settings.BackendRex || sysRexReachable()
+}
+
+// endBackendNote puts the usual note back under 终端运行在: the user left
+// the page.
+func (p *prefsWindow) endBackendNote() {
+	p.backendNote, p.backendTill = "", time.Time{}
+}
+
+// backendRow chooses where the floating terminal's new tabs run, first
+// in the terminal's group: only where Rex is installed, or still chosen
+// (removed since: the user must be able to switch back), or switched from
+// just now. The note under it says what the option chosen does; after a
+// switch, for backendNoteFor, that open tabs stay where they are (way A
+// of copy.md 21.2); Rex chosen out of reach, a warning.
+func (p *prefsWindow) backendRow(c *ui.Context, k tokens, g *group) {
+	chosen := p.g.settings.TermBackend()
+	if p.backendNote != "" {
+		now := c.Now()
+		if p.backendTill.IsZero() {
+			p.backendTill = now.Add(backendNoteFor)
+		}
+		if left := p.backendTill.Sub(now); left > 0 {
+			c.After(left)
+		} else {
+			p.endBackendNote()
+		}
+	}
+	if !p.rexAvailable && chosen != settings.BackendRex && p.backendNote == "" {
+		return
+	}
+	note, noteColor := locales.GeneralTermBackendGocastHint(), k.textSecondary
+	switch {
+	case p.backendNote != "":
+		note = p.backendNote
+	case chosen == settings.BackendRex && !p.rexReachable:
+		note, noteColor = locales.GeneralTermBackendUnreachable(), k.warning
+	case chosen == settings.BackendRex:
+		note = locales.GeneralTermBackendRexHint()
+	}
+	g.row(c, k, locales.GeneralTermBackend(), note, noteColor, func() {
+		labels := []string{backendLabel(settings.BackendGocast), backendLabel(settings.BackendRex)}
+		sel := ui.Select(c, &p.termBackend, labels).Width(160).Label(locales.GeneralTermBackend())
+		if !sel.Changed() {
+			return
+		}
+		b := settings.BackendGocast
+		p.backendNote = locales.GeneralTermBackendToGocast()
+		if p.termBackend == labels[1] {
+			b = settings.BackendRex
+			p.backendNote = locales.GeneralTermBackendToRex()
+		}
+		if b == chosen {
+			p.endBackendNote()
+			return
+		}
+		p.backendTill = time.Time{} // from the next frame, which shows it
+		p.g.settings.SetTermBackend(b)
+		p.g.saveSettings()
+		p.checkRex()
+		c.Invalidate()
+	})
 }

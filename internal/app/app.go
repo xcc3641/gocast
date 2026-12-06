@@ -44,6 +44,10 @@ type gocast struct {
 	launcher *launcher
 	term     *termPanel
 	host     *termHost // where the floating terminal's programs run
+	// rexHost is Rex, where they run as Settings has it (termrex.go),
+	// with what Gocast keeps of its tabs there.
+	rexHost  *termHost
+	rexStore *rexStore
 	prefs    *prefsWindow
 	notes    *notesWindow
 	tray     *mygo.Tray
@@ -350,9 +354,14 @@ func (g *gocast) ready() {
 	g.calc = newCalcService(g)
 	g.setUpAwake() // before the search panel, which shows Keep Awake
 	g.launcher = newLauncher(g)
-	g.host = newTermHost(termHostDir(g.dir, sysBundleID(), sysDevBuild()))
+	hostDir := termHostDir(g.dir, sysBundleID(), sysDevBuild())
+	g.host = newTermHost(hostDir)
+	g.rexStore = loadRexStore(filepath.Join(hostDir, rexStoreName))
+	g.rexHost = newRexHost(g.rexStore)
 	g.term = newTermPanel(g)
-	g.term.restore() // the tabs of the terminals that went on as Gocast quit
+	g.rexHost.connected = g.term.watchRex
+	g.term.restore()    // the tabs of the terminals that went on as Gocast quit
+	g.term.restoreRex() // and those in Rex
 	g.prefs = newPrefsWindow(g)
 	g.notes = newNotesWindow(g)
 	g.updates = newUpdateService(g, time.Now())

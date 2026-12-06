@@ -1,0 +1,277 @@
+package app
+
+import (
+	"encoding/json"
+	"path/filepath"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"gocast/internal/presets"
+	"gocast/internal/rex"
+	"gocast/internal/settings"
+	"gocast/internal/termhost"
+	"gocast/locales"
+)
+
+// A tab's terminal in Rex starts as the terminal host starts it: a
+// preset's command run directly, its environment through env(1), as Rex
+// passes none, at the view's size; a plain terminal, Rex's login shell;
+// either closing its block as it ends.
+func TestRexShell(t *testing.T) {
+	plain := rexShell(termhost.CreateRequest{Dir: "/tmp"}, "Terminal")
+	if plain.Direct || plain.Command != nil || plain.Dir != "/tmp" || plain.Label != "Terminal" || !plain.CloseOnExit {
+		t.Errorf("a plain terminal: %+v", plain)
+	}
+	argv := []string{"/bin/zsh", "-lic", "pi"}
+	sh := rexShell(termhost.CreateRequest{Argv: argv, Env: []string{"A=1", "B=x y"}, Cols: 80, Rows: 24, CellW: 8, CellH: 17}, "Agent")
+	want := []string{"/usr/bin/env", "A=1", "B=x y", "/bin/zsh", "-lic", "pi"}
+	if !sh.Direct || !slices.Equal(sh.Command, want) || sh.Size != (rex.Size{Cols: 80, Rows: 24, CellWidth: 8, CellHeight: 17}) {
+		t.Errorf("a preset: %+v, want %q", sh, want)
+	}
+	if sh := rexShell(termhost.CreateRequest{Env: []string{"A=1"}}, ""); !sh.Direct || len(sh.Command) != 4 || sh.Command[2] != presets.UserShell() || sh.Command[3] != "-l" {
+		t.Errorf("an environment alone: %+v, want the user's login shell through env", sh)
+	}
+}
+
+// The session's windows list as the host lists its terminals: in their
+// windows' order, a window of two a split tab in its tab's place, with
+// what Gocast keeps of each block; a window made in Rex.app, which Gocast
+// never placed, after them; a preset's block done once its command ended.
+func TestRexSessions(t *testing.T) {
+	store := loadRexStore(filepath.Join(t.TempDir(), rexStoreName))
+	meta, _ := json.Marshal(tabMeta{PresetID: "p1", Preset: &presets.Preset{ID: "p1", Command: "pi"}, Seq: 3, Dir: "/tmp/a"})
+	store.setMeta("a", meta)
+	term := func(id string) rex.Block { return rex.Block{ID: id, Label: "shell", Flavor: rex.ShellFlavor} }
+	v := rex.View{Windows: []rex.Window{
+		{ID: "w1", FocusedBlockID: "b", Layers: []rex.Layer{{Kind: "tiled", Blocks: []rex.Block{term("a"), term("b")}, Layout: &rex.Node{Split: &rex.Split{
+			Direction: "vertical", Ratio: 0.25, Before: rex.Node{BlockID: "a"}, After: rex.Node{BlockID: "b"},
+		}}}}},
+		{ID: "w2", Layers: []rex.Layer{{Kind: "tiled", Blocks: []rex.Block{term("c"), {ID: "web", Flavor: "com.example.web"}}, Layout: &rex.Node{BlockID: "c"}}}},
+	}}
+	list := rexSessions(v, store, func(id string) bool { return id == "a" })
+	if len(list) != 3 || list[0].ID != "a" || list[1].ID != "b" || list[2].ID != "c" {
+		t.Fatalf("listed %+v", list)
+	}
+	a, b, c := readMeta(list[0].Meta), readMeta(list[1].Meta), readMeta(list[2].Meta)
+	if a.Seq != 3 || b.Seq != 3 || a.Tab != "w1" || b.Tab != "w1" || a.Dir != "/tmp/a" || a.PresetID != "p1" {
+		t.Errorf("the split window's blocks: %+v, %+v", a, b)
+	}
+	if s := a.Split; s == nil || s.Root.Dir != "down" || s.Root.Ratio != 0.25 || s.Root.A.ID != "a" || s.Root.B.ID != "b" || s.Focus != "b" {
+		t.Errorf("the split: %+v", s)
+	}
+	if !list[0].Done || list[1].Done {
+		t.Errorf("done: %v %v, want the preset's ended only", list[0].Done, list[1].Done)
+	}
+	if c.Seq <= a.Seq || c.Tab != "" || c.Split != nil {
+		t.Errorf("Rex.app's window: %+v, want after the others, a tab alone", c)
+	}
+	if rexWindowLabel(rex.Window{ID: "0123456789abcdef", Label: "Window 89abcdef"}) != "" || rexWindowLabel(rex.Window{ID: "0123456789abcdef", Label: "Mine"}) != "Mine" {
+		t.Error("a window's own label from Rex, or the user's")
+	}
+}
+
+// What Gocast keeps of its blocks in Rex lasts from one Gocast to the
+// next, in its tabs' order; blocks and windows gone from the session go
+// from it.
+func TestRexStore(t *testing.T) {
+	path := filepath.Join(t.TempDir(), rexStoreName)
+	s := loadRexStore(path)
+	if s.used() {
+		t.Fatal("a new store keeps something")
+	}
+	m := func(seq int) json.RawMessage { b, _ := json.Marshal(tabMeta{Seq: seq}); return b }
+	s.setMeta("b", m(5))
+	s.setMeta("a", m(2))
+	s.setLabel("w1", "Agent")
+	s.setLabel("w9", "Gone")
+	s.setActive("b")
+	s = loadRexStore(path)
+	list, active := s.stored()
+	if len(list) != 2 || list[0].ID != "a" || list[1].ID != "b" || active != "b" || s.label("w1") != "Agent" {
+		t.Fatalf("read back %+v, active %q", list, active)
+	}
+	s.keep(rex.View{Windows: []rex.Window{{ID: "w1", Layers: []rex.Layer{{Kind: "tiled", Blocks: []rex.Block{{ID: "a"}}}}}}})
+	s = loadRexStore(path)
+	if list, _ := s.stored(); len(list) != 1 || list[0].ID != "a" || s.label("w9") != "" || s.label("w1") != "Agent" {
+		t.Errorf("after keep: %+v, labels %+v", list, s.st.Labels)
+	}
+	s.drop("a")
+	if s.used() {
+		t.Error("dropped, still used")
+	}
+}
+
+// rexPanel is a panel whose new tabs open in Rex, a fake one, beside a
+// fake terminal host.
+func rexPanel(t *testing.T) (p *termPanel, host, rexH *termHost, sent *[]string) {
+	t.Helper()
+	sent = new([]string)
+	host, rexH = fakeHost("host", sent), fakeHost("rex", sent)
+	g := &gocast{host: host, rexHost: rexH, rexStore: loadRexStore(filepath.Join(t.TempDir(), rexStoreName))}
+	g.settings.SetTermBackend(settings.BackendRex)
+	p = &termPanel{g: g, active: -1}
+	g.term = p
+	return p, host, rexH, sent
+}
+
+// Settings choosing Rex, a new tab opens there, its splits too; choosing
+// Gocast again, the next opens in the terminal host.
+func TestNewTabInRex(t *testing.T) {
+	p, host, rexH, _ := rexPanel(t)
+	p.newTab(nil)
+	if s := p.tabs[0].focus; s.host != rexH || !p.isRexTab(p.tabs[0]) {
+		t.Fatalf("the new tab runs in %p, want Rex's %p", s.host, rexH)
+	}
+	p.split(splitDown)
+	if s := p.tabs[0].focus; s.host != rexH || s.splitFrom == nil || !s.splitDown {
+		t.Errorf("its split: %+v", s)
+	}
+	p.g.settings.SetTermBackend(settings.BackendGocast)
+	p.newTab(nil)
+	if s := p.tabs[1].focus; s.host != host || p.isRexTab(p.tabs[1]) {
+		t.Errorf("Gocast chosen again, the new tab runs in %p, want %p", s.host, host)
+	}
+}
+
+// The tabs of both backends come back in the order they had, whichever
+// answers first, before a tab opened meanwhile.
+func TestRestoredTabsOfBothBackends(t *testing.T) {
+	p, host, rexH, _ := rexPanel(t)
+	m := func(seq int) json.RawMessage { b, _ := json.Marshal(tabMeta{Seq: seq}); return b }
+	p.tabs = tabsOf(&session{key: 99, host: host})
+	p.tabs[0].seq = 1
+	p.active = 0
+	p.addRestored(rexH, []termhost.Session{{ID: "r2", Meta: m(2)}, {ID: "r4", Meta: m(4)}}, "r4")
+	p.addRestored(host, []termhost.Session{{ID: "h1", Meta: m(1)}, {ID: "h3", Meta: m(3)}}, "")
+	var ids []string
+	for _, t := range p.tabs {
+		ids = append(ids, t.focus.id)
+	}
+	if want := []string{"h1", "r2", "h3", "r4", ""}; !slices.Equal(ids, want) {
+		t.Fatalf("tabs %q, want %q", ids, want)
+	}
+	if p.active != 4 {
+		t.Errorf("active %d, want the tab opened meanwhile", p.active)
+	}
+	if !p.isRexTab(p.tabs[1]) || p.isRexTab(p.tabs[2]) {
+		t.Error("each tab in its own backend")
+	}
+}
+
+// Rex out of reach, its tabs keep their terminals for the grace, then say
+// so in their place; a pane that could not start says so at once; the
+// terminal host's tabs never do; Rex back, the pill says so for its time.
+func TestRexCovers(t *testing.T) {
+	p, host, rexH, _ := rexPanel(t)
+	rt := newTabOf(1, &session{key: 1, host: rexH, id: "r"})
+	ht := newTabOf(2, &session{key: 2, host: host, id: "h"})
+	now := time.Now()
+	p.rexDropped(false)
+	if p.rexCovers(rt, now) {
+		t.Error("covered at once")
+	}
+	if !p.rexCovers(rt, now.Add(rexGrace+time.Millisecond)) || p.rexCovers(ht, now.Add(time.Hour)) {
+		t.Error("after the grace: Rex's tab not covered, or the host's covered")
+	}
+	p.rexUp()
+	if p.rexCovers(rt, now.Add(time.Hour)) || p.rexPillShown(rt, time.Now()) {
+		t.Error("back before it was said: still covered, or the pill shown")
+	}
+	rt.focus.rexOff = true
+	if !p.rexCovers(rt, now) {
+		t.Error("a pane that could not start not covered")
+	}
+	p.rexDropped(true)
+	p.rexSaid = true // shown
+	p.rexUp()
+	if !p.rexPillShown(rt, time.Now()) || p.rexPillShown(rt, time.Now().Add(rexPillFor)) || p.rexPillShown(ht, time.Now()) {
+		t.Error("the pill: not for its time over Rex's tab alone")
+	}
+}
+
+// Over a tab of Rex's out of reach the panel says so, with Try Again and
+// Open Settings, read out once; the tab bar stays.
+func TestRexEmptyState(t *testing.T) {
+	inLocale(t, "zh-Hans")
+	p, _, rexH, _ := rexPanel(t)
+	s := &session{key: 1, host: rexH, id: "r", rexOff: true}
+	p.tabs = []*tab{newTabOf(1, s)}
+	p.active = 0
+	tt := ui.NewTester(func(c *ui.Context) { p.rexEmpty(c, tokensFor(c)) }, 600, 300)
+	tt.Frame()
+	for _, text := range []string{locales.TermRexUnreachable(), locales.TermRexRetry(), locales.TermRexOpenSettings()} {
+		if !tt.HasText(text) {
+			t.Errorf("%q not shown: %q", text, tt.Texts())
+		}
+	}
+	if !p.rexAnnounced || !p.rexSaid {
+		t.Error("not read out")
+	}
+}
+
+// 终端运行在 shows first on the terminal's page only with Rex installed,
+// or chosen; switching, it says for a while that open tabs stay, then
+// what the option does, or, Rex chosen out of reach, that it can't be
+// reached.
+func TestPrefsBackendRow(t *testing.T) {
+	for _, avail := range []string{"0", "1"} {
+		t.Run(avail, func(t *testing.T) {
+			t.Setenv(rex.EnvAvailable, avail)
+			old := sysRexReachable
+			t.Cleanup(func() { sysRexReachable = old })
+			reachable := false
+			sysRexReachable = func() bool { return reachable }
+			p, tt := prefsWindowTester(t, "zh-Hans", pagePresets, nil)
+			p.checkRex()
+			tt.Frame()
+			if tt.HasText(locales.GeneralTermBackend()) != (avail == "1") {
+				t.Fatalf("Rex installed %s: the row shown %v", avail, !(avail == "1"))
+			}
+			if avail == "0" {
+				return
+			}
+			if !tt.HasText(locales.GeneralTermBackendGocastHint()) {
+				t.Errorf("no note for Gocast: %q", tt.Texts())
+			}
+			sel, ok := tt.AccessByRole(ui.RolePopUpButton, locales.GeneralTermBackend())
+			if !ok {
+				t.Fatalf("no select: %+v", tt.AccessAll())
+			}
+			tt.ClickAt(sel.Bounds.X+sel.Bounds.W/2, sel.Bounds.Y+sel.Bounds.H/2)
+			tt.Frame()
+			if err := tt.Click(locales.GeneralTermBackendRex()); err != nil {
+				t.Fatal(err)
+			}
+			tt.Frame()
+			if p.g.settings.TermBackend() != settings.BackendRex {
+				t.Fatalf("chose %q", p.g.settings.TermBackend())
+			}
+			if s, err := settings.Load(p.g.settingsPath()); err != nil || s.TermBackend() != settings.BackendRex {
+				t.Errorf("saved %q, %v", s.TerminalBackend, err)
+			}
+			if !tt.HasText(locales.GeneralTermBackendToRex()) {
+				t.Errorf("no note of the switch: %q", tt.Texts())
+			}
+			tt.Advance(backendNoteFor + time.Second)
+			tt.Frame()
+			if tt.HasText(locales.GeneralTermBackendToRex()) || !tt.HasText(locales.GeneralTermBackendUnreachable()) {
+				t.Errorf("after the note, Rex out of reach: %q", tt.Texts())
+			}
+			reachable = true
+			p.checkRex() // Settings to the front
+			tt.Frame()
+			if !tt.HasText(locales.GeneralTermBackendRexHint()) {
+				t.Errorf("Rex in reach: %q", tt.Texts())
+			}
+			t.Setenv(rex.EnvAvailable, "0") // removed, still chosen
+			p.checkRex()
+			tt.Frame()
+			if !tt.HasText(locales.GeneralTermBackend()) {
+				t.Error("Rex removed while chosen: the row went")
+			}
+		})
+	}
+}

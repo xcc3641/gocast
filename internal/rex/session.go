@@ -12,7 +12,8 @@ const SessionLabel = "Gocast"
 
 const (
 	terminalCreator = "com.superlogical.terminal"
-	shellFlavor     = "com.superlogical.terminal.shell"
+	// ShellFlavor is the flavor of a terminal block (Block.Flavor).
+	ShellFlavor = "com.superlogical.terminal.shell"
 )
 
 // View is a session as session.view reports it: its windows in order,
@@ -134,20 +135,33 @@ func (s Size) args() map[string]any {
 // Dir (home when empty or gone), at Size (80×24 when zero), in Theme's
 // colors. Rex passes no environment of the caller's: PathPrepend goes in
 // front of PATH, and InitialInput is typed once the program starts.
+//
+// Command runs through the user's login shell, unless Direct: then as it
+// is, its first word the program. The block closes once its program
+// exits, unless it failed at once (Rex leaves it open to be read), or
+// always with CloseOnExit.
 type Shell struct {
 	Command      []string
+	Direct       bool
 	Dir          string
 	PathPrepend  []string
 	Size         Size
 	Theme        *Theme
 	InitialInput string
 	Label        string
+	CloseOnExit  bool
 }
 
 func (sh Shell) node() map[string]any {
 	opts := map[string]any{}
 	if len(sh.Command) > 0 {
 		opts["command"] = sh.Command
+		if sh.Direct {
+			opts["shell"] = "none"
+		}
+	}
+	if sh.CloseOnExit {
+		opts["exit"] = map[string]any{"on_completion": true, "quick_exit_threshold_ms": 0}
 	}
 	if sh.Dir != "" {
 		opts["cwd"] = sh.Dir
@@ -164,7 +178,7 @@ func (sh Shell) node() map[string]any {
 	if sh.InitialInput != "" {
 		opts["initial_input"] = sh.InitialInput
 	}
-	b := map[string]any{"flavor": shellFlavor, "options": opts}
+	b := map[string]any{"flavor": ShellFlavor, "options": opts}
 	if sh.Label != "" {
 		b["label"] = sh.Label
 	}
@@ -283,7 +297,8 @@ type Change struct {
 // them, in order, on the client's goroutine for events: windows and
 // blocks made, closed, moved or relabeled, in Gocast or in Rex.app, come
 // with the new view. After the client's connection came back, a Change
-// with the view read anew follows its EventRejoined. cancel stops it.
+// with the view read anew follows its EventRejoined; EventDropped and
+// EventLost come too, without a view. cancel stops it.
 func (s *Session) Watch(fn func(Change)) (cancel func()) {
 	return s.c.Subscribe(func(ev Event) {
 		switch {
@@ -295,7 +310,7 @@ func (s *Session) Watch(fn func(Change)) (cancel func()) {
 				ch.Destroyed = true
 			}
 			fn(ch)
-		case ev.Type == EventLost:
+		case ev.Type == EventLost || ev.Type == EventDropped:
 			fn(Change{Event: ev})
 		case ev.SessionID != s.ID:
 		case ev.Type == "session_destroyed":

@@ -10987,3 +10987,195 @@ func UninstallTrashFailed(app string) string { return In(i18n.Locale()).Uninstal
 func (msgs Messages) UninstallTrashFailed(app string) string {
 	return Catalog.Format(msgs.locale, "uninstallTrashFailed", map[string]any{"app": app})
 }
+
+// GeneralTermBackend says "Run Terminals In"
+// in the language the app shows.
+//
+// Settings › Floating Terminal: the row choosing where the floating
+// terminal's tabs run (copy.md 21.1), shown only with Rex installed.
+func GeneralTermBackend() string { return In(i18n.Locale()).GeneralTermBackend() }
+
+// GeneralTermBackend says "Run Terminals In"
+// in the language of msgs.
+//
+// Settings › Floating Terminal: the row choosing where the floating
+// terminal's tabs run (copy.md 21.1), shown only with Rex installed.
+func (msgs Messages) GeneralTermBackend() string {
+	return Catalog.Format(msgs.locale, "generalTermBackend", nil)
+}
+
+// GeneralTermBackendGocast says "Gocast"
+// in the language the app shows.
+//
+// Settings › Floating Terminal › Run Terminals In: the option of Gocast
+// (copy.md 21.1).
+func GeneralTermBackendGocast() string { return In(i18n.Locale()).GeneralTermBackendGocast() }
+
+// GeneralTermBackendGocast says "Gocast"
+// in the language of msgs.
+//
+// Settings › Floating Terminal › Run Terminals In: the option of Gocast
+// (copy.md 21.1).
+func (msgs Messages) GeneralTermBackendGocast() string {
+	return Catalog.Format(msgs.locale, "generalTermBackendGocast", nil)
+}
+
+// GeneralTermBackendRex says "Rex"
+// in the language the app shows.
+//
+// Settings › Floating Terminal › Run Terminals In: the option of Rex;
+// Rex is not translated (copy.md 21.0).
+func GeneralTermBackendRex() string { return In(i18n.Locale()).GeneralTermBackendRex() }
+
+// GeneralTermBackendRex says "Rex"
+// in the language of msgs.
+//
+// Settings › Floating Terminal › Run Terminals In: the option of Rex;
+// Rex is not translated (copy.md 21.0).
+func (msgs Messages) GeneralTermBackendRex() string {
+	return Catalog.Format(msgs.locale, "generalTermBackendRex", nil)
+}
+
+// GeneralTermBackendGocastHint says "Terminals keep running when you quit or update Gocast."
+// in the language the app shows.
+//
+// Settings › Floating Terminal › Run Terminals In: the note under it
+// while Gocast is chosen (copy.md 21.1).
+func GeneralTermBackendGocastHint() string { return In(i18n.Locale()).GeneralTermBackendGocastHint() }
+
+// GeneralTermBackendGocastHint says "Terminals keep running when you quit or update Gocast."
+// in the language of msgs.
+//
+// Settings › Floating Terminal › Run Terminals In: the note under it
+// while Gocast is chosen (copy.md 21.1).
+func (msgs Messages) GeneralTermBackendGocastHint() string {
+	return Catalog.Format(msgs.locale, "generalTermBackendGocastHint", nil)
+}
+
+// GeneralTermBackendRexHint says "Tabs and panes live in a “Gocast” space in Rex, so you can pick them up in the Rex app and on iPhone."
+// in the language the app shows.
+//
+// Settings › Floating Terminal › Run Terminals In: the note under it
+// while Rex is chosen (copy.md 21.1).
+func GeneralTermBackendRexHint() string { return In(i18n.Locale()).GeneralTermBackendRexHint() }
+
+// GeneralTermBackendRexHint says "Tabs and panes live in a “Gocast” space in Rex, so you can pick them up in the Rex app and on iPhone."
+// in the language of msgs.
+//
+// Settings › Floating Terminal › Run Terminals In: the note under it
+// while Rex is chosen (copy.md 21.1).
+func (msgs Messages) GeneralTermBackendRexHint() string {
+	return Catalog.Format(msgs.locale, "generalTermBackendRexHint", nil)
+}
+
+// GeneralTermBackendToRex says "New terminals run in Rex. Open tabs stay as they are."
+// in the language the app shows.
+//
+// Settings › Floating Terminal › Run Terminals In: the note for 6
+// seconds after switching to Rex (copy.md 21.2).
+func GeneralTermBackendToRex() string { return In(i18n.Locale()).GeneralTermBackendToRex() }
+
+// GeneralTermBackendToRex says "New terminals run in Rex. Open tabs stay as they are."
+// in the language of msgs.
+//
+// Settings › Floating Terminal › Run Terminals In: the note for 6
+// seconds after switching to Rex (copy.md 21.2).
+func (msgs Messages) GeneralTermBackendToRex() string {
+	return Catalog.Format(msgs.locale, "generalTermBackendToRex", nil)
+}
+
+// GeneralTermBackendToGocast says "New terminals run in Gocast. Open tabs stay as they are."
+// in the language the app shows.
+//
+// Settings › Floating Terminal › Run Terminals In: the note for 6
+// seconds after switching to Gocast (copy.md 21.2).
+func GeneralTermBackendToGocast() string { return In(i18n.Locale()).GeneralTermBackendToGocast() }
+
+// GeneralTermBackendToGocast says "New terminals run in Gocast. Open tabs stay as they are."
+// in the language of msgs.
+//
+// Settings › Floating Terminal › Run Terminals In: the note for 6
+// seconds after switching to Gocast (copy.md 21.2).
+func (msgs Messages) GeneralTermBackendToGocast() string {
+	return Catalog.Format(msgs.locale, "generalTermBackendToGocast", nil)
+}
+
+// GeneralTermBackendUnreachable says "Can’t reach Rex. Open Rex first."
+// in the language the app shows.
+//
+// Settings › Floating Terminal › Run Terminals In: the warning under it
+// while Rex is chosen but can't be reached (copy.md 21.3).
+func GeneralTermBackendUnreachable() string { return In(i18n.Locale()).GeneralTermBackendUnreachable() }
+
+// GeneralTermBackendUnreachable says "Can’t reach Rex. Open Rex first."
+// in the language of msgs.
+//
+// Settings › Floating Terminal › Run Terminals In: the warning under it
+// while Rex is chosen but can't be reached (copy.md 21.3).
+func (msgs Messages) GeneralTermBackendUnreachable() string {
+	return Catalog.Format(msgs.locale, "generalTermBackendUnreachable", nil)
+}
+
+// TermRexUnreachable says "Can’t reach Rex. Open Rex and try again, or switch back to Gocast in Settings."
+// in the language the app shows.
+//
+// Floating terminal: in place of a tab running in Rex while Rex can't be
+// reached (copy.md 21.3).
+func TermRexUnreachable() string { return In(i18n.Locale()).TermRexUnreachable() }
+
+// TermRexUnreachable says "Can’t reach Rex. Open Rex and try again, or switch back to Gocast in Settings."
+// in the language of msgs.
+//
+// Floating terminal: in place of a tab running in Rex while Rex can't be
+// reached (copy.md 21.3).
+func (msgs Messages) TermRexUnreachable() string {
+	return Catalog.Format(msgs.locale, "termRexUnreachable", nil)
+}
+
+// TermRexRetry says "Try Again"
+// in the language the app shows.
+//
+// Floating terminal: the main button under termRexUnreachable, which
+// connects to Rex again (copy.md 21.3).
+func TermRexRetry() string { return In(i18n.Locale()).TermRexRetry() }
+
+// TermRexRetry says "Try Again"
+// in the language of msgs.
+//
+// Floating terminal: the main button under termRexUnreachable, which
+// connects to Rex again (copy.md 21.3).
+func (msgs Messages) TermRexRetry() string {
+	return Catalog.Format(msgs.locale, "termRexRetry", nil)
+}
+
+// TermRexOpenSettings says "Open Settings"
+// in the language the app shows.
+//
+// Floating terminal: the second button under termRexUnreachable, which
+// opens Settings › Floating Terminal (copy.md 21.3).
+func TermRexOpenSettings() string { return In(i18n.Locale()).TermRexOpenSettings() }
+
+// TermRexOpenSettings says "Open Settings"
+// in the language of msgs.
+//
+// Floating terminal: the second button under termRexUnreachable, which
+// opens Settings › Floating Terminal (copy.md 21.3).
+func (msgs Messages) TermRexOpenSettings() string {
+	return Catalog.Format(msgs.locale, "termRexOpenSettings", nil)
+}
+
+// TermRexReconnected says "Reconnected to Rex"
+// in the language the app shows.
+//
+// Floating terminal: the capsule shown for 3 seconds once Rex can be
+// reached again (copy.md 21.3).
+func TermRexReconnected() string { return In(i18n.Locale()).TermRexReconnected() }
+
+// TermRexReconnected says "Reconnected to Rex"
+// in the language of msgs.
+//
+// Floating terminal: the capsule shown for 3 seconds once Rex can be
+// reached again (copy.md 21.3).
+func (msgs Messages) TermRexReconnected() string {
+	return Catalog.Format(msgs.locale, "termRexReconnected", nil)
+}

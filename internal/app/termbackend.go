@@ -18,8 +18,9 @@ type termBackend interface {
 	// List returns its terminals, in the order they were made, and the
 	// ID SetActive last set.
 	List() (sessions []termhost.Session, active string, err error)
-	// Create starts a terminal and returns its ID.
-	Create(req termhost.CreateRequest) (string, error)
+	// Create starts a terminal and returns its ID, at where a backend
+	// that lays its terminals out itself (Rex) places it.
+	Create(req termhost.CreateRequest, at newPlace) (string, error)
 	// CloseTerminal ends a terminal: its program is hung up.
 	CloseTerminal(id string) error
 	// CloseAll ends every terminal: the backend's next request may find
@@ -84,8 +85,27 @@ func builtinBackend(dir string, spawn bool) (termBackend, error) {
 	return hostBackend{c}, nil
 }
 
+// newPlace is where a new terminal goes, for a backend that lays its
+// terminals out itself (Rex): a tab of its own, or beside the terminal
+// Anchor, as the pane split from it, right of it or, Down, under it; key
+// is the new pane's (session.key), AnchorKey the key of the pane it
+// splits, for the backend to find that terminal when it was started
+// after this request was made.
+type newPlace struct {
+	Key, AnchorKey int
+	Anchor         string
+	Down           bool
+	// Label is what the tab bar calls the pane.
+	Label string
+}
+
 // hostBackend is a termhost.Client as a termBackend.
 type hostBackend struct{ *termhost.Client }
+
+// Create starts a terminal in the host, which lays out none.
+func (b hostBackend) Create(req termhost.CreateRequest, _ newPlace) (string, error) {
+	return b.Client.Create(req)
+}
 
 func (b hostBackend) Attach(id string) (termStream, error) {
 	st, err := b.Client.Attach(id)

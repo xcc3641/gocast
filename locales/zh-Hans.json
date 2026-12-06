@@ -716,5 +716,17 @@
   "uninstallTrashTitle": "把“{app}”移到废纸篓？",
   "uninstallTrashDetail": "可以在废纸篓里把它放回原处。",
   "uninstallTrashConfirm": "移到废纸篓",
-  "uninstallTrashFailed": "没能把“{app}”移到废纸篓，可以在访达里试试"
+  "uninstallTrashFailed": "没能把“{app}”移到废纸篓，可以在访达里试试",
+  "generalTermBackend": "终端运行在",
+  "generalTermBackendGocast": "Gocast",
+  "generalTermBackendRex": "Rex",
+  "generalTermBackendGocastHint": "退出或更新 Gocast，终端也不会停。",
+  "generalTermBackendRexHint": "标签和分屏放在 Rex 里一个叫“Gocast”的地方，在 Rex App 和 iPhone 上也能接着用。",
+  "generalTermBackendToRex": "新开的终端会在 Rex 里运行，开着的标签照旧。",
+  "generalTermBackendToGocast": "新开的终端会在 Gocast 里运行，开着的标签照旧。",
+  "generalTermBackendUnreachable": "连不上 Rex，请先打开 Rex。",
+  "termRexUnreachable": "连不上 Rex。打开 Rex 后再试一次，或者在设置里换回 Gocast。",
+  "termRexRetry": "重试",
+  "termRexOpenSettings": "打开设置",
+  "termRexReconnected": "已重新连上 Rex"
 }

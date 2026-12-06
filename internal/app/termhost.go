@@ -103,6 +103,9 @@ type termHost struct {
 	// before it; one with a key in place of the one with the same key
 	// still waiting. At once in tests.
 	run func(key string, fn func())
+	// connected follows each new connection, on the host's goroutine,
+	// its lock held: Rex's, to watch its session.
+	connected func(c termBackend)
 
 	mu sync.Mutex
 	c  termBackend
@@ -188,6 +191,9 @@ func (h *termHost) client(spawn bool) (termBackend, error) {
 		return nil, err
 	}
 	h.c = c
+	if h.connected != nil {
+		h.connected(c)
+	}
 	return c, nil
 }
 
@@ -223,7 +229,7 @@ func (h *termHost) request(what, key string, fn func(c termBackend) error) {
 // started. Only the start is tried again with a host started anew: a
 // stream that can't be opened ends the terminal started for it, which
 // would run on unseen.
-func (h *termHost) open(req termhost.CreateRequest, id string) (st termStream, created string, err error) {
+func (h *termHost) open(req termhost.CreateRequest, at newPlace, id string) (st termStream, created string, err error) {
 	var c termBackend
 	err = h.do(id == "", func(cl termBackend) error {
 		c = cl
@@ -231,7 +237,7 @@ func (h *termHost) open(req termhost.CreateRequest, id string) (st termStream, c
 			return nil
 		}
 		var err error
-		created, err = cl.Create(req)
+		created, err = cl.Create(req, at)
 		return err
 	})
 	if err != nil {
@@ -255,13 +261,19 @@ func (h *termHost) open(req termhost.CreateRequest, id string) (st termStream, c
 // whose stream ended without its program, cut off from it, not the host
 // gone.
 func (h *termHost) has(id string) bool {
-	found := false
-	err := h.do(false, func(c termBackend) error {
+	found, err := h.find(id)
+	return err == nil && found
+}
+
+// find reports whether the running host has the terminal id, or the
+// error that keeps it from telling.
+func (h *termHost) find(id string) (found bool, err error) {
+	err = h.do(false, func(c termBackend) error {
 		list, _, err := c.List()
 		found = slices.ContainsFunc(list, func(s termhost.Session) bool { return s.ID == id })
 		return err
 	})
-	return err == nil && found
+	return found, err
 }
 
 // tabMeta is what the host keeps of a tab's pane (a terminal) for

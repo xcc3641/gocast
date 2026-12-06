@@ -11,16 +11,33 @@ import (
 // AppPath is where Rex.app is installed.
 const AppPath = "/Applications/Rex.app"
 
-// What Available asks the system, which tests replace.
+// The environment that points Gocast at another Rex server, as tests and
+// an instance of Gocast run apart from the user's do: EnvSocket, the
+// server's socket in place of the user's; EnvAvailable, "1" or "0", says
+// whether Rex is offered, whatever the system and Rex.app say.
+const (
+	EnvSocket    = "GOCAST_REX_SOCK"
+	EnvAvailable = "GOCAST_REX_AVAILABLE"
+)
+
+// What Available and SocketPath ask the system, which tests replace.
 var (
 	sysOSVersion = func() (string, error) { return syscall.Sysctl("kern.osproductversion") }
 	sysStat      = os.Stat
 	sysHome      = os.UserHomeDir
+	sysGetenv    = os.Getenv
 )
 
 // Available reports whether the floating terminal can run in Rex: on
-// macOS 15 or later, with Rex.app installed.
+// macOS 15 or later, with Rex.app installed; as EnvAvailable says, when
+// set.
 func Available() bool {
+	switch sysGetenv(EnvAvailable) {
+	case "1":
+		return true
+	case "0":
+		return false
+	}
 	v, err := sysOSVersion()
 	if err != nil {
 		return false
@@ -34,8 +51,11 @@ func Available() bool {
 }
 
 // SocketPath is the Unix socket of the user's Rex server, where Rex.app
-// starts it.
+// starts it; EnvSocket's, when set.
 func SocketPath() string {
+	if sock := sysGetenv(EnvSocket); sock != "" {
+		return sock
+	}
 	home, err := sysHome()
 	if err != nil {
 		return ""

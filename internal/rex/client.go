@@ -95,9 +95,10 @@ type Options struct {
 // their Name (title_changed, pwd_changed, bell...). Payload is the event's
 // fields, the block's own for a block_event.
 //
-// The client adds two of its own: EventRejoined once its connection came
-// back, Payload {"resumed": bool}, after which what was read before may
-// be stale (events were lost in between); EventLost once it gave up.
+// The client adds its own: EventDropped as its connection drops, and it
+// tries to continue itself; EventRejoined once its connection came back,
+// Payload {"resumed": bool}, after which what was read before may be
+// stale (events were lost in between); EventLost once it gave up.
 type Event struct {
 	Seq       int64
 	Type      string
@@ -109,6 +110,7 @@ type Event struct {
 
 // The client's own events.
 const (
+	EventDropped  = "gocast.dropped"
 	EventRejoined = "gocast.rejoined"
 	EventLost     = "gocast.lost"
 )
@@ -379,6 +381,7 @@ func (c *Client) dropped(conn *websocket.Conn, gen int) {
 	}
 	c.rejoin = true
 	c.mu.Unlock()
+	c.post(Event{Type: EventDropped})
 	go c.rejoinLoop()
 }
 
