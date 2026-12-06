@@ -697,7 +697,7 @@ func TestScreensSplit(t *testing.T) {
 	left := "~/Work/gocast % git status\r\nOn branch split\r\nnothing to commit, working tree clean\r\n~/Work/gocast % "
 	right := "~/Work/gocast % go test ./internal/app\r\nok  \tgocast/internal/app\t5.762s\r\n~/Work/gocast % "
 	below := "~/Work/gocast % tail -f gocast.log\r\nterminal host: started\r\n"
-	shot := func(name string, look string, dark, three bool) {
+	shot := func(name string, look string, dark, three, glass bool) {
 		p, tt := hintsPanel(t, "zh-Hans", 1000, 600, left, "pi", "服务器")
 		old := startPane
 		startPane = func(_ *termPanel, s *session) {
@@ -726,6 +726,7 @@ func TestScreensSplit(t *testing.T) {
 		}
 		tt.SetScale(2)
 		tt.SetDark(dark)
+		tt.SetVibrancy(glass)
 		tt.Key(ui.Cmd, ui.KeyD)
 		settle(tt)
 		if three {
@@ -740,8 +741,129 @@ func TestScreensSplit(t *testing.T) {
 		}
 		saveScreen(t, tt, dir, name, image.Rect(0, 0, 1000, 600))
 	}
-	shot("split-ghostty-dark", settings.LookGhostty, true, false)
-	shot("split-ghostty-light", settings.LookGhostty, false, false)
-	shot("split-gocast-light", settings.LookGocast, false, false)
-	shot("split-ghostty-dark-three", settings.LookGhostty, true, true)
+	shot("split-ghostty-dark", settings.LookGhostty, true, false, false)
+	shot("split-ghostty-light", settings.LookGhostty, false, false, false)
+	shot("split-gocast-light", settings.LookGocast, false, false, false)
+	shot("split-ghostty-dark-three", settings.LookGhostty, true, true, false)
+	// On the glass (transparent where the window shows what is under it),
+	// where the overlay shows against the panel's tint: over the whole
+	// cell, round at the window's corners.
+	shot("split-gocast-light-glass", settings.LookGocast, false, false, true)
+	shot("split-gocast-light-three-glass", settings.LookGocast, false, true, true)
+}
+
+// The cells the overlay of a pane not focused covers (paneCells): each
+// pane's rect stretched to the terminal area's outer edges where it
+// touches them (the tab bar's bottom edge on top, the window's edges
+// elsewhere), and up to the divider's line, not over it, on the inner
+// sides; round only at the window's bottom corners.
+func TestPaneCells(t *testing.T) {
+	// The terminal area under a 52 high tab bar in a 1000×600 window, its
+	// padding 20 left and right, 0 on top and 12 under.
+	outer := ui.Rect{X: 0, Y: 52, W: 1000, H: 548}
+	inner := ui.Rect{X: 20, Y: 52, W: 960, H: 536}
+	windowCorners := [4]bool{false, false, true, true}
+	ss := []*session{{key: 1}, {key: 2}, {key: 3}}
+	leaf := func(i int) *pane { return &pane{s: ss[i]} }
+	split := func(dir splitDir, a, b *pane) *pane {
+		n := &pane{dir: dir, a: a, b: b, ratio: 0.5}
+		a.parent, b.parent = n, n
+		return n
+	}
+	type want struct {
+		r     ui.Rect
+		round [4]bool
+	}
+	check := func(name string, root *pane, wants map[int]want) {
+		t.Helper()
+		cells := paneCells(root, outer, inner, windowCorners)
+		if len(cells) != len(wants) {
+			t.Fatalf("%s: %d cells, want %d", name, len(cells), len(wants))
+		}
+		for s, c := range cells {
+			w := wants[s.key]
+			if !near(c.r.X, w.r.X) || !near(c.r.Y, w.r.Y) || !near(c.r.W, w.r.W) || !near(c.r.H, w.r.H) || c.round != w.round {
+				t.Errorf("%s: pane %d's cell %v round %v, want %v round %v", name, s.key, c.r, c.round, w.r, w.round)
+			}
+		}
+	}
+
+	// Right: the panes 471.5 wide each, 20 in; the divider's line at x
+	// 20+471.5+8 = 499.5. Left cell 0 to the line, right from past it to
+	// 1000, both from the tab bar's bottom (52) to the window's (600).
+	check("right", split(splitRight, leaf(0), leaf(1)), map[int]want{
+		1: {ui.Rect{X: 0, Y: 52, W: 499.5, H: 548}, [4]bool{false, false, false, true}},
+		2: {ui.Rect{X: 500.5, Y: 52, W: 499.5, H: 548}, [4]bool{false, false, true, false}},
+	})
+	// Down: the panes (536-17)/2 = 259.5 high; the line at y
+	// 52+259.5+8 = 319.5. The top cell from the tab bar's bottom to the
+	// line, no corner round; the bottom one from past the line to the
+	// window's bottom, both its corners round.
+	check("down", split(splitDown, leaf(0), leaf(1)), map[int]want{
+		1: {ui.Rect{X: 0, Y: 52, W: 1000, H: 267.5}, [4]bool{}},
+		2: {ui.Rect{X: 0, Y: 320.5, W: 1000, H: 279.5}, [4]bool{false, false, true, true}},
+	})
+	// Three: (1|(2/3)). 1 as on the right split's left; 2 and 3 from past
+	// the vertical line to the window's right edge, split at the line of
+	// the right half's down split, at y 319.5.
+	check("three", split(splitRight, leaf(0), split(splitDown, leaf(1), leaf(2))), map[int]want{
+		1: {ui.Rect{X: 0, Y: 52, W: 499.5, H: 548}, [4]bool{false, false, false, true}},
+		2: {ui.Rect{X: 500.5, Y: 52, W: 499.5, H: 267.5}, [4]bool{}},
+		3: {ui.Rect{X: 500.5, Y: 320.5, W: 499.5, H: 279.5}, [4]bool{false, false, true, false}},
+	})
+	// One pane: its cell the whole area, both bottom corners round.
+	check("one", leaf(0), map[int]want{
+		1: {outer, [4]bool{false, false, true, true}},
+	})
+
+	c := paneCell{round: [4]bool{false, false, true, false}}
+	if got := c.radii(panelRadius); got != [4]float32{0, 0, panelRadius, 0} {
+		t.Fatalf("radii %v", got)
+	}
+}
+
+// The overlay over the pane not focused reaches the window's edges and
+// the divider's line, not drawn past the window's round corners
+// (design.md 3.5b): the left pane's bottom padding and its half of the
+// gap are dimmed as the right pane's are not, and the corner outside the
+// window's rounding is left clear. In Gocast's look, its terminals'
+// background made red to see the overlay by (in the tester, without the
+// glass, it is the panel's).
+func TestSplitOverlayFullBleed(t *testing.T) {
+	p, tt := splitPanel(t, 1)
+	p.g.settings.SetTermLook(settings.LookGocast)
+	p.lookChanged()
+	tt.Frame()
+	th := *p.look.theme
+	th.Background = ui.RGB(255, 0, 0)
+	p.look.theme = &th
+	tt.Key(ui.Cmd, ui.KeyD)
+	settle(tt)
+	tb := p.tabs[0]
+	if tb.focus != tb.root.b.s {
+		t.Fatal("the right pane not focused")
+	}
+	img := tt.Image()
+	at := func(x, y int) [4]uint8 {
+		c := img.RGBAAt(x, y)
+		return [4]uint8{c.R, c.G, c.B, c.A}
+	}
+	line := int(tb.root.a.s.rect.X + tb.root.a.s.rect.W + splitGap)
+	// The window's bottom corners, outside the rounding: clear, as the
+	// focused pane's.
+	if l, r := at(1, 598), at(998, 598); l[3] != 0 || l != r {
+		t.Fatalf("the bottom corners %v and %v, want both clear", l, r)
+	}
+	// In the bottom padding (y 594), the edge padding (x 5) and the gap
+	// beside the line, the left pane's cell differs from the right's.
+	for _, pt := range [][2][2]int{
+		{{200, 594}, {800, 594}},
+		{{5, 300}, {994, 300}},
+		{{line - 2, 300}, {line + 3, 300}},
+		{{200, 53}, {800, 53}},
+	} {
+		if a, b := at(pt[0][0], pt[0][1]), at(pt[1][0], pt[1][1]); a == b {
+			t.Errorf("at %v %v and at %v %v: the left cell not dimmed", pt[0], a, pt[1], b)
+		}
+	}
 }

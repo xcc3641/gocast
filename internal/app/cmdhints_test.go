@@ -356,3 +356,37 @@ func TestScreensCmdHints(t *testing.T) {
 	shot("cmdhints-on-zh-dark", "zh-Hans", 1000, 600, true, true)
 	shot("cmdhints-capsule-zh", "zh-Hans", 760, 400, false, true)
 }
+
+// Too short for every row, the card leaves out ⌘0 first, then ⌘V, then
+// ⌘C (design.md 3.5a).
+func TestHintCardDropOrder(t *testing.T) {
+	inLocale(t, "en")
+	rows := hintRows()
+	measure := func(string, float32) float32 { return 0 }
+	need := func(n int) float32 { return float32(n)*hintRowHShort + 2*hintPadShort + termInset + hintShortTop }
+	for _, tc := range []struct {
+		termH float32
+		gone  []string
+	}{
+		{need(len(rows)), nil},
+		{need(len(rows)) - 1, []string{locales.TermHintActualSize()}},
+		{need(len(rows)-1) - 1, []string{locales.TermHintActualSize(), locales.TermHintPaste()}},
+		{need(len(rows)-2) - 1, []string{locales.TermHintActualSize(), locales.TermHintPaste(), locales.TermHintCopy()}},
+		{100, []string{locales.TermHintActualSize(), locales.TermHintPaste(), locales.TermHintCopy()}},
+	} {
+		sz := hintCardFor(rows, tc.termH, measure)
+		shown := map[string]bool{}
+		for _, r := range sz.rows {
+			shown[r.name] = true
+		}
+		var gone []string
+		for _, name := range []string{locales.TermHintActualSize(), locales.TermHintPaste(), locales.TermHintCopy()} {
+			if !shown[name] {
+				gone = append(gone, name)
+			}
+		}
+		if fmt.Sprint(gone) != fmt.Sprint(tc.gone) || len(sz.rows) != len(rows)-len(tc.gone) {
+			t.Errorf("%v high: left out %v (%d rows), want %v", tc.termH, gone, len(sz.rows), tc.gone)
+		}
+	}
+}
