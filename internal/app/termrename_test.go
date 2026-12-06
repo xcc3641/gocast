@@ -408,6 +408,38 @@ func TestRenameRex(t *testing.T) {
 	}
 }
 
+// A tab just made in Rex, whose window a view had before its block's id
+// came back (the view read as the block was made and joined), knows its
+// window as the id comes, without another change of Rex's: renamed, its
+// window is labeled.
+func TestRenameRexJustMade(t *testing.T) {
+	p, _, rexH, sent := rexPanel(t)
+	rexH.backend = func(string, bool) (termBackend, error) {
+		return namingBackend{fakeBackend{name: "rex", sent: sent}}, nil
+	}
+	inLocale(t, "en")
+	p.rexReady = true
+	s := &session{key: 1, host: rexH, fontSize: 13}
+	p.tabs = tabsOf(s)
+	p.active = 0
+	tb := p.tabs[0]
+	p.rexPending = 1 // being made (connect)
+	p.syncRex(rex.View{Windows: []rex.Window{rexWin("w1", "r1")}})
+	if len(p.tabs) != 1 || tb.rexWindow != "" {
+		t.Fatalf("while made: tabs %q, window %q", tabIDs(p), tb.rexWindow)
+	}
+	s.id = "r1" // made
+	p.rexPending = 0
+	p.rexReplay()
+	if len(p.tabs) != 1 || tb.rexWindow != "w1" || !p.rexSeen["r1"] {
+		t.Fatalf("made: tabs %q, window %q, seen %v", tabIDs(p), tb.rexWindow, p.rexSeen["r1"])
+	}
+	p.applyName(tb, "build")
+	if !slices.Contains(*sent, "rex name w1 build") || tb.title() != "build" {
+		t.Errorf("renamed: sent %q, title %q", *sent, tb.title())
+	}
+}
+
 // What a tab being renamed looks like (design.md 3.4a): Gocast's look,
 // light, and Ghostty's, dark, its text all selected.
 func TestScreensTabRename(t *testing.T) {
