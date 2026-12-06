@@ -8,11 +8,13 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
-## [Unreleased]
+## [0.3.6] - 2026-12-06
 
 - 笔记有了目录：有两个以上标题时，右上角出几根短横线，一根一个标题，正在看的那段颜色深一些。鼠标停上去展开成标题列表，点一个就滚到那里，标题闪一下。
+- 悬浮终端可以在 Rex 里运行：在设置 › 悬浮终端 › 终端运行在 里选 Rex，之后新开的标签和分屏放在 Rex 里一个叫“Gocast”的地方，在 Rex App 和 iPhone 上也能接着用；开着的标签照旧，在 Rex 里运行的标签右下角有个 Rex 标记。需要 macOS 15 或更新的系统，并且装好 Rex 才有这一项；默认不开，终端照旧在 Gocast 里运行。
 
 - Notes have contents: with two headings or more, short dashes at the top right show them, one each, the section you're reading darker. Rest the pointer on them for a list of the headings; click one to scroll there, and it flashes.
+- The floating terminal can run in Rex: choose Rex under Settings › Floating Terminal › Run Terminals In. New tabs and panes then live in a “Gocast” space in Rex, so you can pick them up in the Rex app and on iPhone; open tabs stay as they are, and a Rex badge at the bottom right marks the tabs running there. Needs macOS 15 or later with Rex installed; it’s off by default, and terminals keep running in Gocast.
 
 ## [0.3.5] - 2026-12-06
 
