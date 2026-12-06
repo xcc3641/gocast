@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"sync"
 	"time"
 
@@ -30,6 +31,13 @@ const (
 	// maxQueued is how much of the stream may wait for Read before the
 	// stream stops reading the connection: the server holds the rest.
 	maxQueued = 4 << 20
+
+	// maxUnsent is how much typing may wait while the client is out of
+	// reach, sent once it is back; more is refused.
+	maxUnsent = 1 << 20
+	// maxWritePause is the longest wait before typing not sent, the
+	// client out of reach, is tried again.
+	maxWritePause = 500 * time.Millisecond
 )
 
 // RejectError is a data connection's refusal.
@@ -83,10 +91,11 @@ type Stream struct {
 	readyOnce sync.Once
 	buf       []byte // Read's
 
-	wmu   sync.Mutex
-	wcond *sync.Cond
-	wq    []input
-	wdone bool
+	wmu    sync.Mutex
+	wcond  *sync.Cond
+	wq     []input
+	wbytes int // in wq
+	wdone  bool
 }
 
 type item struct {
@@ -216,8 +225,11 @@ func (st *Stream) run(conn *websocket.Conn) {
 // when the stream ended.
 func (st *Stream) reconnect(err error) *websocket.Conn {
 	st.mu.Lock()
-	closed := st.closed
+	closed, done := st.closed, st.done
 	st.mu.Unlock()
+	if done { // ended already (stop)
+		return nil
+	}
 	if closed {
 		st.end(nil)
 		return nil
@@ -416,15 +428,21 @@ func (st *Stream) queue(in input) error {
 	if st.wdone {
 		return io.ErrClosedPipe
 	}
+	if st.wbytes+len(in.data) > maxUnsent {
+		return ErrLost
+	}
 	st.wq = append(st.wq, in)
+	st.wbytes += len(in.data)
 	st.wcond.Signal()
 	return nil
 }
 
 // writer sends what is typed, one request at a time: the server may run
 // requests it has at once in any order. Typing queued meanwhile goes in
-// the next.
+// the next. Typing the client could not send, out of reach, waits for it
+// to be back (up to maxUnsent); the client closed, the stream ends.
 func (st *Stream) writer() {
+	pause := 50 * time.Millisecond
 	for {
 		st.wmu.Lock()
 		for len(st.wq) == 0 && !st.wdone {
@@ -435,6 +453,7 @@ func (st *Stream) writer() {
 			return
 		}
 		in := st.wq[0]
+		in.data = slices.Clone(in.data)
 		n := 1
 		if !in.paste {
 			for n < len(st.wq) && !st.wq[n].paste {
@@ -442,15 +461,43 @@ func (st *Stream) writer() {
 				n++
 			}
 		}
-		st.wq = st.wq[n:]
 		st.wmu.Unlock()
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		var err error
 		if in.paste {
-			_ = st.sess.Paste(ctx, st.block, string(in.data))
+			err = st.sess.Paste(ctx, st.block, string(in.data))
 		} else {
-			_ = st.sess.Write(ctx, st.block, in.data)
+			err = st.sess.Write(ctx, st.block, in.data)
 		}
 		cancel()
+		switch {
+		case errors.Is(err, errUnsent):
+			// Kept, with what came meanwhile, for when the client is back.
+			time.Sleep(pause)
+			pause = min(pause*2, maxWritePause)
+			continue
+		case errors.Is(err, ErrClosed):
+			st.stop(err)
+			return
+		}
+		pause = 50 * time.Millisecond
+		st.wmu.Lock()
+		for _, q := range st.wq[:n] {
+			st.wbytes -= len(q.data)
+		}
+		st.wq = st.wq[n:]
+		st.wmu.Unlock()
+	}
+}
+
+// stop ends the stream, which can't go on (its client closed), with err.
+func (st *Stream) stop(err error) {
+	st.mu.Lock()
+	conn := st.conn
+	st.mu.Unlock()
+	st.end(func() { st.err = err })
+	if conn != nil {
+		conn.CloseNow()
 	}
 }
 
@@ -471,7 +518,8 @@ func (st *Stream) Ended() (exited bool, code int, blockClosed, lost bool, err er
 	return st.exited, st.code, st.blockEnd, st.lost, st.err
 }
 
-// Close closes the stream: the terminal goes on.
+// Close closes the stream: the terminal goes on. It never waits for the
+// server (closeConn).
 func (st *Stream) Close() error {
 	st.mu.Lock()
 	if st.closed {
@@ -488,7 +536,7 @@ func (st *Stream) Close() error {
 	st.wcond.Broadcast()
 	st.wmu.Unlock()
 	if conn != nil {
-		return conn.Close(websocket.StatusNormalClosure, "")
+		closeConn(conn)
 	}
 	return nil
 }

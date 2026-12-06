@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"sync"
+	"time"
 )
 
 // SessionLabel is the label of the session the floating terminal runs
@@ -293,6 +294,9 @@ type Change struct {
 	Destroyed bool
 }
 
+// viewTimeout bounds the view Watch reads for a change.
+const viewTimeout = 10 * time.Second
+
 // Watch calls fn with the session's changes, as the server's events tell
 // them, in order, on the client's goroutine for events: windows and
 // blocks made, closed, moved or relabeled, in Gocast or in Rex.app, come
@@ -304,7 +308,10 @@ func (s *Session) Watch(fn func(Change)) (cancel func()) {
 		switch {
 		case ev.Type == EventRejoined:
 			ch := Change{Event: ev}
-			if v, err := s.View(context.Background()); err == nil {
+			ctx, cancel := context.WithTimeout(context.Background(), viewTimeout)
+			v, err := s.View(ctx)
+			cancel()
+			if err == nil {
 				ch.View = &v
 			} else if IsNotFound(err) {
 				ch.Destroyed = true
@@ -327,9 +334,11 @@ func (s *Session) Watch(fn func(Change)) (cancel func()) {
 				return
 			}
 			ch := Change{Event: ev}
-			if v, err := s.View(context.Background()); err == nil {
+			ctx, cancel := context.WithTimeout(context.Background(), viewTimeout)
+			if v, err := s.View(ctx); err == nil {
 				ch.View = &v
 			}
+			cancel()
 			fn(ch)
 		default:
 			fn(Change{Event: ev})

@@ -51,6 +51,11 @@ const (
 // may have run it.
 var ErrLost = errors.New("rex: connection lost")
 
+// errUnsent is the ErrLost of a request the client never sent, having
+// no connection, or failing to write it: the server can't have run it,
+// and it may be made again once the client is back.
+var errUnsent = fmt.Errorf("%w (not sent)", ErrLost)
+
 // ErrClosed is the error of a request to a closed client.
 var ErrClosed = errors.New("rex: client closed")
 
@@ -149,6 +154,9 @@ type Client struct {
 	opts Options
 	http *http.Client
 
+	// dialMu makes one connection at a time: the rejoin loop's, Rejoin's.
+	dialMu sync.Mutex
+
 	mu       sync.Mutex
 	conn     *websocket.Conn // nil while it has none
 	gen      int             // counts connections
@@ -159,6 +167,7 @@ type Client struct {
 	attached map[string]bool // sessions to attach again as a new client
 	lost     bool            // gave up continuing
 	rejoin   bool            // continuing
+	looping  bool            // rejoinLoop runs
 	closed   bool
 
 	subMu sync.Mutex
@@ -258,10 +267,14 @@ func (c *Client) dial(ctx context.Context) (resumed bool, err error) {
 	if w.Client != nil {
 		c.token, c.id, resumed = w.Client.ReconnectToken, w.Client.ID, w.Client.Resumed
 	}
+	old := c.conn
 	c.conn, c.lost = conn, false
 	c.gen++
 	gen := c.gen
 	c.mu.Unlock()
+	if old != nil {
+		old.CloseNow() // its read ends, a connection before this one's
+	}
 	go c.read(conn, gen)
 	go c.ping(conn)
 	return resumed, nil
@@ -380,18 +393,32 @@ func (c *Client) dropped(conn *websocket.Conn, gen int) {
 		return
 	}
 	c.rejoin = true
+	loop := !c.looping
+	c.looping = true
 	c.mu.Unlock()
 	c.post(Event{Type: EventDropped})
-	go c.rejoinLoop()
+	if loop {
+		go c.rejoinLoop()
+	}
 }
 
+// rejoinLoop connects again until the client has a connection, for as
+// long as Options.RejoinFor: one at a time, the client's only one.
 func (c *Client) rejoinLoop() {
 	deadline := time.Now().Add(c.opts.RejoinFor)
 	pause := 100 * time.Millisecond
 	for {
 		err := c.redial(context.Background())
-		if err == nil || errors.Is(err, ErrClosed) {
+		c.mu.Lock()
+		if c.closed || err == nil && c.conn != nil {
+			c.looping = false
+			c.mu.Unlock()
 			return
+		}
+		c.mu.Unlock()
+		if err == nil { // back, and dropped again meanwhile
+			deadline = time.Now().Add(c.opts.RejoinFor)
+			continue
 		}
 		if time.Now().Add(pause).After(deadline) {
 			break
@@ -400,6 +427,7 @@ func (c *Client) rejoinLoop() {
 		pause = min(pause*2, maxRejoinPause)
 	}
 	c.mu.Lock()
+	c.looping = false
 	c.rejoin = false
 	c.lost = c.conn == nil && !c.closed
 	lost := c.lost
@@ -409,9 +437,22 @@ func (c *Client) rejoinLoop() {
 	}
 }
 
-// redial connects again; as a new client, it attaches the sessions the
-// old one had.
+// redial connects again, unless the client has a connection already
+// (Rejoin and the rejoin loop each try); as a new client, it attaches the
+// sessions the old one had.
 func (c *Client) redial(ctx context.Context) error {
+	c.dialMu.Lock()
+	defer c.dialMu.Unlock()
+	c.mu.Lock()
+	switch {
+	case c.closed:
+		c.mu.Unlock()
+		return ErrClosed
+	case c.conn != nil:
+		c.mu.Unlock()
+		return nil
+	}
+	c.mu.Unlock()
 	resumed, err := c.dial(ctx)
 	if err != nil {
 		return err
@@ -445,18 +486,10 @@ func (c *Client) Lost() bool {
 	return c.lost
 }
 
-// Rejoin connects again, now, a client that has lost its connection.
+// Rejoin connects again, now, a client that has lost its connection:
+// after the rejoin loop's try in progress, if any, which may have
+// connected it.
 func (c *Client) Rejoin(ctx context.Context) error {
-	c.mu.Lock()
-	switch {
-	case c.closed:
-		c.mu.Unlock()
-		return ErrClosed
-	case c.conn != nil:
-		c.mu.Unlock()
-		return nil
-	}
-	c.mu.Unlock()
 	return c.redial(ctx)
 }
 
@@ -475,7 +508,7 @@ func (c *Client) Call(ctx context.Context, method string, args, out any) error {
 	conn := c.conn
 	if conn == nil {
 		c.mu.Unlock()
-		return ErrLost
+		return errUnsent
 	}
 	c.n++
 	id := strconv.FormatUint(c.n, 10)
@@ -493,7 +526,7 @@ func (c *Client) Call(ctx context.Context, method string, args, out any) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		return ErrLost
+		return errUnsent
 	}
 	var r reply
 	select {
@@ -578,7 +611,8 @@ func (c *Client) dispatch() {
 }
 
 // Close closes the connection: the server's sessions and their programs
-// go on. Streams of it go on too, until closed.
+// go on. Streams of it go on too, until closed. It never waits for the
+// server: the closing handshake goes on in the background (closeConn).
 func (c *Client) Close() error {
 	c.mu.Lock()
 	if c.closed {
@@ -597,7 +631,15 @@ func (c *Client) Close() error {
 	c.evCond.Broadcast()
 	c.evMu.Unlock()
 	if conn != nil {
-		return conn.Close(websocket.StatusNormalClosure, "")
+		closeConn(conn)
 	}
 	return nil
+}
+
+// closeConn closes conn as the protocol has it, telling the server, on a
+// goroutine: a server that answers no more holds it up for as long as
+// the library waits (5 s for each way), never the caller, which may be
+// the main thread.
+func closeConn(conn *websocket.Conn) {
+	go conn.Close(websocket.StatusNormalClosure, "")
 }
