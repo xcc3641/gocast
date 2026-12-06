@@ -48,6 +48,7 @@
   "termPlainTip": "这是一个普通终端。想一键在某个文件夹里运行命令，去设置里添加预设。",
   "termHintNewTab": "新标签",
   "termHintCloseTab": "关闭标签",
+  "termHintClosePane": "关闭当前分屏",
   "termHintHide": "连按两次收起",
   "termHintPrevTab": "上一个标签",
   "termHintNextTab": "下一个标签",
