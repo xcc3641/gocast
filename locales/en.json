@@ -3387,5 +3387,47 @@
   "footerStop": "Stop",
   "@footerStop": {
     "description": "Search panel: the primary action of Stop Keeping Awake (copy.md 18.1)."
+  },
+  "actionUninstall": "Uninstall…",
+  "@actionUninstall": {
+    "description": "Search panel, Cmd-K menu of an app (not the system’s, Apple’s or Gocast): uninstalls it, with Mole in the floating terminal or to the Trash after asking (copy.md 2.2b, design.md 2.5c)."
+  },
+  "uninstallTabTitle": "Uninstall {app}",
+  "@uninstallTabTitle": {
+    "description": "Floating terminal: the title of the tab running Mole’s uninstall for an app (copy.md 2.2b).",
+    "placeholders": {
+      "app": {
+        "type": "String",
+        "example": "Zed"
+      }
+    }
+  },
+  "uninstallTrashTitle": "Move “{app}” to the Trash?",
+  "@uninstallTrashTitle": {
+    "description": "The title of the alert Uninstall… asks without Mole (copy.md 2.2b).",
+    "placeholders": {
+      "app": {
+        "type": "String",
+        "example": "Zed"
+      }
+    }
+  },
+  "uninstallTrashDetail": "You can put it back from the Trash.",
+  "@uninstallTrashDetail": {
+    "description": "The text under uninstallTrashTitle (copy.md 2.2b)."
+  },
+  "uninstallTrashConfirm": "Move to Trash",
+  "@uninstallTrashConfirm": {
+    "description": "The destructive button of the Uninstall… alert; cancel is the other (copy.md 2.2b)."
+  },
+  "uninstallTrashFailed": "Couldn’t move “{app}” to the Trash. Try in Finder.",
+  "@uninstallTrashFailed": {
+    "description": "Search panel notice, for 6 seconds: the app could not go to the Trash, as one owned by another user (copy.md 2.2b).",
+    "placeholders": {
+      "app": {
+        "type": "String",
+        "example": "Zed"
+      }
+    }
   }
 }

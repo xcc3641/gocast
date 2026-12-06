@@ -15,6 +15,7 @@ import (
 	"gocast/internal/ghosttyconf"
 	"gocast/internal/running"
 	"gocast/internal/termhost"
+	"gocast/internal/uninstall"
 )
 
 // fakeAppPaths are the apps the tests have installed, by bundle ID, as
@@ -74,6 +75,10 @@ func TestMain(m *testing.M) {
 	// no alert asks before quitting, and a note is written at once.
 	sysTrash = func(string) error { return errors.New("no Trash in tests") }
 	sysConfirmQuitUnsaved = func() bool { return false }
+	// Nor of Uninstall…: no Mole is looked for, no alert asks, and no app
+	// goes to the Trash (sysTrash above; useFakeUninstall).
+	sysMole = func() (string, []uninstall.Entry) { return "", nil }
+	sysConfirmTrashApp = func(string) bool { return false }
 	sysNotesBackground = func(_ *notesWindow, work func() func()) { work()() }
 	sysAppQuit = func() {} // no test quits the test binary's app
 	sysNotesKey = func(*notesWindow) bool { return false }

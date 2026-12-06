@@ -704,5 +704,11 @@
   "awakeScreenOffNote": "打开后屏幕照常关闭，只是 Mac 不睡眠，下载和终端里的命令会接着跑。合上盖子、从苹果菜单选「睡眠」或电量很低时，Mac 仍会睡眠。",
   "awakeTrayLabel": "Gocast，正在保持唤醒",
   "footerStart": "开始",
-  "footerStop": "停止"
+  "footerStop": "停止",
+  "actionUninstall": "卸载…",
+  "uninstallTabTitle": "卸载 {app}",
+  "uninstallTrashTitle": "把“{app}”移到废纸篓？",
+  "uninstallTrashDetail": "可以在废纸篓里把它放回原处。",
+  "uninstallTrashConfirm": "移到废纸篓",
+  "uninstallTrashFailed": "没能把“{app}”移到废纸篓，可以在访达里试试"
 }

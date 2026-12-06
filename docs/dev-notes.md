@@ -76,6 +76,7 @@ Release builds are signed with the Developer ID in `macos.signingIdentity` (mygo
 | `internal/settings` | settings.json |
 | `internal/shortcut` | Accelerator ⇄ glyphs (⌥⇧Space), and the recorder's key → accelerator |
 | `internal/running` | Running apps (the dot under their icons) |
+| `internal/uninstall` | Uninstall… without its UI (design.md 2.5c, copy.md 2.2b): which apps are protected (under /System, `com.apple.`, Gocast), finding Mole (login shell PATH, then Homebrew's paths, `mo --version` says "Mole version"), parsing `mo uninstall --list`, the name Mole takes for one app alone (`Arg`), and the quoted command. `GOCAST_MOLE=off` makes Gocast act as if Mole were not installed (the Trash path); `GOCAST_MOLE=dry-run` has the tab run `mo uninstall --dry-run`, which changes nothing. Never try either on a real app: use a fake bundle under an isolated `HOME`'s `Applications` |
 | `internal/keepawake` | Keep Awake without its UI (design.md 2.10, copy.md 18): the `Keeper` (one IOKit power assertion at a time, ended by the wall clock), parsing typed lengths and times, the words for what is left. Held in the main process only, never the terminal host. `GOCAST_REAL_ASSERTION=1 go test -run TestRealAssertion ./internal/keepawake` checks the real assertion in `pmset -g assertions` |
 | `locales/` | MyGo i18n catalogs: `en` (source) and `zh-Hans`; they follow the system language |
 

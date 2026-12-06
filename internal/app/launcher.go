@@ -137,6 +137,9 @@ type launcher struct {
 	menuItems     []action // the menu's actions, as it opened
 	menuShown     []int    // those matching menuQuery
 
+	// mole is Mole and the apps it lists, for Uninstall… (uninstall.go).
+	mole *moleCache
+
 	// rec is the card recording the hotkey of an app or preset, in the
 	// menu's place (design.md 2.5b).
 	rec      hotkeyRecorder
@@ -791,6 +794,7 @@ func (l *launcher) toggleMenu() {
 	l.menuQuery = ""
 	l.menuChosen = 0
 	l.menuItems = l.actions()
+	l.prefetchMole()
 	l.filterMenu()
 	l.menuInput.Focus()
 	l.redraw()
@@ -811,12 +815,15 @@ func (l *launcher) redraw() {
 }
 
 // actions are what the menu offers for the result chosen, its primary
-// action first (copy.md 2.2), Hide from Search last when it may be hidden
-// (design.md 2.5).
+// action first (copy.md 2.2), then an app's Uninstall… (design.md 2.5c),
+// Hide from Search last when it may be hidden (design.md 2.5).
 func (l *launcher) actions() []action {
 	as := l.rowActions()
 	if len(as) == 0 {
 		return as
+	}
+	if a, ok := l.uninstallAction(); ok {
+		as = append(as, a)
 	}
 	if a, ok := l.hideAction(); ok {
 		as = append(as, a)
