@@ -8,7 +8,7 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
-## [Unreleased]
+## [0.3.4] - 2026-12-06
 
 - 搜索面板里选中应用，⌘K 选「卸载…」即可卸载。装了 [Mole](https://github.com/tw93/Mole) 就在悬浮终端新标签里交给 Mole；没装就确认后移到废纸篓，可以放回原处。系统和苹果的应用没有这一项。
 - 刚装好或刚更新的应用不再一直没有图标：下次唤出面板就补上，应用更新换了图标也会跟着换。
