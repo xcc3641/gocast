@@ -11235,14 +11235,14 @@ func (msgs Messages) TermRexOpenSettings() string {
 // TermRexReconnected says "Reconnected to Rex"
 // in the language the app shows.
 //
-// Floating terminal: the capsule shown for 3 seconds once Rex can be
+// Floating terminal: the capsule shown for 4 seconds once Rex can be
 // reached again (copy.md 21.3).
 func TermRexReconnected() string { return In(i18n.Locale()).TermRexReconnected() }
 
 // TermRexReconnected says "Reconnected to Rex"
 // in the language of msgs.
 //
-// Floating terminal: the capsule shown for 3 seconds once Rex can be
+// Floating terminal: the capsule shown for 4 seconds once Rex can be
 // reached again (copy.md 21.3).
 func (msgs Messages) TermRexReconnected() string {
 	return Catalog.Format(msgs.locale, "termRexReconnected", nil)
@@ -11264,4 +11264,212 @@ func TermTabInRex(tab string) string { return In(i18n.Locale()).TermTabInRex(tab
 // it on screen (copy.md 21.4).
 func (msgs Messages) TermTabInRex(tab string) string {
 	return Catalog.Format(msgs.locale, "termTabInRex", map[string]any{"tab": tab})
+}
+
+// TermRexReasonNotFound says "Couldn’t find a running Rex."
+// in the language the app shows.
+//
+// Floating terminal and Settings: why Rex can't be reached, under
+// termRexUnreachable — no Rex server is running (copy.md 21.5).
+func TermRexReasonNotFound() string { return In(i18n.Locale()).TermRexReasonNotFound() }
+
+// TermRexReasonNotFound says "Couldn’t find a running Rex."
+// in the language of msgs.
+//
+// Floating terminal and Settings: why Rex can't be reached, under
+// termRexUnreachable — no Rex server is running (copy.md 21.5).
+func (msgs Messages) TermRexReasonNotFound() string {
+	return Catalog.Format(msgs.locale, "termRexReasonNotFound", nil)
+}
+
+// TermRexReasonRefused says "Rex didn’t let Gocast connect."
+// in the language the app shows.
+//
+// Why Rex can't be reached: the server turned Gocast away (copy.md 21.5).
+func TermRexReasonRefused() string { return In(i18n.Locale()).TermRexReasonRefused() }
+
+// TermRexReasonRefused says "Rex didn’t let Gocast connect."
+// in the language of msgs.
+//
+// Why Rex can't be reached: the server turned Gocast away (copy.md 21.5).
+func (msgs Messages) TermRexReasonRefused() string {
+	return Catalog.Format(msgs.locale, "termRexReasonRefused", nil)
+}
+
+// TermRexReasonVersion says "This version of Rex doesn’t work with Gocast. Update Rex or Gocast and try again."
+// in the language the app shows.
+//
+// Why Rex can't be reached: Rex and Gocast share no API revision (copy.md
+// 21.5).
+func TermRexReasonVersion() string { return In(i18n.Locale()).TermRexReasonVersion() }
+
+// TermRexReasonVersion says "This version of Rex doesn’t work with Gocast. Update Rex or Gocast and try again."
+// in the language of msgs.
+//
+// Why Rex can't be reached: Rex and Gocast share no API revision (copy.md
+// 21.5).
+func (msgs Messages) TermRexReasonVersion() string {
+	return Catalog.Format(msgs.locale, "termRexReasonVersion", nil)
+}
+
+// TermRexReasonServerOld says "Rex Server is out of date. Update or restart it in Rex, then try again."
+// in the language the app shows.
+//
+// Why Rex can't be reached: the Rex Server running is a version known not
+// to work (copy.md 21.5).
+func TermRexReasonServerOld() string { return In(i18n.Locale()).TermRexReasonServerOld() }
+
+// TermRexReasonServerOld says "Rex Server is out of date. Update or restart it in Rex, then try again."
+// in the language of msgs.
+//
+// Why Rex can't be reached: the Rex Server running is a version known not
+// to work (copy.md 21.5).
+func (msgs Messages) TermRexReasonServerOld() string {
+	return Catalog.Format(msgs.locale, "termRexReasonServerOld", nil)
+}
+
+// TermRexReasonTimeout says "Rex took too long to respond."
+// in the language the app shows.
+//
+// Why Rex can't be reached: it didn't answer in time (copy.md 21.5).
+func TermRexReasonTimeout() string { return In(i18n.Locale()).TermRexReasonTimeout() }
+
+// TermRexReasonTimeout says "Rex took too long to respond."
+// in the language of msgs.
+//
+// Why Rex can't be reached: it didn't answer in time (copy.md 21.5).
+func (msgs Messages) TermRexReasonTimeout() string {
+	return Catalog.Format(msgs.locale, "termRexReasonTimeout", nil)
+}
+
+// TermRexReasonLost says "The connection to Rex was lost."
+// in the language the app shows.
+//
+// Why Rex can't be reached: the connection dropped (copy.md 21.5).
+func TermRexReasonLost() string { return In(i18n.Locale()).TermRexReasonLost() }
+
+// TermRexReasonLost says "The connection to Rex was lost."
+// in the language of msgs.
+//
+// Why Rex can't be reached: the connection dropped (copy.md 21.5).
+func (msgs Messages) TermRexReasonLost() string {
+	return Catalog.Format(msgs.locale, "termRexReasonLost", nil)
+}
+
+// TermRexReasonOther says "Something went wrong: {error}"
+// in the language the app shows.
+//
+// Why Rex can't be reached, for any other error: its first line,
+// untranslated (copy.md 21.5).
+func TermRexReasonOther(error string) string { return In(i18n.Locale()).TermRexReasonOther(error) }
+
+// TermRexReasonOther says "Something went wrong: {error}"
+// in the language of msgs.
+//
+// Why Rex can't be reached, for any other error: its first line,
+// untranslated (copy.md 21.5).
+func (msgs Messages) TermRexReasonOther(error string) string {
+	return Catalog.Format(msgs.locale, "termRexReasonOther", map[string]any{"error": error})
+}
+
+// TermRexCopyDiagnostics says "Copy Diagnostics"
+// in the language the app shows.
+//
+// Floating terminal: the text button under Try Again and Open Settings that
+// copies what went wrong, for sending to the developer (copy.md 21.5).
+func TermRexCopyDiagnostics() string { return In(i18n.Locale()).TermRexCopyDiagnostics() }
+
+// TermRexCopyDiagnostics says "Copy Diagnostics"
+// in the language of msgs.
+//
+// Floating terminal: the text button under Try Again and Open Settings that
+// copies what went wrong, for sending to the developer (copy.md 21.5).
+func (msgs Messages) TermRexCopyDiagnostics() string {
+	return Catalog.Format(msgs.locale, "termRexCopyDiagnostics", nil)
+}
+
+// TermRexCopied says "Copied"
+// in the language the app shows.
+//
+// Floating terminal: what Copy Diagnostics says for 2 seconds after a
+// click, and what assistive technology announces (copy.md 21.5).
+func TermRexCopied() string { return In(i18n.Locale()).TermRexCopied() }
+
+// TermRexCopied says "Copied"
+// in the language of msgs.
+//
+// Floating terminal: what Copy Diagnostics says for 2 seconds after a
+// click, and what assistive technology announces (copy.md 21.5).
+func (msgs Messages) TermRexCopied() string {
+	return Catalog.Format(msgs.locale, "termRexCopied", nil)
+}
+
+// TermRexReconnecting says "Reconnecting to Rex…"
+// in the language the app shows.
+//
+// Floating terminal: in place of termRexUnreachable while Gocast tries to
+// connect to Rex again by itself (copy.md 21.5).
+func TermRexReconnecting() string { return In(i18n.Locale()).TermRexReconnecting() }
+
+// TermRexReconnecting says "Reconnecting to Rex…"
+// in the language of msgs.
+//
+// Floating terminal: in place of termRexUnreachable while Gocast tries to
+// connect to Rex again by itself (copy.md 21.5).
+func (msgs Messages) TermRexReconnecting() string {
+	return Catalog.Format(msgs.locale, "termRexReconnecting", nil)
+}
+
+// TermRexRetryNow says "Retry Now"
+// in the language the app shows.
+//
+// Floating terminal: termRexRetry while Gocast tries again by itself
+// (copy.md 21.5).
+func TermRexRetryNow() string { return In(i18n.Locale()).TermRexRetryNow() }
+
+// TermRexRetryNow says "Retry Now"
+// in the language of msgs.
+//
+// Floating terminal: termRexRetry while Gocast tries again by itself
+// (copy.md 21.5).
+func (msgs Messages) TermRexRetryNow() string {
+	return Catalog.Format(msgs.locale, "termRexRetryNow", nil)
+}
+
+// GeneralTermBackendConnecting says "Connecting to Rex…"
+// in the language the app shows.
+//
+// Settings › Floating Terminal › Run Terminals In: the note while
+// Gocast tries to connect to Rex, just chosen or Settings come to the front
+// (copy.md 21.5).
+func GeneralTermBackendConnecting() string { return In(i18n.Locale()).GeneralTermBackendConnecting() }
+
+// GeneralTermBackendConnecting says "Connecting to Rex…"
+// in the language of msgs.
+//
+// Settings › Floating Terminal › Run Terminals In: the note while
+// Gocast tries to connect to Rex, just chosen or Settings come to the front
+// (copy.md 21.5).
+func (msgs Messages) GeneralTermBackendConnecting() string {
+	return Catalog.Format(msgs.locale, "generalTermBackendConnecting", nil)
+}
+
+// GeneralTermBackendUnreachableReason says "Can’t reach Rex: {reason}"
+// in the language the app shows.
+//
+// Settings › Floating Terminal › Run Terminals In: the warning while
+// Rex is chosen but can't be reached, with why (one of termRexReason…;
+// copy.md 21.5).
+func GeneralTermBackendUnreachableReason(reason string) string {
+	return In(i18n.Locale()).GeneralTermBackendUnreachableReason(reason)
+}
+
+// GeneralTermBackendUnreachableReason says "Can’t reach Rex: {reason}"
+// in the language of msgs.
+//
+// Settings › Floating Terminal › Run Terminals In: the warning while
+// Rex is chosen but can't be reached, with why (one of termRexReason…;
+// copy.md 21.5).
+func (msgs Messages) GeneralTermBackendUnreachableReason(reason string) string {
+	return Catalog.Format(msgs.locale, "generalTermBackendUnreachableReason", map[string]any{"reason": reason})
 }

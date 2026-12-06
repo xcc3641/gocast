@@ -733,5 +733,18 @@
   "termRexRetry": "重试",
   "termRexOpenSettings": "打开设置",
   "termRexReconnected": "已重新连上 Rex",
-  "termTabInRex": "{tab}，在 Rex 里运行"
+  "termTabInRex": "{tab}，在 Rex 里运行",
+  "termRexReasonNotFound": "没找到正在运行的 Rex。",
+  "termRexReasonRefused": "Rex 没让 Gocast 连上。",
+  "termRexReasonVersion": "这个版本的 Rex 跟 Gocast 对不上，更新 Rex 或 Gocast 后再试。",
+  "termRexReasonServerOld": "Rex Server 还是旧版本，在 Rex 里更新或重启它后再试。",
+  "termRexReasonTimeout": "Rex 太久没回应。",
+  "termRexReasonLost": "和 Rex 的连接断了。",
+  "termRexReasonOther": "出了点问题：{error}",
+  "termRexCopyDiagnostics": "拷贝诊断信息",
+  "termRexCopied": "已拷贝",
+  "termRexReconnecting": "正在重新连接 Rex…",
+  "termRexRetryNow": "现在重试",
+  "generalTermBackendConnecting": "正在连接 Rex…",
+  "generalTermBackendUnreachableReason": "连不上 Rex：{reason}"
 }

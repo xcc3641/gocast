@@ -3542,7 +3542,7 @@
   },
   "termRexReconnected": "Reconnected to Rex",
   "@termRexReconnected": {
-    "description": "Floating terminal: the capsule shown for 3 seconds once Rex can be reached again (copy.md 21.3)."
+    "description": "Floating terminal: the capsule shown for 4 seconds once Rex can be reached again (copy.md 21.3)."
   },
   "termTabInRex": "{tab}, running in Rex",
   "@termTabInRex": {
@@ -3551,6 +3551,70 @@
       "tab": {
         "type": "String",
         "example": "Terminal"
+      }
+    }
+  },
+  "termRexReasonNotFound": "Couldn’t find a running Rex.",
+  "@termRexReasonNotFound": {
+    "description": "Floating terminal and Settings: why Rex can't be reached, under termRexUnreachable — no Rex server is running (copy.md 21.5)."
+  },
+  "termRexReasonRefused": "Rex didn’t let Gocast connect.",
+  "@termRexReasonRefused": {
+    "description": "Why Rex can't be reached: the server turned Gocast away (copy.md 21.5)."
+  },
+  "termRexReasonVersion": "This version of Rex doesn’t work with Gocast. Update Rex or Gocast and try again.",
+  "@termRexReasonVersion": {
+    "description": "Why Rex can't be reached: Rex and Gocast share no API revision (copy.md 21.5)."
+  },
+  "termRexReasonServerOld": "Rex Server is out of date. Update or restart it in Rex, then try again.",
+  "@termRexReasonServerOld": {
+    "description": "Why Rex can't be reached: the Rex Server running is a version known not to work (copy.md 21.5)."
+  },
+  "termRexReasonTimeout": "Rex took too long to respond.",
+  "@termRexReasonTimeout": {
+    "description": "Why Rex can't be reached: it didn't answer in time (copy.md 21.5)."
+  },
+  "termRexReasonLost": "The connection to Rex was lost.",
+  "@termRexReasonLost": {
+    "description": "Why Rex can't be reached: the connection dropped (copy.md 21.5)."
+  },
+  "termRexReasonOther": "Something went wrong: {error}",
+  "@termRexReasonOther": {
+    "description": "Why Rex can't be reached, for any other error: its first line, untranslated (copy.md 21.5).",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "rex: the server did not welcome the client"
+      }
+    }
+  },
+  "termRexCopyDiagnostics": "Copy Diagnostics",
+  "@termRexCopyDiagnostics": {
+    "description": "Floating terminal: the text button under Try Again and Open Settings that copies what went wrong, for sending to the developer (copy.md 21.5)."
+  },
+  "termRexCopied": "Copied",
+  "@termRexCopied": {
+    "description": "Floating terminal: what Copy Diagnostics says for 2 seconds after a click, and what assistive technology announces (copy.md 21.5)."
+  },
+  "termRexReconnecting": "Reconnecting to Rex…",
+  "@termRexReconnecting": {
+    "description": "Floating terminal: in place of termRexUnreachable while Gocast tries to connect to Rex again by itself (copy.md 21.5)."
+  },
+  "termRexRetryNow": "Retry Now",
+  "@termRexRetryNow": {
+    "description": "Floating terminal: termRexRetry while Gocast tries again by itself (copy.md 21.5)."
+  },
+  "generalTermBackendConnecting": "Connecting to Rex…",
+  "@generalTermBackendConnecting": {
+    "description": "Settings › Floating Terminal › Run Terminals In: the note while Gocast tries to connect to Rex, just chosen or Settings come to the front (copy.md 21.5)."
+  },
+  "generalTermBackendUnreachableReason": "Can’t reach Rex: {reason}",
+  "@generalTermBackendUnreachableReason": {
+    "description": "Settings › Floating Terminal › Run Terminals In: the warning while Rex is chosen but can't be reached, with why (one of termRexReason…; copy.md 21.5).",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "Rex took too long to respond."
       }
     }
   }
