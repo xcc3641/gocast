@@ -10755,3 +10755,97 @@ func FooterStop() string { return In(i18n.Locale()).FooterStop() }
 func (msgs Messages) FooterStop() string {
 	return Catalog.Format(msgs.locale, "footerStop", nil)
 }
+
+// ActionUninstall says "Uninstall…"
+// in the language the app shows.
+//
+// Search panel, Cmd-K menu of an app (not the system’s, Apple’s or
+// Gocast): uninstalls it, with Mole in the floating terminal or to the
+// Trash after asking (copy.md 2.2b, design.md 2.5c).
+func ActionUninstall() string { return In(i18n.Locale()).ActionUninstall() }
+
+// ActionUninstall says "Uninstall…"
+// in the language of msgs.
+//
+// Search panel, Cmd-K menu of an app (not the system’s, Apple’s or
+// Gocast): uninstalls it, with Mole in the floating terminal or to the
+// Trash after asking (copy.md 2.2b, design.md 2.5c).
+func (msgs Messages) ActionUninstall() string {
+	return Catalog.Format(msgs.locale, "actionUninstall", nil)
+}
+
+// UninstallTabTitle says "Uninstall {app}"
+// in the language the app shows.
+//
+// Floating terminal: the title of the tab running Mole’s uninstall for an
+// app (copy.md 2.2b).
+func UninstallTabTitle(app string) string { return In(i18n.Locale()).UninstallTabTitle(app) }
+
+// UninstallTabTitle says "Uninstall {app}"
+// in the language of msgs.
+//
+// Floating terminal: the title of the tab running Mole’s uninstall for an
+// app (copy.md 2.2b).
+func (msgs Messages) UninstallTabTitle(app string) string {
+	return Catalog.Format(msgs.locale, "uninstallTabTitle", map[string]any{"app": app})
+}
+
+// UninstallTrashTitle says "Move “{app}” to the Trash?"
+// in the language the app shows.
+//
+// The title of the alert Uninstall… asks without Mole (copy.md 2.2b).
+func UninstallTrashTitle(app string) string { return In(i18n.Locale()).UninstallTrashTitle(app) }
+
+// UninstallTrashTitle says "Move “{app}” to the Trash?"
+// in the language of msgs.
+//
+// The title of the alert Uninstall… asks without Mole (copy.md 2.2b).
+func (msgs Messages) UninstallTrashTitle(app string) string {
+	return Catalog.Format(msgs.locale, "uninstallTrashTitle", map[string]any{"app": app})
+}
+
+// UninstallTrashDetail says "You can put it back from the Trash."
+// in the language the app shows.
+//
+// The text under uninstallTrashTitle (copy.md 2.2b).
+func UninstallTrashDetail() string { return In(i18n.Locale()).UninstallTrashDetail() }
+
+// UninstallTrashDetail says "You can put it back from the Trash."
+// in the language of msgs.
+//
+// The text under uninstallTrashTitle (copy.md 2.2b).
+func (msgs Messages) UninstallTrashDetail() string {
+	return Catalog.Format(msgs.locale, "uninstallTrashDetail", nil)
+}
+
+// UninstallTrashConfirm says "Move to Trash"
+// in the language the app shows.
+//
+// The destructive button of the Uninstall… alert; cancel is the other
+// (copy.md 2.2b).
+func UninstallTrashConfirm() string { return In(i18n.Locale()).UninstallTrashConfirm() }
+
+// UninstallTrashConfirm says "Move to Trash"
+// in the language of msgs.
+//
+// The destructive button of the Uninstall… alert; cancel is the other
+// (copy.md 2.2b).
+func (msgs Messages) UninstallTrashConfirm() string {
+	return Catalog.Format(msgs.locale, "uninstallTrashConfirm", nil)
+}
+
+// UninstallTrashFailed says "Couldn’t move “{app}” to the Trash. Try in Finder."
+// in the language the app shows.
+//
+// Search panel notice, for 6 seconds: the app could not go to the Trash, as
+// one owned by another user (copy.md 2.2b).
+func UninstallTrashFailed(app string) string { return In(i18n.Locale()).UninstallTrashFailed(app) }
+
+// UninstallTrashFailed says "Couldn’t move “{app}” to the Trash. Try in Finder."
+// in the language of msgs.
+//
+// Search panel notice, for 6 seconds: the app could not go to the Trash, as
+// one owned by another user (copy.md 2.2b).
+func (msgs Messages) UninstallTrashFailed(app string) string {
+	return Catalog.Format(msgs.locale, "uninstallTrashFailed", map[string]any{"app": app})
+}

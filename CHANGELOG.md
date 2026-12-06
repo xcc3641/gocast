@@ -8,6 +8,12 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
+## [Unreleased]
+
+- 搜索面板里选中应用，⌘K 选「卸载…」即可卸载。装了 [Mole](https://github.com/tw93/Mole) 就在悬浮终端新标签里交给 Mole；没装就确认后移到废纸篓，可以放回原处。系统和苹果的应用没有这一项。
+
+- Select an app in the search panel, press ⌘K and choose Uninstall…. With [Mole](https://github.com/tw93/Mole) installed, Mole does it in a new floating-terminal tab; without it, the app goes to the Trash once you confirm, and you can put it back. System and Apple apps don’t have this action.
+
 ## [0.3.3] - 2026-11-25
 
 - 终端外观选 Ghostty 时，悬浮终端会跟着你自己的 Ghostty 配置走：主题、字体、字号、配色、光标、留白和透明度都一样。在 Ghostty 里改了配置，下次唤出终端就换上。没有配置或读不了时，还是 Ghostty 默认的样子。

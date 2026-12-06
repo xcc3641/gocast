@@ -241,6 +241,10 @@ func (a After) wrap(shell, cmd string) string {
 	}, "\n")
 }
 
+// Quote is s quoted for a POSIX shell and fish, as a preset's command
+// line takes a word that is to stay one.
+func Quote(s string) string { return shellQuote(s) }
+
 // shellQuote is s quoted for a POSIX shell and fish.
 func shellQuote(s string) string {
 	if s != "" && strings.Trim(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/._-") == "" {
