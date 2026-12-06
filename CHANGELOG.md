@@ -8,10 +8,14 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
-## [Unreleased]
+## [0.3.7] - 2026-12-06
 
+- 终端运行在 Rex 时更稳了：连不上会写出原因（比如没找到正在运行的 Rex、Rex 太久没回应），并且每隔几秒自己重连，Rex 重启或更新后标签自己回来，出「已重新连上 Rex」。下面有「拷贝诊断信息」，一键拷出版本和出错那一步，方便反馈。在设置里选 Rex 时会先试连一次，连不上就在那一行写原因。
+- 悬浮终端里按 ⌘, 直接打开设置的「悬浮终端」页。
 - 悬浮终端的标签可以改名：双击标签的名字，或者右键选「重命名标签」，直接在标签上改，按 ↵ 确定、Esc 取消。改过的名字不会被自动标题盖掉，Gocast 重启后还在；名字清空就回到自动标题。在 Rex 里运行的标签，名字和 Rex 里的窗口名互相同步。
 
+- Running terminals in Rex is sturdier: when Gocast can't reach Rex it says why (no running Rex found, Rex took too long to respond, and so on) and reconnects by itself every few seconds, so tabs come back after Rex restarts or updates, with a “Reconnected to Rex” note. Copy Diagnostics copies the versions and the failing step for a bug report. Choosing Rex in Settings tries the connection first and shows the reason in that row if it fails.
+- ⌘, in the floating terminal opens Settings on the Floating Terminal page.
 - Floating-terminal tabs can be renamed: double-click a tab's name, or right-click it and choose Rename Tab, and type on the tab itself; ↵ keeps the name, Esc cancels. A name you give stays put over the automatic title and survives restarting Gocast; clear it to get the automatic title back. For tabs running in Rex, the name and the Rex window's name stay in sync both ways.
 
 ## [0.3.6] - 2026-12-06
