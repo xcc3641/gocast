@@ -195,8 +195,9 @@ func (l *launcher) withoutHidden(rows []panelRow) []panelRow {
 	return slices.DeleteFunc(rows, func(r panelRow) bool { return r.item >= 0 && l.itemHidden(r.item) })
 }
 
-// hideAction is the Cmd-K menu's last item, Hide from Search, for the
-// row chosen when it may be hidden (design.md 2.5).
+// hideAction is the Cmd-K menu's Hide from Search, the last of its usual
+// items (an app's Uninstall… alone after it), for the row chosen when it
+// may be hidden (design.md 2.5).
 func (l *launcher) hideAction() (action, bool) {
 	id := l.currentID()
 	if !hideable(id) {
@@ -206,7 +207,7 @@ func (l *launcher) hideAction() (action, bool) {
 	if e, ok := l.current(); ok && e.app != nil {
 		path = e.app.Path
 	}
-	return action{"eye.slash", locales.ActionHideFromSearch(), nil, func() { l.hideItem(id, path) }}, true
+	return action{"eye.slash", locales.ActionHideFromSearch(), nil, func() { l.hideItem(id, path) }, false}, true
 }
 
 // hideItem hides the item with the ID, an app's at path, in the search

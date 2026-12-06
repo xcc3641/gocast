@@ -2562,7 +2562,7 @@
   },
   "actionHideFromSearch": "Hide from Search",
   "@actionHideFromSearch": {
-    "description": "Search panel, Cmd-K menu: the last item, hides the row's item in the search (copy.md 19.6)."
+    "description": "Search panel, Cmd-K menu: the last of the usual items (an app's Uninstall… alone after it), hides the row's item in the search (copy.md 19.6)."
   },
   "hiddenFromSearchNotice": "Hidden from search. Undo in Settings.",
   "@hiddenFromSearchNotice": {

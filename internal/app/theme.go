@@ -27,7 +27,10 @@ type tokens struct {
 	// floating in them; panelShadow is the windows' shadow.
 	panelBorder, capsuleBorder, panelShadow ui.Color
 	danger, warning                         ui.Color
-	success                                 ui.Color // the system's green
+	// destructive is the system's red, for an action that can't be undone
+	// in a menu (the search panel's Uninstall…, design.md 2.5c).
+	destructive ui.Color
+	success     ui.Color // the system's green
 	// scrim dims the panel under a card that asks (the clipboard view's
 	// clear confirmation): thicker in dark mode, where 0.12 doesn't show.
 	scrim ui.Color
@@ -64,7 +67,8 @@ func tokensOf(dark, highContrast bool) tokens {
 			panelBorder: ui.RGBA(255, 255, 255, 0.18), capsuleBorder: ui.RGBA(255, 255, 255, 0.12),
 			panelShadow: ui.RGBA(0, 0, 0, 0.55),
 			danger:      ui.Hex("#FF6961"), warning: ui.Hex("#FFB340"), success: ui.Hex("#30D158"),
-			scrim: ui.RGBA(0, 0, 0, 0.30),
+			destructive: ui.Hex("#FF453A"),
+			scrim:       ui.RGBA(0, 0, 0, 0.30),
 		}
 	} else {
 		k = tokens{
@@ -76,7 +80,8 @@ func tokensOf(dark, highContrast bool) tokens {
 			panelBorder: ui.RGBA(0, 0, 0, 0.18), capsuleBorder: ui.RGBA(0, 0, 0, 0.08),
 			panelShadow: ui.RGBA(0, 0, 0, 0.30),
 			danger:      ui.Hex("#D70015"), warning: ui.Hex("#A05A00"), success: ui.Hex("#34C759"),
-			scrim: ui.RGBA(0, 0, 0, 0.12),
+			destructive: ui.Hex("#FF3B30"),
+			scrim:       ui.RGBA(0, 0, 0, 0.12),
 		}
 	}
 	k.keycapText = k.textOnGlass

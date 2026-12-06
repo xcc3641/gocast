@@ -95,14 +95,15 @@ func uninstallable(app mygo.InstalledApp) bool {
 }
 
 // uninstallAction is the Cmd-K menu's Uninstall… for the app chosen, but
-// the system's, Apple's and Gocast (design.md 2.5c).
+// the system's, Apple's and Gocast: the menu's last, after a separator, in
+// the system's red (danger; design.md 2.5c).
 func (l *launcher) uninstallAction() (action, bool) {
 	e, ok := l.current()
 	if !ok || e.app == nil || e.calc || !uninstallable(*e.app) {
 		return action{}, false
 	}
 	app := *e.app
-	return action{"trash", locales.ActionUninstall(), nil, func() { l.uninstall(app) }}, true
+	return action{"trash", locales.ActionUninstall(), nil, func() { l.uninstall(app) }, true}, true
 }
 
 // prefetchMole starts looking for Mole as the menu opens with Uninstall…

@@ -65,12 +65,12 @@ func (l *launcher) hotkeyActions(h settings.Hotkey, name string, e entry) []acti
 	if has {
 		label = locales.ActionChangeShortcut()
 	}
-	as := []action{{"keyboard", label, nil, func() { l.startRecorder(h, name, e) }}}
+	as := []action{{"keyboard", label, nil, func() { l.startRecorder(h, name, e) }, false}}
 	if has {
 		as = append(as, action{"minus.circle", locales.ActionRemoveShortcut(), nil, func() {
 			l.g.removeHotkey(h)
 			l.say(locales.HotkeyRemoved(), false)
-		}})
+		}, false})
 	}
 	return as
 }

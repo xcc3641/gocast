@@ -145,7 +145,7 @@ v1.1 改动（回应 design.md 第 9 节）：新增 2.1 底栏、2.2 ⌘K 菜�
 | 应用 · 2 | 在访达中显示 | Show in Finder |
 | 应用 · 3 | 拷贝路径 | Copy Path |
 | 应用 · 4（仅在运行时） | 退出 {应用名} | Quit {app} |
-| 应用 · 5（不是系统应用时，见 2.2b） | 卸载… | Uninstall… |
+| 应用 · 最后（「在搜索中隐藏」之后，隔一条分隔线；不是系统应用时，见 2.2b） | 卸载… | Uninstall… |
 | 预设 · 1 | 在悬浮终端打开 | Open in Floating Terminal |
 | 预设 · 2 | 新标签 | New Tab |
 | 预设 · 3 | 编辑预设 | Edit Preset |
@@ -172,7 +172,7 @@ v1.1 改动（回应 design.md 第 9 节）：新增 2.1 底栏、2.2 ⌘K 菜�
 
 | 位置 | 中文 | English |
 |---|---|---|
-| ⌘K 菜单（应用，放在「在搜索中隐藏」上面；系统应用、苹果的应用、Gocast 自己没有） | 卸载… | Uninstall… |
+| ⌘K 菜单（应用，菜单最后一行，在「在搜索中隐藏」下面、隔一条分隔线，红字；系统应用、苹果的应用、Gocast 自己没有） | 卸载… | Uninstall… |
 | 装了 Mole 时，悬浮终端里新标签的名字 | 卸载 {应用名} | Uninstall {app} |
 | 没装 Mole（或 Mole 不认识它）时的确认框标题 | 把“{应用名}”移到废纸篓？ | Move “{app}” to the Trash? |
 | 确认框说明 | 可以在废纸篓里把它放回原处。 | You can put it back from the Trash. |

@@ -2,8 +2,11 @@ package app
 
 import (
 	"errors"
+	"image"
 	"slices"
 	"testing"
+
+	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/uninstall"
 	"gocast/locales"
@@ -56,16 +59,22 @@ func pick(t *testing.T, l *launcher, q, id string) {
 	chooseRow(t, l, id)
 }
 
-// Uninstall… is an app's, after its other actions and before Hide from
-// Search; not for the system's apps nor Apple's (Safari in /Applications
-// too), nor a preset (design.md 2.5c).
+// Uninstall… is an app's, the menu's very last, after Hide from Search,
+// marked danger (a separator over it, in red); not for the system's apps
+// nor Apple's (Safari in /Applications too), nor a preset (design.md
+// 2.5c).
 func TestUninstallMenuItem(t *testing.T) {
 	useFakeUninstall(t, "", nil)
 	l := uninstallPanel(t, "zed", "app:dev.zed.Zed")
 	labels := menuLabels(l)
 	n := len(labels)
-	if n < 2 || labels[n-2] != locales.ActionUninstall() || labels[n-1] != locales.ActionHideFromSearch() {
+	if n < 2 || labels[n-2] != locales.ActionHideFromSearch() || labels[n-1] != locales.ActionUninstall() {
 		t.Fatalf("Zed: %q", labels)
+	}
+	for i, a := range l.actions() {
+		if a.danger != (i == n-1) {
+			t.Errorf("%q danger %v", a.label, a.danger)
+		}
 	}
 	for q, id := range map[string]string{"safari": "app:com.apple.Safari", "notes": "app:com.apple.Notes",
 		"finder": "app:com.apple.finder", "xcode": "app:com.apple.dt.Xcode", "pi": "preset:p"} {
@@ -175,5 +184,96 @@ func TestUninstallFindsMoleOncePerShow(t *testing.T) {
 	l.toggleMenu()
 	if f.moleCalls != 2 {
 		t.Errorf("shown again: looked for Mole %d times", f.moleCalls)
+	}
+}
+
+// The menu shows Uninstall… last, a separator between it and Hide from
+// Search, its icon and name in the system's red (#FF3B30, dark #FF453A),
+// its chosen row the usual gray; the menu's filter finds it, alone
+// without the separator (design.md 2.5c).
+func TestUninstallMenuLooks(t *testing.T) {
+	useFakeUninstall(t, "", nil)
+	for _, dark := range []bool{false, true} {
+		l, tt := panelTester(t)
+		tt.SetDark(dark)
+		l.g.term = &termPanel{g: l.g, active: -1}
+		pick(t, l, "zed", "app:dev.zed.Zed")
+		l.toggleMenu()
+		tt.Frame()
+		_, ok1 := tt.Find(locales.ActionOpen())
+		hide, ok2 := tt.Find(locales.ActionHideFromSearch())
+		un, ok3 := tt.Find(locales.ActionUninstall())
+		if !ok1 || !ok2 || !ok3 {
+			t.Fatalf("dark %v: rows %v %v %v", dark, ok1, ok2, ok3)
+		}
+		// Rows 32 apart; the separator's 1 and 4 over and under it more.
+		if d := (un.Y + un.H/2) - (hide.Y + hide.H/2); d != menuRowHeight+9 {
+			t.Errorf("dark %v: Uninstall… %v under Hide from Search, want %v", dark, d, menuRowHeight+9)
+		}
+		want := tokensOf(dark, false).destructive
+		if got := redOf(tt.Image(), un); got != want {
+			t.Errorf("dark %v: Uninstall… in %v, want %v", dark, got, want)
+		}
+		if want := ui.Hex(map[bool]string{false: "#FF3B30", true: "#FF453A"}[dark]); tokensOf(dark, false).destructive != want {
+			t.Errorf("dark %v: destructive %v", dark, tokensOf(dark, false).destructive)
+		}
+
+		// Filtered to it alone: as far under the menu's field as Hide
+		// from Search alone, with no line over it.
+		under := func(q, label string) float32 {
+			t.Helper()
+			l.menuQuery = q
+			l.filterMenu()
+			tt.Frame()
+			if len(l.menuShown) != 1 || l.menuItems[l.menuShown[0]].label != label {
+				t.Fatalf("dark %v: %q finds %v", dark, q, l.menuShown)
+			}
+			field, ok1 := tt.Find(locales.ActionsPlaceholder())
+			row, ok2 := tt.Find(label)
+			if !ok1 || !ok2 {
+				t.Fatalf("dark %v: %q: field %v, row %v", dark, q, ok1, ok2)
+			}
+			return (row.Y + row.H/2) - (field.Y + field.H/2)
+		}
+		if h, u := under("hide from", locales.ActionHideFromSearch()), under("unin", locales.ActionUninstall()); h != u {
+			t.Errorf("dark %v: alone, Uninstall… %v under the field, Hide from Search %v", dark, u, h)
+		}
+	}
+}
+
+// redOf is the most saturated red of the text in r of img, at the scale
+// the tester draws: the color its glyphs are drawn in.
+func redOf(img *image.RGBA, r ui.Rect) ui.Color {
+	var best ui.Color
+	bestSat := -1
+	for y := int(r.Y); y < int(r.Y+r.H); y++ {
+		for x := int(r.X); x < int(r.X+r.W); x++ {
+			c := img.RGBAAt(x, y)
+			if sat := int(c.R) - int(c.G); sat > bestSat && c.A == 255 {
+				bestSat, best = sat, ui.RGB(c.R, c.G, c.B)
+			}
+		}
+	}
+	return best
+}
+
+func TestScreensUninstallMenu(t *testing.T) {
+	dir := screensDir(t)
+	useFakeUninstall(t, "", nil)
+	for _, dark := range []bool{false, true} {
+		for _, loc := range []string{"zh-Hans", "en"} {
+			l, tt := panelTester(t)
+			inLocale(t, loc)
+			tt.SetScale(2)
+			tt.SetDark(dark)
+			l.g.term = &termPanel{g: l.g, active: -1}
+			pick(t, l, "zed", "app:dev.zed.Zed")
+			l.toggleMenu()
+			mode := "light"
+			if dark {
+				mode = "dark"
+			}
+			saveScreen(t, tt, dir, "uninstall-menu-"+loc+"-"+mode, panelRect)
+		}
 	}
 }

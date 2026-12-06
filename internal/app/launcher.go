@@ -76,6 +76,9 @@ type action struct {
 	icon, label string
 	caps        []string
 	run         func()
+	// danger: an action that can't be undone, the menu's last, in the
+	// system's red after a separator (Uninstall…, design.md 2.5c).
+	danger bool
 }
 
 // launcher is the search panel. Its state is read and changed on the main
@@ -815,17 +818,18 @@ func (l *launcher) redraw() {
 }
 
 // actions are what the menu offers for the result chosen, its primary
-// action first (copy.md 2.2), then an app's Uninstall… (design.md 2.5c),
-// Hide from Search last when it may be hidden (design.md 2.5).
+// action first (copy.md 2.2), then Hide from Search when it may be hidden
+// (design.md 2.5), an app's Uninstall… the very last, after a separator,
+// in red (design.md 2.5c).
 func (l *launcher) actions() []action {
 	as := l.rowActions()
 	if len(as) == 0 {
 		return as
 	}
-	if a, ok := l.uninstallAction(); ok {
+	if a, ok := l.hideAction(); ok {
 		as = append(as, a)
 	}
-	if a, ok := l.hideAction(); ok {
+	if a, ok := l.uninstallAction(); ok {
 		as = append(as, a)
 	}
 	return as
@@ -842,25 +846,25 @@ func (l *launcher) rowActions() []action {
 		return l.calcActions()
 	}
 	if e.own != "" { // its primary action alone (design.md 2.5a)
-		as := []action{{ownSymbol(l.own, e.own), primaryName(e), []string{"↩"}, l.primary}}
+		as := []action{{ownSymbol(l.own, e.own), primaryName(e), []string{"↩"}, l.primary, false}}
 		if h, ok := entryHotkey(e); ok { // a note's item: and its hotkey (design.md 11.1)
 			as = append(as, l.hotkeyActions(h, l.g.hotkeyLabel(h), e)...)
 		}
 		return as
 	}
 	if e.awake != awakeNone { // Start or Stop alone
-		return []action{{awakeSymbol(e), primaryName(e), []string{"↩"}, l.primary}}
+		return []action{{awakeSymbol(e), primaryName(e), []string{"↩"}, l.primary, false}}
 	}
 	if e.action != "" { // Run, and its hotkey (design.md 2.9)
-		as := []action{{"play", primaryName(e), []string{"↩"}, l.primary}}
+		as := []action{{"play", primaryName(e), []string{"↩"}, l.primary, false}}
 		return append(as, l.hotkeyActions(actionHotkey(e.action), actionName(e.action), e)...)
 	}
 	if e.app != nil {
 		app := *e.app
 		as := []action{
-			{"arrow.up.forward.app", locales.ActionOpen(), []string{"↩"}, l.primary},
-			{"folder", locales.ActionShowInFinder(), []string{"⌘", "↩"}, l.secondary},
-			{"doc.on.doc", locales.ActionCopyPath(), []string{"⌘", "⇧", "C"}, func() { l.copyPath(app) }},
+			{"arrow.up.forward.app", locales.ActionOpen(), []string{"↩"}, l.primary, false},
+			{"folder", locales.ActionShowInFinder(), []string{"⌘", "↩"}, l.secondary, false},
+			{"doc.on.doc", locales.ActionCopyPath(), []string{"⌘", "⇧", "C"}, func() { l.copyPath(app) }, false},
 		}
 		h, _ := entryHotkey(e)
 		as = append(as, l.hotkeyActions(h, app.Name, e)...)
@@ -868,15 +872,15 @@ func (l *launcher) rowActions() []action {
 			as = append(as, action{"xmark.circle", locales.ActionQuitApp(app.Name), nil, func() {
 				sysQuit(app.ID)
 				l.hide()
-			}})
+			}, false})
 		}
 		return as
 	}
 	id := e.preset
 	as := []action{
-		{"apple.terminal", locales.ActionOpenInTerminal(), []string{"↩"}, l.primary},
-		{"plus.square.on.square", locales.ActionNewTab(), []string{"⌘", "↩"}, l.secondary},
-		{"pencil", locales.ActionEditPreset(), []string{"⌘", "E"}, func() { l.editPreset(id) }},
+		{"apple.terminal", locales.ActionOpenInTerminal(), []string{"↩"}, l.primary, false},
+		{"plus.square.on.square", locales.ActionNewTab(), []string{"⌘", "↩"}, l.secondary, false},
+		{"pencil", locales.ActionEditPreset(), []string{"⌘", "E"}, func() { l.editPreset(id) }, false},
 	}
 	as = append(as, l.hotkeyActions(settings.Hotkey{Preset: id}, l.presetName(id), e)...)
 	return append(as, action{"folder", locales.ActionShowFolder(), nil, func() {
@@ -884,7 +888,7 @@ func (l *launcher) rowActions() []action {
 			l.hide()
 			mygo.Shell.ShowItemInFolder(l.g.workDir(l.g.presets[j]))
 		}
-	}})
+	}, false})
 }
 
 // menuDim reports whether the menu's actions can't be taken: the
@@ -966,6 +970,13 @@ func (l *launcher) actionsMenu(c *ui.Context, k tokens) {
 			for i, ai := range l.menuShown {
 				a := l.menuItems[ai]
 				idx := i
+				if a.danger {
+					if i > 0 { // the rows it follows shown: a line between
+						menuSeparator(c, k)
+					}
+					menuRowDanger(c, k, a.icon, a.label, a.caps, i == l.menuChosen, func() { l.runMenu(idx) })
+					continue
+				}
 				menuRowDim(c, k, a.icon, a.label, "", a.caps, i == l.menuChosen, dim, func() { l.runMenu(idx) })
 			}
 		})

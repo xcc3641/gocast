@@ -8447,15 +8447,17 @@ func (msgs Messages) RowHiddenSpoken() string {
 // ActionHideFromSearch says "Hide from Search"
 // in the language the app shows.
 //
-// Search panel, Cmd-K menu: the last item, hides the row's item in the
-// search (copy.md 19.6).
+// Search panel, Cmd-K menu: the last of the usual items (an app's
+// Uninstall… alone after it), hides the row's item in the search (copy.md
+// 19.6).
 func ActionHideFromSearch() string { return In(i18n.Locale()).ActionHideFromSearch() }
 
 // ActionHideFromSearch says "Hide from Search"
 // in the language of msgs.
 //
-// Search panel, Cmd-K menu: the last item, hides the row's item in the
-// search (copy.md 19.6).
+// Search panel, Cmd-K menu: the last of the usual items (an app's
+// Uninstall… alone after it), hides the row's item in the search (copy.md
+// 19.6).
 func (msgs Messages) ActionHideFromSearch() string {
 	return Catalog.Format(msgs.locale, "actionHideFromSearch", nil)
 }
