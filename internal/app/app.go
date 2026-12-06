@@ -423,6 +423,7 @@ func Run() {
 	if !mygo.App.RequestSingleInstanceLock() {
 		return // the running Gocast shows its panel (OnSecondInstance)
 	}
+	setUpLog()
 	base, err := os.UserConfigDir() // ~/Library/Application Support
 	if err != nil {
 		log.Fatal(err)
