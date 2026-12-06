@@ -168,6 +168,11 @@ type termPanel struct {
 	rexTrying    bool
 	rexSeen      map[string]bool
 	rexPending   int
+	// rexReady: the tabs Gocast had in Rex are back (restoreRex); till
+	// then the session's windows make no tabs, its last view kept in
+	// rexView.
+	rexReady bool
+	rexView  *rex.View
 }
 
 func newTermPanel(g *gocast) *termPanel {

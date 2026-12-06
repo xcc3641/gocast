@@ -275,3 +275,45 @@ func TestPrefsBackendRow(t *testing.T) {
 		})
 	}
 }
+
+// The session's view coming before the tabs Gocast had in Rex are back
+// makes no tabs of them, which would land at the end, out of their
+// places; once back, a window made in Rex.app meanwhile is a tab at the
+// end, and a block closed there leaves its tab.
+func TestRexSyncWaitsForRestore(t *testing.T) {
+	p, host, rexH, _ := rexPanel(t)
+	term := func(id string) rex.Block { return rex.Block{ID: id, Flavor: rex.ShellFlavor} }
+	win := func(id string, blocks ...string) rex.Window {
+		var bs []rex.Block
+		for _, b := range blocks {
+			bs = append(bs, term(b))
+		}
+		return rex.Window{ID: id, Layers: []rex.Layer{{Kind: "tiled", Blocks: bs, Layout: &rex.Node{BlockID: blocks[0]}}}}
+	}
+	m := func(seq int) json.RawMessage { b, _ := json.Marshal(tabMeta{Seq: seq}); return b }
+	p.syncRex(rex.View{Windows: []rex.Window{win("w1", "r1"), win("w3", "r3")}})
+	if len(p.tabs) != 0 {
+		t.Fatalf("%d tabs before the restore", len(p.tabs))
+	}
+	p.addRestored(host, []termhost.Session{{ID: "h2", Meta: m(2)}}, "")
+	p.rexReady = true
+	p.addRestored(rexH, []termhost.Session{{ID: "r1", Meta: m(1)}, {ID: "r3", Meta: m(3)}}, "")
+	p.syncRex(*p.rexView)
+	ids := func() (out []string) {
+		for _, t := range p.tabs {
+			out = append(out, t.focus.id)
+		}
+		return out
+	}
+	if want := []string{"r1", "h2", "r3"}; !slices.Equal(ids(), want) {
+		t.Fatalf("tabs %q, want %q", ids(), want)
+	}
+	p.syncRex(rex.View{Windows: []rex.Window{win("w1", "r1"), win("w3", "r3"), win("w9", "r9")}})
+	if want := []string{"r1", "h2", "r3", "r9"}; !slices.Equal(ids(), want) {
+		t.Fatalf("a window made in Rex.app: tabs %q, want %q", ids(), want)
+	}
+	p.syncRex(rex.View{Windows: []rex.Window{win("w3", "r3"), win("w9", "r9")}})
+	if want := []string{"h2", "r3", "r9"}; !slices.Equal(ids(), want) {
+		t.Fatalf("a window closed in Rex.app: tabs %q, want %q", ids(), want)
+	}
+}

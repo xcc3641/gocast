@@ -975,6 +975,7 @@ func (p *termPanel) tellRexActive(id string) {
 func (p *termPanel) restoreRex() {
 	h, store := p.g.rexHost, p.g.rexStore
 	if h == nil || store == nil || !store.used() && p.g.settings.TermBackend() != settings.BackendRex {
+		p.rexReady = true
 		return
 	}
 	h.run("", func() {
@@ -989,17 +990,20 @@ func (p *termPanel) restoreRex() {
 			log.Printf("rex: %v", err)
 			list, active = store.stored()
 		}
-		if len(list) == 0 {
-			return
-		}
 		p.win.Update(func() {
-			p.addRestored(h, list, active)
+			p.rexReady = true
+			if len(list) > 0 {
+				p.addRestored(h, list, active)
+			}
 			if err == nil {
 				for _, s := range p.sessions() {
 					if s.host == h && s.id != "" {
 						p.rexSeenID(s.id)
 					}
 				}
+			}
+			if v := p.rexView; v != nil {
+				p.syncRex(*v) // what changed meanwhile
 			}
 			p.win.Invalidate()
 		})
@@ -1018,12 +1022,13 @@ func (p *termPanel) rexSeenID(id string) {
 // shows is a pane of its tab, a window it doesn't a tab at the end; each
 // tab of Rex's split as its window is, and called by its window's label.
 // A block seen once and gone is gone; a block not yet seen may be one the
-// panel is making (rexPending), and waits.
+// panel is making (rexPending), or restoring (rexReady), and waits.
 func (p *termPanel) syncRex(v rex.View) {
 	h := p.g.rexHost
 	if h == nil {
 		return
 	}
+	p.rexView = &v
 	win := map[string]rex.Window{}
 	for _, w := range v.Windows {
 		for _, b := range rexTerminals(w) {
@@ -1044,7 +1049,7 @@ func (p *termPanel) syncRex(v rex.View) {
 		}
 	}
 	extra := map[*tab][]*session{}
-	if p.rexPending == 0 {
+	if p.rexPending == 0 && p.rexReady {
 		have := map[string]*session{}
 		for _, s := range p.sessions() {
 			if s.host == h && s.id != "" {
