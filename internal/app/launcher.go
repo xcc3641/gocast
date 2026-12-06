@@ -100,8 +100,8 @@ type launcher struct {
 	moved    bool   // the user moved the choice since the rows changed
 	list     ui.ListState
 	input    ui.Handle
-	scroll   bool                  // show the choice in the next frame
-	icons    map[string]*ui.Bitmap // by app path; nil where the app has none
+	scroll   bool       // show the choice in the next frame
+	icons    *iconCache // by app path
 
 	loading, loaded bool // listing the apps; listed them once
 
@@ -171,7 +171,7 @@ type launcher struct {
 }
 
 func newLauncher(g *gocast) *launcher {
-	l := &launcher{g: g, icons: map[string]*ui.Bitmap{}, filtered: noQuery}
+	l := &launcher{g: g, icons: newIconCache(), filtered: noQuery}
 	l.clip = newClipView(l)
 	l.win = mygo.NewWindow(mygo.WindowOptions{
 		Title:         appName,
@@ -1315,6 +1315,7 @@ func (l *launcher) show() {
 	// view's (design.md 2.3a, 2.8.6): known before Gocast comes forward.
 	l.target = pasteTarget{app: frontmostOther(), floating: l.g.term.focused()}
 	l.checkWindows()
+	l.iconsShown()
 	l.g.calc.shown() // the region and number format, and the rates if due
 	l.enterSearch(time.Now())
 	l.calcChanged() // a query kept, in the region and with the rates as they are now
@@ -1395,21 +1396,17 @@ func (l *launcher) toggle() {
 }
 
 // icon returns an app's icon, drawn for the sharpest display the first time
-// it shows (a few milliseconds), and kept.
+// it shows (a few milliseconds), and kept; nil while it can't be had (an
+// app being installed), asked for again later (see iconCache).
 func (l *launcher) icon(app mygo.InstalledApp) *ui.Bitmap {
-	if b, ok := l.icons[app.Path]; ok {
-		return b
-	}
-	scale := 1.0
-	for _, d := range mygo.Screen.Displays() {
-		scale = max(scale, d.ScaleFactor)
-	}
-	var bitmap *ui.Bitmap
-	if data, err := mygo.Shell.FileIcon(app.Path, int(iconCell*scale)); err == nil {
-		bitmap, _ = ui.DecodeBitmap(data)
-	}
-	l.icons[app.Path] = bitmap
-	return bitmap
+	return l.icons.get(app.Path, app.Path, func() *ui.Bitmap { return decodeIcon(app.Path, iconCell) })
+}
+
+// iconsShown is the panel showing, for the icons it and Settings keep: an
+// app updated since gets its icon again, one without gets asked again.
+func (l *launcher) iconsShown() {
+	l.icons.shown()
+	l.clip.icons.shown()
 }
 
 // presetTitle is a preset's name, or "Terminal" for one without.

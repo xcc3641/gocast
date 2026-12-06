@@ -276,9 +276,6 @@ func TestCalcCardRows(t *testing.T) {
 // no "no results" under it.
 func TestCalcCardDrawn(t *testing.T) {
 	l := calcLauncher(t)
-	for _, a := range l.apps {
-		l.icons[a.Path] = nil
-	}
 	l.g.clip = &clipService{g: l.g, noAX: true}
 	tt := ui.NewTester(l.view, windowWidth, windowHeight)
 	l.enterSearch(calcNow)

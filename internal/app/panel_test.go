@@ -31,9 +31,6 @@ func panelTester(t *testing.T) (*launcher, *ui.Tester) {
 	inLocale(t, "en")
 	l := testLauncher(t, usage.New(), []presets.Preset{{ID: "p", Name: "pi", Dir: "~"}})
 	l.clip = newClipView(l)
-	for _, a := range l.apps {
-		l.icons[a.Path] = nil // drawn without: icons need the app running
-	}
 	l.g.clip = &clipService{g: l.g, noAX: true}
 	return l, ui.NewTester(l.view, windowWidth, windowHeight)
 }

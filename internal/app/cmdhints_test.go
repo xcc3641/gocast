@@ -254,7 +254,7 @@ func TestCmdHintsNotCounting(t *testing.T) {
 
 // The hints put a number in place of the close button of each of the
 // first nine tabs, and the tabs keep their widths and places
-// (design.md 3.5a); the card's rows are 28 high, 24 in a terminal too
+// (design.md 3.5a); the card's rows are 28 high, 22 in a terminal too
 // short for them, and its keys end on one line.
 func TestCmdHintsLayout(t *testing.T) {
 	titles := []string{"pi", "服务器", "a rather long preset name that is cut", "日志"}
@@ -299,7 +299,7 @@ func TestCmdHintsLayout(t *testing.T) {
 	}
 
 	rows := []string{locales.TermHintNewTab(), locales.TermHintCloseTab(), locales.TermHintActualSize()}
-	for _, size := range []struct{ h, rowH int }{{600, 28}, {termMinHeight, 24}} {
+	for _, size := range []struct{ h, rowH int }{{600, 28}, {termMinHeight, 22}} {
 		tt.SetSize(1000, size.h)
 		var ys []float32
 		for _, name := range rows {
@@ -309,7 +309,7 @@ func TestCmdHintsLayout(t *testing.T) {
 			}
 			ys = append(ys, r.Y+r.H/2)
 		}
-		if ys[1]-ys[0] != float32(size.rowH) || ys[2]-ys[0] != float32(8*size.rowH) {
+		if ys[1]-ys[0] != float32(size.rowH) || ys[2]-ys[0] != float32(9*size.rowH) {
 			t.Fatalf("%d high: rows at %v, want %d apart", size.h, ys, size.rowH)
 		}
 	}

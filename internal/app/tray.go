@@ -2,8 +2,10 @@ package app
 
 import (
 	"log"
+	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 
 	"gocast/icon"
 	"gocast/locales"
@@ -15,6 +17,16 @@ var (
 	// sysPanelKey reports whether the search panel's window has the
 	// keyboard.
 	sysPanelKey = func(l *launcher) bool { return l.win != nil && l.win.IsFocused() }
+	// sysTermKey reports whether the floating terminal's window has the
+	// keyboard.
+	sysTermKey = func(p *termPanel) bool { return p.win != nil && p.win.IsFocused() }
+	// sysPrefsKey reports whether Settings shows and has the keyboard.
+	sysPrefsKey = func(p *prefsWindow) bool { return p.win != nil && p.win.IsVisible() && p.win.IsFocused() }
+	// sysCloseWindow closes a window as the menu's Close does; tests
+	// note it instead.
+	sysCloseWindow = func(w *mygo.Window) { w.Close() }
+	// sysNow is the time, as the menu's keys take it; tests move it on.
+	sysNow = time.Now
 )
 
 // trayPNG is Gocast's mark, the search bar's shape, 18 DIP (36 px),
@@ -90,11 +102,11 @@ func (g *gocast) setUpAppMenu() {
 	mygo.App.OnLocaleChanged(func(string) { mygo.App.SetMenu(g.appMenu()) })
 }
 
-// appMenu is MyGo's default menu but for Quit, which is quitKey, and the
-// View menu, left with what a window of native UI does: the inspector
-// of a development build, and full screen. Its Edit menu gives the
-// windows copy, paste and undo; its File menu ⌘W, which closes (hides)
-// the window.
+// appMenu is MyGo's default menu but for Quit, which is quitKey, the
+// File menu's Close (⌘W), which is closeKey, and the View menu, left
+// with what a window of native UI does: the inspector of a development
+// build, and full screen. Its Edit menu gives the windows copy, paste and
+// undo.
 func (g *gocast) appMenu() *mygo.Menu {
 	return mygo.NewMenu([]*mygo.MenuItem{
 		{Role: mygo.RoleAppMenu, Submenu: []*mygo.MenuItem{
@@ -108,7 +120,9 @@ func (g *gocast) appMenu() *mygo.Menu {
 			mygo.Separator(),
 			{ID: "quit", Label: locales.TrayQuit(), Accelerator: "Cmd+Q", Click: func(*mygo.MenuItem, *mygo.Window) { g.quitKey() }},
 		}},
-		{Role: mygo.RoleFileMenu},
+		{Role: mygo.RoleFileMenu, Submenu: []*mygo.MenuItem{
+			{ID: "close", Label: locales.AppMenuClose(), Accelerator: "Cmd+W", Click: func(_ *mygo.MenuItem, w *mygo.Window) { g.closeKey(w) }},
+		}},
 		{Role: mygo.RoleEditMenu},
 		{Role: mygo.RoleViewMenu, Submenu: []*mygo.MenuItem{
 			{Role: mygo.RoleToggleDevTools},
@@ -134,6 +148,43 @@ func (g *gocast) quitKey() {
 		return
 	}
 	sysAppQuit()
+}
+
+// closeKey is ⌘W, the File menu's Close, which has the key before any
+// window: in the floating terminal, having the keyboard, it closes the
+// tab, twice quickly hides the panel (termPanel.closeKey); in any other
+// window it closes it as MyGo's Close Window did, which Gocast's windows
+// take as hiding (their OnClose). MyGo's took ⌘W from the terminal,
+// hiding it with its tabs.
+//
+// Within cmdWTwice of a ⌘W the terminal took, one elsewhere does
+// nothing: the terminal hid (its last tab closed, or pressed twice) and
+// another window of Gocast's got the keyboard, which a second press, or
+// ⌘W held (the menu can't tell a key repeating), would close. Each press
+// so ignored counts as the terminal's, for holding to go on doing
+// nothing. While Settings records a shortcut, ⌘W is the shortcut
+// recorded, as the recorder takes every key. With no window of Gocast's
+// having the keyboard (win nil: a system panel, as Settings' folder
+// picker, has it) it does nothing.
+func (g *gocast) closeKey(win *mygo.Window) {
+	now := sysNow()
+	if p := g.term; p != nil && p.shown && sysTermKey(p) {
+		p.closeKey(now)
+		return
+	}
+	if last := g.termCloseAt; !last.IsZero() {
+		if d := now.Sub(last); d >= 0 && d < cmdWTwice {
+			g.termCloseAt = now
+			return
+		}
+	}
+	if p := g.prefs; p != nil && p.isRecording() && sysPrefsKey(p) {
+		p.recordKey(ui.InputEvent{Kind: ui.InputKeyDown, Key: ui.KeyW, PhysicalKey: ui.KeyW, Code: ui.CodeKeyW, Mods: ui.Cmd})
+		return
+	}
+	if win != nil {
+		sysCloseWindow(win)
+	}
 }
 
 // updateMenuItem is the tray's line of updates (design.md 4.5, 5):

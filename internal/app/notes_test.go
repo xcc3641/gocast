@@ -932,7 +932,7 @@ func TestAppMenuKeys(t *testing.T) {
 			t.Errorf("the menu takes %s: %q", taken, accels)
 		}
 	}
-	for _, kept := range []string{"Cmd+Q", "CmdOrCtrl+V", "CmdOrCtrl+C", "CmdOrCtrl+Z", "CmdOrCtrl+W"} {
+	for _, kept := range []string{"Cmd+Q", "CmdOrCtrl+V", "CmdOrCtrl+C", "CmdOrCtrl+Z", "Cmd+W"} {
 		if !slices.Contains(accels, kept) {
 			t.Errorf("no %s: %q", kept, accels)
 		}

@@ -157,6 +157,9 @@ func (p *prefsWindow) show(page string) {
 		p.g.presetsChanged()
 	}
 	p.g.refreshAppHotkeys(true)
+	if !p.win.IsVisible() {
+		p.g.launcher.clip.icons.shown() // the apps' icons on Shortcuts and Clipboard
+	}
 	if p.page == pageShortcuts {
 		p.enterShortcuts()
 	}

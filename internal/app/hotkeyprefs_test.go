@@ -28,10 +28,6 @@ func hotkeyPrefs(t *testing.T, locale string) (*prefsWindow, *ui.Tester, *fakeSh
 	g := l.g
 	p := &prefsWindow{g: g, page: pageShortcuts}
 	g.prefs = p
-	for _, a := range l.apps {
-		l.clip.icons[a.Path+"\x00"+string(rune(hkIcon))] = nil // drawn without: icons need the app running
-	}
-	l.clip.icons[genericAppIconKey(hkIcon)] = nil
 	p.enterShortcuts()
 	tt := ui.NewTester(p.view, prefsWidth, prefsHeight)
 	tt.Frame()
@@ -576,9 +572,9 @@ func screenIcons(t *testing.T, p *prefsWindow) {
 		if filepath.Ext(name) == "" {
 			name += ".icns"
 		}
-		icons[a.Path+"\x00"+string(rune(hkIcon))] = icnsBitmap(filepath.Join(a.Path, "Contents", "Resources", name))
+		icons.put(fileIconKey(a.Path, hkIcon), a.Path, icnsBitmap(filepath.Join(a.Path, "Contents", "Resources", name)))
 	}
-	icons[genericAppIconKey(hkIcon)] = icnsBitmap("/System/Library/CoreServices/CoreTypes.bundle/Contents/Resources/GenericApplicationIcon.icns")
+	icons.put(genericAppIconKey(hkIcon), "", icnsBitmap("/System/Library/CoreServices/CoreTypes.bundle/Contents/Resources/GenericApplicationIcon.icns"))
 }
 
 // icnsBitmap is the smallest PNG of 64 pixels or more in the .icns file

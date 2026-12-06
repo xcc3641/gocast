@@ -36,7 +36,6 @@ func withSystemApps(l *launcher, zh, more bool) {
 		l.apps = append(l.apps, a)
 		l.alts = append(l.alts, nil)
 		l.places = append(l.places, "")
-		l.icons[a.Path] = nil
 	}
 	l.rebuild()
 }

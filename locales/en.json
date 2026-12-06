@@ -20,6 +20,10 @@
   "@trayQuit": {
     "description": "Tray menu: quits the app."
   },
+  "appMenuClose": "Close Window",
+  "@appMenuClose": {
+    "description": "Application menu, File: ⌘W, which closes the tab in the floating terminal and hides other windows. Gocast shows no menu bar; the item holds the key (copy.md 14)."
+  },
   "trayCloseAllTerminals": "Close All Terminals",
   "@trayCloseAllTerminals": {
     "description": "Tray menu, just above Quit, only while a terminal tab is open: ends every terminal, after asking (copy.md 13, design.md 5)."
@@ -255,6 +259,10 @@
   "termHintCloseTab": "Close Tab",
   "@termHintCloseTab": {
     "description": "Shortcut hints while ⌘ is held in the floating terminal (copy.md 14): the row of ⌘W."
+  },
+  "termHintHide": "Press Twice to Hide",
+  "@termHintHide": {
+    "description": "Shortcut hints while ⌘ is held in the floating terminal (copy.md 14): the row of ⌘W pressed twice quickly, which hides the terminal."
   },
   "termHintPrevTab": "Previous Tab",
   "@termHintPrevTab": {

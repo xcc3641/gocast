@@ -50,6 +50,10 @@ type gocast struct {
 	clip     *clipService
 	calc     *calcService
 	updates  *updateService
+	// termCloseAt is the last ⌘W the floating terminal took (closeKey),
+	// which hiding it keeps: a ⌘W soon after, in whatever window has the
+	// keyboard then, is the same gesture (pressed twice, held).
+	termCloseAt time.Time
 
 	settings settings.Settings
 	// The shortcuts registered, or "": the search panel's, the floating

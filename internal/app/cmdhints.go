@@ -24,7 +24,7 @@ const (
 	// The card's rows and padding, and the smaller ones of a terminal too
 	// short for them (its height less than the card's and 24).
 	hintRowH, hintPad           = 28, 8
-	hintRowHShort, hintPadShort = 24, 4
+	hintRowHShort, hintPadShort = 22, 4
 	hintRowPad                  = 8  // a row's, left and right
 	hintNameGap                 = 16 // the least between a row's name and keys
 	hintComboGap                = 8  // between the two shortcuts of a row
@@ -144,6 +144,7 @@ func hintRows() []hintRow {
 	return []hintRow{
 		one(locales.TermHintNewTab(), "⌘", "T"),
 		one(locales.TermHintCloseTab(), "⌘", "W"),
+		one(locales.TermHintHide(), "⌘", "W"),
 		one(locales.TermHintPrevTab(), "⌘", "⇧", "["),
 		one(locales.TermHintNextTab(), "⌘", "⇧", "]"),
 		one(locales.TermHintGoToTab(), "⌘", "1–9"),
