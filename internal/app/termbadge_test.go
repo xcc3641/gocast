@@ -5,6 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"gocast/internal/rex"
 	"gocast/locales"
 )
 
@@ -198,6 +199,52 @@ func TestRexBadgeOverText(t *testing.T) {
 	tt.Advance(badgeFade)
 	if !badgeShows(t, tt) {
 		t.Error("no badge back")
+	}
+}
+
+// With Rex installed, the system's icon of it shows before the badge's
+// text, in its colors, the badge wider by it, and fades with the badge;
+// with no icon to be had, the badge is its text alone, as wide as before.
+func TestRexBadgeIcon(t *testing.T) {
+	var textW float32
+	ui.NewTester(func(c *ui.Context) { textW = rexBadgeWidth(c, false) }, 100, 100)
+	// red reports whether the frame shows the icon (red) where it goes
+	// in the badge, w wide.
+	red := func(tt *ui.Tester, w float32) bool {
+		img := tt.Image()
+		z := float32(img.Bounds().Dx()) / 1000
+		x, y := 1000-termInset-w+badgeIconPad+badgeIcon/2, float32(600-termInset-badgeH/2)
+		px := img.RGBAAt(int(x*z), int(y*z))
+		return int(px.R) > int(px.G)+80
+	}
+
+	_, tt, _ := badgePanel(t)
+	if red(tt, textW+badgeIconPad+badgeIcon+badgeIconGap-badgePadX) || red(tt, textW) || !badgeShows(t, tt) {
+		t.Error("an icon, or no badge, with none to be had")
+	}
+
+	fakeAppPaths[rex.BundleID] = "/Applications/Rex.app"
+	t.Cleanup(func() { delete(fakeAppPaths, rex.BundleID) })
+	var asked string
+	icon := testIconPNG(t, false)
+	old := sysFileIcon
+	sysFileIcon = func(path string, _ int) ([]byte, error) { asked = path; return icon, nil }
+	t.Cleanup(func() { sysFileIcon = old })
+	p, tt, f := badgePanel(t)
+	var w float32
+	ui.NewTester(func(c *ui.Context) { w = rexBadgeWidth(c, true) }, 100, 100)
+	if w != textW+13 { // 3, 14 and 3 in place of 7
+		t.Errorf("the badge %v wide with the icon, %v without: want 13 more", w, textW)
+	}
+	if asked != "/Applications/Rex.app" || !red(tt, w) || !badgeShows(t, tt) {
+		t.Errorf("Rex's icon (of %q) not in the badge", asked)
+	}
+	f.scr.text = true
+	f.recheck()
+	tt.Frame()
+	tt.Advance(badgeFade)
+	if !p.badgeFaded || red(tt, w) {
+		t.Error("the icon stays as the badge fades")
 	}
 }
 
