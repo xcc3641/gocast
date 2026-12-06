@@ -632,14 +632,27 @@ func (p *termPanel) fontSize() float32 {
 
 // shortcuts are the panel's Command keys, which never reach the program:
 // Cmd-T, Cmd-W, Cmd-Shift-[ and ], Cmd-1…9, the splits' (Cmd-D,
-// Cmd-Shift-D, Cmd-[ and ], Cmd-Option and the arrows), and the font
-// size; the keys of the new tab menu while it shows.
+// Cmd-Shift-D, Cmd-[ and ], Cmd-Option and the arrows), the font size,
+// and Cmd-, (Settings); the keys of the new tab menu while it shows.
+//
+// They are the window's shortcuts, which MyGo offers a key before the
+// focused terminal: the terminal gets only the keys none of them, nor
+// the application menu, takes. It does nothing with a Command key it has
+// no keybind for (only Cmd-C, V, A, K, the font size's and the scrolling
+// keys have one), so one of Gocast's left out of here does nothing at
+// all, as Cmd-, did.
 func (p *termPanel) shortcuts(c *ui.Context) {
 	if p.menu {
 		p.menuKeys(c)
 	}
 	if c.Shortcut(ui.Cmd, ui.KeyT) {
 		p.newTab(p.g.defaultPreset())
+	}
+	// Settings, on the floating terminal's page, the panel hiding, as
+	// the search panel's Cmd-, hides it: it floats over every window.
+	if c.Shortcut(ui.Cmd, ui.KeyComma) {
+		p.hide()
+		p.g.openSettings(pagePresets)
 	}
 	// The application menu's Close takes Cmd-W first (closeKey); the
 	// panel sees it only where the menu does not.

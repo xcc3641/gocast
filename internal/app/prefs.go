@@ -1120,8 +1120,15 @@ func appVersion() string {
 
 // --- Opening Settings ---
 
+// sysShowSettings shows the Settings window on a page, making Gocast the
+// active app; tests note the page instead. Set in init: show leads back
+// to openSettings, an initialization cycle.
+var sysShowSettings func(p *prefsWindow, page string)
+
+func init() { sysShowSettings = (*prefsWindow).show }
+
 // openSettings shows Settings on a page ("" for the last one shown).
-func (g *gocast) openSettings(page string) { g.prefs.show(page) }
+func (g *gocast) openSettings(page string) { sysShowSettings(g.prefs, page) }
 
 // editPreset shows Settings with the editor of the preset with the ID.
 func (g *gocast) editPreset(id string) {
