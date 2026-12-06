@@ -877,7 +877,9 @@ func (p *termPanel) closeRexAgain() {
 
 // rexReplay follows the session's last view again, the blocks the panel
 // was making made: windows made in Rex.app meanwhile, which waited, are
-// tabs now.
+// tabs now; a block just made that the view has already, come before its
+// id did, is seen, and its tab knows its window (which a rename labels)
+// and is laid out as it is, without another change of Rex's.
 func (p *termPanel) rexReplay() {
 	v := p.rexView
 	if v == nil || p.g.rexHost == nil {
@@ -888,7 +890,7 @@ func (p *termPanel) rexReplay() {
 			if p.g.rexStore != nil && p.g.rexStore.isClosing(b.ID) {
 				continue
 			}
-			if !slices.ContainsFunc(p.sessions(), func(s *session) bool { return s.host == p.g.rexHost && s.id == b.ID }) {
+			if !p.rexSeen[b.ID] || !slices.ContainsFunc(p.sessions(), func(s *session) bool { return s.host == p.g.rexHost && s.id == b.ID }) {
 				p.syncRex(*v)
 				return
 			}

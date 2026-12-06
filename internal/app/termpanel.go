@@ -1516,7 +1516,7 @@ func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn,
 				}
 			}
 			if inRex && !restored && p.rexPending == 0 {
-				p.rexReplay() // the windows made in Rex.app meanwhile
+				p.rexReplay() // the windows made in Rex.app meanwhile; this block, if a view had it before its id
 			}
 		})
 	})
