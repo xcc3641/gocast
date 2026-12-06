@@ -8,6 +8,12 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
+## [Unreleased]
+
+- 刚装好或刚更新的应用不再一直没有图标：下次唤出面板就补上，应用更新换了图标也会跟着换。
+
+- Apps that were just installed or updated no longer stay without an icon: it shows the next time you open the panel, and an app that changes its icon in an update shows the new one.
+
 ## [0.3.3] - 2026-11-25
 
 - 终端外观选 Ghostty 时，悬浮终端会跟着你自己的 Ghostty 配置走：主题、字体、字号、配色、光标、留白和透明度都一样。在 Ghostty 里改了配置，下次唤出终端就换上。没有配置或读不了时，还是 Ghostty 默认的样子。

@@ -92,7 +92,7 @@ type clipView struct {
 	thumbs     map[string]*ui.Bitmap // by entry ID; nil where it can't be read
 	fileThumbs map[string]*fileThumb // of image files, by path
 	fileSizes  map[string][2]int     // of image files, by path, from their headers; 0×0 unreadable
-	icons      map[string]*ui.Bitmap // by path and size
+	icons      *iconCache            // by path and size
 	image      clipImage
 	pane       ui.Rect // the preview's content box, as last laid out
 }
@@ -130,7 +130,7 @@ var (
 )
 
 func newClipView(l *launcher) *clipView {
-	return &clipView{l: l, chosen: -1, thumbs: map[string]*ui.Bitmap{}, fileThumbs: map[string]*fileThumb{}, fileSizes: map[string][2]int{}, icons: map[string]*ui.Bitmap{}}
+	return &clipView{l: l, chosen: -1, thumbs: map[string]*ui.Bitmap{}, fileThumbs: map[string]*fileThumb{}, fileSizes: map[string][2]int{}, icons: newIconCache()}
 }
 
 func (v *clipView) svc() *clipService { return v.l.g.clip }
@@ -142,6 +142,7 @@ func (v *clipView) svc() *clipService { return v.l.g.clip }
 func (l *launcher) openClip(fromSearch bool) {
 	l.enterClip(pasteTarget{app: frontmostOther(), floating: l.g.term.focused()}, fromSearch)
 	if !l.win.IsVisible() {
+		l.iconsShown()
 		d := mygo.Screen.DisplayNearestPoint(mygo.Screen.CursorScreenPoint())
 		wa := d.WorkArea
 		l.win.SetPosition(wa.X+(wa.Width-windowWidth)/2, wa.Y+wa.Height/5-marginTop)
@@ -681,35 +682,25 @@ func (v *clipView) background(work, done func()) {
 }
 
 // fileIcon is the icon of the file or app at path, size DIPs, drawn for
-// the sharpest display, and kept.
+// the sharpest display, and kept (see iconCache).
 func (v *clipView) fileIcon(path string, size int) *ui.Bitmap {
-	key := path + "\x00" + string(rune(size))
-	if b, ok := v.icons[key]; ok {
-		return b
-	}
-	scale := sysMaxScale()
-	var b *ui.Bitmap
-	if data, err := sysFileIcon(path, int(float64(size)*scale)); err == nil {
-		b, _ = ui.DecodeBitmap(data)
-	}
-	v.icons[key] = b
-	return b
+	return v.icons.get(fileIconKey(path, size), path, func() *ui.Bitmap { return decodeIcon(path, size) })
 }
+
+// fileIconKey is where fileIcon keeps the icon of path at size.
+func fileIconKey(path string, size int) string { return path + "\x00" + string(rune(size)) }
 
 // genericAppIcon is the system's icon for an application with none of
 // its own, size by size (an app not installed: design.md 4.4), or nil.
 func (v *clipView) genericAppIcon(size int) *ui.Bitmap {
-	key := genericAppIconKey(size)
-	if b, ok := v.icons[key]; ok {
+	return v.icons.get(genericAppIconKey(size), "", func() *ui.Bitmap {
+		data, err := sysTypeIcon("app", int(float64(size)*sysMaxScale()))
+		if err != nil {
+			return nil
+		}
+		b, _ := ui.DecodeBitmap(data)
 		return b
-	}
-	scale := sysMaxScale()
-	var b *ui.Bitmap
-	if data, err := sysTypeIcon("app", int(float64(size)*scale)); err == nil {
-		b, _ = ui.DecodeBitmap(data)
-	}
-	v.icons[key] = b
-	return b
+	})
 }
 
 // genericAppIconKey is where genericAppIcon keeps its icon of size among

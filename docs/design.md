@@ -77,7 +77,7 @@ macOS 不让窗口从菜单栏上方滑进来，所以不做整窗从屏幕外�
 |---|---|
 | 搜索框左侧 | Gocast 标志：`assets/icon/logo-template.png`（20 DIP 模板图，圆角方框里一个光标块），画成 20×20（形状本身约占 17，和 20 号文字字高相当，不放大），颜色 `textSecondaryOnGlass`，单色；垂直方向比搜索栏中线下移 0.5，让方框中线和输入文字中线对齐 |
 | 终端预设行图标 | `apple.terminal.fill` 放在 22×22、圆角 6、底色 `keycap` 的方块里，符号 13 `text` |
-| 没有图标的应用 | 首字母头像（`ui.Avatar`，22×22） |
+| 没有图标的应用 | 首字母头像（`ui.Avatar`，22×22）。取不到图标（应用正在安装、更新）不算定论：下次唤出面板再取，面板一直开着就隔 5 秒再取，不每帧都问系统；取到的图标这次运行内留着，唤出时应用包（`.app`、`Contents/Info.plist`、`Contents/Resources` 的修改时间）变了就重新取。剪贴板历史和设置里的应用图标同样处理 |
 | ⌘K：打开 / 在访达中显示 / 拷贝路径 / 退出 {应用名} | `arrow.up.forward.app` / `folder` / `doc.on.doc` / `xmark.circle` |
 | ⌘K：在悬浮终端打开 / 新标签 / 编辑预设 | `apple.terminal` / `plus.square.on.square` / `pencil` |
 | 终端：标签栏左侧标志 / 新标签 / 关闭标签 / 收起 | Gocast 标志（同搜索框）/ `plus` / `xmark` / `chevron.up` |
