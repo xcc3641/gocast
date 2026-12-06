@@ -276,6 +276,18 @@
   "@termHintGoToTab": {
     "description": "Shortcut hints while ⌘ is held in the floating terminal (copy.md 14): the row of ⌘1–9."
   },
+  "termHintSplitRight": "Split Right",
+  "@termHintSplitRight": {
+    "description": "Shortcut hints while ⌘ is held in the floating terminal (copy.md 14): the row of ⌘D, which splits the pane focused in two, side by side."
+  },
+  "termHintSplitDown": "Split Down",
+  "@termHintSplitDown": {
+    "description": "Shortcut hints while ⌘ is held in the floating terminal (copy.md 14): the row of ⌘⇧D, which splits the pane focused in two, one over the other."
+  },
+  "termHintSwitchPane": "Switch Pane",
+  "@termHintSwitchPane": {
+    "description": "Shortcut hints while ⌘ is held in the floating terminal (copy.md 14): the row of ⌘⌥ and the arrow keys, which focus the split pane next to the focused one."
+  },
   "termHintCopy": "Copy",
   "@termHintCopy": {
     "description": "Shortcut hints while ⌘ is held in the floating terminal (copy.md 14): the row of ⌘C."

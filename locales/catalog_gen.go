@@ -802,6 +802,58 @@ func (msgs Messages) TermHintGoToTab() string {
 	return Catalog.Format(msgs.locale, "termHintGoToTab", nil)
 }
 
+// TermHintSplitRight says "Split Right"
+// in the language the app shows.
+//
+// Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
+// the row of ⌘D, which splits the pane focused in two, side by side.
+func TermHintSplitRight() string { return In(i18n.Locale()).TermHintSplitRight() }
+
+// TermHintSplitRight says "Split Right"
+// in the language of msgs.
+//
+// Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
+// the row of ⌘D, which splits the pane focused in two, side by side.
+func (msgs Messages) TermHintSplitRight() string {
+	return Catalog.Format(msgs.locale, "termHintSplitRight", nil)
+}
+
+// TermHintSplitDown says "Split Down"
+// in the language the app shows.
+//
+// Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
+// the row of ⌘⇧D, which splits the pane focused in two, one over the
+// other.
+func TermHintSplitDown() string { return In(i18n.Locale()).TermHintSplitDown() }
+
+// TermHintSplitDown says "Split Down"
+// in the language of msgs.
+//
+// Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
+// the row of ⌘⇧D, which splits the pane focused in two, one over the
+// other.
+func (msgs Messages) TermHintSplitDown() string {
+	return Catalog.Format(msgs.locale, "termHintSplitDown", nil)
+}
+
+// TermHintSwitchPane says "Switch Pane"
+// in the language the app shows.
+//
+// Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
+// the row of ⌘⌥ and the arrow keys, which focus the split pane next to
+// the focused one.
+func TermHintSwitchPane() string { return In(i18n.Locale()).TermHintSwitchPane() }
+
+// TermHintSwitchPane says "Switch Pane"
+// in the language of msgs.
+//
+// Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
+// the row of ⌘⌥ and the arrow keys, which focus the split pane next to
+// the focused one.
+func (msgs Messages) TermHintSwitchPane() string {
+	return Catalog.Format(msgs.locale, "termHintSwitchPane", nil)
+}
+
 // TermHintCopy says "Copy"
 // in the language the app shows.
 //

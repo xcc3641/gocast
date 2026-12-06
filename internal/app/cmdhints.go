@@ -25,6 +25,7 @@ const (
 	// short for them (its height less than the card's and 24).
 	hintRowH, hintPad           = 28, 8
 	hintRowHShort, hintPadShort = 22, 4
+	hintShortTop                = 8  // the least over the card, short
 	hintRowPad                  = 8  // a row's, left and right
 	hintNameGap                 = 16 // the least between a row's name and keys
 	hintComboGap                = 8  // between the two shortcuts of a row
@@ -132,15 +133,18 @@ func tabNumber(c *ui.Context, k tokens, n int) {
 }
 
 // hintRow is a row of the hint card: what a shortcut does, and its keys,
-// one or two shortcuts of keycaps.
+// one or two shortcuts of keycaps; spare, a shortcut every Mac app has,
+// which a terminal too short for every row leaves out (hintCardFor).
 type hintRow struct {
 	name   string
 	combos [][]string
+	spare  bool
 }
 
 // hintRows are the card's rows (copy.md 14).
 func hintRows() []hintRow {
-	one := func(name string, caps ...string) hintRow { return hintRow{name, [][]string{caps}} }
+	one := func(name string, caps ...string) hintRow { return hintRow{name: name, combos: [][]string{caps}} }
+	spare := func(r hintRow) hintRow { r.spare = true; return r }
 	return []hintRow{
 		one(locales.TermHintNewTab(), "⌘", "T"),
 		one(locales.TermHintCloseTab(), "⌘", "W"),
@@ -148,15 +152,21 @@ func hintRows() []hintRow {
 		one(locales.TermHintPrevTab(), "⌘", "⇧", "["),
 		one(locales.TermHintNextTab(), "⌘", "⇧", "]"),
 		one(locales.TermHintGoToTab(), "⌘", "1–9"),
-		one(locales.TermHintCopy(), "⌘", "C"),
-		one(locales.TermHintPaste(), "⌘", "V"),
-		{locales.TermHintTextSize(), [][]string{{"⌘", "+"}, {"⌘", "-"}}},
-		one(locales.TermHintActualSize(), "⌘", "0"),
+		one(locales.TermHintSplitRight(), "⌘", "D"),
+		one(locales.TermHintSplitDown(), "⌘", "⇧", "D"),
+		one(locales.TermHintSwitchPane(), "⌘", "⌥", "←↑↓→"),
+		spare(one(locales.TermHintCopy(), "⌘", "C")),
+		spare(one(locales.TermHintPaste(), "⌘", "V")),
+		{name: locales.TermHintTextSize(), combos: [][]string{{"⌘", "+"}, {"⌘", "-"}}},
+		spare(one(locales.TermHintActualSize(), "⌘", "0")),
 	}
 }
 
-// hintSize is the hint card's width, row height and padding.
-type hintSize struct{ w, rowH, pad float32 }
+// hintSize is the hint card's width, row height and padding, and its rows.
+type hintSize struct {
+	w, rowH, pad float32
+	rows         []hintRow
+}
 
 // hintCardSize is the size of the hint card in this frame.
 func (p *termPanel) hintCardSize(c *ui.Context) hintSize {
@@ -170,12 +180,20 @@ func (p *termPanel) hintCardSize(c *ui.Context) hintSize {
 // hintCardFor is the size of the card of rows in a terminal area termH
 // high: as wide as its widest row, within hintCardMinW and hintCardMaxW;
 // rows of hintRowH, or of hintRowHShort where the area is too short for
-// them; measure gives a text's width at a size.
+// them, without the spare rows, the last first, where it is too short for
+// all of those, termInset under the card and hintShortTop over it, as the
+// shortest terminal is; measure gives a text's width at a size.
 func hintCardFor(rows []hintRow, termH float32, measure func(text string, size float32) float32) hintSize {
-	sz := hintSize{rowH: hintRowH, pad: hintPad}
+	sz := hintSize{rowH: hintRowH, pad: hintPad, rows: rows}
 	if termH < float32(len(rows))*hintRowH+2*hintPad+2*termInset {
 		sz.rowH, sz.pad = hintRowHShort, hintPadShort
+		for i := len(rows) - 1; i >= 0 && termH < float32(len(sz.rows))*hintRowHShort+2*hintPadShort+termInset+hintShortTop; i-- {
+			if rows[i].spare {
+				sz.rows = append(sz.rows[:i:i], sz.rows[i+1:]...)
+			}
+		}
 	}
+	rows = sz.rows
 	var widest float32
 	for _, r := range rows {
 		widest = max(widest, measure(r.name, 13)+hintNameGap+combosWidth(r.combos, measure))
@@ -209,7 +227,7 @@ func combosWidth(combos [][]string, measure func(text string, size float32) floa
 // (the border inside it), taking no pointer (a click goes through to the
 // terminal) and read by no assistive technology.
 func (p *termPanel) hintCard(c *ui.Context, k tokens, sz hintSize) {
-	rows := hintRows()
+	rows := sz.rows
 	c.Key("hint-card")
 	card := ui.Column(c).Absolute().Right(termInset).Bottom(termInset).Width(sz.w).Padding(sz.pad - 1).
 		Radius(12).AccessHidden(true).IgnoreInput(true)

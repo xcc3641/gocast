@@ -41,12 +41,12 @@ func hintsPanel(t *testing.T, locale string, w, h int, out string, titles ...str
 	g.term = p
 	for _, title := range titles {
 		p.keys++
-		p.tabs = append(p.tabs, &session{key: p.keys, presetID: "p", preset: presets.Preset{ID: "p", Name: title}, fontSize: 13})
+		p.tabs = append(p.tabs, tabsOf(&session{key: p.keys, presetID: "p", preset: presets.Preset{ID: "p", Name: title}, fontSize: 13})...)
 	}
 	tt := ui.NewTester(p.view, w, h)
 	tt.Frame()
 	if terminal.Load() == nil {
-		for _, s := range p.tabs {
+		for _, s := range p.sessions() {
 			term, err := terminal.New(terminal.Options{
 				Conn: newIdleConn(), Font: p.look.font(s.fontSize), Transparent: true, Theme: p.look.theme, DarkTheme: p.look.darkTheme,
 				MinimumContrast: terminalContrast, Padding: terminal.Padding{X: -1, Y: -1}, NoExitMessage: true,
@@ -298,8 +298,11 @@ func TestCmdHintsLayout(t *testing.T) {
 		t.Fatal("a number on the tenth tab")
 	}
 
-	rows := []string{locales.TermHintNewTab(), locales.TermHintCloseTab(), locales.TermHintActualSize()}
-	for _, size := range []struct{ h, rowH int }{{600, 28}, {termMinHeight, 22}} {
+	// 13 rows; the shortest terminal leaves out ⌘C, ⌘V and ⌘0, which
+	// every Mac app has, for the other 10 to fit, 8 under the tab bar.
+	rows := []string{locales.TermHintNewTab(), locales.TermHintCloseTab(), locales.TermHintTextSize()}
+	spare := []string{locales.TermHintCopy(), locales.TermHintPaste(), locales.TermHintActualSize()}
+	for _, size := range []struct{ h, rowH, last int }{{600, 28, 11}, {termMinHeight, 22, 9}} {
 		tt.SetSize(1000, size.h)
 		var ys []float32
 		for _, name := range rows {
@@ -309,8 +312,18 @@ func TestCmdHintsLayout(t *testing.T) {
 			}
 			ys = append(ys, r.Y+r.H/2)
 		}
-		if ys[1]-ys[0] != float32(size.rowH) || ys[2]-ys[0] != float32(9*size.rowH) {
+		if ys[1]-ys[0] != float32(size.rowH) || ys[2]-ys[0] != float32(size.last*size.rowH) {
 			t.Fatalf("%d high: rows at %v, want %d apart", size.h, ys, size.rowH)
+		}
+		for _, name := range spare {
+			if _, ok := tt.Find(name); ok != (size.h == 600) {
+				t.Fatalf("%d high: row %q shows %v", size.h, name, ok)
+			}
+		}
+		if size.h == termMinHeight {
+			if top := ys[0] - float32(size.rowH)/2 - hintPadShort; top < tabBarH+hintShortTop-0.5 {
+				t.Fatalf("the card's top at %v, under the tab bar at %v", top, tabBarH)
+			}
 		}
 	}
 }
@@ -326,7 +339,7 @@ func TestScreensCmdHints(t *testing.T) {
 		p, tt := hintsPanel(t, locale, w, h, out, titles...)
 		p.activate(1)
 		if name == "cmdhints-capsule-zh" { // a long notice at the bottom left
-			p.tabs[1].missingDir = "~/Work/a-folder-that-was-moved-somewhere-else/with/a/rather/long/path"
+			p.tabs[1].focus.missingDir = "~/Work/a-folder-that-was-moved-somewhere-else/with/a/rather/long/path"
 		}
 		tt.SetScale(2)
 		tt.SetDark(dark)
