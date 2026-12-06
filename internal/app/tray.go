@@ -2,6 +2,7 @@ package app
 
 import (
 	"log"
+	"os"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -38,7 +39,14 @@ var trayPNG = icon.Tray
 // search, the floating terminal, the clipboard history (copy.md 6.1),
 // Settings, updates, and quitting, each
 // with its shortcut.
+//
+// GOCAST_TRAY=off leaves the menu bar alone: an instance run apart from
+// the user's, for screenshots and checks, must not add a second icon.
 func (g *gocast) setUpTray() {
+	if os.Getenv("GOCAST_TRAY") == "off" {
+		log.Print("tray: off")
+		return
+	}
 	var err error
 	g.tray, err = mygo.NewTray(mygo.TrayOptions{Icon: trayPNG, IconIsTemplate: true, ToolTip: appName})
 	if err != nil {
