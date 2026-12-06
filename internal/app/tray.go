@@ -2,6 +2,7 @@ package app
 
 import (
 	"log"
+	"time"
 
 	"github.com/egoist/mygo"
 
@@ -15,6 +16,11 @@ var (
 	// sysPanelKey reports whether the search panel's window has the
 	// keyboard.
 	sysPanelKey = func(l *launcher) bool { return l.win != nil && l.win.IsFocused() }
+	// sysTermKey reports whether the floating terminal's window has the
+	// keyboard.
+	sysTermKey = func(p *termPanel) bool { return p.win != nil && p.win.IsFocused() }
+	// sysNow is the time, as the menu's keys take it; tests move it on.
+	sysNow = time.Now
 )
 
 // trayPNG is Gocast's mark, the search bar's shape, 18 DIP (36 px),
@@ -90,11 +96,11 @@ func (g *gocast) setUpAppMenu() {
 	mygo.App.OnLocaleChanged(func(string) { mygo.App.SetMenu(g.appMenu()) })
 }
 
-// appMenu is MyGo's default menu but for Quit, which is quitKey, and the
-// View menu, left with what a window of native UI does: the inspector
-// of a development build, and full screen. Its Edit menu gives the
-// windows copy, paste and undo; its File menu ⌘W, which closes (hides)
-// the window.
+// appMenu is MyGo's default menu but for Quit, which is quitKey, the
+// File menu's Close (⌘W), which is closeKey, and the View menu, left
+// with what a window of native UI does: the inspector of a development
+// build, and full screen. Its Edit menu gives the windows copy, paste and
+// undo.
 func (g *gocast) appMenu() *mygo.Menu {
 	return mygo.NewMenu([]*mygo.MenuItem{
 		{Role: mygo.RoleAppMenu, Submenu: []*mygo.MenuItem{
@@ -108,7 +114,9 @@ func (g *gocast) appMenu() *mygo.Menu {
 			mygo.Separator(),
 			{ID: "quit", Label: locales.TrayQuit(), Accelerator: "Cmd+Q", Click: func(*mygo.MenuItem, *mygo.Window) { g.quitKey() }},
 		}},
-		{Role: mygo.RoleFileMenu},
+		{Role: mygo.RoleFileMenu, Submenu: []*mygo.MenuItem{
+			{ID: "close", Label: locales.AppMenuClose(), Accelerator: "Cmd+W", Click: func(_ *mygo.MenuItem, w *mygo.Window) { g.closeKey(w) }},
+		}},
 		{Role: mygo.RoleEditMenu},
 		{Role: mygo.RoleViewMenu, Submenu: []*mygo.MenuItem{
 			{Role: mygo.RoleToggleDevTools},
@@ -134,6 +142,22 @@ func (g *gocast) quitKey() {
 		return
 	}
 	sysAppQuit()
+}
+
+// closeKey is ⌘W, the File menu's Close, which has the key before any
+// window: in the floating terminal, having the keyboard, it closes the
+// tab, twice quickly hides the panel (termPanel.closeKey); in any other
+// window it closes it as MyGo's Close Window did, which Gocast's windows
+// take as hiding (their OnClose). MyGo's took ⌘W from the terminal,
+// hiding it with its tabs.
+func (g *gocast) closeKey(win *mygo.Window) {
+	if p := g.term; p != nil && p.shown && sysTermKey(p) {
+		p.closeKey(sysNow())
+		return
+	}
+	if win != nil {
+		win.Close()
+	}
 }
 
 // updateMenuItem is the tray's line of updates (design.md 4.5, 5):

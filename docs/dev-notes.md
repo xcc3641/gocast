@@ -102,6 +102,8 @@ Commands run through the user's login shell, as a login and interactive shell, s
 
 Both can be changed in Settings → 快捷键, and a change takes effect at once.
 
+⌘W goes to the application menu before any window, as ⌘Q does: MyGo's File menu (`RoleFileMenu`) has Close Window (`RoleClose`, native `performClose:`), and the window's content (a surface with `keyDown:` and no `performKeyEquivalent:`) never sees the key. That item hid the floating terminal with all its tabs. Gocast's File menu has its own Close (⌘W, `closeKey` in `tray.go`): in the floating terminal it closes the tab, twice within 0.5 s hides the panel (`termPanel.closeKey`, design.md 3.5); in any other window it calls `Window.Close`, which each window's `OnClose` takes as hiding, as before.
+
 ### Keycap and capsule alignment (measured on 2× captures)
 
 Each value below is the offset of the glyph's ink center from the center of its key, in DIP. Positive means low. The keys and segments themselves are exactly centered in the 36-high capsule: the box center is at 993.0 px and the capsule center at 993 px.

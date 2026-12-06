@@ -78,6 +78,7 @@ func TestMain(m *testing.M) {
 	sysAppQuit = func() {} // no test quits the test binary's app
 	sysNotesKey = func(*notesWindow) bool { return false }
 	sysPanelKey = func(*launcher) bool { return false }
+	sysTermKey = func(*termPanel) bool { return false }
 	// Nor the user's Ghostty config: a home folder with none
 	// (useGhosttyConfig gives a test one).
 	noHome, err := os.MkdirTemp("", "gocast-ghostty")

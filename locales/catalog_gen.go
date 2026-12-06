@@ -106,6 +106,24 @@ func (msgs Messages) TrayQuit() string {
 	return Catalog.Format(msgs.locale, "trayQuit", nil)
 }
 
+// AppMenuClose says "Close Window"
+// in the language the app shows.
+//
+// Application menu, File: ⌘W, which closes the tab in the floating
+// terminal and hides other windows. Gocast shows no menu bar; the item
+// holds the key (copy.md 14).
+func AppMenuClose() string { return In(i18n.Locale()).AppMenuClose() }
+
+// AppMenuClose says "Close Window"
+// in the language of msgs.
+//
+// Application menu, File: ⌘W, which closes the tab in the floating
+// terminal and hides other windows. Gocast shows no menu bar; the item
+// holds the key (copy.md 14).
+func (msgs Messages) AppMenuClose() string {
+	return Catalog.Format(msgs.locale, "appMenuClose", nil)
+}
+
 // TrayCloseAllTerminals says "Close All Terminals"
 // in the language the app shows.
 //
@@ -718,6 +736,22 @@ func TermHintCloseTab() string { return In(i18n.Locale()).TermHintCloseTab() }
 // the row of ⌘W.
 func (msgs Messages) TermHintCloseTab() string {
 	return Catalog.Format(msgs.locale, "termHintCloseTab", nil)
+}
+
+// TermHintHide says "Press Twice to Hide"
+// in the language the app shows.
+//
+// Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
+// the row of ⌘W pressed twice quickly, which hides the terminal.
+func TermHintHide() string { return In(i18n.Locale()).TermHintHide() }
+
+// TermHintHide says "Press Twice to Hide"
+// in the language of msgs.
+//
+// Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
+// the row of ⌘W pressed twice quickly, which hides the terminal.
+func (msgs Messages) TermHintHide() string {
+	return Catalog.Format(msgs.locale, "termHintHide", nil)
 }
 
 // TermHintPrevTab says "Previous Tab"

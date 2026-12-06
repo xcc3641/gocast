@@ -51,6 +51,9 @@ const (
 	slideOut        = 120 * time.Millisecond
 	fadeIn, fadeOut = 120 * time.Millisecond, 100 * time.Millisecond
 	animationFrame  = time.Second / 120
+	// cmdWTwice is how soon after a ⌘W a second one hides the panel
+	// rather than closing another tab (design.md 3.5).
+	cmdWTwice = 500 * time.Millisecond
 )
 
 // session is a tab: a terminal running a preset, or a plain one (no
@@ -104,6 +107,7 @@ type termPanel struct {
 	reveal bool         // scroll the tab bar to the active tab
 	menu   bool         // the new tab menu shows
 	chosen int          // the row of the new tab menu chosen
+	cmdW   time.Time    // the last ⌘W, which one within cmdWTwice makes twice; zero for none
 
 	wa      mygo.Rectangle      // the work area the panel shows in
 	scale   float64             // the scale of its display
@@ -153,7 +157,8 @@ func newTermPanel(g *gocast) *termPanel {
 		MinHeight:    termMinHeight,
 		Content:      ui.View(p.view),
 	})
-	// Hiding never ends the programs: Cmd-W closes a tab, and going
+	// Hiding never ends the programs: Cmd-W closes a tab (closeKey, from
+	// the application menu, which has the key before the panel), and going
 	// elsewhere hides the panel, as Ghostty's quick terminal does, unless
 	// the user keeps it on screen (Settings).
 	p.win.OnClose(func(e *mygo.CloseEvent) {
@@ -367,12 +372,10 @@ func (p *termPanel) shortcuts(c *ui.Context) {
 	if c.Shortcut(ui.Cmd, ui.KeyT) {
 		p.newTab(p.g.defaultPreset())
 	}
+	// The application menu's Close takes Cmd-W first (closeKey); the
+	// panel sees it only where the menu does not.
 	if c.Shortcut(ui.Cmd, ui.KeyW) {
-		if s := p.current(); s != nil {
-			p.closeTab(s)
-		} else {
-			p.hide()
-		}
+		p.closeKey(c.Now())
 	}
 	digits := []ui.Key{ui.Key1, ui.Key2, ui.Key3, ui.Key4, ui.Key5, ui.Key6, ui.Key7, ui.Key8, ui.Key9}
 	for i, key := range digits {
@@ -760,6 +763,30 @@ func (p *termPanel) saveMeta(s *session) {
 	p.request("set meta", "meta "+id, func(c *termhost.Client) error { return c.SetMeta(id, meta) })
 }
 
+// closeKey is ⌘W at now (design.md 3.5): it closes the current tab, the
+// panel hiding with the last; pressed again within cmdWTwice, it hides
+// the panel instead, the other tabs staying open, their programs running.
+func (p *termPanel) closeKey(now time.Time) {
+	last := p.cmdW
+	p.cmdW = now
+	if d := now.Sub(last); !last.IsZero() && d >= 0 && d < cmdWTwice {
+		p.hide() // which forgets the press: a third starts afresh
+		return
+	}
+	p.closeFocused()
+}
+
+// closeFocused closes what a single ⌘W closes: the current tab, else the
+// panel hides. Split panes, once tabs have them, close here first, the
+// focused pane, and its tab with its last pane.
+func (p *termPanel) closeFocused() {
+	if s := p.current(); s != nil {
+		p.closeTab(s)
+	} else {
+		p.hide()
+	}
+}
+
 // closeTab ends a tab's program and shows the tab after it, or the one
 // before; the panel hides with the last.
 func (p *termPanel) closeTab(s *session) {
@@ -792,7 +819,9 @@ func (p *termPanel) removeTab(s *session) {
 	case p.active == i:
 		p.activate(min(i, len(p.tabs)-1)) // the tab after it, else the one before
 	}
-	p.win.Invalidate()
+	if p.win != nil { // nil: drawn in a test
+		p.win.Invalidate()
+	}
 }
 
 // closeAll ends every terminal, once the user confirmed (design.md 5):
@@ -1622,8 +1651,12 @@ func (p *termPanel) hide() {
 	p.shown = false
 	p.menu = false
 	p.armed = false
+	p.cmdW = time.Time{}
 	p.hints.cancel()
 	p.syncVisible()
+	if p.win == nil { // drawn in a test
+		return
+	}
 	p.win.Invalidate() // the tab bar moves the panel no more (sliding)
 	gen := p.anim.Add(1)
 	done := func() {
