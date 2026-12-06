@@ -13,10 +13,12 @@ English.
 - 搜索面板里选中应用，⌘K 选「卸载…」即可卸载。装了 [Mole](https://github.com/tw93/Mole) 就在悬浮终端新标签里交给 Mole；没装就确认后移到废纸篓，可以放回原处。系统和苹果的应用没有这一项。
 - 刚装好或刚更新的应用不再一直没有图标：下次唤出面板就补上，应用更新换了图标也会跟着换。
 - 在悬浮终端里按 ⌘W 只关当前标签，不再把整个终端收起；想收起就连按两次 ⌘W，其余标签和里面的程序照常跑。按住 ⌘ 的提示里也写上了。
+- 悬浮终端可以分屏了：⌘D 向右分、⌘⇧D 向下分，每块是一个独立的终端。点一下或按 ⌘⌥ 方向键切换，拖中间的线调大小，双击线回到一半一半；⌘W 先关当前这块。分屏和比例在 Gocast 重开后都还在。
 
 - Select an app in the search panel, press ⌘K and choose Uninstall…. With [Mole](https://github.com/tw93/Mole) installed, Mole does it in a new floating-terminal tab; without it, the app goes to the Trash once you confirm, and you can put it back. System and Apple apps don’t have this action.
 - Apps that were just installed or updated no longer stay without an icon: it shows the next time you open the panel, and an app that changes its icon in an update shows the new one.
 - In the floating terminal, ⌘W closes just the current tab instead of hiding the whole terminal. Press ⌘W twice quickly to hide it; the other tabs and their programs keep running. The hints shown while you hold ⌘ say so too.
+- Split the floating terminal into panes, each its own terminal: ⌘D splits right, ⌘⇧D splits down. Click a pane or press ⌘⌥ and an arrow key to switch, drag the line between panes to resize them, and double-click it to share the room evenly again; ⌘W closes the current pane first. Panes and their sizes come back when Gocast restarts.
 
 ## [0.3.3] - 2026-11-25
 
