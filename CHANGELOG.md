@@ -13,10 +13,12 @@ English.
 - 从网页、备忘录、Notion、Word 等地方粘贴到笔记时保留格式：标题、粗体、斜体、删除线、代码、引用、列表、链接和分割线都留下，字体、颜色和图片去掉，表格每行变成一行文字。复制来的 Markdown 文字也会变成对应的格式。想只贴文字就按 ⌘⇧V；按一次 ⌘Z 撤掉整次粘贴。
 - 笔记的行距放宽了：正文约 1.67 倍行高，段落、标题、列表、引用、代码块和分割线之间也空得更开，中文长段落读起来不挤。
 - 修好：在代码块里（或刚打完 ``` 时）粘贴，代码块会消失。现在粘贴的内容原样进代码块，缩进、空行都在；内容里带 ``` 也不会把代码块截断。
+- 笔记里的代码块：鼠标停上去右上角出一个拷贝按钮，点一下只拷贝代码本身。
 
 - Pasting into a note from a web page, Notes, Notion, Word and the like keeps its formatting: headings, bold, italic, strikethrough, code, quotes, lists, links and rules stay; fonts, colors and pictures go, and each table row becomes a line of text. Markdown copied as text turns into the same formatting. Press ⌘⇧V to paste just the text; one ⌘Z undoes the whole paste.
 - Notes have roomier spacing: body text on about 1.67× line height, and more room between paragraphs, headings, list items, quotes, code blocks and rules, so long Chinese paragraphs read easily.
 - Fixed: pasting into a code block (or right after typing ```) made the block disappear. The text now goes into the block as it is, indents and blank lines kept; a ``` in it no longer cuts the block short.
+- Code blocks in notes: hover one and a copy button appears at its top right; one click copies just the code.
 
 ## [0.3.4] - 2026-12-06
 

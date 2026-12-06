@@ -222,6 +222,7 @@ func (n *notesWindow) editorArea(c *ui.Context, k tokens) {
 			}
 			n.seenDoc, n.seenVer = d, d.doc.Version()
 		}
+		n.codeCopyButton(c, k, e, d, th.Padding[0])
 		vis := d.doc.VisibleParagraphs()
 		n.scrolled = len(vis) > 0 && (vis[0].Index > 0 || vis[0].Top < notePadTop-0.5)
 	})

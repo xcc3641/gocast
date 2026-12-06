@@ -636,6 +636,8 @@
   "footerCreate": "新建",
   "notesUntitled": "未命名",
   "notesNewTip": "新建笔记 ⌘N",
+  "notesCopyCode": "拷贝代码",
+  "notesCodeCopied": "已拷贝",
   "notesBrowseTip": "浏览笔记 ⌘P",
   "notesBrowse": "浏览笔记",
   "notesPinnedTip": "已置顶，按 ⇧⌘P 取消",

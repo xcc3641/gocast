@@ -9778,6 +9778,38 @@ func (msgs Messages) NotesNewTip() string {
 	return Catalog.Format(msgs.locale, "notesNewTip", nil)
 }
 
+// NotesCopyCode says "Copy Code"
+// in the language the app shows.
+//
+// Notes: the tooltip and VoiceOver label of a code block's copy button
+// (copy.md 16.9a).
+func NotesCopyCode() string { return In(i18n.Locale()).NotesCopyCode() }
+
+// NotesCopyCode says "Copy Code"
+// in the language of msgs.
+//
+// Notes: the tooltip and VoiceOver label of a code block's copy button
+// (copy.md 16.9a).
+func (msgs Messages) NotesCopyCode() string {
+	return Catalog.Format(msgs.locale, "notesCopyCode", nil)
+}
+
+// NotesCodeCopied says "Copied"
+// in the language the app shows.
+//
+// Notes: the copy button's tooltip and VoiceOver label while its check
+// shows, 1.5 seconds after a click (copy.md 16.9a).
+func NotesCodeCopied() string { return In(i18n.Locale()).NotesCodeCopied() }
+
+// NotesCodeCopied says "Copied"
+// in the language of msgs.
+//
+// Notes: the copy button's tooltip and VoiceOver label while its check
+// shows, 1.5 seconds after a click (copy.md 16.9a).
+func (msgs Messages) NotesCodeCopied() string {
+	return Catalog.Format(msgs.locale, "notesCodeCopied", nil)
+}
+
 // NotesBrowseTip says "Browse Notes ⌘P"
 // in the language the app shows.
 //

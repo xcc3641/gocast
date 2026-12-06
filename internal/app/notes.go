@@ -152,7 +152,8 @@ type notesWindow struct {
 	// spansVer changes as the spans do (find, appearance, zoom), for the
 	// editor to lay the text out again.
 	spansVer int
-	scrolled bool // the text is scrolled: the top bar's hairline shows
+	scrolled bool         // the text is scrolled: the top bar's hairline shows
+	codeCopy noteCodeCopy // the copy button of a block of code
 	// The note and its version the view saw last: a change is an edit.
 	seenDoc *noteDoc
 	seenVer uint64

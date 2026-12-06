@@ -2938,6 +2938,14 @@
   "@notesNewTip": {
     "description": "Notes: the tooltip of the top bar's New button (copy.md 16.2)."
   },
+  "notesCopyCode": "Copy Code",
+  "@notesCopyCode": {
+    "description": "Notes: the tooltip and VoiceOver label of a code block's copy button (copy.md 16.9a)."
+  },
+  "notesCodeCopied": "Copied",
+  "@notesCodeCopied": {
+    "description": "Notes: the copy button's tooltip and VoiceOver label while its check shows, 1.5 seconds after a click (copy.md 16.9a)."
+  },
   "notesBrowseTip": "Browse Notes ⌘P",
   "@notesBrowseTip": {
     "description": "Notes: the tooltip of the top bar's Browse button (copy.md 16.2)."
