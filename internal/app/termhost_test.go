@@ -7,6 +7,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -108,7 +109,7 @@ func TestRestoredTabs(t *testing.T) {
 	}
 	p.tabs = tabsOf(&session{key: 99, fontSize: 14}) // opened before the host answered
 	p.active = 0
-	p.addRestored(list, "t2")
+	p.addRestored(nil, list, "t2")
 	if len(p.tabs) != 5 || p.tabs[4].focus.key != 99 {
 		t.Fatalf("%d tabs, the new one at the end: %+v", len(p.tabs), p.tabs)
 	}
@@ -137,8 +138,8 @@ func TestRestoredTabs(t *testing.T) {
 	// Alone, the tab last shown is active; listed again, nothing doubles.
 	p = &termPanel{g: g, active: -1}
 	g.term = p
-	p.addRestored(list, "t2")
-	p.addRestored(list, "t2")
+	p.addRestored(nil, list, "t2")
+	p.addRestored(nil, list, "t2")
 	if len(p.tabs) != 4 || p.active != 1 {
 		t.Fatalf("%d tabs, active %d", len(p.tabs), p.active)
 	}
@@ -335,5 +336,74 @@ func TestTermHostDir(t *testing.T) {
 			}
 		}
 		seen[k] = got
+	}
+}
+
+// fakeBackend is a backend that runs nothing and keeps the requests it
+// was sent, by name and terminal; its other methods are not called.
+type fakeBackend struct {
+	termBackend
+	name string
+	sent *[]string
+}
+
+func (b fakeBackend) tell(what string) error { *b.sent = append(*b.sent, b.name+" "+what); return nil }
+func (b fakeBackend) Lost() bool             { return false }
+func (b fakeBackend) Close() error           { return nil }
+func (b fakeBackend) CloseAll() error        { return b.tell("close all") }
+func (b fakeBackend) CloseTerminal(id string) error {
+	return b.tell("close " + id)
+}
+func (b fakeBackend) SetActive(id string) error                  { return b.tell("active " + id) }
+func (b fakeBackend) SetMeta(id string, _ json.RawMessage) error { return b.tell("meta " + id) }
+
+// fakeHost is a termHost of a fakeBackend, whose requests run at once.
+func fakeHost(name string, sent *[]string) *termHost {
+	return &termHost{
+		backend: func(string, bool) (termBackend, error) { return fakeBackend{name: name, sent: sent}, nil },
+		run:     func(_ string, fn func()) { fn() },
+	}
+}
+
+// A tab keeps the backend it was opened in, Settings choosing another
+// meanwhile: its splits run there too, and its panes' requests go there,
+// while a new tab opens in the new one; Close All Terminals ends the
+// terminals of both.
+func TestTabKeepsItsBackend(t *testing.T) {
+	var sent []string
+	a, b := fakeHost("a", &sent), fakeHost("b", &sent)
+	g := &gocast{host: a}
+	p := &termPanel{g: g, active: -1}
+	g.term = p
+	p.newTab(nil)
+	first := p.tabs[0]
+	first.focus.id = "a1"
+	g.host = b // Settings chose another backend
+	p.split(splitRight)
+	if s := first.focus; s.host != a {
+		t.Fatalf("the split runs in %p, want its tab's %p", s.host, a)
+	}
+	first.focus.id = "a2"
+	p.newTab(nil)
+	if s := p.tabs[1].focus; s.host != b {
+		t.Fatalf("the new tab runs in %p, want Settings' %p", s.host, b)
+	}
+	p.tabs[1].focus.id = "b1"
+
+	sent = nil
+	p.activate(0)
+	p.closePane(first.focus)
+	if !slices.Contains(sent, "a active a2") || !slices.Contains(sent, "a close a2") || slices.ContainsFunc(sent, func(s string) bool { return strings.HasPrefix(s, "b ") }) {
+		t.Fatalf("closing a pane of the first tab sent %q", sent)
+	}
+
+	old := sysConfirmCloseAll
+	t.Cleanup(func() { sysConfirmCloseAll = old })
+	sysConfirmCloseAll = func() bool { return true }
+	g.host = nil // no terminal host: only the tabs' backends
+	sent = nil
+	p.closeAll()
+	if !slices.Contains(sent, "a close all") || !slices.Contains(sent, "b close all") {
+		t.Fatalf("Close All Terminals sent %q", sent)
 	}
 }

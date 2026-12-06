@@ -68,8 +68,11 @@ type session struct {
 	presetID string         // "" for a plain terminal
 	preset   presets.Preset // as when it last started
 	term     *terminal.Terminal
-	// conn joins term to the host's terminal id; nil for a terminal
-	// running in Gocast, as when no host could start.
+	// host is where its terminal runs, its tab's backend for its whole
+	// life (termBackend), the same for every pane of the tab; nil runs it
+	// in Gocast. conn joins term to the host's terminal id; nil for a
+	// terminal running in Gocast, as when no host could start.
+	host     *termHost
 	conn     *hostConn
 	id       string
 	restored bool   // the host's, from before Gocast started: joined as the panel first shows
@@ -916,7 +919,7 @@ func (p *termPanel) capsules(c *ui.Context, k tokens, s *session, card float32) 
 // shows it.
 func (p *termPanel) newTab(pr *presets.Preset) {
 	p.keys++
-	s := &session{pending: true, key: p.keys, fontSize: p.fontSize()}
+	s := &session{pending: true, key: p.keys, fontSize: p.fontSize(), host: p.newTabHost()}
 	if pr != nil {
 		s.presetID, s.preset = pr.ID, *pr
 	}
@@ -928,6 +931,11 @@ func (p *termPanel) newTab(pr *presets.Preset) {
 	}
 	p.activate(len(p.tabs) - 1)
 }
+
+// newTabHost is where a new tab's terminals run, the backend Settings
+// has; nil runs them in Gocast. A tab keeps its own for its whole life,
+// whatever Settings has later: its splits run there too.
+func (p *termPanel) newTabHost() *termHost { return p.g.host }
 
 // nextSeq is the place of a tab opened after the others, as the host
 // keeps it (tabMeta.Seq).
@@ -956,7 +964,7 @@ func (p *termPanel) activate(i int) {
 func (p *termPanel) tellActive(s *session) {
 	if s.id != "" {
 		id := s.id
-		p.request("set active", "active", func(c termBackend) error { return c.SetActive(id) })
+		p.request(s.host, "set active", "active", func(c termBackend) error { return c.SetActive(id) })
 	}
 }
 
@@ -982,7 +990,7 @@ func (p *termPanel) split(dir splitDir) {
 		return
 	}
 	p.keys++
-	s := &session{pending: true, key: p.keys, fontSize: p.fontSize()}
+	s := &session{pending: true, key: p.keys, fontSize: p.fontSize(), host: t.focus.host}
 	t.splitAt(t.focus, s, dir)
 	p.saveTabMeta(t)
 	if p.win != nil { // nil: drawn in a test
@@ -1009,12 +1017,28 @@ func (p *termPanel) focusPane(s *session) {
 	}
 }
 
-// request sends the host a request whose answer nothing waits for; one
-// with a key replaces the one with that key not sent yet.
-func (p *termPanel) request(what, key string, fn func(c termBackend) error) {
-	if p.g.host != nil {
-		p.g.host.request(what, key, fn)
+// request sends the host h a request whose answer nothing waits for; one
+// with a key replaces the one with that key not sent yet. No host, no
+// request.
+func (p *termPanel) request(h *termHost, what, key string, fn func(c termBackend) error) {
+	if h != nil {
+		h.request(what, key, fn)
 	}
+}
+
+// hosts are the backends the tabs' terminals run in, and the terminal
+// host, which runs none maybe: each once.
+func (p *termPanel) hosts() []*termHost {
+	var out []*termHost
+	if p.g.host != nil {
+		out = append(out, p.g.host)
+	}
+	for _, s := range p.sessions() {
+		if s.host != nil && !slices.Contains(out, s.host) {
+			out = append(out, s.host)
+		}
+	}
+	return out
 }
 
 // saveMeta keeps what the pane shows with its terminal in the host, for a
@@ -1024,7 +1048,7 @@ func (p *termPanel) saveMeta(s *session) {
 		return
 	}
 	id, meta := s.id, s.meta()
-	p.request("set meta", "meta "+id, func(c termBackend) error { return c.SetMeta(id, meta) })
+	p.request(s.host, "set meta", "meta "+id, func(c termBackend) error { return c.SetMeta(id, meta) })
 }
 
 // saveTabMeta keeps the meta of each of the tab's panes in the host: its
@@ -1089,7 +1113,7 @@ func (p *termPanel) endPane(s *session) {
 	}
 	if s.id != "" {
 		id := s.id
-		p.request("close", "", func(c termBackend) error { return c.CloseTerminal(id) })
+		p.request(s.host, "close", "", func(c termBackend) error { return c.CloseTerminal(id) })
 	}
 }
 
@@ -1143,6 +1167,7 @@ func (p *termPanel) closeAll() {
 	if len(p.tabs) == 0 || !sysConfirmCloseAll() {
 		return
 	}
+	hosts := p.hosts()
 	for _, s := range p.sessions() {
 		if s.term != nil {
 			t := s.term
@@ -1154,7 +1179,9 @@ func (p *termPanel) closeAll() {
 	p.menu = false
 	p.g.updateTray()
 	p.hide()
-	p.request("close all", "", func(c termBackend) error { return c.CloseAll() })
+	for _, h := range hosts {
+		p.request(h, "close all", "", func(c termBackend) error { return c.CloseAll() })
+	}
 	if p.win != nil {
 		p.win.Invalidate()
 	}
@@ -1191,7 +1218,7 @@ func (p *termPanel) start(s *session) {
 		Dir:       dir,
 		Env:       pr.Environ(),
 		DoneTitle: presets.AfterTitle,
-	}, "", p.g.host != nil)
+	}, "", s.host != nil)
 }
 
 // run shows the terminal req starts in a new terminal of the tab: in the
@@ -1303,7 +1330,7 @@ func (p *termPanel) exited(s *session, term *terminal.Terminal, conn *hostConn) 
 // instead, and a terminal of the host's that ended meanwhile closes its
 // tab.
 func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn, req termhost.CreateRequest, id string) {
-	h := p.g.host
+	h := s.host
 	restored := id != ""
 	req.Meta = s.meta()
 	h.run("", func() {
@@ -1315,7 +1342,7 @@ func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn,
 					st.Close()
 				}
 				if created != "" {
-					p.request("close", "", func(c termBackend) error { return c.CloseTerminal(created) })
+					p.request(h, "close", "", func(c termBackend) error { return c.CloseTerminal(created) })
 				}
 			case err != nil && restored:
 				log.Printf("terminal host: attach: %v", err)
@@ -1360,7 +1387,7 @@ func (p *termPanel) lost(s *session) {
 	old := s.term
 	cols, rows := old.Size()
 	prefill := disconnected(old.History())
-	h, id := p.g.host, s.id
+	h, id := s.host, s.id
 	h.run("", func() {
 		alive := id != "" && h.has(id)
 		p.win.Update(func() {
@@ -1406,27 +1433,27 @@ func (p *termPanel) restore() {
 			return
 		}
 		p.win.Update(func() {
-			p.addRestored(list, active)
+			p.addRestored(h, list, active)
 			p.win.Invalidate()
 		})
 	})
 }
 
-// addRestored adds the tabs of the host's terminals list before those
+// addRestored adds the tabs of the terminals list of the host h before those
 // opened meanwhile, in the order they were opened, split as they were
 // (restoredTabs), showing active's (the pane focused of the tab last
 // shown), and in Settings' font size unless a pane had its own. A
 // terminal of before splits is a tab of its own, as it was.
-func (p *termPanel) addRestored(list []termhost.Session, active string) {
+func (p *termPanel) addRestored(h *termHost, list []termhost.Session, active string) {
 	have := p.sessions()
 	var panes []restoredPane
 	for _, ts := range list {
-		if slices.ContainsFunc(have, func(s *session) bool { return s.id == ts.ID }) {
+		if slices.ContainsFunc(have, func(s *session) bool { return s.host == h && s.id == ts.ID }) {
 			continue
 		}
 		m := readMeta(ts.Meta)
 		p.keys++
-		s := &session{id: ts.ID, key: p.keys, restored: true, dir: m.Dir, done: ts.Done || m.Done, fontSize: m.FontSize}
+		s := &session{host: h, id: ts.ID, key: p.keys, restored: true, dir: m.Dir, done: ts.Done || m.Done, fontSize: m.FontSize}
 		if s.fontSize <= 0 {
 			s.fontSize = p.fontSize()
 		}

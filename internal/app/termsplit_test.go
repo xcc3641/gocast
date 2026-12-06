@@ -378,7 +378,7 @@ func TestSplitDividerDrag(t *testing.T) {
 		t.Fatalf("meta %s", list[0].Meta)
 	}
 	q := &termPanel{g: p.g, active: -1}
-	q.addRestored(list, "t2")
+	q.addRestored(nil, list, "t2")
 	if len(q.tabs) != 1 || shape(q.tabs[0].root) == "" || q.tabs[0].root.ratio != ratio {
 		t.Fatalf("restored %d tabs, ratio %v, want %v", len(q.tabs), q.tabs[0].root.ratio, ratio)
 	}
@@ -499,7 +499,7 @@ func TestSplitRestore(t *testing.T) {
 	}
 	p := &termPanel{g: g, active: -1}
 	g.term = p
-	p.addRestored(list, "y")
+	p.addRestored(nil, list, "y")
 	if len(p.tabs) != 3 {
 		t.Fatalf("%d tabs", len(p.tabs))
 	}
@@ -531,7 +531,7 @@ func TestSplitRestore(t *testing.T) {
 	// host's active, a pane of the tab, focused.
 	p = &termPanel{g: g, active: -1}
 	g.term = p
-	p.addRestored([]termhost.Session{list[0], list[2]}, "a")
+	p.addRestored(nil, []termhost.Session{list[0], list[2]}, "a")
 	if len(p.tabs) != 1 || shape(p.tabs[0].root) == "" || p.tabs[0].root.dir != splitRight || p.tabs[0].focus.id != "a" {
 		t.Fatalf("without b: %d tabs", len(p.tabs))
 	}
@@ -541,7 +541,7 @@ func TestSplitRestore(t *testing.T) {
 	// Alone, a tab of one pane, its group gone.
 	p = &termPanel{g: g, active: -1}
 	g.term = p
-	p.addRestored([]termhost.Session{list[2]}, "")
+	p.addRestored(nil, []termhost.Session{list[2]}, "")
 	if len(p.tabs) != 1 || p.tabs[0].isSplit() || p.tabs[0].group != "" {
 		t.Fatalf("c alone: %s", shape(p.tabs[0].root))
 	}
@@ -552,7 +552,7 @@ func TestSplitRestore(t *testing.T) {
 	md := d.meta()
 	p = &termPanel{g: g, active: -1}
 	g.term = p
-	p.addRestored([]termhost.Session{list[0], list[2], list[3], {ID: "d", Meta: md}}, "")
+	p.addRestored(nil, []termhost.Session{list[0], list[2], list[3], {ID: "d", Meta: md}}, "")
 	if len(p.tabs) != 1 || len(p.tabs[0].panes()) != 4 || p.tabs[0].root.dir != splitRight || p.tabs[0].root.b.s.id != "d" {
 		t.Fatalf("with d: %d tabs, %d panes", len(p.tabs), len(p.tabs[0].panes()))
 	}
