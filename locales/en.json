@@ -204,6 +204,20 @@
   "@termCloseTabTip": {
     "description": "Tooltip of a tab's close button."
   },
+  "termRenameTab": "Rename Tab",
+  "@termRenameTab": {
+    "description": "Floating terminal, a tab's context menu: renames the tab in place, no ellipsis as no window opens (copy.md 22)."
+  },
+  "termRenameField": "Rename “{name}”",
+  "@termRenameField": {
+    "description": "Floating terminal: what VoiceOver reads of the field a tab turns into while it is renamed; VoiceOver adds “text field” itself (copy.md 22).",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "pi"
+      }
+    }
+  },
   "termHide": "Hide (press {shortcut} to come back)",
   "@termHide": {
     "description": "Tooltip of the hide button.",
