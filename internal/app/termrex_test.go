@@ -2,6 +2,8 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -252,10 +254,10 @@ func TestPrefsBackendRow(t *testing.T) {
 	for _, avail := range []string{"0", "1"} {
 		t.Run(avail, func(t *testing.T) {
 			t.Setenv(rex.EnvAvailable, avail)
-			old := sysRexReachable
-			t.Cleanup(func() { sysRexReachable = old })
-			reachable := false
-			sysRexReachable = func() bool { return reachable }
+			old := sysRexTestConnect
+			t.Cleanup(func() { sysRexTestConnect = old })
+			var connErr error
+			sysRexTestConnect = func() error { return connErr }
 			p, tt := prefsWindowTester(t, "zh-Hans", pagePresets, nil)
 			p.checkRex()
 			tt.Frame()
@@ -288,11 +290,13 @@ func TestPrefsBackendRow(t *testing.T) {
 				t.Errorf("no note of the switch: %q", tt.Texts())
 			}
 			tt.Advance(backendNoteFor + time.Second)
+			connErr = &rex.ConnError{Step: rex.StepFindSocket, Kind: rex.KindNotFound, Err: os.ErrNotExist}
+			p.checkRex() // Settings to the front, Rex quit meanwhile
 			tt.Frame()
 			if tt.HasText(locales.GeneralTermBackendToRex()) || !tt.HasText(locales.GeneralTermBackendUnreachable()) {
 				t.Errorf("after the note, Rex out of reach: %q", tt.Texts())
 			}
-			reachable = true
+			connErr = nil
 			p.checkRex() // Settings to the front
 			tt.Frame()
 			if !tt.HasText(locales.GeneralTermBackendRexHint()) {
@@ -497,5 +501,72 @@ func TestRexGiveUp(t *testing.T) {
 		if s.rexGiveUp(now.Add(time.Duration(i) * time.Minute)) {
 			t.Errorf("end %d, a minute apart: gave up", i+1)
 		}
+	}
+}
+
+// Rex chosen, Settings connects to it for real, off the main thread,
+// saying so meanwhile; then says why it couldn't, Rex not running in the
+// words it had; an answer after the user chose again is let be.
+func TestPrefsRexTestConnect(t *testing.T) {
+	t.Setenv(rex.EnvAvailable, "1")
+	old, oldGo := sysRexTestConnect, rexTestGo
+	t.Cleanup(func() { sysRexTestConnect, rexTestGo = old, oldGo })
+	var connErr error
+	sysRexTestConnect = func() error { return connErr }
+	var held []func()
+	rexTestGo = func(_ *prefsWindow, test func() error, done func(error)) {
+		held = append(held, func() { done(test()) })
+	}
+	answer := func() {
+		t.Helper()
+		if len(held) == 0 {
+			t.Fatal("no test connection")
+		}
+		f := held[0]
+		held = held[1:]
+		f()
+	}
+	p, tt := prefsWindowTester(t, "zh-Hans", pagePresets, nil)
+	p.g.settings.SetTermBackend(settings.BackendRex)
+	p.checkRex()
+	tt.Frame()
+	if !tt.HasText(locales.GeneralTermBackendConnecting()) || tt.HasText(locales.GeneralTermBackendRexHint()) {
+		t.Fatalf("while connecting: %q", tt.Texts())
+	}
+	connErr = &rex.ConnError{Step: rex.StepConnect, Kind: rex.KindTimeout, Err: errors.New("rex: welcome: context deadline exceeded")}
+	answer()
+	tt.Frame()
+	if want := locales.GeneralTermBackendUnreachableReason(locales.TermRexReasonTimeout()); !tt.HasText(want) {
+		t.Errorf("timed out: %q, want %q", tt.Texts(), want)
+	}
+	if p.g.settings.TermBackend() != settings.BackendRex {
+		t.Error("the choice changed")
+	}
+
+	connErr = &rex.ConnError{Step: rex.StepFindSocket, Kind: rex.KindNotFound, Err: os.ErrNotExist}
+	p.checkRex() // to the front again
+	answer()
+	tt.Frame()
+	if !tt.HasText(locales.GeneralTermBackendUnreachable()) {
+		t.Errorf("not running: %q", tt.Texts())
+	}
+
+	connErr = &rex.ConnError{Step: rex.StepAuth, Kind: rex.KindRefused, Err: errors.New("x")}
+	p.checkRex()
+	p.g.settings.SetTermBackend(settings.BackendGocast) // chosen again meanwhile
+	p.checkRex()
+	answer() // the stale one
+	tt.Frame()
+	if tt.HasText(locales.GeneralTermBackendUnreachableReason(locales.TermRexReasonRefused())) || !tt.HasText(locales.GeneralTermBackendGocastHint()) {
+		t.Errorf("a stale answer shown: %q", tt.Texts())
+	}
+
+	connErr = nil
+	p.g.settings.SetTermBackend(settings.BackendRex)
+	p.checkRex()
+	answer()
+	tt.Frame()
+	if !tt.HasText(locales.GeneralTermBackendRexHint()) || tt.HasText(locales.GeneralTermBackendConnecting()) {
+		t.Errorf("connected: %q", tt.Texts())
 	}
 }

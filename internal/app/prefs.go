@@ -98,8 +98,9 @@ type prefsWindow struct {
 	// after a switch, till backendTill (zero: from the next frame).
 	termBackend  string
 	rexAvailable bool
-	rexReachable bool
-	rexCheck     int // counts checkRex: the answer of the last counts
+	rexTesting   bool           // trying to connect to it (checkRex)
+	rexFail      *rex.ConnError // why it couldn't, nil when it could
+	rexCheck     int            // counts checkRex: the answer of the last counts
 	backendNote  string
 	backendTill  time.Time
 
@@ -131,7 +132,7 @@ type prefsWindow struct {
 }
 
 func newPrefsWindow(g *gocast) *prefsWindow {
-	p := &prefsWindow{g: g, page: pageShortcuts, rexReachable: true} // till told otherwise (checkRex)
+	p := &prefsWindow{g: g, page: pageShortcuts}
 	p.win = mygo.NewWindow(mygo.WindowOptions{
 		Title:         locales.SettingsTitle(),
 		Hidden:        true,
@@ -1214,29 +1215,45 @@ func backendLabel(b string) string {
 }
 
 // checkRex looks whether Rex is installed, and, chosen, whether it can be
-// reached: as Settings shows, and each time it comes to the front. Its
-// socket is tried off the main thread (it may take up to 500 ms), the
-// answer before kept meanwhile; at once in a test, drawn with no window.
+// reached: as Settings shows, Rex is chosen, and each time Settings comes
+// to the front. It connects to Rex for real (sysRexTestConnect), off the
+// main thread, for up to rexTestTimeout, the row saying so meanwhile; an
+// answer after the user chose again, or Settings asked again, is let be.
 func (p *prefsWindow) checkRex() {
 	p.rexAvailable = rex.Available()
 	p.rexCheck++
 	if p.g.settings.TermBackend() != settings.BackendRex {
-		p.rexReachable = true
+		p.rexTesting, p.rexFail = false, nil
 		return
 	}
-	if p.win == nil {
-		p.rexReachable = sysRexReachable()
-		return
-	}
+	p.rexTesting = true
 	gen := p.rexCheck
+	rexTestGo(p, sysRexTestConnect, func(err error) {
+		if gen != p.rexCheck {
+			return
+		}
+		p.rexTesting, p.rexFail = false, nil
+		if err != nil {
+			p.rexFail = rex.AsConnError(rex.StepConnect, err)
+			log.Printf("rex: Settings: %s failed (%s): %s", p.rexFail.Step, p.rexFail.Kind, firstLines(rex.Scrub(err.Error()), 2))
+		}
+		if p.win != nil {
+			p.win.Invalidate()
+		}
+	})
+}
+
+// rexTestGo runs Settings' test connection test off the main thread,
+// then done with its answer on it; at once in a test, drawn with no
+// window, unless the test holds it.
+var rexTestGo = func(p *prefsWindow, test func() error, done func(error)) {
+	if p.win == nil {
+		done(test())
+		return
+	}
 	go func() {
-		ok := sysRexReachable()
-		p.win.Update(func() {
-			if gen == p.rexCheck {
-				p.rexReachable = ok
-				p.win.Invalidate()
-			}
-		})
+		err := test()
+		p.win.Update(func() { done(err) })
 	}()
 }
 
@@ -1269,15 +1286,26 @@ func (p *prefsWindow) backendRow(c *ui.Context, k tokens, g *group) {
 		return
 	}
 	note, noteColor := locales.GeneralTermBackendGocastHint(), k.textSecondary
+	var testing func()
 	switch {
+	case chosen == settings.BackendRex && p.rexTesting:
+		// Connecting, in the note's place (copy.md 21.5).
+		note, testing = "", func() {
+			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+				ui.Spinner(c).Size(12, 12).TextColor(k.textSecondary).AccessHidden(true)
+				ui.Text(c, locales.GeneralTermBackendConnecting()).FontSize(12).LineHeight(1.4).TextColor(k.textSecondary)
+			})
+		}
+	case chosen == settings.BackendRex && p.rexFail != nil && p.rexFail.Kind == rex.KindNotFound:
+		note, noteColor = locales.GeneralTermBackendUnreachable(), k.warning
+	case chosen == settings.BackendRex && p.rexFail != nil:
+		note, noteColor = locales.GeneralTermBackendUnreachableReason(rexReason(p.rexFail)), k.warning
 	case p.backendNote != "":
 		note = p.backendNote
-	case chosen == settings.BackendRex && !p.rexReachable:
-		note, noteColor = locales.GeneralTermBackendUnreachable(), k.warning
 	case chosen == settings.BackendRex:
 		note = locales.GeneralTermBackendRexHint()
 	}
-	g.row(c, k, locales.GeneralTermBackend(), note, noteColor, func() {
+	g.rowWith(c, k, locales.GeneralTermBackend(), note, noteColor, testing, func() {
 		// ui.Select's options are text alone, so neither has its app's
 		// icon (design.md 4.4: both or neither, the control kept).
 		labels := []string{backendLabel(settings.BackendGocast), backendLabel(settings.BackendRex)}

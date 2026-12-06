@@ -179,6 +179,16 @@ type termPanel struct {
 	// rexView.
 	rexReady bool
 	rexView  *rex.View
+	// rexErr is the last failure to reach Rex, at rexErrAt, which the
+	// panel says and Copy Diagnostics copies; Copied shows till
+	// rexCopied, and is read out once (rexCopiedSay). rexAuto is when
+	// the panel tries again by itself, rexTimer stops its timer.
+	rexErr       *rex.ConnError
+	rexErrAt     time.Time
+	rexCopied    time.Time
+	rexCopiedSay bool
+	rexAuto      rexRetry
+	rexTimer     func() bool
 }
 
 func newTermPanel(g *gocast) *termPanel {

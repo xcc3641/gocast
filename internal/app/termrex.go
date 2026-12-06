@@ -21,7 +21,6 @@ import (
 	"fmt"
 	"log"
 	"maps"
-	"net"
 	"os"
 	"path/filepath"
 	"slices"
@@ -50,7 +49,7 @@ const (
 	// blip of the connection shows nothing.
 	rexGrace = 3 * time.Second
 	// rexPillFor is how long 「已重新连上 Rex」 shows (copy.md 21.3).
-	rexPillFor = 3 * time.Second
+	rexPillFor = 4 * time.Second
 	// rexUnknownSeq places the windows made in Rex.app, which Gocast
 	// never placed, after its tabs.
 	rexUnknownSeq = 1 << 30
@@ -300,16 +299,25 @@ var sysRexConnect = func(ctx context.Context) (*rex.Client, error) {
 	}})
 }
 
-// sysRexReachable reports whether Rex's server takes connections, as
-// Settings asks each time it comes to the front: its socket answers. A
-// fake in tests.
-var sysRexReachable = func() bool {
-	c, err := net.DialTimeout("unix", rex.SocketPath(), 500*time.Millisecond)
+// rexTestTimeout bounds Settings' test connection to Rex.
+const rexTestTimeout = 3 * time.Second
+
+// sysRexTestConnect connects to Rex as the floating terminal does, and
+// closes the connection, as Settings tries each time Rex is chosen or it
+// comes to the front, off the main thread: nil, or why it failed (a
+// rex.ConnError). A fake in tests.
+var sysRexTestConnect = func() error {
+	ctx, cancel := context.WithTimeout(context.Background(), rexTestTimeout)
+	defer cancel()
+	c, err := sysRexConnect(ctx)
 	if err != nil {
-		return false
+		return rex.Wrap(rex.StepConnect, err)
+	}
+	if v := c.ServerVersion(); v != "" {
+		rexKnownVersion.Store(v)
 	}
 	c.Close()
-	return true
+	return nil
 }
 
 // newRexHost is Rex as the floating terminal's backend, its tabs in the
@@ -353,12 +361,15 @@ func connectRex(store *rexStore, label string) (termBackend, error) {
 	defer cancel()
 	c, err := sysRexConnect(ctx)
 	if err != nil {
-		return nil, err
+		return nil, rex.Wrap(rex.StepConnect, err)
+	}
+	if v := c.ServerVersion(); v != "" {
+		rexKnownVersion.Store(v)
 	}
 	s, err := c.EnsureSession(ctx, label)
 	if err != nil {
 		c.Close()
-		return nil, err
+		return nil, rex.Wrap(rex.StepAttach, err)
 	}
 	return &rexBackend{c: c, s: s, store: store, keys: map[int]string{}}, nil
 }
@@ -470,7 +481,7 @@ func (b *rexBackend) Attach(id string) (termStream, error) {
 	defer cancel()
 	st, err := b.s.Attach(ctx, id, rex.StreamOptions{})
 	if err != nil {
-		return nil, err
+		return nil, rex.Wrap(rex.StepData, err)
 	}
 	return newRexStream(b.s, st), nil
 }
@@ -841,6 +852,9 @@ func (p *termPanel) watchRex(c termBackend) {
 func (p *termPanel) rexChanged(ch rex.Change) {
 	switch ch.Event.Type {
 	case rex.EventDropped, rex.EventLost:
+		if ch.Event.Type == rex.EventLost || !p.rexDown {
+			p.noteRexErr(rex.StepConnect, &rex.ConnError{Step: rex.StepConnect, Kind: rex.KindLost, Err: rex.ErrLost})
+		}
 		p.rexDropped(false)
 	case rex.EventRejoined:
 		p.rexUp()
@@ -906,6 +920,7 @@ func (p *termPanel) rexDropped(now bool) {
 	if !p.rexDown || at.Before(p.rexDownAt) {
 		p.rexDown, p.rexDownAt = true, at
 	}
+	p.rexSchedule()
 	if p.win != nil {
 		p.win.Invalidate()
 	}
@@ -918,6 +933,7 @@ func (p *termPanel) rexUp() {
 		return
 	}
 	p.rexDown = false
+	p.rexSchedule() // stops, unless a pane still waits
 	if p.rexSaid {
 		p.rexSaid = false
 		p.rexPill = time.Now().Add(rexPillFor)
@@ -961,7 +977,7 @@ func (p *termPanel) rexCovers(t *tab, now time.Time) bool {
 // come back (restored): Rex is out of reach. Its tab says so; Try Again
 // starts it (req) or joins it once Rex is back.
 func (p *termPanel) rexFailed(s *session, term *terminal.Terminal, conn *hostConn, req termhost.CreateRequest, restored bool, err error) {
-	log.Printf("rex: %v", err)
+	p.noteRexErr(rex.StepAttach, err)
 	conn.fail()
 	s.term, s.conn = nil, nil
 	term.Close()
@@ -1000,7 +1016,8 @@ func (p *termPanel) rexLost(s *session) {
 	old := s.term
 	h, id := s.host, s.id
 	if s.rexGiveUp(time.Now()) {
-		log.Printf("rex: the stream of %s ended %d times in a row", id, s.rexLosses)
+		p.noteRexErr(rex.StepData, &rex.ConnError{Step: rex.StepData, Kind: rex.KindLost,
+			Err: fmt.Errorf("rex: the stream of a block ended %d times in a row", s.rexLosses)})
 		old.Close()
 		s.term, s.conn = nil, nil
 		s.rexOff = true
@@ -1017,6 +1034,7 @@ func (p *termPanel) rexLost(s *session) {
 			s.term, s.conn = nil, nil
 			switch {
 			case err != nil:
+				p.noteRexErr(rex.StepConnect, err)
 				s.rexOff = true
 				p.rexDropped(true)
 			case found:
@@ -1046,16 +1064,19 @@ func (p *termPanel) retryRex() {
 			ctx, cancel := rexCtx()
 			defer cancel()
 			if err := b.c.Rejoin(ctx); err != nil {
-				return err
+				return rex.Wrap(rex.StepConnect, err)
 			}
 			_, err := b.s.View(ctx)
-			return err
+			return rex.Wrap(rex.StepAttach, err)
 		})
-		p.win.Update(func() {
+		p.onMain(func() {
 			p.rexTrying = false
 			if err != nil {
-				log.Printf("rex: try again: %v", err)
-				p.win.Invalidate()
+				p.noteRexErr(rex.StepConnect, err)
+				p.rexSchedule()
+				if p.win != nil {
+					p.win.Invalidate()
+				}
 				return
 			}
 			p.rexBack()
@@ -1084,6 +1105,7 @@ func (p *termPanel) rexBack() {
 			s.pending = true
 		}
 	}
+	p.rexSchedule() // stops: none waits now
 	if p.win != nil {
 		p.win.Invalidate()
 	}
@@ -1100,25 +1122,51 @@ func (p *termPanel) openRexSettings() {
 }
 
 // rexEmpty says, in place of a tab's terminals, that Rex can't be
-// reached, with Try Again (↵) and Open Settings (design.md 4.4).
+// reached, and why, with Try Again (↵), Open Settings and Copy
+// Diagnostics (design.md 4.4); trying again by itself, that it is
+// reconnecting, with Retry Now. The two differ in icon and words alone.
 func (p *termPanel) rexEmpty(c *ui.Context, k tokens) {
 	p.rexSaid = true
-	text := locales.TermRexUnreachable()
+	auto := p.rexAuto.retrying()
+	text, retry := locales.TermRexUnreachable(), locales.TermRexRetry()
+	if auto {
+		text, retry = locales.TermRexReconnecting(), locales.TermRexRetryNow()
+	}
+	reason := rexReason(p.rexErr)
 	if !p.rexAnnounced {
 		p.rexAnnounced = true
-		c.Announce(text)
+		c.Announce(strings.TrimSpace(text + " " + reason))
+	}
+	if p.rexCopiedSay {
+		p.rexCopiedSay = false
+		c.Announce(locales.TermRexCopied())
+	}
+	now := c.Now()
+	copied := now.Before(p.rexCopied)
+	if copied {
+		c.After(p.rexCopied.Sub(now))
 	}
 	if c.Shortcut(0, ui.KeyEnter) {
 		p.retryRex()
 	}
 	c.Key("rex-unreachable")
 	ui.Column(c).Grow(1).Justify(ui.Center).AlignItems(ui.Center).Padding(0, 24).Children(func() {
-		sfsymbols.Symbol(c, "exclamationmark.triangle").Size(28).Color(k.textOnGlass).Margin(0, 0, 12, 0)
+		ui.Box(c).Size(28, 28).Center().Margin(0, 0, 12, 0).Children(func() {
+			if auto {
+				ui.Spinner(c).Size(20, 20).TextColor(k.textOnGlass).AccessHidden(true)
+			} else {
+				sfsymbols.Symbol(c, "exclamationmark.triangle").Size(28).Color(k.textOnGlass)
+			}
+		})
 		ui.Text(c, text).FontSize(13).TextColor(k.text).TextAlign(ui.Center)
+		if reason != "" {
+			ui.Text(c, reason).FontSize(12).TextColor(k.textOnGlass).TextAlign(ui.Center).MaxLines(2).Margin(4, 0, 0, 0)
+		}
 		ui.Row(c).Gap(8).Margin(16, 0, 0, 0).Children(func() {
-			clipButton(c, k, locales.TermRexRetry(), true, p.retryRex)
+			clipButton(c, k, retry, true, p.retryRex)
 			clipButton(c, k, locales.TermRexOpenSettings(), false, p.openRexSettings)
 		})
+		p.rexCopyButton(c, k, now, copied)
 	})
 }
 
@@ -1169,11 +1217,11 @@ func (p *termPanel) restoreRex() {
 			return err
 		})
 		if err != nil {
-			log.Printf("rex: %v", err)
 			list, active = store.stored()
 		}
 		p.win.Update(func() {
 			p.rexReady = true
+			p.noteRexErr(rex.StepConnect, err)
 			if len(list) > 0 {
 				p.addRestored(h, list, active)
 			}

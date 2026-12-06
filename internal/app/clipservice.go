@@ -364,6 +364,22 @@ func (s *clipService) putText(text string) (string, error) {
 	return "", st.CopyText(text)
 }
 
+// copyTransient puts text on the pasteboard, never in the history: the
+// store's own write, which the watcher leaves alone, as what Gocast
+// copies for the user to send on (Rex's diagnostics, design.md 4.4).
+// A development run writes nowhere.
+func (s *clipService) copyTransient(text string) error {
+	if st := s.store; st != nil {
+		return st.CopyText(text)
+	}
+	if s.dry {
+		log.Printf("clipboard: a development run: %q not put on the pasteboard", text)
+		return nil
+	}
+	mygo.Clipboard.WriteText(text)
+	return nil
+}
+
 // pasteText puts text on the pasteboard as copyText does, then pastes it
 // where target is, as paste does an item: into the floating terminal
 // directly, else into the app, brought to the front, with ⌘V on a

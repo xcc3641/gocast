@@ -63,6 +63,13 @@ func TestMain(m *testing.M) {
 	// user's; the terminals run in Gocast. Nor asks before closing them.
 	sysTermHost = func(string, bool) (*termhost.Client, error) { return nil, errors.New("no terminal host in tests") }
 	sysConfirmCloseAll = func() bool { return false }
+	// Nor of Rex: no test connects to the user's (rexForTest uses a
+	// server of its own), copies its diagnostics to the real pasteboard,
+	// or waits for a retry's timer (fakeRexTimer stands in for it).
+	sysRexTestConnect = func() error { return errors.New("no Rex in tests") }
+	sysCopyTransient = func(*gocast, string) error { return errors.New("no pasteboard in tests") }
+	sysAfterFunc = func(time.Duration, func()) func() bool { return func() bool { return true } }
+	sysMacOSVersion = func() string { return "15.1" }
 	// Nor of the actions: no test locks, sleeps or restarts the Mac, sets
 	// its volume or moves a window (useFakeActions); none asks, and what
 	// they wait for runs at once.
