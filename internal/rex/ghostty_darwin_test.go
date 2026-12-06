@@ -3,6 +3,9 @@
 package rex
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"unsafe"
@@ -86,4 +89,117 @@ func TestGhosttyDecoder(t *testing.T) {
 		}
 	}
 	t.Error("reader: never done")
+}
+
+// The types and values the snapshot decoder and formatter are called
+// with are the library's, as it describes them (ghostty_type_json): the
+// formatter's options field by field, the enums' values.
+func TestGhosttyLayouts(t *testing.T) {
+	if err := loadGhostty(); err != nil {
+		t.Skip("no libghostty-vt:", err)
+	}
+	if ghostty.typeJSON == nil {
+		t.Skip("the library describes no types")
+	}
+	p := ghostty.typeJSON()
+	if p == nil {
+		t.Fatal("no type manifest")
+	}
+	n := 0
+	for *(*byte)(unsafe.Add(unsafe.Pointer(p), n)) != 0 {
+		n++
+	}
+	var m struct {
+		Types map[string]struct {
+			Size   uintptr `json:"size"`
+			Fields map[string]struct {
+				Offset uintptr `json:"offset"`
+				Size   uintptr `json:"size"`
+			} `json:"fields"`
+			Values map[string]int64 `json:"values"`
+		} `json:"types"`
+	}
+	if err := json.Unmarshal(unsafe.Slice(p, n), &m); err != nil {
+		t.Fatal(err)
+	}
+	var fo formatterOptions
+	x := &fo.extra
+	type field struct {
+		name         string
+		offset, size uintptr
+	}
+	for typ, want := range map[string]struct {
+		size   uintptr
+		fields []field
+	}{
+		"GhosttyFormatterTerminalOptions": {unsafe.Sizeof(fo), []field{
+			{"size", 0, 8}, {"emit", unsafe.Offsetof(fo.emit), 4}, {"unwrap", unsafe.Offsetof(fo.unwrap), 1},
+			{"trim", unsafe.Offsetof(fo.trim), 1}, {"extra", unsafe.Offsetof(fo.extra), unsafe.Sizeof(fo.extra)},
+			{"selection", unsafe.Offsetof(fo.selection), 8},
+		}},
+		"GhosttyFormatterTerminalExtra": {unsafe.Sizeof(*x), []field{
+			{"size", 0, 8}, {"palette", unsafe.Offsetof(x.palette), 1}, {"modes", unsafe.Offsetof(x.modes), 1},
+			{"scrolling_region", unsafe.Offsetof(x.scrollingRegion), 1}, {"tabstops", unsafe.Offsetof(x.tabstops), 1},
+			{"pwd", unsafe.Offsetof(x.pwd), 1}, {"keyboard", unsafe.Offsetof(x.keyboard), 1},
+			{"screen", unsafe.Offsetof(x.screen), unsafe.Sizeof(x.screen)},
+		}},
+		"GhosttyFormatterScreenExtra": {unsafe.Sizeof(x.screen), []field{
+			{"size", 0, 8}, {"cursor", unsafe.Offsetof(x.screen.cursor), 1}, {"style", unsafe.Offsetof(x.screen.style), 1},
+			{"hyperlink", unsafe.Offsetof(x.screen.hyperlink), 1}, {"protection", unsafe.Offsetof(x.screen.protection), 1},
+			{"kitty_keyboard", unsafe.Offsetof(x.screen.kittyKeyboard), 1}, {"charsets", unsafe.Offsetof(x.screen.charsets), 1},
+		}},
+		"GhosttyTerminalScrollbar": {24, []field{{"total", 0, 8}, {"offset", 8, 8}, {"len", 16, 8}}},
+	} {
+		got, ok := m.Types[typ]
+		if !ok {
+			t.Errorf("%s: not described", typ)
+			continue
+		}
+		if got.Size != want.size || len(got.Fields) != len(want.fields) {
+			t.Errorf("%s: %d bytes, %d fields; want %d, %d", typ, got.Size, len(got.Fields), want.size, len(want.fields))
+		}
+		for _, f := range want.fields {
+			if g := got.Fields[f.name]; g.Offset != f.offset || g.Size != f.size {
+				t.Errorf("%s.%s at %d, %d bytes; want %d, %d", typ, f.name, g.Offset, g.Size, f.offset, f.size)
+			}
+		}
+	}
+	for _, e := range []struct {
+		typ, name string
+		value     int64
+	}{
+		{"GhosttySnapshotDecoderOption", "RETAIN_CONTINUATION", snapOptRetainContinuation},
+		{"GhosttySnapshotDecoderData", "SOURCE_OFFSET", snapDataSourceOffset},
+		{"GhosttyTerminalData", "COLS", termDataCols},
+		{"GhosttyTerminalData", "ROWS", termDataRows},
+		{"GhosttyTerminalData", "CURSOR_X", termDataCursorX},
+		{"GhosttyTerminalData", "CURSOR_Y", termDataCursorY},
+		{"GhosttyTerminalData", "ACTIVE_SCREEN", termDataActiveScreen},
+		{"GhosttyTerminalData", "SCROLLBAR", termDataScrollbar},
+		{"GhosttyFormatterFormat", "VT", formatVT},
+		{"GhosttyTerminalScreen", "ALTERNATE", 1},
+	} {
+		if got, ok := m.Types[e.typ].Values[e.name]; !ok || got != e.value {
+			t.Errorf("%s %s is %d (%v), want %d", e.typ, e.name, got, ok, e.value)
+		}
+	}
+}
+
+// The library that could not be loaded (not there yet) is loaded on a
+// later try, the failure not kept.
+func TestGhosttyLoadRetries(t *testing.T) {
+	if err := loadGhostty(); err != nil {
+		t.Skip("no libghostty-vt:", err)
+	}
+	ghostty.mu.Lock()
+	ghostty.loaded = false
+	ghostty.mu.Unlock()
+	t.Setenv("MYGO_GHOSTTY_VT", filepath.Join(t.TempDir(), "missing.dylib"))
+	if err := loadGhostty(); err == nil {
+		t.Fatal("a missing library loaded")
+	}
+	os.Unsetenv("MYGO_GHOSTTY_VT")
+	if err := loadGhostty(); err != nil {
+		t.Fatalf("loaded again: %v", err)
+	}
 }

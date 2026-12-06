@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"log"
 	"runtime"
 	"slices"
 	"sync"
@@ -20,8 +21,8 @@ import (
 // the plugin loaded, not a second copy. The plugin binds no snapshot
 // functions, and keeps its bindings to itself, so these are bound here.
 var ghostty struct {
-	once sync.Once
-	err  error
+	mu     sync.Mutex
+	loaded bool
 
 	decoderNewBuf   func(alloc uintptr, out *uintptr, p *byte, n uintptr) int32
 	decoderSet      func(d uintptr, opt int32, v unsafe.Pointer) int32
@@ -35,6 +36,7 @@ var ghostty struct {
 	formatterFormat func(f uintptr, alloc uintptr, out **byte, n *uintptr) int32
 	formatterFree   func(f uintptr)
 	free            func(alloc uintptr, p *byte, n uintptr)
+	typeJSON        func() *byte // the library's types, for the tests; nil if it has none
 }
 
 // From snapshot.h, terminal.h and formatter.h.
@@ -72,45 +74,59 @@ type formatterExtra struct {
 	}
 }
 
+// loadGhostty binds the library, once it can: a failure (the library not
+// downloaded yet, under go run) is tried again on the next call.
 func loadGhostty() error {
-	ghostty.once.Do(func() {
-		path, err := terminal.LibraryPath()
+	ghostty.mu.Lock()
+	defer ghostty.mu.Unlock()
+	if ghostty.loaded {
+		return nil
+	}
+	path, err := terminal.LibraryPath()
+	if err != nil {
+		return err
+	}
+	h, err := purego.Dlopen(path, purego.RTLD_NOW|purego.RTLD_LOCAL)
+	if err != nil {
+		return fmt.Errorf("rex: loading %s: %w", path, err)
+	}
+	g := &ghostty
+	for _, f := range []struct {
+		fn   any
+		name string
+	}{
+		{&g.decoderNewBuf, "ghostty_snapshot_decoder_new_buf"},
+		{&g.decoderSet, "ghostty_snapshot_decoder_set"},
+		{&g.decoderDecode, "ghostty_snapshot_decoder_decode"},
+		{&g.decoderGet, "ghostty_snapshot_decoder_get"},
+		{&g.decoderFree, "ghostty_snapshot_decoder_free"},
+		{&g.terminalGet, "ghostty_terminal_get"},
+		{&g.terminalFree, "ghostty_terminal_free"},
+		{&g.continuation, "ghostty_terminal_continuation_alloc"},
+		{&g.formatterNew, "ghostty_formatter_terminal_new"},
+		{&g.formatterFormat, "ghostty_formatter_format_alloc"},
+		{&g.formatterFree, "ghostty_formatter_free"},
+		{&g.free, "ghostty_free"},
+	} {
+		addr, err := purego.Dlsym(h, f.name)
 		if err != nil {
-			ghostty.err = err
-			return
+			return fmt.Errorf("rex: %s has no snapshots: %w", path, err)
 		}
-		h, err := purego.Dlopen(path, purego.RTLD_NOW|purego.RTLD_LOCAL)
-		if err != nil {
-			ghostty.err = fmt.Errorf("rex: loading %s: %w", path, err)
-			return
-		}
-		g := &ghostty
-		for _, f := range []struct {
-			fn   any
-			name string
-		}{
-			{&g.decoderNewBuf, "ghostty_snapshot_decoder_new_buf"},
-			{&g.decoderSet, "ghostty_snapshot_decoder_set"},
-			{&g.decoderDecode, "ghostty_snapshot_decoder_decode"},
-			{&g.decoderGet, "ghostty_snapshot_decoder_get"},
-			{&g.decoderFree, "ghostty_snapshot_decoder_free"},
-			{&g.terminalGet, "ghostty_terminal_get"},
-			{&g.terminalFree, "ghostty_terminal_free"},
-			{&g.continuation, "ghostty_terminal_continuation_alloc"},
-			{&g.formatterNew, "ghostty_formatter_terminal_new"},
-			{&g.formatterFormat, "ghostty_formatter_format_alloc"},
-			{&g.formatterFree, "ghostty_formatter_free"},
-			{&g.free, "ghostty_free"},
-		} {
-			addr, err := purego.Dlsym(h, f.name)
-			if err != nil {
-				ghostty.err = fmt.Errorf("rex: %s has no snapshots: %w", path, err)
-				return
-			}
-			purego.RegisterFunc(f.fn, addr)
-		}
-	})
-	return ghostty.err
+		purego.RegisterFunc(f.fn, addr)
+	}
+	if addr, err := purego.Dlsym(h, "ghostty_type_json"); err == nil {
+		purego.RegisterFunc(&g.typeJSON, addr)
+	}
+	g.loaded = true
+	return nil
+}
+
+// terminalGet reads the terminal's data into out, logging a failure: out is left
+// as it was (zero).
+func terminalGet(t uintptr, data int32, out unsafe.Pointer) {
+	if r := ghostty.terminalGet(t, data, out); r != 0 {
+		log.Printf("rex: snapshot: terminal data %d: %d", data, r)
+	}
 }
 
 // GhosttyDecoder decodes snapshots with libghostty-vt, the MyGo terminal
@@ -143,7 +159,11 @@ func (GhosttyDecoder) Decode(b []byte) (Snapshot, int, error) {
 	}
 	defer g.decoderFree(d)
 	retain := true
-	g.decoderSet(d, snapOptRetainContinuation, unsafe.Pointer(&retain))
+	if r := g.decoderSet(d, snapOptRetainContinuation, unsafe.Pointer(&retain)); r != 0 {
+		// The escape sequence cut off at its end is lost: the program's next
+		// bytes show as text.
+		log.Printf("rex: snapshot decoder: retaining the continuation: %d", r)
+	}
 	var t uintptr
 	if r := g.decoderDecode(d, &t); r != 0 {
 		if r == errInvalid {
@@ -157,8 +177,8 @@ func (GhosttyDecoder) Decode(b []byte) (Snapshot, int, error) {
 		return Snapshot{}, 0, errors.New("rex: snapshot decoder: no source offset")
 	}
 	var cols, rows uint16
-	g.terminalGet(t, termDataCols, unsafe.Pointer(&cols))
-	g.terminalGet(t, termDataRows, unsafe.Pointer(&rows))
+	terminalGet(t, termDataCols, unsafe.Pointer(&cols))
+	terminalGet(t, termDataRows, unsafe.Pointer(&rows))
 	vt, err := formatVTOf(t)
 	if err != nil {
 		return Snapshot{}, 0, err
@@ -204,17 +224,16 @@ func formatVTOf(t uintptr) ([]byte, error) {
 // fewer rows scroll into the scrollback of the terminal the snapshot
 // restores in, and the cursor lands on the last row written.
 func padRows(t uintptr, b []byte, rows int) []byte {
-	g := &ghostty
 	var screen int32
 	var sb struct{ total, offset, len uint64 }
-	g.terminalGet(t, termDataActiveScreen, unsafe.Pointer(&screen))
-	g.terminalGet(t, termDataScrollbar, unsafe.Pointer(&sb))
+	terminalGet(t, termDataActiveScreen, unsafe.Pointer(&screen))
+	terminalGet(t, termDataScrollbar, unsafe.Pointer(&sb))
 	if int(sb.total) <= rows || screen == 1 {
 		return b
 	}
 	var cx, cy uint16
-	g.terminalGet(t, termDataCursorX, unsafe.Pointer(&cx))
-	g.terminalGet(t, termDataCursorY, unsafe.Pointer(&cy))
+	terminalGet(t, termDataCursorX, unsafe.Pointer(&cx))
+	terminalGet(t, termDataCursorY, unsafe.Pointer(&cy))
 	end := bytes.LastIndex(b, fmt.Appendf(nil, "\x1b[%d;%dH", cy+1, cx+1))
 	if end < 0 {
 		return b
