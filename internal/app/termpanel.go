@@ -778,7 +778,9 @@ func (p *termPanel) tab(c *ui.Context, k tokens, i int, t *tab, hints bool) ui.E
 	if on {
 		bg, fg = k.selection, k.text
 	}
-	tip := locales.TermTabDefault()
+	// A plain tab's tooltip is its title, the name it was given if any
+	// (design.md 3.4a); a preset's, where it runs.
+	tip := t.title()
 	if !s.plain() {
 		tip = p.g.presetSubtitle(s.preset)
 	}
