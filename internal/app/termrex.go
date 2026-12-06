@@ -2,8 +2,9 @@ package app
 
 // termrex.go runs the floating terminal's tabs in Rex (package rex), as
 // Settings › 悬浮终端 › 终端运行在 has it (design.md 4.4, copy.md 21): a
-// tab is a window of the session "Gocast", each of its panes a terminal
-// block, split as Rex splits them. Rex keeps no meta of Gocast's, so
+// tab is a window of the session "Gocast" (a dev build's another:
+// rexSessionFor), each of its panes a terminal block, split as Rex
+// splits them. Rex keeps no meta of Gocast's, so
 // Gocast keeps it, by block, in a file of its own (rexStore): the panes'
 // presets, folders and font sizes, and the tabs' places among the tabs of
 // both backends (tabMeta.Seq), which a Gocast started again merges.
@@ -250,12 +251,25 @@ var sysRexReachable = func() bool {
 	return true
 }
 
-// newRexHost is Rex as the floating terminal's backend, its tabs' meta in
-// store. Connected to when first needed.
-func newRexHost(store *rexStore) *termHost {
+// newRexHost is Rex as the floating terminal's backend, its tabs in the
+// session labeled label (rexSessionFor), their meta in store. Connected
+// to when first needed.
+func newRexHost(store *rexStore, label string) *termHost {
 	h := newTermHost("")
-	h.backend = func(string, bool) (termBackend, error) { return connectRex(store) }
+	h.backend = func(string, bool) (termBackend, error) { return connectRex(store, label) }
 	return h
+}
+
+// rexSessionFor is the session of Rex's that the Gocast whose terminal
+// host's folder is hostDir runs its tabs in: "Gocast" for the installed
+// app, whose folder is Gocast's own, dir; another, named after its
+// folder, for a dev or unbundled build (termHostDir), which must leave
+// the installed app's tabs alone, as it does its terminal host's.
+func rexSessionFor(hostDir, dir string) string {
+	if filepath.Clean(hostDir) == filepath.Clean(dir) {
+		return rex.SessionLabel
+	}
+	return rex.SessionLabel + " (" + filepath.Base(hostDir) + ")"
 }
 
 // rexBackend is the session "Gocast" of Rex's server as a termBackend:
@@ -271,19 +285,16 @@ type rexBackend struct {
 	keys map[int]string // the panes' keys (newPlace.Key) and their blocks
 }
 
-// rexSessionLabel is the session Gocast's tabs are in; another in tests.
-var rexSessionLabel = rex.SessionLabel
-
-// connectRex connects to Rex's server and its session "Gocast", made if
-// there is none.
-func connectRex(store *rexStore) (termBackend, error) {
+// connectRex connects to Rex's server and its session labeled label,
+// made if there is none.
+func connectRex(store *rexStore, label string) (termBackend, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), rexTimeout)
 	defer cancel()
 	c, err := sysRexConnect(ctx)
 	if err != nil {
 		return nil, err
 	}
-	s, err := c.EnsureSession(ctx, rexSessionLabel)
+	s, err := c.EnsureSession(ctx, label)
 	if err != nil {
 		c.Close()
 		return nil, err

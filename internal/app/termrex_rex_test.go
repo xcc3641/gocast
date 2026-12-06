@@ -24,14 +24,13 @@ func rexForTest(t *testing.T) (*termHost, *rexStore) {
 	if sock == "" {
 		t.Skip("GOCAST_REX_TEST_SOCK is not set")
 	}
-	old, oldLabel := sysRexConnect, rexSessionLabel
-	t.Cleanup(func() { sysRexConnect, rexSessionLabel = old, oldLabel })
-	rexSessionLabel = "Gocast app test" // not package rex's tests'
+	old := sysRexConnect
+	t.Cleanup(func() { sysRexConnect = old })
 	sysRexConnect = func(ctx context.Context) (*rex.Client, error) {
 		return rex.Connect(ctx, sock, rex.Options{Info: rex.ClientInfo{Kind: "app", Platform: "macos", Name: "Gocast test", Version: "0"}})
 	}
 	store := loadRexStore(filepath.Join(t.TempDir(), rexStoreName))
-	h := newRexHost(store)
+	h := newRexHost(store, "Gocast app test") // not package rex's tests'
 	h.run = func(_ string, fn func()) { fn() }
 	if err := h.do(false, func(c termBackend) error { return c.CloseAll() }); err != nil {
 		t.Fatal(err)

@@ -357,7 +357,7 @@ func (g *gocast) ready() {
 	hostDir := termHostDir(g.dir, sysBundleID(), sysDevBuild())
 	g.host = newTermHost(hostDir)
 	g.rexStore = loadRexStore(filepath.Join(hostDir, rexStoreName))
-	g.rexHost = newRexHost(g.rexStore)
+	g.rexHost = newRexHost(g.rexStore, rexSessionFor(hostDir, g.dir))
 	g.term = newTermPanel(g)
 	g.rexHost.connected = g.term.watchRex
 	g.term.restore()    // the tabs of the terminals that went on as Gocast quit

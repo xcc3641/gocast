@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -70,6 +71,30 @@ func TestRexSessions(t *testing.T) {
 	}
 	if rexWindowLabel(rex.Window{ID: "0123456789abcdef", Label: "Window 89abcdef"}) != "" || rexWindowLabel(rex.Window{ID: "0123456789abcdef", Label: "Mine"}) != "Mine" {
 		t.Error("a window's own label from Rex, or the user's")
+	}
+}
+
+// Only the Gocast installed runs its tabs in Rex's session "Gocast"; a
+// dev or unbundled build, whose terminal host has a folder of its own,
+// has a session of its own too, never the installed one's.
+func TestRexSessionFor(t *testing.T) {
+	dir := t.TempDir()
+	if got := rexSessionFor(termHostDir(dir, "com.hugo.gocast", false), dir); got != rex.SessionLabel {
+		t.Fatalf("installed: %q", got)
+	}
+	seen := map[string]bool{}
+	for _, c := range []struct {
+		id  string
+		dev bool
+	}{{"com.hugo.gocast", true}, {"com.hugo.gocast.dev", false}, {"", false}} {
+		got := rexSessionFor(termHostDir(dir, c.id, c.dev), dir)
+		if got == rex.SessionLabel || !strings.HasPrefix(got, rex.SessionLabel+" (") || seen[got] {
+			t.Errorf("%+v: %q", c, got)
+		}
+		seen[got] = true
+	}
+	if got := rexSessionFor(filepath.Join(dir, "dev-terminals", "unbundled"), dir); got != "Gocast (unbundled)" {
+		t.Errorf("go build: %q", got)
 	}
 }
 
