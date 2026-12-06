@@ -11,6 +11,10 @@ import (
 // AppPath is where Rex.app is installed.
 const AppPath = "/Applications/Rex.app"
 
+// BundleID is Rex.app's bundle identifier, by which the system finds it
+// and its icon.
+const BundleID = "com.superlogical.rex"
+
 // The environment that points Gocast at another Rex server, as tests and
 // an instance of Gocast run apart from the user's do: EnvSocket, the
 // server's socket in place of the user's; EnvAvailable, "1" or "0", says

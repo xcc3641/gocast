@@ -157,6 +157,7 @@ type termPanel struct {
 	sysDark bool                // the system's appearance in the last frame, which applyLook takes too
 	themed  bool                // the appearance the terminals' themes are of (termLook.termThemes)
 	hints   cmdHints            // the shortcut hints while Command is held (cmdhints.go)
+	icons   *iconCache          // Rex's icon for the badge (rexBadgeIcon); nil till asked for
 	// badgeFaded: the 「Rex」 badge faded away, or fading, in the last
 	// frame, over text or near the pointer (termbadge.go).
 	badgeFaded bool
@@ -327,8 +328,10 @@ func (p *termPanel) view(c *ui.Context) {
 		// be (design.md 4.4); a capsule leaves it its room, as the card.
 		badge := p.rexBadgeShown(t, hints, covered)
 		corner := card.w
+		var rexIcon *ui.Bitmap
 		if badge {
-			corner = rexBadgeWidth(c)
+			rexIcon = p.rexBadgeIcon()
+			corner = rexBadgeWidth(c, rexIcon != nil)
 		}
 		switch {
 		case covered:
@@ -338,7 +341,7 @@ func (p *termPanel) view(c *ui.Context) {
 			p.capsules(c, k, s, corner)
 		}
 		if badge {
-			p.rexBadge(c, k, t, corner)
+			p.rexBadge(c, k, t, corner, rexIcon)
 		} else {
 			p.badgeFaded = false
 		}
@@ -1763,6 +1766,9 @@ func (p *termPanel) show() {
 	}
 	p.shown = true
 	p.hints.reset()
+	if p.icons != nil {
+		p.icons.shown() // an icon not had asked for again
+	}
 	p.readConf() // the config edited since it last showed
 	p.applyLook(p.prefs)
 	p.syncVisible()

@@ -13,15 +13,18 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"gocast/internal/rex"
 	"gocast/locales"
 )
 
 // The badge's measures (design.md 4.4), in DIPs: its height, its padding
-// across, from its outer edge, its outline, its text's size; how near the
+// across, from its outer edge, its outline, its text's size; Rex's icon's
+// size, the padding left of it and the gap to the text; how near the
 // pointer comes before it fades; its opacity at rest, and how long it
 // fades.
 const (
 	badgeH, badgePadX, badgeStroke, badgeTextSize = 18, 7, 1, 11
+	badgeIcon, badgeIconPad, badgeIconGap         = 14, 3, 3
 	badgeNear                                     = 8
 	badgeOpacity                                  = 0.7
 	badgeFade                                     = 150 * time.Millisecond
@@ -36,10 +39,34 @@ func (p *termPanel) rexBadgeShown(t *tab, hints, covered bool) bool {
 	return p.isRexTab(t) && !hints && !covered
 }
 
-// rexBadgeWidth is the badge's width: its text's and its padding.
-func rexBadgeWidth(c *ui.Context) float32 {
+// rexBadgeWidth is the badge's width: its text's and its padding, and,
+// with icon, Rex's icon's and the gap after it in place of the padding
+// left.
+func rexBadgeWidth(c *ui.Context, icon bool) float32 {
 	w, _ := c.MeasureText(0, ui.Span{Text: badgeText, Size: badgeTextSize, Weight: 500})
-	return float32(math.Ceil(float64(w))) + 2*badgePadX
+	w = float32(math.Ceil(float64(w))) + 2*badgePadX
+	if icon {
+		w += badgeIconPad + badgeIcon + badgeIconGap - badgePadX
+	}
+	return w
+}
+
+// rexBadgeIcon is Rex's app icon for the badge, as the system has it for
+// the Rex installed, found by its bundle ID: Gocast has no image of Rex's
+// own. Nil while it can't be had (Rex removed, the system not ready),
+// which is asked for again as the panel shows, or a while later
+// (iconCache); the badge then shows its text alone.
+func (p *termPanel) rexBadgeIcon() *ui.Bitmap {
+	if p.icons == nil {
+		p.icons = newIconCache()
+	}
+	return p.icons.get("rex-badge", "", func() *ui.Bitmap {
+		path := sysAppPath(rex.BundleID)
+		if path == "" {
+			return nil
+		}
+		return decodeIcon(path, badgeIcon)
+	})
 }
 
 // tabLabel is what assistive technology calls the tab t, titled title:
@@ -53,12 +80,13 @@ func (p *termPanel) tabLabel(t *tab, title string) string {
 }
 
 // rexBadge is the badge over the tab t, w wide, at the bottom right of the
-// terminal area, termInset from its edges, as the hint card. Not read by
+// terminal area, termInset from its edges, as the hint card; Rex's icon
+// before its text, in its colors, when there is one. Not read by
 // assistive technology, it takes no pointer, a click going through to the
 // terminal under it. It fades away as its bottom right pane shows text
 // or the cursor under it, or the pointer comes within badgeNear of it,
 // and back as they go; it comes and goes with its tab, without fading.
-func (p *termPanel) rexBadge(c *ui.Context, k tokens, t *tab, w float32) {
+func (p *termPanel) rexBadge(c *ui.Context, k tokens, t *tab, w float32, icon *ui.Bitmap) {
 	c.Key("rex-badge-" + strconv.Itoa(t.key))
 	// Round the badge, badgeNear wider each side: where the pointer fades it.
 	near := ui.Box(c).Absolute().Right(termInset - badgeNear).Bottom(termInset - badgeNear).Padding(badgeNear).
@@ -73,7 +101,12 @@ func (p *termPanel) rexBadge(c *ui.Context, k tokens, t *tab, w float32) {
 	}
 	near.Children(func() {
 		// The outline is within the padding, which is from the outer edge.
-		pill := ui.Row(c).Width(w).Height(badgeH).Radius(badgeH/2).Padding(0, badgePadX-badgeStroke).Center()
+		left := float32(badgePadX)
+		if icon != nil {
+			left = badgeIconPad
+		}
+		pill := ui.Row(c).Width(w).Height(badgeH).Radius(badgeH/2).Padding(0, badgePadX-badgeStroke, 0, left-badgeStroke).
+			Gap(badgeIconGap).Center()
 		text := k.textOnGlass
 		if k.overlay.A > 0 {
 			// The Ghostty look's: its surface, outlined, the gray text.
@@ -85,7 +118,11 @@ func (p *termPanel) rexBadge(c *ui.Context, k tokens, t *tab, w float32) {
 			// view of its own under the window, would not fade with it.
 			pill.Background(glassFill(c, k, searchTint)).Border(badgeStroke, k.capsuleBorder)
 		}
+		// The icon fades with the rest, all of it at once.
 		pill.Opacity(pill.Animate("fade", target, badgeFade)).Children(func() {
+			if icon != nil {
+				ui.Image(c, icon).Size(badgeIcon, badgeIcon).Shrink(0).AccessHidden(true)
+			}
 			ui.Text(c, badgeText).FontSize(badgeTextSize).FontWeight(500).TextColor(text).SingleLine()
 		})
 	})

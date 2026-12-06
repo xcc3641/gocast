@@ -1278,6 +1278,8 @@ func (p *prefsWindow) backendRow(c *ui.Context, k tokens, g *group) {
 		note = locales.GeneralTermBackendRexHint()
 	}
 	g.row(c, k, locales.GeneralTermBackend(), note, noteColor, func() {
+		// ui.Select's options are text alone, so neither has its app's
+		// icon (design.md 4.4: both or neither, the control kept).
 		labels := []string{backendLabel(settings.BackendGocast), backendLabel(settings.BackendRex)}
 		sel := ui.Select(c, &p.termBackend, labels).Width(160).Label(locales.GeneralTermBackend())
 		if !sel.Changed() {
