@@ -227,7 +227,7 @@ func (n *notesWindow) editorArea(c *ui.Context, k tokens) {
 	})
 }
 
-// onCommand takes the menus' Paste over a selection of a URL on the
+// onCommand takes the menus' Paste as ⌘V: over a selection of a URL on the
 // clipboard: the selection becomes a link to it (design.md 11.9), as ⌘V
 // does where the menu bar does not take it.
 func (n *notesWindow) onCommand(name string) bool {

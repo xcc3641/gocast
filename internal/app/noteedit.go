@@ -69,6 +69,9 @@ func (n *notesWindow) formatKey(d *richtext.Document, key ui.Key, mods ui.Modifi
 					return func() { d.SetLink(url) }
 				}
 			}
+			if fn := n.pasteFunc(d); fn != nil {
+				return fn
+			}
 		}
 	case ui.Cmd | ui.Shift:
 		switch key {

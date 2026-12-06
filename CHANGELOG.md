@@ -8,6 +8,12 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
+## [Unreleased]
+
+- 从网页、备忘录、Notion、Word 等地方粘贴到笔记时保留格式：标题、粗体、斜体、删除线、代码、引用、列表、链接和分割线都留下，字体、颜色和图片去掉，表格每行变成一行文字。复制来的 Markdown 文字也会变成对应的格式。想只贴文字就按 ⌘⇧V；按一次 ⌘Z 撤掉整次粘贴。
+
+- Pasting into a note from a web page, Notes, Notion, Word and the like keeps its formatting: headings, bold, italic, strikethrough, code, quotes, lists, links and rules stay; fonts, colors and pictures go, and each table row becomes a line of text. Markdown copied as text turns into the same formatting. Press ⌘⇧V to paste just the text; one ⌘Z undoes the whole paste.
+
 ## [0.3.4] - 2026-12-06
 
 - 搜索面板里选中应用，⌘K 选「卸载…」即可卸载。装了 [Mole](https://github.com/tw93/Mole) 就在悬浮终端新标签里交给 Mole；没装就确认后移到废纸篓，可以放回原处。系统和苹果的应用没有这一项。
