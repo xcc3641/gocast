@@ -154,6 +154,10 @@ type notesWindow struct {
 	spansVer int
 	scrolled bool         // the text is scrolled: the top bar's hairline shows
 	codeCopy noteCodeCopy // the copy button of a block of code
+	toc      noteToc      // the contents at the top right
+	// pointerX and pointerY are where the pointer is in the window, as of
+	// this frame.
+	pointerX, pointerY float32
 	// The note and its version the view saw last: a change is an edit.
 	seenDoc *noteDoc
 	seenVer uint64
