@@ -624,6 +624,13 @@ func listSymbol(k tokens, symbol string) {
 	listIcon(func() { sfsymbols.Symbol(symbol).Size(16).Color(k.textOnGlass) })
 }
 
+// liveSymbol is a symbol size DIPs square whose color follows color.
+func liveSymbol(name string, size float32, color func() s.Color) sfsymbols.SymbolElement {
+	sym := sfsymbols.Symbol(name).Size(size)
+	ui.Effect(func() { sym.Color(color()) })
+	return sym
+}
+
 // presetSquare is a preset's icon: a terminal on a keycap-gray square.
 func presetSquare(k tokens) { symbolSquare(k, "apple.terminal.fill") }
 

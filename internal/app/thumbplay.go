@@ -103,6 +103,7 @@ func fraction(t, d time.Duration) float32 {
 func (p *prefsWindow) choosePicture(pos string) {
 	c := ui.Current()
 	p.play = thumbPlay{pos: pos, start: c.Now(), fade: c.Preferences().ReduceMotion}
+	p.repaintPictures()
 }
 
 // restOn follows the pointer over the pictures, over that of pos ("" for
@@ -110,34 +111,37 @@ func (p *prefsWindow) choosePicture(pos string) {
 // thumbRestFor on one not chosen, it plays, once until the pointer leaves
 // it. Not with less motion, where only choosing plays.
 func (p *prefsWindow) restOn(pos string) {
+	if pos == p.restPos {
+		return
+	}
+	if p.restCancel != nil {
+		p.restCancel()
+		p.restCancel = nil
+	}
+	p.restPos, p.restPlayed = pos, false
+	if pos != "" && p.play.pos != pos {
+		p.play = thumbPlay{}
+		p.repaintPictures()
+	}
 	c := ui.Current()
-	now := c.Now()
-	if pos != p.restPos {
-		p.restPos, p.restSince, p.restPlayed = pos, now, false
-		if pos != "" && p.play.pos != pos {
-			p.play = thumbPlay{}
+	if pos == "" || c.Preferences().ReduceMotion {
+		return
+	}
+	p.restCancel = c.After(thumbRestFor, func() {
+		p.restCancel = nil
+		if p.restPos != pos || p.restPlayed || pos == p.termPos.Peek() {
+			return
 		}
-	}
-	if pos == "" || pos == p.termPos || p.restPlayed || c.Preferences().ReduceMotion {
-		return
-	}
-	if wait := thumbRestFor - now.Sub(p.restSince); wait > 0 {
-		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
-		c.After(wait)
-		return
-	}
-	p.play = thumbPlay{pos: pos, start: now}
-	p.restPlayed = true
+		p.play = thumbPlay{pos: pos, start: c.Now()}
+		p.restPlayed = true
+		p.repaintPictures()
+	})
 }
 
-// playOn asks for the frames of the picture playing, and forgets it once
-// played.
-func (p *prefsWindow) playOn() {
-	c := ui.Current()
-	if p.play.playing(c.Now()) {
-		// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
-		c.AnimationFrame()
-	} else {
-		p.play = thumbPlay{}
+// repaintPictures paints the pictures again, for the one playing to start,
+// or stop; its picture asks for the frames while it plays.
+func (p *prefsWindow) repaintPictures() {
+	for _, el := range p.pictures {
+		el.Repaint()
 	}
 }

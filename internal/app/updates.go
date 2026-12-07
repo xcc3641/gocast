@@ -327,9 +327,8 @@ func (u *updateService) changed(ready bool) {
 	if ready {
 		g.updateTray()
 	}
-	if g.prefs != nil && g.prefs.win != nil {
-		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-		g.prefs.win.Invalidate()
+	if g.prefs != nil {
+		g.prefs.changed()
 	}
 }
 
@@ -426,65 +425,62 @@ const (
 
 // aboutButton is About's button: 检查更新, dimmed while it can't check,
 // or 重新打开 once a version is ready, in a slot 24 high.
-func (p *prefsWindow) aboutButton(st aboutStatus) {
+func (p *prefsWindow) aboutButton(st func() aboutStatus) {
 	u := p.g.updates
 	ui.Row().Style(style.Height(24), style.NoShrink(true), style.Align(style.Center)).Children(func() {
-		if st.button == aboutRelaunch {
+		ui.Show(func() bool { return st().button == aboutRelaunch }, func() {
 			ui.PrimaryButton(locales.UpdateRelaunch()).OnClick(u.relaunch)
-			return
-		}
-		ui.Button(locales.AboutCheck()).Disabled(st.button == aboutCheckOff).OnClick(func() { u.check(true) })
+		}, func() {
+			ui.Button(locales.AboutCheck()).Disabled(func() bool { return st().button == aboutCheckOff }).OnClick(func() { u.check(true) })
+		})
 	})
 }
 
+// statusLook is what the status line shows, a line of its own: one
+// showing other words fades as it goes.
+type statusLook struct{ icon, text, version string }
+
 // aboutStatusLine is the line under About's button, 32 high whatever it
 // says (design.md 4.5); 已是最新版本 fades as it goes.
-func (p *prefsWindow) aboutStatusLine(k tokens, st aboutStatus) {
+func (p *prefsWindow) aboutStatusLine(k tokens, st func() aboutStatus) {
 	c := ui.Current()
-	if st.say && st.text != p.updateSaid {
-		c.Announce(st.text)
-	}
-	p.updateSaid = ""
-	if st.say {
-		p.updateSaid = st.text
-	}
-	link := linkLight
-	if c.Theme().Dark {
-		link = linkDark
-	}
+	ui.Watch(st, func(st, _ aboutStatus) {
+		if st.say && st.text != p.updateSaid {
+			c.Announce(st.text)
+		}
+		p.updateSaid = ""
+		if st.say {
+			p.updateSaid = st.text
+		}
+	})
+	look := func() statusLook { v := st(); return statusLook{v.icon, v.text, v.version} }
+	link := style.LightDark(linkLight, linkDark)
 	ui.Box().Style(style.Height(aboutStatusHeight), style.Width(aboutStatusWidth), style.NoShrink(true), style.Margin(8, 0, 0, 0)).Children(func() {
-		if st.text == "" {
-			return
-		}
-		// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-		c.Key(st.text)
-		line := ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Justify(style.Center), style.Align(style.Start), style.Gap(6)).Role(ui.RoleStatus)
-		if !c.Preferences().ReduceMotion {
-			// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-			// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
-			// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
-			line.Transition(ui.ElementTransition{Exit: &ui.Motion{Opacity: 0}, ExitDuration: 150 * time.Millisecond})
-		}
-		line.Children(func() {
-			// The icon on the middle of the first line.
-			switch st.icon {
-			case "":
-			case spinnerIcon:
-				ui.Spinner().Size(12, 12).Style(style.NoShrink(true), style.Margin((aboutLine-12)/2, 0, 0, 0))
-			default:
-				sfsymbols.Symbol(st.icon).Size(12).Color(k.textSecondary).Margin((aboutLine-12)/2, 0, 0, 0)
+		ui.DynamicOn(look, func(st statusLook) {
+			if st.text == "" {
+				return
 			}
-			// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(st.text).Style(style.FontSize(12), style.LineHeight(aboutLine/12.0), style.TextColor(k.textSecondary), style.MaxLines(2), style.Shrink(1))
-			if st.version != "" {
-				// 「 · 」: the dot 4 from either side (the text trims the
-				// spaces of " · ").
-				ui.Row().Style(style.NoShrink(true), style.Gap(4), style.Margin(0, 0, 0, -2)).Children(func() {
-					// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Text("·").Style(style.FontSize(12), style.LineHeight(aboutLine/12.0), style.TextColor(k.textSecondary)).AccessHidden(true)
-					ui.Link(locales.UpdateWhatsNew(), changelogURL(st.version)).Style(style.FontSize(12), style.LineHeight(aboutLine/12.0), style.TextColor(link))
-				})
-			}
+			line := ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Justify(style.Center), style.Align(style.Start), style.Gap(6),
+				style.Exit(style.Opacity(0)), ui.Animate(&ui.Transition{Opacity: true, ExitDuration: 150 * time.Millisecond})).Role(ui.RoleStatus)
+			line.Children(func() {
+				// The icon on the middle of the first line.
+				switch st.icon {
+				case "":
+				case spinnerIcon:
+					ui.Spinner().Style(style.Width(12), style.Height(12), style.NoShrink(true), style.Margin((aboutLine-12)/2, 0, 0, 0))
+				default:
+					sfsymbols.Symbol(st.icon).Size(12).Color(k.textSecondary).Style(style.Margin((aboutLine-12)/2, 0, 0, 0))
+				}
+				ui.Text(st.text).Style(style.FontSize(12), style.LineHeight(aboutLine/12.0), style.TextColor(k.textSecondary), style.MaxLines(2), style.Shrink(1))
+				if st.version != "" {
+					// 「 · 」: the dot 4 from either side (the text trims the
+					// spaces of " · ").
+					ui.Row().Style(style.NoShrink(true), style.Gap(4), style.Margin(0, 0, 0, -2)).Children(func() {
+						ui.Text("·").Style(style.FontSize(12), style.LineHeight(aboutLine/12.0), style.TextColor(k.textSecondary)).AccessHidden(true)
+						ui.Link(locales.UpdateWhatsNew(), changelogURL(st.version)).Style(style.FontSize(12), style.LineHeight(aboutLine/12.0), style.TextColor(link))
+					})
+				}
+			})
 		})
 	})
 }

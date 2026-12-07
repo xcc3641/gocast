@@ -92,40 +92,58 @@ func thumbColorsOf(dark bool) thumbColors {
 	}
 }
 
-// positionPicture is the picture of pos, for the sizes of Settings,
-// ringed while chosen, with the focus ring outside that while it has the
-// keyboard's focus, at pressedOpacity while pressed, its small terminal
-// in the pose that pose says as the window paints, once all of the view
-// has built and chosen what plays: a drawing only, hidden from assistive technology, which reads
-// the radio button around it (copy.md 17). It reports whether the pointer
-// is over it.
-func (p *prefsWindow) positionPicture(pos string, chosen, focused, pressed bool, pose func() thumbPose) bool {
+// positionPicture is the picture of pos in item, its radio button, for the
+// sizes of Settings, ringed while chosen, with the focus ring outside that
+// while it has the keyboard's focus, at pressedOpacity while pressed, its
+// small terminal in the pose that p.play says as the window paints: a
+// drawing only, hidden from assistive technology, which reads the radio
+// button around it (copy.md 17). The pointer resting on it plays it
+// (restOn).
+func (p *prefsWindow) positionPicture(item ui.Element, pos string, chosen func() bool) {
 	c := ui.Current()
-	col := thumbColorsOf(c.Theme().Dark)
-	accent := style.Palette.Accent
-	term := uiRect(thumbRect(pos, p.termWidth, p.termHeight))
 	pointer := pos == settings.PositionPointer
-	ring := ui.Box().Size(ringBoxW, ringBoxH).Style(style.NoShrink(true)).AccessHidden(true).Draw(func(pt *ui.Painter, r ui.Rect) {
+	item.Group()
+	ring := ui.Box().Style(style.Width(ringBoxW), style.Height(ringBoxH), style.NoShrink(true)).AccessHidden(true)
+	ring.Draw(func(pt *ui.Painter, r ui.Rect) {
 		r = snapRect(pt, r)
-		if chosen {
-			pt.Border(r, accent, ringW, ringRadius)
+		if chosen() {
+			pt.Border(r, c.Theme().Accent, ringW, ringRadius)
 		}
-		if focused {
-			// TODO(mygo 1.0): p.FocusRing takes one radius in 1.0, not four: p.FocusRing(r, radius) (was [4]float32{ringRadius, ringRadius, ringRadius, ringRadius})
-			pt.FocusRing(r, [4]float32{ringRadius, ringRadius, ringRadius, ringRadius})
+		if item.FocusVisible() {
+			pt.FocusRing(r, ringRadius)
+		}
+	}).OnHover(func(in bool) {
+		if in {
+			p.restOn(pos)
+		} else if p.restPos == pos {
+			p.restOn("")
 		}
 	})
+	var pic ui.Element
 	ring.Children(func() {
-		pic := ui.Box().Size(thumbW, thumbH).Style(style.Margin(ringOut), style.NoShrink(true)).Draw(func(pt *ui.Painter, r ui.Rect) {
-			drawThumb(pt, r, col, term, pointer, pose())
-		})
-		if pressed {
-			// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
-			pic.Style(ui.LiveOpacity(pressedOpacity))
-		}
+		pic = ui.Box().Style(style.Width(thumbW), style.Height(thumbH), style.Margin(ringOut), style.NoShrink(true), style.GroupPressed(style.Opacity(pressedOpacity))).
+			Draw(func(pt *ui.Painter, r ui.Rect) {
+				now := pt.Now()
+				col := thumbColorsOf(c.Theme().Dark)
+				term := uiRect(thumbRect(pos, p.termWidth.Peek(), p.termHeight.Peek()))
+				drawThumb(pt, r, col, term, pointer, p.play.poseOf(pos, now))
+				if p.play.pos == pos && p.play.playing(now) {
+					pt.AnimationFrame()
+				}
+			})
 	})
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	return ring.Hovered()
+	p.pictures = append(p.pictures, pic)
+	// Painted again as what they draw changes: the position chosen, the
+	// terminal's size, the theme, the focus.
+	ui.Effect(func() {
+		chosen()
+		p.termWidth.Get()
+		p.termHeight.Get()
+		c.Theme()
+		item.FocusVisible()
+		ring.Repaint()
+		pic.Repaint()
+	})
 }
 
 // snapRect is r with its edges on the display's pixels.

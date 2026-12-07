@@ -153,7 +153,15 @@ func (g *gocast) presetsChanged() {
 	g.prunePresetHotkeys()
 	g.launcher.rebuild()
 	g.term.presetsChanged()
-	g.launcher.win.Invalidate()
+	g.launcher.redraw()
+	g.prefsChanged()
+}
+
+// prefsChanged marks Settings' state changed, for its view to follow.
+func (g *gocast) prefsChanged() {
+	if g.prefs != nil {
+		g.prefs.changed()
+	}
 }
 
 // record notes that query opened the item id, which ranks it higher next
@@ -198,6 +206,7 @@ func (g *gocast) registerShortcuts() {
 				return ""
 			}
 			g.prefs.problem[row] = locales.ShortcutTaken()
+			g.prefsChanged()
 			return fb
 		}
 		return accel
@@ -241,6 +250,7 @@ func (g *gocast) spotlightChanged() bool {
 	g.suspendShortcuts()
 	if err := g.setShortcut(1, settings.DefaultLauncherShortcut); err != nil {
 		g.prefs.problem[1] = locales.ShortcutTaken() // another app has it: ⌥⇧Space stays
+		g.prefsChanged()
 		return false
 	}
 	return true
@@ -261,6 +271,7 @@ func (g *gocast) keepFallback() {
 	g.suspendShortcuts()
 	if err := g.setShortcut(1, settings.FallbackLauncherShortcut); err != nil {
 		g.prefs.problem[1] = locales.ShortcutTaken()
+		g.prefsChanged()
 		g.saveSettings()
 	}
 }
@@ -377,7 +388,7 @@ func (g *gocast) ready() {
 		if g.spotlightChanged() {
 			g.prefs.spotlightSolved()
 		}
-		g.prefs.win.Invalidate() // Settings › Clipboard asks for the permission again
+		g.prefsChanged() // Settings › Clipboard asks for the permission again
 	})
 	if !g.settings.SpotlightChecked {
 		// The first launch says that Spotlight has ⌘Space, in Settings,

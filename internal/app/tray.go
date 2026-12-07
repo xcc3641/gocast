@@ -187,7 +187,7 @@ func (g *gocast) closeKey(win *mygo.Window) {
 		}
 	}
 	if p := g.prefs; p != nil && p.isRecording() && sysPrefsKey(p) {
-		p.recordKey(ui.InputEvent{Kind: ui.InputKeyDown, Key: ui.KeyW, PhysicalKey: ui.KeyW, Code: ui.CodeKeyW, Mods: ui.Cmd})
+		p.recordKey(ui.InputEvent{Kind: ui.InputKeyDown, Key: ui.KeyW, Physical: ui.KeyW, Code: ui.CodeKeyW, Mods: ui.Cmd})
 		return
 	}
 	if win != nil {

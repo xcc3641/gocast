@@ -192,6 +192,11 @@ func makeLauncher(g *gocast) *launcher {
 func newLauncher(g *gocast) *launcher {
 	l := makeLauncher(g)
 	l.clip = newClipView(l)
+	l.icons.changed = l.redraw
+	l.clip.icons.changed = func() {
+		l.redraw()
+		g.prefsChanged() // Settings › Shortcuts and Clipboard show them too
+	}
 	l.win = mygo.NewWindow(mygo.WindowOptions{
 		Title:         appName,
 		Panel:         true,
@@ -1453,10 +1458,7 @@ func (l *launcher) load() {
 		l.win.Update(func() {
 			l.apps, l.alts, l.places, l.loading, l.loaded = found, alts, places, false, true
 			l.rebuild()
-			if l.g.prefs != nil {
-				// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-				l.g.prefs.win.Invalidate() // Settings › Clipboard shows the apps it ignores
-			}
+			l.g.prefsChanged() // Settings › Clipboard shows the apps it ignores, Shortcuts the apps
 		})
 	}()
 }
