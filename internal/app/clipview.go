@@ -8,6 +8,8 @@ package app
 
 import (
 	"log"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -44,10 +46,10 @@ const (
 // besides its name (copy.md 6.1).
 var clipSearchWords = []string{"Clipboard History", "剪贴板历史", "剪贴板", "粘贴板", "剪切板", "历史", "clipboard", "paste", "history"}
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
-// clipView is the clipboard history's view. Its state is read and changed
-// on the main thread.
+// clipView is the clipboard history's view, which shows in the search
+// panel's window and follows its state (launcher.model): what changes it
+// marks it changed (l.redraw). Its state is read and changed on the main
+// thread.
 type clipView struct {
 	l    *launcher
 	open bool
@@ -55,17 +57,21 @@ type clipView struct {
 	// back to; else from its shortcut, and Escape hides the panel.
 	fromSearch bool
 
-	query     string
-	filter    clipboard.Filter
-	entries   []clipboard.Entry
-	rows      []clipRow
-	total     int // the items in the history
-	chosen    int // the row chosen, -1 for none
-	chosenID  string
-	list      ui.ListState
-	input     ui.Handle
-	composing bool
-	scroll    bool
+	query    *ui.Signal[string] // the search field's
+	queried  string             // the query of the rows
+	filter   clipboard.Filter
+	entries  []clipboard.Entry
+	rows     []clipRow
+	total    int // the items in the history
+	chosen   int // the row chosen, -1 for none
+	chosenID string
+	// sel is the key of the row chosen (rowKey), which the list shows
+	// chosen and a click sets.
+	sel    *ui.Signal[string]
+	list   *ui.ListElement[clipRow, string]
+	field  *ui.TextInputElement // the search field, as last made
+	input  ui.Element
+	scroll bool // show the choice once the list shows
 
 	// target is where to paste: the app frontmost as the view opened,
 	// Gocast aside, or the floating terminal when it was key.
@@ -77,35 +83,36 @@ type clipView struct {
 	filterOpen   bool
 	filterChosen int
 
-	menuOpen      bool
-	menuComposing bool
-	menuQuery     string
-	menuChosen    int
-	menuInput     ui.Handle
-	menuItems     []clipAction
-	menuShown     []int
+	menuOpen   bool
+	menuQuery  *ui.Signal[string]
+	menuChosen int
+	menuField  *ui.TextInputElement
+	menuInput  ui.Element
+	menuItems  []clipAction
+	menuShown  []int
 
 	confirmClear bool
 
 	notice       string
 	noticeDanger bool
 	noticeGen    int
-	announce     string
+	// announce is read out, as announceN counts it said.
+	announce  string
+	announceN int
 
 	thumbs     map[string]*ui.Bitmap // by entry ID; nil where it can't be read
 	fileThumbs map[string]*fileThumb // of image files, by path
 	fileSizes  map[string][2]int     // of image files, by path, from their headers; 0×0 unreadable
 	icons      *iconCache            // by path and size
 	image      clipImage
-	pane       ui.Rect // the preview's content box, as last laid out
+	pane       ui.Rect // the preview's content box, as last worked out
 }
 
 // clipImage is the image the preview shows, read on a goroutine.
 type clipImage struct {
-	id      string
-	bitmap  *ui.Bitmap
-	started time.Time
-	done    bool
+	id     string
+	bitmap *ui.Bitmap
+	done   bool
 }
 
 // fileThumb is the thumbnail of an image file and its size in pixels,
@@ -133,7 +140,8 @@ var (
 )
 
 func newClipView(l *launcher) *clipView {
-	return &clipView{l: l, chosen: -1, thumbs: map[string]*ui.Bitmap{}, fileThumbs: map[string]*fileThumb{}, fileSizes: map[string][2]int{}, icons: newIconCache()}
+	return &clipView{l: l, chosen: -1, query: ui.NewSignal(""), sel: ui.NewSignal(""), menuQuery: ui.NewSignal(""),
+		thumbs: map[string]*ui.Bitmap{}, fileThumbs: map[string]*fileThumb{}, fileSizes: map[string][2]int{}, icons: newIconCache()}
 }
 
 func (v *clipView) svc() *clipService { return v.l.g.clip }
@@ -151,9 +159,8 @@ func (l *launcher) openClip(fromSearch bool) {
 		l.win.SetPosition(wa.X+(wa.Width-windowWidth)/2, wa.Y+wa.Height/5-marginTop)
 		l.win.Show()
 	}
-	l.clip.input.Focus()
-	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-	l.win.Invalidate()
+	// The view's field takes the focus as it shows (searchBar).
+	l.redraw()
 }
 
 // enterClip is openClip's state: all of it changes before the window
@@ -163,19 +170,19 @@ func (l *launcher) enterClip(target pasteTarget, fromSearch bool) {
 	v.target = target
 	v.fromSearch = fromSearch
 	v.open = true
-	v.query, v.filter = "", clipboard.FilterAll
+	v.query.Set("")
+	v.filter = clipboard.FilterAll
 	v.filterOpen, v.menuOpen, v.confirmClear = false, false, false
 	v.notice = ""
-	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-	v.list = ui.ListState{}
 	v.chosen, v.chosenID = -1, ""
 	v.image = clipImage{}
 	v.checkTrust()
 	v.refresh()
 	v.choose(freshChoice(v.rows, v.entries))
 	l.menuOpen = false
-	l.gen++ // at its size at once, without animating to it
+	l.shows++ // made anew, at its size at once
 	l.shown = true
+	l.redraw()
 }
 
 // toggleClip is the clipboard shortcut: it hides the view, else turns the
@@ -195,15 +202,13 @@ func (l *launcher) toggleClip() {
 // first chosen, or its bar alone (design.md 2.8.1).
 func (l *launcher) leaveClip() {
 	l.clip.closed()
-	l.query, l.filtered, l.rows, l.moved, l.expanded = "", noQuery, nil, false, false
+	l.query.Set("")
+	l.filtered, l.rows, l.moved, l.expanded = noQuery, nil, false, false
 	l.notice = ""
-	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-	l.list = ui.ListState{}
 	l.filter() // the suggestions, the first chosen (design.md 2.8.1)
-	l.gen++
-	l.input.Focus()
-	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-	l.win.Invalidate()
+	l.shows++
+	// The search field takes the focus as the panel shows (searchBar).
+	l.redraw()
 }
 
 // closed forgets the view as it closes.
@@ -223,12 +228,17 @@ func (v *clipView) checkTrust() {
 		s.asked = false
 		v.ready = true
 		v.announce = locales.ClipAXReady()
+		v.announceN++
 		v.readyN++
 		n := v.readyN
+		if v.l.win == nil { // drawn in a test
+			return
+		}
 		time.AfterFunc(readyFor, func() {
 			v.l.win.Update(func() {
 				if v.readyN == n {
 					v.ready = false
+					v.l.redraw()
 				}
 			})
 		})
@@ -245,20 +255,21 @@ func (v *clipView) historyChanged() {
 	if v.chosen < 0 && len(v.rows) > 0 && was >= 0 {
 		v.choose(moveChoice(v.rows, min(was, len(v.rows)-1), 0))
 	}
-	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-	v.l.win.Invalidate()
+	v.l.redraw()
 }
 
 // refresh lists the items the query and the filter leave, the choice on
 // the item it was on, else on the first.
 func (v *clipView) refresh() {
+	defer v.l.redraw()
 	st := v.svc().store
+	v.queried = v.query.Peek()
 	if st == nil {
 		v.entries, v.rows, v.total = nil, nil, 0
 		v.chosen = -1
 		return
 	}
-	v.entries = st.Search(v.query, v.filter)
+	v.entries = st.Search(v.queried, v.filter)
 	v.total = st.Len()
 	v.rows = clipRows(v.entries, time.Now())
 	r := rowOfID(v.rows, v.entries, v.chosenID)
@@ -270,6 +281,14 @@ func (v *clipView) refresh() {
 
 // choose chooses row r (-1 for none), and shows it in the next frame.
 func (v *clipView) choose(r int) {
+	v.pick(r)
+	v.scroll = true
+	v.showChosen()
+}
+
+// pick chooses row r (-1 for none), the next item for a section's title,
+// where the list is.
+func (v *clipView) pick(r int) {
 	if r >= 0 && r < len(v.rows) && v.rows[r].title {
 		r = moveChoice(v.rows, r, 1)
 	}
@@ -277,12 +296,43 @@ func (v *clipView) choose(r int) {
 		r = -1
 	}
 	v.chosen, v.chosenID = r, ""
+	key := ""
 	if r >= 0 {
 		v.chosenID = v.entries[v.rows[r].entry].ID
+		key = v.rowKey(v.rows[r])
 	}
-	v.list.Selected = &v.chosen
-	v.list.Choose(r)
-	v.scroll = true
+	v.sel.Set(key)
+	v.l.redraw()
+}
+
+// showChosen scrolls the list to the row chosen, once it shows it, and to
+// its section's title over it at the top.
+func (v *clipView) showChosen() {
+	if !v.scroll || v.chosen < 0 || v.chosen >= len(v.rows) || v.list == nil || !v.list.Valid() {
+		return
+	}
+	v.scroll = false
+	first, last := v.list.Visible()
+	v.list.ScrollTo(revealRow(v.rows, v.chosen, first, last), 0)
+}
+
+// rowKey is a row's key in the list: its item's ID, or its section's for
+// a section's title.
+func (v *clipView) rowKey(r clipRow) string {
+	if r.title {
+		return "\x00" + strconv.Itoa(int(r.section))
+	}
+	return v.entries[r.entry].ID
+}
+
+// rowOf is the index of the row of key, or -1.
+func (v *clipView) rowOf(key string) int {
+	for i, r := range v.rows {
+		if v.rowKey(r) == key {
+			return i
+		}
+	}
+	return -1
 }
 
 // current is the item chosen.
@@ -296,7 +346,7 @@ func (v *clipView) current() (clipboard.Entry, bool) {
 func (v *clipView) state() clipState {
 	s := v.svc()
 	unreadable := s.store != nil && s.store.Unreadable()
-	return clipStateOf(s.loaded, unreadable, s.recording(), v.total, v.query, v.filter, len(v.entries))
+	return clipStateOf(s.loaded, unreadable, s.recording(), v.total, v.queried, v.filter, len(v.entries))
 }
 
 // canPaste reports whether Return pastes: on in Settings, and allowed.
@@ -309,51 +359,41 @@ func (v *clipView) canPaste() bool {
 func (v *clipView) view(k tokens) {
 	c := ui.Current()
 	v.shortcuts()
-	state := v.state()
-	s := v.svc()
-	banner := clipBanner(state, s.recording(), s.asked, v.l.g.settings.PasteOnReturn(), v.target.allowed(v.trusted), v.ready)
-
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key(v.l.gen)
 	panel := ui.Column().Style(style.Position(style.Absolute), style.Left(marginX), style.Top(marginTop), style.Width(clipWidth), style.Height(expandedHeight), style.Overflow(style.Clip)).Material(glassOf(k, searchTint))
 	panelShadow(panelOutline(panel, k), k)
 	panel.Children(func() {
 		v.searchBar(k)
 		ui.Column().Style(style.Height(listHeight), style.NoShrink(true)).Children(func() {
-			v.banner(k, banner)
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if state == clipShowList {
+			v.banner(k)
+			dyn(&v.l.model, v.state, func(state clipState) {
+				if state != clipShowList {
+					v.emptyState(k, state)
+					return
+				}
 				ui.Row().Style(style.Grow(1), style.Align(style.Stretch)).Children(func() {
 					ui.Column().Style(style.Width(clipListWidth), style.NoShrink(true)).Children(func() { v.listPane(k) })
-					// TODO(mygo 1.0): .Background(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Box().Style(style.Width(1), style.NoShrink(true), style.Background(k.hairline)).AccessHidden(true)
 					ui.Column().Style(style.Width(clipPaneWidth), style.NoShrink(true)).Children(func() { v.previewPane(k) })
 				})
-			} else {
-				v.emptyState(k, state)
-			}
+			})
 		})
-		v.footer(k, state)
-		if v.filterOpen {
-			v.filterCard(k)
-		}
-		if v.menuOpen {
-			v.actionsCard(k)
-		}
-		if v.confirmClear {
-			v.confirmation(k)
+		v.footer(k)
+		ui.Show(v.l.of(func() bool { return v.filterOpen }), func() { v.filterCard(k) })
+		ui.Show(v.l.of(func() bool { return v.menuOpen }), func() { v.actionsCard(k) })
+		ui.Show(v.l.of(func() bool { return v.confirmClear }), func() { v.confirmation(k) })
+	})
+	// What the view says, assistive technology reads.
+	ui.Watch(v.l.of(func() int { return v.announceN }), func(int, int) {
+		if v.announce != "" {
+			c.Announce(v.announce)
+			v.announce = ""
 		}
 	})
-	if v.announce != "" {
-		c.Announce(v.announce)
-		v.announce = ""
-	}
 }
 
 // shortcuts are the view's keys, whatever has the focus (design.md 2.8.9);
 // the card's keys work with it closed.
 func (v *clipView) shortcuts() {
-	c := ui.Current()
 	ui.Shortcut(ui.Cmd, ui.KeyW, func() {
 		v.l.hide()
 	})
@@ -361,29 +401,27 @@ func (v *clipView) shortcuts() {
 		v.l.hide()
 		v.l.g.openSettings(pageClipboard)
 	})
-	if v.confirmClear {
-		return
-	}
-	ui.Shortcut(ui.Cmd, ui.KeyK, func() {
-		v.toggleMenu()
+	// While clearing is asked, none of the others.
+	ui.Show(v.l.of(func() bool { return !v.confirmClear }), func() {
+		ui.Shortcut(ui.Cmd, ui.KeyK, v.toggleMenu)
+		ui.Shortcut(ui.Cmd, ui.KeyP, v.toggleFilter)
+		ui.Shortcut(ui.Cmd, ui.KeyPeriod, func() {
+			if e, ok := v.current(); ok {
+				v.run(actPin, e)
+			}
+		})
+		ui.Shortcut(ui.Ctrl, ui.KeyX, func() {
+			if e, ok := v.current(); ok {
+				v.run(actDelete, e)
+			}
+		})
+		ui.Shortcut(ui.Ctrl|ui.Shift, ui.KeyX, v.askClear)
+		ui.Shortcut(ui.Cmd, ui.KeyO, func() {
+			if e, ok := v.current(); ok && e.Kind == clipboard.KindLink {
+				v.run(actOpenLink, e)
+			}
+		})
 	})
-	ui.Shortcut(ui.Cmd, ui.KeyP, func() {
-		v.toggleFilter()
-	})
-	e, ok := v.current()
-	// TODO(mygo 1.0): c.Shortcut is gone: use ui.Shortcut(mods, key, func() { … })
-	if c.Shortcut(ui.Cmd, ui.KeyPeriod) && ok {
-		v.run(actPin, e)
-	}
-	if c.Shortcut(ui.Ctrl, ui.KeyX) && ok {
-		v.run(actDelete, e)
-	}
-	ui.Shortcut(ui.Ctrl|ui.Shift, ui.KeyX, func() {
-		v.askClear()
-	})
-	if c.Shortcut(ui.Cmd, ui.KeyO) && ok && e.Kind == clipboard.KindLink {
-		v.run(actOpenLink, e)
-	}
 }
 
 // searchBar is the search panel's bar with the type filter at its right
@@ -391,32 +429,21 @@ func (v *clipView) shortcuts() {
 func (v *clipView) searchBar(k tokens) {
 	ui.Row().Style(style.Height(barHeight), style.NoShrink(true), style.Padding(0, rightLine, 0, 20), style.Gap(12), style.Align(style.Center)).Children(func() {
 		gocastMark(k).Style(style.Margin(1, 0, 0, 0))
-		// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep v.query in a *ui.Signal and pass it
-		// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
-		field := ui.TextInputBase(&v.query).
+		field := ui.TextInputBase(v.query).
 			Placeholder(locales.ClipPlaceholder()).
-			OnTextKey(v.textKey).Bind(&v.input).Style(style.Grow(1), style.FontSize(20)).
-			Label(locales.ClipPlaceholder())
-
-		v.composing = field.Composing()
-		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-		if field.Changed() {
-			v.queryChanged()
-		}
-		f := filterOf(v.filter)
-		// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		b := ui.Row().Style(style.Height(28), style.Radius(14), style.Padding(0, 10, 0, 12), style.Gap(6), style.Align(style.Center), style.NoShrink(true), style.Background(k.keycap)).Role(ui.RoleButton).Label(locales.ClipTypeLabel(f.label())).
-			KeyShortcuts(ui.Cmd, ui.KeyP).HasPopup(ui.PopupMenu).Expanded(v.filterOpen).OnClick(v.toggleFilter)
-		// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-		if b.Pressed() {
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			b.Background(k.selection)
-		}
-		b.Children(func() {
-			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(f.label()).Style(style.FontSize(13), style.TextColor(k.text), style.SingleLine(true)).AccessHidden(true)
-			sfsymbols.Symbol("chevron.down").Size(10).Weight(sfsymbols.Semibold).Color(k.textOnGlass)
-		})
+			OnTextKey(v.textKey).OnChange(v.queryChanged)
+		field.Ref(&v.input).Style(style.Grow(1), style.FontSize(20)).
+			Label(locales.ClipPlaceholder()).AutoFocus()
+		v.field = field
+		label := v.l.of(func() string { return filterOf(v.filter).label() })
+		ui.Row().Style(style.Height(28), style.Radius(14), style.Padding(0, 10, 0, 12), style.Gap(6), style.Align(style.Center), style.NoShrink(true), style.Background(k.keycap),
+			style.Pressed(style.Background(k.selection))).
+			Role(ui.RoleButton).Label(func() string { return locales.ClipTypeLabel(label()) }).
+			KeyShortcuts(ui.Cmd, ui.KeyP).HasPopup(ui.PopupMenu).Expanded(v.l.of(func() bool { return v.filterOpen })).OnClick(v.toggleFilter).
+			Children(func() {
+				ui.Text(label).Style(style.FontSize(13), style.TextColor(k.text), style.SingleLine(true)).AccessHidden(true)
+				sfsymbols.Symbol("chevron.down").Size(10).Weight(sfsymbols.Semibold).Color(k.textOnGlass)
+			})
 	})
 }
 
@@ -425,22 +452,20 @@ func (v *clipView) queryChanged() {
 	v.chosenID = ""
 	v.menuOpen = false
 	v.refresh()
-	v.choose(queryChoice(v.rows, v.entries, v.query))
+	v.choose(queryChoice(v.rows, v.entries, v.queried))
 }
 
 // textKey takes the search field's keys that move the choice and act on
 // it, none while the input method composes (design.md 2.7).
 func (v *clipView) textKey(key ui.TextKey) bool {
-	if v.composing {
+	if v.field != nil && v.field.Composing() {
 		return false
 	}
-	// As the search panel's: the query as it is now, the bound value put
-	// back for the field to write.
-	bound := v.query
-	if q := key.Text(); q != v.query {
-		v.query = q
+	defer v.l.redraw()
+	// Keys typed before this one have reached the query: act on it as it
+	// is now (type-ahead, then Return at once).
+	if v.query.Peek() != v.queried {
 		v.queryChanged()
-		defer func() { v.query = bound }()
 	}
 	mods := key.Mods
 	if v.confirmClear {
@@ -470,9 +495,8 @@ func (v *clipView) textKey(key ui.TextKey) bool {
 	switch {
 	case key.Key == ui.KeyEscape && mods == 0:
 		switch {
-		case v.query != "":
-			key.SetText("")
-			bound, v.query = "", ""
+		case v.query.Peek() != "":
+			key.SetText("") // and the query
 			v.queryChanged()
 		case v.fromSearch:
 			v.l.leaveClip()
@@ -508,40 +532,31 @@ func (v *clipView) move(step int) {
 // --- The list (design.md 2.8.4) ---
 
 func (v *clipView) listPane(k tokens) {
-	v.list.Selected = &v.chosen
-	// The keys move it from the field, which keeps the focus: the chosen
-	// row stays in Gocast's selection, never MyGo's gray.
-	v.list.KeepAccent = true
-	v.list.Key = func(i int) any {
-		if r := v.rows[i]; r.title {
-			return r.section
-		}
-		return v.entries[v.rows[i].entry].ID
-	}
-	v.list.Label = func(i int) string {
-		if r := v.rows[i]; r.title {
-			return locales.ClipHeading(sectionTitle(r.section))
-		}
-		return v.rowLabel(v.entries[v.rows[i].entry])
-	}
-	var list ui.Element
 	ui.Themed(listTheme(k)).Style(style.Background(style.Transparent), style.Grow(1)).Children(func() {
-		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-		list = ui.List(&v.list, len(v.rows), func(i int) { v.row(k, i) }).Style(style.Grow(1), style.Padding(0, listInset, clipBottom, listInset)).Label(locales.ClipboardHistory())
+		// The keys move the choice from the field, which keeps the focus:
+		// the chosen row stays in Gocast's selection, never MyGo's gray.
+		v.list = ui.List(v.l.of(func() []clipRow { return v.rows }), v.rowKey, func(r clipRow, _ ui.ListRow) { v.row(k, r) }).
+			Select(v.sel).KeepFocus().KeepAccent().RowLabel(v.rowLabelOf).
+			OnActivate(func(clipRow) { v.primary() }). // a double click
+			Style(style.Grow(1), style.Padding(0, listInset, clipBottom, listInset))
+		v.list.Label(locales.ClipboardHistory())
+		v.list.OnChange(func() {
+			// A click chose a row (off a section's title), where it is;
+			// the keyboard stays in the field.
+			v.pick(v.rowOf(v.sel.Peek()))
+			v.input.Focus()
+		})
+		v.scroll = true
+		v.showChosen()
 	})
-	if v.scroll && v.chosen >= 0 && v.chosen < len(v.rows) {
-		v.scroll = false
-		first, last := v.list.Visible()
-		v.list.ScrollIntoView(revealRow(v.rows, v.chosen, first, last))
+}
+
+// rowLabelOf is what assistive technology reads of a row.
+func (v *clipView) rowLabelOf(r clipRow) string {
+	if r.title {
+		return locales.ClipHeading(sectionTitle(r.section))
 	}
-	if list.Changed() {
-		v.choose(v.chosen) // off a section's title
-		v.scroll = false
-		v.input.Focus()
-	}
-	if list.Submitted() {
-		v.primary() // a double click
-	}
+	return v.rowLabel(v.entries[r.entry])
 }
 
 // rowLabel is what assistive technology reads of an item's row.
@@ -549,8 +564,7 @@ func (v *clipView) rowLabel(e clipboard.Entry) string {
 	return clipLabel(e, sysfmt.Date(e.Time, time.Now(), sysLocale()), v.imageDims)
 }
 
-func (v *clipView) row(k tokens, i int) {
-	r := v.rows[i]
+func (v *clipView) row(k tokens, r clipRow) {
 	if r.title {
 		listSection(k, sectionTitle(r.section), locales.ClipHeading(sectionTitle(r.section)))
 		return
@@ -568,16 +582,38 @@ func (v *clipView) row(k tokens, i int) {
 // rowIcon is an item's icon: its kind's symbol, an image's thumbnail, or
 // a file's icon.
 func (v *clipView) rowIcon(k tokens, e clipboard.Entry) {
+	dyn(&v.l.model, func() clipIcon { return v.iconOf(e) }, func(ic clipIcon) {
+		if ic.bitmap == nil {
+			listSymbol(k, clipSymbol(e.Kind))
+			return
+		}
+		listIcon(func() {
+			img := ui.Image(ic.bitmap).Fit(ui.Contain).Style(style.Width(ic.w), style.Height(ic.h), style.Opacity(ic.opacity))
+			if ic.framed {
+				img.Style(style.Radius(4), style.BorderWidth(1), style.BorderColor(k.hairline))
+			}
+			img.AccessHidden(true)
+		})
+	})
+}
+
+// clipIcon is what an item's icon shows: a picture, faded or not, framed
+// for a thumbnail; its kind's symbol without one.
+type clipIcon struct {
+	bitmap  *ui.Bitmap
+	w, h    float32
+	framed  bool
+	opacity float32
+}
+
+// iconOf is an item's icon: an image's thumbnail, or a file's icon, read
+// on a goroutine for an image file.
+func (v *clipView) iconOf(e clipboard.Entry) clipIcon {
 	switch e.Kind {
 	case clipboard.KindImage:
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if b := v.thumb(e); b != nil {
 			w, h := fitSize(float32(e.Width), float32(e.Height), iconCell, iconCell)
-			listIcon(func() {
-				// TODO(mygo 1.0): .Border(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Image(b).Fit(ui.Contain).Size(w, h).Style(style.Radius(4), style.BorderWidth(1), style.BorderColor(k.hairline)).AccessHidden(true)
-			})
-			return
+			return clipIcon{bitmap: b, w: w, h: h, framed: true, opacity: 1}
 		}
 	case clipboard.KindFiles:
 		path, there := imageFileOf(e)
@@ -589,21 +625,15 @@ func (v *clipView) rowIcon(k tokens, e clipboard.Entry) {
 			// (design.md 2.8.4); the file's icon if it was never read.
 			t = v.fileThumbs[e.Files[0]]
 		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if t != nil && t.bitmap != nil {
 			w, h := fitSize(float32(t.w), float32(t.h), iconCell, iconCell)
 			opacity := float32(1)
 			if !there {
 				opacity = 0.4
 			}
-			listIcon(func() {
-				// TODO(mygo 1.0): .Border(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Image(t.bitmap).Fit(ui.Contain).Size(w, h).Style(style.Radius(4), style.BorderWidth(1), style.BorderColor(k.hairline), style.Opacity(opacity)).AccessHidden(true)
-			})
-			return
+			return clipIcon{bitmap: t.bitmap, w: w, h: h, framed: true, opacity: opacity}
 		}
 		if len(e.Files) > 0 {
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if b := v.fileIcon(e.Files[0], iconCell); b != nil {
 				// An image file gone before it was read: its icon, faded
 				// (design.md 2.8.4).
@@ -611,14 +641,11 @@ func (v *clipView) rowIcon(k tokens, e clipboard.Entry) {
 				if !there && len(e.Files) == 1 && clipboard.IsImageFile(e.Files[0]) {
 					opacity = 0.4
 				}
-				listIcon(func() {
-					ui.Image(b).Size(iconCell, iconCell).AccessHidden(true).Style(style.Opacity(opacity))
-				})
-				return
+				return clipIcon{bitmap: b, w: iconCell, h: iconCell, opacity: opacity}
 			}
 		}
 	}
-	listSymbol(k, clipSymbol(e.Kind))
+	return clipIcon{}
 }
 
 // fitSize is w by h scaled to fit in maxW by maxH, keeping its shape.
@@ -707,8 +734,7 @@ func (v *clipView) background(work, done func()) {
 		work()
 		v.l.win.Update(func() {
 			done()
-			// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-			v.l.win.Invalidate()
+			v.l.redraw()
 		})
 	}()
 }
@@ -759,87 +785,148 @@ func appPathOf(l *launcher, bundleID string) string {
 // --- The preview and its info (design.md 2.8.5) ---
 
 func (v *clipView) previewPane(k tokens) {
-	c := ui.Current()
-	e, ok := v.current()
-	if !ok {
-		return
-	}
-	infos := clipInfos(e, time.Now(), sysLocale(), filesSize, v.imageDims)
 	outer := ui.Column().Style(style.Grow(1), style.Padding(0, clipPanePad, clipBottom, clipPanePad))
+	size := outer.Size()
 	// The preview's box, worked out from the pane rather than read from
 	// the box: a new item's box is new, and the info under it has as many
 	// lines as the item has, so the image has its size from its first
 	// frame and never shrinks into it (design.md 2.8.5).
-	infoH := float32(len(infos)*clipInfoRow + 1)
-	if b := outer.Bounds(); b.W > 0 {
-		v.pane = ui.Rect{X: b.X + clipPanePad, Y: b.Y, W: b.W - 2*clipPanePad, H: b.H - clipBottom - infoH}
-	} else {
-		// Not laid out yet: the pane under no banner.
-		v.pane = ui.Rect{W: clipPaneWidth - 2*clipPanePad, H: listHeight - clipBottom - infoH}
-	}
-	outer.Children(func() {
-		// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-		c.Key(e.ID) // a new item's preview starts at its top
-		box := ui.Column().Style(style.Grow(1), style.Shrink(1), style.Padding(16, 0)).Role(ui.RoleGroup).Label(locales.ClipPreview())
-		box.Children(func() { v.preview(k, e) })
-		// TODO(mygo 1.0): .Background(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Box().Style(style.Height(1), style.NoShrink(true), style.Background(k.hairline)).AccessHidden(true)
-		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		for i, in := range infos {
-			if i > 0 {
-				// TODO(mygo 1.0): .Background(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Box().Style(style.Height(1), style.NoShrink(true), style.Background(k.hairline)).AccessHidden(true)
-			}
-			h := float32(clipInfoRow)
-			if i > 0 {
-				h--
-			}
-			ui.Row().Style(style.Height(h), style.NoShrink(true), style.Gap(16), style.Align(style.Center)).Label(locales.ClipInfoLabel(in.label, in.value)).Children(func() {
-				// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Text(in.label).Style(style.FontSize(12), style.TextColor(k.textOnGlass), style.SingleLine(true), style.NoShrink(true)).AccessHidden(true)
-				ui.Row().Style(style.Grow(1), style.Shrink(1), style.Gap(6), style.Justify(style.End), style.Align(style.Center)).AccessHidden(true).Children(func() {
-					if in.source && e.App.Name != "" {
-						if path := v.appPath(e.App.BundleID); path != "" {
-							if b := v.fileIcon(path, 14); b != nil {
-								ui.Image(b).Size(14, 14).Style(style.NoShrink(true))
-							}
-						}
-					}
-					// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					t := ui.Text(in.value).Style(style.FontSize(12), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1))
-					if e.Kind == clipboard.KindFiles && in.label == locales.ClipInfoLocation() {
-						t.TruncateMiddle()
-					}
-				})
-			})
+	pane := v.l.of(func() ui.Rect {
+		e, ok := v.current()
+		if !ok {
+			return v.pane
 		}
+		return v.paneOf(size.Get(), len(v.infos(e)))
+	})
+	outer.Children(func() {
+		// A new item's preview starts at its top.
+		dyn(&v.l.model, v.previewKey, func(key previewKey) {
+			e, ok := v.current()
+			if !ok {
+				return
+			}
+			box := ui.Column().Style(style.Grow(1), style.Shrink(1), style.Padding(16, 0)).Role(ui.RoleGroup).Label(locales.ClipPreview())
+			box.Children(func() { v.preview(k, e, pane) })
+			ui.Box().Style(style.Height(1), style.NoShrink(true), style.Background(k.hairline)).AccessHidden(true)
+			dyn(&v.l.model, func() string {
+				e, _ := v.current()
+				return infosKey(v.infos(e))
+			}, func(string) { v.infoRows(k) })
+		})
 	})
 }
 
-func (v *clipView) preview(k tokens, e clipboard.Entry) {
+// previewKey tells a preview from another: its item's, and which of its
+// files are there.
+type previewKey struct {
+	id    string
+	there string
+}
+
+func (v *clipView) previewKey() previewKey {
+	e, ok := v.current()
+	if !ok {
+		return previewKey{}
+	}
+	key := previewKey{id: e.ID}
+	if e.Kind == clipboard.KindFiles {
+		b := make([]byte, len(e.Files))
+		for i, f := range e.Files {
+			b[i] = '0'
+			if fileExists(f) {
+				b[i] = '1'
+			}
+		}
+		key.there = string(b)
+	}
+	return key
+}
+
+// infos are the lines of info of the item e under its preview.
+func (v *clipView) infos(e clipboard.Entry) []clipInfo {
+	return clipInfos(e, time.Now(), sysLocale(), filesSize, v.imageDims)
+}
+
+// infosKey tells lines of info from others.
+func infosKey(infos []clipInfo) string {
+	var b strings.Builder
+	for _, in := range infos {
+		b.WriteString(in.label)
+		b.WriteByte(0)
+		b.WriteString(in.value)
+		b.WriteByte(0)
+		if in.source {
+			b.WriteByte(1)
+		}
+	}
+	return b.String()
+}
+
+// paneOf is the preview's box in the pane of size (zero before it was
+// laid out: the pane under no banner), over infos lines of info.
+func (v *clipView) paneOf(size ui.Size, infos int) ui.Rect {
+	infoH := float32(infos*clipInfoRow + 1)
+	if size.Width > 0 {
+		v.pane = ui.Rect{X: clipPanePad, W: size.Width - 2*clipPanePad, H: size.Height - clipBottom - infoH}
+	} else {
+		v.pane = ui.Rect{W: clipPaneWidth - 2*clipPanePad, H: listHeight - clipBottom - infoH}
+	}
+	return v.pane
+}
+
+// infoRows are the lines of info of the item chosen under its preview.
+func (v *clipView) infoRows(k tokens) {
+	e, ok := v.current()
+	if !ok {
+		return
+	}
+	for i, in := range v.infos(e) {
+		if i > 0 {
+			ui.Box().Style(style.Height(1), style.NoShrink(true), style.Background(k.hairline)).AccessHidden(true)
+		}
+		h := float32(clipInfoRow)
+		if i > 0 {
+			h--
+		}
+		ui.Row().Style(style.Height(h), style.NoShrink(true), style.Gap(16), style.Align(style.Center)).Label(locales.ClipInfoLabel(in.label, in.value)).Children(func() {
+			ui.Text(in.label).Style(style.FontSize(12), style.TextColor(k.textOnGlass), style.SingleLine(true), style.NoShrink(true)).AccessHidden(true)
+			ui.Row().Style(style.Grow(1), style.Shrink(1), style.Gap(6), style.Justify(style.End), style.Align(style.Center)).AccessHidden(true).Children(func() {
+				if in.source && e.App.Name != "" {
+					if path := v.appPath(e.App.BundleID); path != "" {
+						if b := v.fileIcon(path, 14); b != nil {
+							ui.Image(b).Style(style.Width(14), style.Height(14), style.NoShrink(true))
+						}
+					}
+				}
+				t := ui.Text(in.value).Style(style.FontSize(12), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1))
+				if e.Kind == clipboard.KindFiles && in.label == locales.ClipInfoLocation() {
+					t.TruncateMiddle()
+				}
+			})
+		})
+	}
+}
+
+func (v *clipView) preview(k tokens, e clipboard.Entry, pane func() ui.Rect) {
 	switch e.Kind {
 	case clipboard.KindLink:
 		ui.Column().Style(style.Grow(1), style.Justify(style.Center), style.Align(style.Center), style.Gap(12)).Children(func() {
 			sfsymbols.Symbol("link").Size(24).Color(k.textOnGlass)
-			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(strings.TrimSpace(e.Text)).Style(style.FontSize(13), style.TextColor(k.text), style.TextAlign(style.Center), style.MaxLines(5)).Selectable()
 		})
 	case clipboard.KindImage:
-		v.imagePreview(k, e)
+		v.imagePreview(k, e, pane)
 	case clipboard.KindFiles:
 		if path, ok := imageFileOf(e); ok {
-			v.imageFilePreview(k, e, path)
+			v.imageFilePreview(k, e, path, pane)
 			return
 		}
 		v.filesPreview(k, e)
 	default:
 		text, cut := previewText(e.Text)
 		ui.ScrollView().Style(style.Grow(1), style.Shrink(1)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(text).Style(style.Font("monospace"), style.FontSize(12), style.FixedLineHeight(18), style.TextColor(k.text)).PreserveSpaces().Selectable()
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if cut {
-				// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("…").Style(style.Font("monospace"), style.FontSize(12), style.FixedLineHeight(18), style.TextColor(k.textOnGlass))
 			}
 		})
@@ -849,61 +936,78 @@ func (v *clipView) preview(k tokens, e clipboard.Entry) {
 // imagePreview shows the image whole, scaled down to fit and never up,
 // read on a goroutine; its thumbnail meanwhile, and a spinner once it
 // takes long.
-func (v *clipView) imagePreview(k tokens, e clipboard.Entry) {
+func (v *clipView) imagePreview(k tokens, e clipboard.Entry, pane func() ui.Rect) {
 	if v.image.id != e.ID {
 		v.loadImage(e.ID, v.storedImage(e.ID))
 	}
-	v.showImage(k, e.Width, e.Height, v.thumb(e), clipTitle(e))
+	thumb := v.thumb(e)
+	v.showImage(k, func() (int, int) { return e.Width, e.Height }, func() *ui.Bitmap { return thumb }, clipTitle(e), pane)
 }
 
 // imageFilePreview is imagePreview of an image file (imageFileOf).
-func (v *clipView) imageFilePreview(k tokens, e clipboard.Entry, path string) {
+func (v *clipView) imageFilePreview(k tokens, e clipboard.Entry, path string, pane func() ui.Rect) {
 	if v.image.id != e.ID {
 		v.loadImage(e.ID, imageFile(path))
 	}
 	t := v.fileThumb(path)
-	w, h, ok := v.fileSize(path)
-	if !ok {
-		w, h = t.w, t.h
-		if b := v.image.bitmap; b != nil {
-			w, h = b.Size()
+	px := func() (int, int) {
+		w, h, ok := v.fileSize(path)
+		if !ok {
+			w, h = t.w, t.h
+			if b := v.image.bitmap; b != nil {
+				w, h = b.Size()
+			}
 		}
+		if w <= 0 || h <= 0 { // not read yet: a spinner where it will be
+			w, h = 64, 64
+		}
+		return w, h
 	}
-	if w <= 0 || h <= 0 { // not read yet: a spinner where it will be
-		w, h = 64, 64
-	}
-	v.showImage(k, w, h, t.bitmap, clipTitle(e))
+	v.showImage(k, px, func() *ui.Bitmap { return t.bitmap }, clipTitle(e), pane)
 }
 
 // showImage shows the image the preview read, or thumb till then, of
 // pxW×pxH pixels, scaled down to fit and never up; a spinner once it
 // takes long.
-func (v *clipView) showImage(k tokens, pxW, pxH int, thumb *ui.Bitmap, label string) {
+func (v *clipView) showImage(k tokens, px func() (int, int), thumb func() *ui.Bitmap, label string, pane func() ui.Rect) {
 	c := ui.Current()
-	b := v.image.bitmap
-	if b == nil {
-		b = thumb
+	src := v.l.of(func() *ui.Bitmap {
+		if b := v.image.bitmap; b != nil {
+			return b
+		}
+		return thumb()
+	})
+	box := v.l.of(func() [2]float32 {
+		pxW, pxH := px()
+		scale := float32(sysMaxScale())
+		r := pane()
+		boxW, boxH := r.W, r.H-32
+		w0, h0 := float32(pxW)/scale, float32(pxH)/scale
+		w, h := fitSize(w0, h0, min(boxW, w0), min(boxH, h0))
+		return [2]float32{w, h}
+	})
+	w := func() float32 { return box()[0] }
+	h := func() float32 { return box()[1] }
+	slow := ui.NewSignal(false)
+	if !v.image.done {
+		c.After(imageSpinAfter, func() { slow.Set(true) })
 	}
-	scale := float32(sysMaxScale())
-	boxW, boxH := v.pane.W, v.pane.H-32
-	w0, h0 := float32(pxW)/scale, float32(pxH)/scale
-	w, h := fitSize(w0, h0, min(boxW, w0), min(boxH, h0))
+	spin := v.l.of(func() bool { return !v.image.done })
 	ui.Column().Style(style.Grow(1), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
-		ui.Box().Size(w, h).Style(style.NoShrink(true)).Children(func() {
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if b != nil {
-				// TODO(mygo 1.0): .Border(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Image(b).Fit(ui.Contain).Size(w, h).Style(style.Radius(6), style.BorderWidth(1), style.BorderColor(k.hairline)).Label(label)
-			}
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if !v.image.done && time.Since(v.image.started) >= imageSpinAfter {
-				ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Align(style.Center), style.Justify(style.Center)).Size(w, h).Children(func() {
-					ui.Spinner().Size(14, 14)
+		ui.Box().Style(style.Width(w), style.Height(h), style.NoShrink(true)).Children(func() {
+			ui.Show(func() bool { return src() != nil }, func() {
+				ui.Image(func() ui.ImageSource {
+					if b := src(); b != nil {
+						return b
+					}
+					return nil
+				}).Fit(ui.Contain).Style(style.Width(w), style.Height(h), style.Radius(6), style.BorderWidth(1), style.BorderColor(k.hairline)).Label(label)
+			})
+			ui.Show(func() bool { return slow.Get() && spin() }, func() {
+				ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Width(w), style.Height(h), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+					ui.Spinner().Style(style.Width(14), style.Height(14))
 				})
-			} else if !v.image.done {
-				// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
-				c.After(imageSpinAfter)
-			}
+			})
 		})
 	})
 }
@@ -911,7 +1015,7 @@ func (v *clipView) showImage(k tokens, pxW, pxH int, thumb *ui.Bitmap, label str
 // loadImage reads the preview's image of the item id on a goroutine,
 // with read; none without.
 func (v *clipView) loadImage(id string, read func() *ui.Bitmap) {
-	v.image = clipImage{id: id, started: time.Now()}
+	v.image = clipImage{id: id}
 	if read == nil {
 		v.image.done = true
 		return
@@ -965,26 +1069,21 @@ func imageFile(path string) func() *ui.Bitmap {
 }
 
 func (v *clipView) filesPreview(k tokens, e clipboard.Entry) {
-	c := ui.Current()
 	if len(e.Files) == 1 {
 		path := e.Files[0]
 		gone := !fileExists(path)
 		ui.Column().Style(style.Grow(1), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if b := v.fileIcon(path, 64); b != nil {
-				img := ui.Image(b).Size(64, 64).AccessHidden(true)
+				img := ui.Image(b).Style(style.Width(64), style.Height(64))
 				if gone {
-					// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
-					img.Style(ui.LiveOpacity(0.4))
+					img.Style(style.Opacity(0.4))
 				}
+				img.AccessHidden(true)
 			}
-			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(clipTitle(e)).Style(style.FontSize(14), style.FontWeight(500), style.TextColor(k.text), style.TextAlign(style.Center), style.MaxLines(2), style.Margin(12, 0, 0, 0)).Selectable()
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if gone {
 				ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Margin(8, 0, 0, 0)).Children(func() {
 					sfsymbols.Symbol("exclamationmark.triangle.fill").Size(12).Color(k.warning)
-					// TODO(mygo 1.0): .TextColor(k.warning) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(locales.ClipFileMissing()).Style(style.FontSize(12), style.TextColor(k.warning))
 				})
 			}
@@ -993,22 +1092,16 @@ func (v *clipView) filesPreview(k tokens, e clipboard.Entry) {
 	}
 	ui.ScrollView().Style(style.Grow(1), style.Shrink(1)).Children(func() {
 		for _, path := range e.Files {
-			// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-			c.Key(path)
 			gone := !fileExists(path)
 			ui.Row().Style(style.Height(24), style.Gap(8), style.Align(style.Center)).Children(func() {
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if b := v.fileIcon(path, 16); b != nil {
-					ui.Image(b).Size(16, 16).Style(style.NoShrink(true)).AccessHidden(true)
+					ui.Image(b).Style(style.Width(16), style.Height(16), style.NoShrink(true)).AccessHidden(true)
 				} else { // a file gone has no icon: keep the names in line
-					sfsymbols.Symbol("doc").Size(16).Color(k.textOnGlass).Shrink(0)
+					sfsymbols.Symbol("doc").Size(16).Color(k.textOnGlass).Style(style.NoShrink(true))
 				}
-				// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				t := ui.Text(baseName(path)).Style(style.FontSize(13), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1))
 				if gone {
-					// TODO(mygo 1.0): .Strikethrough is an attribute now: put s.Strikethrough(…) in the element's Style, given a signal or a function of the state
-					// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-					t.TextColor(k.textOnGlass).Strikethrough().Label(baseName(path) + listSep() + locales.ClipFileMissing())
+					t.Style(style.TextColor(k.textOnGlass), style.Strikethrough(true)).Label(baseName(path) + listSep() + locales.ClipFileMissing())
 				}
 			})
 		}
@@ -1027,56 +1120,67 @@ func baseName(path string) string {
 
 func (v *clipView) emptyState(k tokens, state clipState) {
 	ui.Column().Style(style.Grow(1), style.Justify(style.Center), style.Align(style.Center), style.Padding(0, 24, 44, 24)).Children(func() {
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if state == clipLoading {
-			ui.Spinner().Size(14, 14)
+			ui.Spinner().Style(style.Width(14), style.Height(14))
 			return
 		}
-		symbol, color := "doc.on.clipboard", k.textOnGlass
-		title, body := locales.ClipEmptyTitle(), locales.ClipEmptyBody()
-		switch state {
-		case clipOffNone:
-			symbol, title, body = "pause.circle", locales.ClipOffTitle(), locales.ClipOffBody()
-		case clipUnreadable:
-			symbol, color = "exclamationmark.triangle", k.warning
-			title, body = locales.ClipUnreadableTitle(), locales.ClipUnreadableBody()
-		case clipNoResults:
-			symbol, title, body = "magnifyingglass", "", locales.ClipNoResultsHint()
-		case clipNoneOfKind:
-			f := filterOf(v.filter)
-			symbol, title, body = f.symbol, f.none(), ""
-		}
-		sfsymbols.Symbol(symbol).Size(28).Color(color).Margin(0, 0, 12, 0)
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if state == clipNoResults {
-			// Only the query cut, as the search panel's (design.md 2.6).
-			q := strings.TrimSpace(v.query)
-			before, after := around(locales.SearchNoResults(queryMark), queryMark)
-			ui.Row().Style(style.MaxWidth(clipWidth - 96)).Label(locales.SearchNoResults(q)).Children(func() {
-				for i, part := range []string{before, q, after} {
-					if part == "" {
-						continue
-					}
-					// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					t := ui.Text(part).Style(style.FontSize(14), style.FontWeight(500), style.TextColor(k.text), style.SingleLine(true), style.NoShrink(true)).AccessHidden(true)
-					if i == 1 {
-						// TODO(mygo 1.0): .Shrink is an attribute now: put s.Shrink(…) in the element's Style, given a signal or a function of the state
-						t.Shrink(1)
-					}
-				}
-			})
-		} else {
-			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(title).Style(style.FontSize(14), style.FontWeight(500), style.TextColor(k.text), style.TextAlign(style.Center))
-		}
-		if body != "" {
-			// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(body).Style(style.FontSize(13), style.TextColor(k.textOnGlass), style.TextAlign(style.Center), style.MaxWidth(520), style.Margin(8, 0, 0, 0))
-		}
-		if state == clipOffNone {
-			clipButton(k, locales.ClipTurnOn(), true, func() { v.svc().setRecording(true) }).Style(style.Margin(16, 0, 0, 0))
-		}
+		// What it says of the query or the filter, as they change.
+		dyn(&v.l.model, func() emptyLook {
+			switch state {
+			case clipNoResults:
+				return emptyLook{query: strings.TrimSpace(v.query.Get())}
+			case clipNoneOfKind:
+				return emptyLook{filter: v.filter}
+			}
+			return emptyLook{}
+		}, func(look emptyLook) { v.emptyContent(k, state, look) })
 	})
+}
+
+// emptyLook is what an empty state shows of the state: the query found
+// nothing, or nothing is of the filter's kind.
+type emptyLook struct {
+	query  string
+	filter clipboard.Filter
+}
+
+func (v *clipView) emptyContent(k tokens, state clipState, look emptyLook) {
+	symbol, color := "doc.on.clipboard", k.textOnGlass
+	title, body := locales.ClipEmptyTitle(), locales.ClipEmptyBody()
+	switch state {
+	case clipOffNone:
+		symbol, title, body = "pause.circle", locales.ClipOffTitle(), locales.ClipOffBody()
+	case clipUnreadable:
+		symbol, color = "exclamationmark.triangle", k.warning
+		title, body = locales.ClipUnreadableTitle(), locales.ClipUnreadableBody()
+	case clipNoResults:
+		symbol, title, body = "magnifyingglass", "", locales.ClipNoResultsHint()
+	case clipNoneOfKind:
+		f := filterOf(look.filter)
+		symbol, title, body = f.symbol, f.none(), ""
+	}
+	sfsymbols.Symbol(symbol).Size(28).Color(color).Style(style.Margin(0, 0, 12, 0))
+	if state == clipNoResults {
+		// Only the query cut, as the search panel's (design.md 2.6).
+		q := look.query
+		before, after := around(locales.SearchNoResults(queryMark), queryMark)
+		ui.Row().Style(style.MaxWidth(clipWidth - 96)).Label(locales.SearchNoResults(q)).Children(func() {
+			for i, part := range []string{before, q, after} {
+				if part == "" {
+					continue
+				}
+				ui.Text(part).Style(style.FontSize(14), style.FontWeight(500), style.TextColor(k.text), style.SingleLine(true), style.Shrink(b2f(i == 1))).AccessHidden(true)
+			}
+		})
+	} else {
+		ui.Text(title).Style(style.FontSize(14), style.FontWeight(500), style.TextColor(k.text), style.TextAlign(style.Center))
+	}
+	if body != "" {
+		ui.Text(body).Style(style.FontSize(13), style.TextColor(k.textOnGlass), style.TextAlign(style.Center), style.MaxWidth(520), style.Margin(8, 0, 0, 0))
+	}
+	if state == clipOffNone {
+		clipButton(k, locales.ClipTurnOn(), true, func() { v.svc().setRecording(true) }).Style(style.Margin(16, 0, 0, 0))
+	}
 }
 
 // clipButton is a button of the banners and the confirmation (design.md
@@ -1086,75 +1190,96 @@ func clipButton(k tokens, label string, primary bool, act func()) ui.Element {
 	// fill 26 high (design.md 2.8.7: the fill is the button).
 	b := ui.Button(label).Style(style.Height(28), style.Radius(6), style.Padding(0, 12), style.FontSize(13), style.BorderWidth(0), style.BorderColor(style.Transparent)).OnClick(act)
 	if primary {
-		// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(style.Palette.Accent).TextColor(style.Hex("#FFFFFF"))
-	} else {
-		// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(k.keycap).TextColor(k.text)
+		return b.Style(style.Background(style.Palette.Accent), style.TextColor(style.Hex("#FFFFFF")))
 	}
-	return b
+	return b.Style(style.Background(k.keycap), style.TextColor(k.text))
 }
 
-func (v *clipView) banner(k tokens, which int) {
+func (v *clipView) banner(k tokens) {
 	c := ui.Current()
-	if which == bannerNone {
-		return
-	}
-	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
-	fade := &ui.Motion{Opacity: 0}
-	// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
-	tr := ui.ElementTransition{Exit: fade, ExitDuration: 150 * time.Millisecond}
-	if c.Preferences().ReduceMotion {
-		tr = ui.ElementTransition{}
-	}
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key("banner")
-	// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-	block := ui.Row().Style(style.Margin(8, 8, 8, 8), style.Radius(12), style.Background(k.keycap), style.Padding(12, 14), style.Gap(10), style.NoShrink(true)).Transition(tr)
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if which == bannerReady {
-		// TODO(mygo 1.0): .AlignItems is an attribute now: put s.AlignItems(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
-		block.Height(44).Padding(0, 14).AlignItems(style.Center).Role(ui.RoleStatus).Children(func() {
-			sfsymbols.Symbol("checkmark.circle.fill").Size(16).Color(k.success)
-			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(locales.ClipAXReady()).Style(style.FontSize(13), style.TextColor(k.text))
-		})
-		return
-	}
-	symbol, title, body := "hand.raised.fill", locales.ClipAXTitle(), locales.ClipAXBody()
-	if which == bannerOff {
-		symbol, title, body = "pause.circle.fill", locales.ClipOffTitle(), locales.ClipOffBody()
-	}
-	// TODO(mygo 1.0): .AlignItems is an attribute now: put s.AlignItems(…) in the element's Style, given a signal or a function of the state
-	block.AlignItems(style.Center).Role(ui.RoleGroup).Label(title).Children(func() {
-		ui.Box().Style(style.AlignSelf(style.Start)).Children(func() {
-			sfsymbols.Symbol(symbol).Size(16).Color(k.textOnGlass)
-		})
-		ui.Column().Style(style.Grow(1), style.Shrink(1), style.Gap(2), style.Margin(0, 6, 0, 0)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(title).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text)).Role(ui.RoleHeading)
-			// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(body).Style(style.FontSize(12), style.TextColor(k.textOnGlass))
-		})
-		ui.Row().Style(style.Gap(8), style.NoShrink(true)).Children(func() {
-			if which == bannerOff {
-				clipButton(k, locales.ClipTurnOn(), true, func() { v.svc().setRecording(true) })
-				return
+	which := v.l.of(func() int {
+		s := v.svc()
+		return clipBanner(v.state(), s.recording(), s.asked, v.l.g.settings.PasteOnReturn(), v.target.allowed(v.trusted), v.ready)
+	})
+	ui.Show(func() bool { return which() != bannerNone }, func() {
+		// The banner shown last, which it keeps as it fades out.
+		last := bannerNone
+		shown := func() int {
+			if w := which(); w != bannerNone {
+				last = w
 			}
-			clipButton(k, locales.ClipJustCopy(), false, func() { v.svc().setPasteOnReturn(false) })
-			clipButton(k, locales.ClipOpenSettings(), true, v.svc().openAccessibility)
+			return last
+		}
+		ready := func() bool { return shown() == bannerReady }
+		block := ui.Row().Style(style.Margin(8, 8, 8, 8), style.Radius(12), style.Background(k.keycap), style.Padding(12, 14), style.Gap(10), style.NoShrink(true), style.Align(style.Center),
+			style.When(ready, style.Height(44), style.Padding(0, 14)))
+		if !ui.Untrack(c.Preferences).ReduceMotion {
+			block.Style(style.Exit(style.Opacity(0)), ui.Animate(&ui.Transition{Opacity: true, Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: ui.EaseOut}, ExitDuration: 150 * time.Millisecond}))
+		}
+		block.Children(func() {
+			ui.DynamicOn(shown, func(which int) {
+				if which == bannerReady {
+					ui.Row().Style(style.Grow(1), style.Gap(10), style.Align(style.Center)).Role(ui.RoleStatus).Children(func() {
+						sfsymbols.Symbol("checkmark.circle.fill").Size(16).Color(k.success)
+						ui.Text(locales.ClipAXReady()).Style(style.FontSize(13), style.TextColor(k.text))
+					})
+					return
+				}
+				symbol, title, body := "hand.raised.fill", locales.ClipAXTitle(), locales.ClipAXBody()
+				if which == bannerOff {
+					symbol, title, body = "pause.circle.fill", locales.ClipOffTitle(), locales.ClipOffBody()
+				}
+				ui.Row().Style(style.Grow(1), style.Gap(10), style.Align(style.Center)).Role(ui.RoleGroup).Label(title).Children(func() {
+					ui.Box().Style(style.AlignSelf(style.Start)).Children(func() {
+						sfsymbols.Symbol(symbol).Size(16).Color(k.textOnGlass)
+					})
+					ui.Column().Style(style.Grow(1), style.Shrink(1), style.Gap(2), style.Margin(0, 6, 0, 0)).Children(func() {
+						ui.Text(title).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text)).Role(ui.RoleHeading)
+						ui.Text(body).Style(style.FontSize(12), style.TextColor(k.textOnGlass))
+					})
+					ui.Row().Style(style.Gap(8), style.NoShrink(true)).Children(func() {
+						if which == bannerOff {
+							clipButton(k, locales.ClipTurnOn(), true, func() { v.svc().setRecording(true) })
+							return
+						}
+						clipButton(k, locales.ClipJustCopy(), false, func() { v.svc().setPasteOnReturn(false) })
+						clipButton(k, locales.ClipOpenSettings(), true, v.svc().openAccessibility)
+					})
+				})
+			})
 		})
 	})
 }
 
 // --- The capsules (design.md 2.8.6) ---
 
-func (v *clipView) footer(k tokens, state clipState) {
+func (v *clipView) footer(k tokens) {
+	bottom := float32(capsuleInset)
+	ui.Show(v.l.of(func() bool { return v.notice != "" }), func() {
+		noticeCapsule(k, capsuleInset, bottom, float32(clipNoticeMax), v.l.of(func() notice { return v.footerNotice(k) }))
+	})
+	dyn(&v.l.model, func() footerLook {
+		segs := v.segments(k)
+		f := footerLook{actions: segs[len(segs)-1].dim}
+		if len(segs) > 1 {
+			f.primary = segs[0].label
+		}
+		return f
+	}, func(footerLook) { actionsCapsule(k, capsuleInset, bottom, v.segments(k)...) })
+}
+
+// footerNotice is the notice the footer says.
+func (v *clipView) footerNotice(k tokens) notice {
+	n := notice{icon: "checkmark.circle", iconColor: k.textOnGlass, color: k.text, text: v.notice}
+	if v.noticeDanger {
+		n.icon, n.iconColor, n.color = "exclamationmark.triangle.fill", k.danger, k.danger
+	}
+	return n
+}
+
+// segments are the actions capsule's: the primary action, and Actions.
+func (v *clipView) segments(k tokens) []segment {
+	state := v.state()
 	_, ok := v.current()
 	ok = ok && state == clipShowList
 	var segs []segment
@@ -1163,47 +1288,38 @@ func (v *clipView) footer(k tokens, state clipState) {
 	} else if state == clipOffNone {
 		segs = append(segs, segment{label: locales.ClipTurnOn(), color: k.text, key: ui.KeyEnter, caps: []string{"↩"}, act: v.primary})
 	}
-	segs = append(segs, segment{label: locales.FooterActions(), color: k.textOnGlass, mods: ui.Cmd, key: ui.KeyK,
+	return append(segs, segment{label: locales.FooterActions(), color: k.textOnGlass, mods: ui.Cmd, key: ui.KeyK,
 		caps: []string{"⌘", "K"}, dim: !ok, act: v.toggleMenu})
-	if v.notice != "" {
-		n := notice{icon: "checkmark.circle", iconColor: k.textOnGlass, color: k.text, text: v.notice}
-		if v.noticeDanger {
-			n.icon, n.iconColor, n.color = "exclamationmark.triangle.fill", k.danger, k.danger
-		}
-		noticeCapsule(k, capsuleInset, capsuleInset, clipNoticeMax, n)
-	}
-	actionsCapsule(k, capsuleInset, capsuleInset, segs...)
 }
 
 // primaryLabel names what Return does (copy.md 6.5): pasting into the app,
 // its name cut to 160 inside the quotes, or copying.
 func (v *clipView) primaryLabel() string {
-	c := ui.Current()
 	if !v.canPaste() {
 		return locales.ClipCopy()
 	}
-	name := fitText(v.target.app.Name, clipAppNameMax, func(s string) float32 {
-		// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
-		w, _ := c.MeasureText(0, ui.Span{Text: s, Style: style.FontSize(13)})
-		return w
-	})
+	name := fitText(v.target.app.Name, clipAppNameMax, func(s string) float32 { return textWidth(s, 13) })
 	return v.target.label(name)
 }
 
 // say shows a notice at the bottom left for a few seconds, read out.
 func (v *clipView) say(text string, danger bool) {
 	v.notice, v.noticeDanger, v.announce = text, danger, text
+	v.announceN++
 	v.noticeGen++
 	gen := v.noticeGen
+	v.l.redraw()
+	if v.l.win == nil { // drawn in a test
+		return
+	}
 	time.AfterFunc(noticeFor, func() {
 		v.l.win.Update(func() {
 			if v.noticeGen == gen {
 				v.notice = ""
+				v.l.redraw()
 			}
 		})
 	})
-	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-	v.l.win.Invalidate()
 }
 
 // --- The type filter (design.md 2.8.2) ---
@@ -1221,8 +1337,7 @@ func (v *clipView) toggleFilter() {
 		}
 		v.input.Focus()
 	}
-	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-	v.l.win.Invalidate()
+	v.l.redraw()
 }
 
 func (v *clipView) setFilter(f clipboard.Filter) {
@@ -1230,36 +1345,23 @@ func (v *clipView) setFilter(f clipboard.Filter) {
 	v.filter = f
 	v.chosenID = ""
 	v.refresh()
-	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-	v.l.win.Invalidate()
 }
 
 func (v *clipView) filterCard(k tokens) {
-	c := ui.Current()
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key("filterCard")
 	top := float32(barHeight-28)/2 + 28 + 6
-	// TODO(mygo 1.0): .Top(top) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	popupMenu(k, 1, 0).Style(style.Width(clipFilterW), style.Right(capsuleInset), style.Top(top)).
-		Role(ui.RoleMenu).Label(locales.ClipTypeLabel(filterOf(v.filter).label())).Children(func() {
+		Role(ui.RoleMenu).Label(v.l.of(func() string { return locales.ClipTypeLabel(filterOf(v.filter).label()) })).Children(func() {
 		ui.Column().Style(style.Padding(menuPad)).Children(func() {
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for i, f := range clipFilters {
-				on := f.filter == v.filter
-				bg := style.Transparent
-				if i == v.filterChosen {
-					bg = k.selection
-				}
-				filter := f.filter
-				c.Key(i)
-				ui.Row().Style(style.Height(menuRowHeight), style.Padding(0, menuRowPadR, 0, menuRowPad), style.Radius(8), style.Gap(8), style.Align(style.Center), style.Background(bg)).Role(ui.RoleMenuItemRadio).Checked(on).Label(f.label()).OnClick(func() { v.setFilter(filter) }).
+				on := v.l.of(func() bool { return f.filter == v.filter })
+				chosen := v.l.of(func() bool { return i == v.filterChosen })
+				ui.Row().Style(style.Height(menuRowHeight), style.Padding(0, menuRowPadR, 0, menuRowPad), style.Radius(8), style.Gap(8), style.Align(style.Center),
+					style.When(chosen, style.Background(k.selection))).
+					Role(ui.RoleMenuItemRadio).Checked(on).Label(f.label()).OnClick(func() { v.setFilter(f.filter) }).
 					Children(func() {
 						sfsymbols.Symbol(f.symbol).Size(16).Color(k.text)
-						// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 						ui.Text(f.label()).Style(style.FontSize(13), style.TextColor(k.text), style.SingleLine(true), style.Grow(1), style.Shrink(1))
-						if on {
-							sfsymbols.Symbol("checkmark").Size(12).Color(k.text)
-						}
+						ui.Show(on, func() { sfsymbols.Symbol("checkmark").Size(12).Color(k.text) })
 					})
 			}
 		})
@@ -1277,28 +1379,26 @@ func (v *clipView) toggleMenu() {
 	if !ok || v.state() != clipShowList || v.confirmClear {
 		return
 	}
+	// Its field takes the focus as it shows (actionsCard).
 	v.filterOpen = false
 	v.menuOpen = true
-	v.menuQuery = ""
+	v.menuQuery.Set("")
 	v.menuChosen = 0
 	v.menuItems = clipActions(e, v.canPaste(), v.target)
 	v.filterMenu()
-	v.menuInput.Focus()
-	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-	v.l.win.Invalidate()
+	v.l.redraw()
 }
 
 func (v *clipView) closeMenu() {
 	v.menuOpen = false
 	v.input.Focus()
-	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-	v.l.win.Invalidate()
+	v.l.redraw()
 }
 
 func (v *clipView) filterMenu() {
 	v.menuShown = v.menuShown[:0]
 	for i, a := range v.menuItems {
-		if search.NewKey(a.label).Rank(v.menuQuery) >= 0 {
+		if search.NewKey(a.label).Rank(v.menuQuery.Peek()) >= 0 {
 			v.menuShown = append(v.menuShown, i)
 		}
 	}
@@ -1315,18 +1415,15 @@ func (v *clipView) runMenu(i int) {
 	if e, ok := v.current(); ok {
 		v.run(a.id, e)
 	}
+	v.l.redraw()
 }
 
 func (v *clipView) menuKey(key ui.TextKey) bool {
-	if v.menuComposing {
+	if v.menuField != nil && v.menuField.Composing() {
 		return false
 	}
-	if q := key.Text(); q != v.menuQuery {
-		bound := v.menuQuery
-		v.menuQuery = q
-		v.filterMenu()
-		defer func() { v.menuQuery = bound }()
-	}
+	defer v.l.redraw()
+	v.filterMenu() // as in textKey: the keys typed before this one
 	mods := key.Mods
 	switch {
 	case key.Key == ui.KeyEscape && mods == 0:
@@ -1349,61 +1446,46 @@ func (v *clipView) menuKey(key ui.TextKey) bool {
 }
 
 func (v *clipView) actionsCard(k tokens) {
-	c := ui.Current()
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key("actionsMenu")
 	popupMenu(k, 1, 1).Style(style.Right(capsuleInset), style.Bottom(capsuleInset+capsuleHeight+8)).Children(func() {
 		menuField(k, func() {
-			// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep v.menuQuery in a *ui.Signal and pass it
-			// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
-			f := ui.TextInputBase(&v.menuQuery).
+			f := ui.TextInputBase(v.menuQuery).
 				Placeholder(locales.ActionsPlaceholder()).
-				OnTextKey(v.menuKey).Bind(&v.menuInput).Style(style.Grow(1), style.FontSize(13)).
-				Label(locales.ActionsPlaceholder())
-
-			v.menuComposing = f.Composing()
-			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-			if f.Changed() {
+				OnTextKey(v.menuKey).OnChange(func() {
 				v.filterMenu()
-			}
+				v.l.redraw()
+			})
+			f.Ref(&v.menuInput).Style(style.Grow(1), style.FontSize(13)).
+				Label(locales.ActionsPlaceholder()).AutoFocus()
+			v.menuField = f
 		})
 		menuItems(func() {
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if len(v.menuShown) == 0 {
-				// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Show(v.l.of(func() bool { return len(v.menuShown) == 0 }), func() {
 				ui.Text(locales.ActionsNoMatch()).Style(style.FontSize(13), style.TextColor(k.textOnGlass), style.Padding(8))
-			}
-			filtering := strings.TrimSpace(v.menuQuery) != ""
-			for i, ai := range v.menuShown {
+			})
+			// The rows of the actions matching, by their index in the
+			// card's.
+			ui.For(v.l.of(func() []int { return slices.Clone(v.menuShown) }), func(ai int) int { return ai }, func(ai int) {
 				a := v.menuItems[ai]
-				if a.divided && !filtering && i > 0 {
-					menuSeparator(k)
-				}
-				idx := i
-				clipMenuRow(k, a, i == v.menuChosen, func() { v.runMenu(idx) })
-			}
+				at := func() int { return slices.Index(v.menuShown, ai) }
+				// A line over a group's first, the card not filtered.
+				ui.Show(v.l.of(func() bool { return a.divided && at() > 0 && strings.TrimSpace(v.menuQuery.Get()) == "" }), func() { menuSeparator(k) })
+				clipMenuRow(k, a, v.l.of(func() bool { return at() == v.menuChosen }), func() { v.runMenu(at()) })
+			})
 		})
 	})
 }
 
 // clipMenuRow is a row of the actions card: as menuRow, in the danger
 // color for deleting and clearing.
-func clipMenuRow(k tokens, a clipAction, chosen bool, act func()) {
-	c := ui.Current()
+func clipMenuRow(k tokens, a clipAction, chosen func() bool, act func()) {
 	if !a.danger {
 		menuRow(k, a.symbol, a.label, "", a.caps, chosen, act)
 		return
 	}
-	bg := style.Transparent
-	if chosen {
-		bg = k.selection
-	}
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key(a.label)
-	ui.Row().Style(style.Height(menuRowHeight), style.Padding(0, menuRowPadR, 0, menuRowPad), style.Radius(8), style.Gap(8), style.Align(style.Center), style.Background(bg)).
+	ui.Row().Style(style.Height(menuRowHeight), style.Padding(0, menuRowPadR, 0, menuRowPad), style.Radius(8), style.Gap(8), style.Align(style.Center),
+		style.When(chosen, style.Background(k.selection))).
 		Role(ui.RoleMenuItem).Label(a.label).OnClick(act).Children(func() {
 		sfsymbols.Symbol(a.symbol).Size(16).Color(k.danger)
-		// TODO(mygo 1.0): .TextColor(k.danger) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(a.label).Style(style.FontSize(13), style.TextColor(k.danger), style.SingleLine(true), style.Shrink(1), style.Grow(1), style.Margin(0, menuNameGap-8, 0, 0))
 		if len(a.caps) > 0 {
 			keycaps(k, a.caps, 12)
@@ -1416,6 +1498,7 @@ func clipMenuRow(k tokens, a clipAction, chosen bool, act func()) {
 // primary is Return: pasting, or copying (design.md 2.8.6, 2.8.7); with
 // recording off and no history, turning it on.
 func (v *clipView) primary() {
+	defer v.l.redraw()
 	state := v.state()
 	if state == clipOffNone {
 		v.svc().setRecording(true)
@@ -1436,6 +1519,7 @@ func (v *clipView) primary() {
 			s.asked = true
 			v.say(locales.ClipCopiedPressCmdV(), false)
 			v.announce = locales.ClipAXTitle()
+			v.announceN++
 		}
 	default:
 		v.run(actCopy, e)
@@ -1520,8 +1604,7 @@ func (v *clipView) run(id clipActionID, e clipboard.Entry) {
 	case actClear:
 		v.askClear()
 	}
-	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-	v.l.win.Invalidate()
+	v.l.redraw()
 }
 
 // --- Clearing (design.md 2.8.8) ---
@@ -1534,8 +1617,7 @@ func (v *clipView) askClear() {
 	v.menuOpen, v.filterOpen = false, false
 	v.confirmClear = true
 	v.input.Focus()
-	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-	v.l.win.Invalidate()
+	v.l.redraw()
 }
 
 func (v *clipView) clear() {
@@ -1544,27 +1626,21 @@ func (v *clipView) clear() {
 	v.chosenID = ""
 	v.refresh()
 	v.choose(freshChoice(v.rows, v.entries))
-	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-	v.l.win.Invalidate()
+	v.l.redraw()
 }
 
 func (v *clipView) confirmation(k tokens) {
-	c := ui.Current()
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key("confirmClear")
-	// TODO(mygo 1.0): .Background(k.scrim) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Right(0), style.Bottom(0), style.Background(k.scrim), style.Align(style.Center), style.Justify(style.Center)).
 		OnClick(func() {}).Children(func() {
-		// TODO(mygo 1.0): .Border(k.capsuleBorder) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Column().Style(style.Width(clipConfirmW), style.Padding(20), style.Radius(12), style.BorderWidth(1), style.BorderColor(k.capsuleBorder), style.Shadow(style.BoxShadow{X: 0, Y: 8, Blur: 24, Spread: 0, Color: style.RGBA(0, 0, 0, 0.20)})).Material(glassOf(k, searchTint)).
+		ui.Column().Style(style.Width(clipConfirmW), style.Padding(20), style.Radius(12), style.BorderWidth(1), style.BorderColor(k.capsuleBorder), style.Shadow(style.BoxShadow{Y: 8, Blur: 24, Color: style.RGBA(0, 0, 0, 0.20)})).Material(glassOf(k, searchTint)).
 			Role(ui.RoleAlertDialog).Label(locales.ClipClearTitle()).Children(func() {
-			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(locales.ClipClearTitle()).Style(style.FontSize(14), style.FontWeight(600), style.TextColor(k.text)).Role(ui.RoleHeading)
-			// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(locales.ClipClearBody()).Style(style.FontSize(13), style.TextColor(k.textOnGlass), style.Margin(6, 0, 0, 0))
 			ui.Row().Style(style.Gap(8), style.Justify(style.End), style.Margin(16, 0, 0, 0)).Children(func() {
-				clipButton(k, locales.Cancel(), false, func() { v.confirmClear = false })
-				// TODO(mygo 1.0): .Background(k.danger) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				clipButton(k, locales.Cancel(), false, func() {
+					v.confirmClear = false
+					v.l.redraw()
+				})
 				clipButton(k, locales.ClipClearConfirm(), false, v.clear).Style(style.Background(k.danger), style.TextColor(style.Hex("#FFFFFF")))
 			})
 		})

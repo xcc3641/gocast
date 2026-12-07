@@ -644,8 +644,15 @@ func (l *launcher) checkWindows() {
 func (l *launcher) windowsBanner(k tokens) {
 	c := ui.Current()
 	ui.Show(l.of(func() bool { return l.askWindows || l.windowsReady }), func() {
-		// One banner, which says it is allowed in place of asking.
-		ready := l.of(func() bool { return l.windowsReady })
+		// One banner, which says it is allowed in place of asking; what it
+		// said last as it fades out.
+		was := false
+		ready := l.of(func() bool {
+			if l.askWindows || l.windowsReady {
+				was = l.windowsReady
+			}
+			return was
+		})
 		block := ui.Row().Style(style.Margin(8, 8, 8, 8), style.Radius(12), style.Background(k.keycap), style.Padding(12, 14), style.Gap(10), style.NoShrink(true), style.Align(style.Center),
 			style.When(ready, style.Height(44), style.Padding(0, 14)))
 		if !ui.Untrack(c.Preferences).ReduceMotion {
