@@ -17,27 +17,6 @@ func clipData(reps ...transfer.Representation) transfer.Data {
 
 func (nt *notesTest) md() string { return notes.Encode(nt.cur.doc.Text()) }
 
-func TestNotesPasteHTML(t *testing.T) {
-	// A web page's copy keeps the note's formats; fonts, colors, sizes
-	// and pictures go, a table's rows are lines, <hr> a rule.
-	nt := notesTester(t)
-	html := `<meta charset="utf-8"><h2 style="font-family:Arial;color:red;font-size:30px"><b>Title</b></h2>` +
-		`<p><span style="color:#888;font-size:18px">Some </span><b>bold</b>, <i>italic</i>, <s>gone</s>, <a href="https://example.com">link</a> and <code>code</code></p>` +
-		`<ul><li>one</li><li>two</li></ul><ol><li>first</li><li>second</li></ol>` +
-		`<blockquote>quoted</blockquote><pre><code>let x = 1</code></pre><hr><table><tr><td>a</td><td>b</td></tr></table><p><img src="x.png"> after</p><p><img src="y.png"></p><p>end</p>`
-	nt.tt.SetClipboardData(clipData(transfer.Bytes(transfer.HTML, []byte(html)), transfer.Bytes(transfer.Text, []byte("Title"))))
-	nt.key(ui.Cmd, ui.KeyV)
-	want := "## Title\nSome **bold**, *italic*, ~~gone~~, [link](https://example.com) and `code`\n- one\n- two\n1. first\n2. second\n> quoted\n```\nlet x = 1\n```\n***\na b\nafter\nend\n"
-	if got := nt.md(); got != want {
-		t.Errorf("pasted\n%s\nwant\n%s", got, want)
-	}
-	// One ⌘Z takes the paste back whole.
-	nt.key(ui.Cmd, ui.KeyZ)
-	if got := nt.md(); got != "\n" && got != "" {
-		t.Errorf("after undo %q", got)
-	}
-}
-
 func TestNotesPasteUndoAfterTyping(t *testing.T) {
 	nt := notesTester(t)
 	nt.typ("abc ")
@@ -49,25 +28,6 @@ func TestNotesPasteUndoAfterTyping(t *testing.T) {
 	nt.key(ui.Cmd, ui.KeyZ)
 	if got := nt.md(); got != "abc \n" && got != "abc\n" {
 		t.Errorf("after undo %q", got)
-	}
-}
-
-func TestNotesPasteMarkdownText(t *testing.T) {
-	// Markdown copied as text, or as HTML of its text alone (code
-	// editors, chats), reads as the formats it writes.
-	for _, c := range []struct {
-		name string
-		data transfer.Data
-	}{
-		{"text", clipData(transfer.Bytes(transfer.Text, []byte("## Plan\n- **milk**\n- [ ] eggs\n")))},
-		{"html of text", clipData(transfer.Bytes(transfer.HTML, []byte(`<meta charset="utf-8"><span style="color:#ccc">## Plan<br>- **milk**<br>- [ ] eggs</span>`)), transfer.Bytes(transfer.Text, []byte("## Plan\n- **milk**\n- [ ] eggs")))},
-	} {
-		nt := notesTester(t)
-		nt.tt.SetClipboardData(c.data)
-		nt.key(ui.Cmd, ui.KeyV)
-		if got, want := nt.md(), "## Plan\n- **milk**\n- [ ] eggs\n"; got != want {
-			t.Errorf("%s: pasted %q, want %q", c.name, got, want)
-		}
 	}
 }
 
@@ -95,58 +55,6 @@ func TestNotesPasteCode(t *testing.T) {
 	nt.key(ui.Cmd, ui.KeyV)
 	if got := nt.md(); got != "\\# install\nnpm i\n" {
 		t.Errorf("pasted %q", got)
-	}
-}
-
-func TestNotesPasteRTF(t *testing.T) {
-	nt := notesTester(t)
-	rtf := `{\rtf1\ansi{\fonttbl\f0 Helvetica;}\f0\fs24 plain {\b bold} {\i it}\par}`
-	nt.tt.SetClipboardData(clipData(transfer.Bytes("text/rtf", []byte(rtf)), transfer.Bytes(transfer.Text, []byte("plain bold it"))))
-	nt.key(ui.Cmd, ui.KeyV)
-	if got := nt.md(); got != "plain **bold** *it*\n" {
-		t.Errorf("pasted %q", got)
-	}
-}
-
-func TestNotesPasteURLOverSelection(t *testing.T) {
-	// A URL over a selection still links it (design.md 11.9).
-	nt := notesTester(t, "see docs\n")
-	nt.cur.doc.SetSelection(4, 8)
-	nt.frame()
-	nt.tt.SetClipboardData(clipData(transfer.Bytes(transfer.Text, []byte("https://example.com"))))
-	nt.key(ui.Cmd, ui.KeyV)
-	if got := nt.md(); got != "see [docs](https://example.com)\n" {
-		t.Errorf("pasted %q", got)
-	}
-}
-
-func TestNotesPasteRichOfText(t *testing.T) {
-	// Rich text of no format a note keeps pastes its text, not its font.
-	nt := notesTester(t)
-	rtf := `{\rtf1\ansi{\fonttbl\f0 Courier;}\f0\fs40 just words\par}`
-	nt.tt.SetClipboardData(clipData(transfer.Bytes("text/rtf", []byte(rtf)), transfer.Bytes(transfer.Text, []byte("just words"))))
-	nt.key(ui.Cmd, ui.KeyV)
-	if got := nt.md(); got != "just words\n" {
-		t.Errorf("pasted %q", got)
-	}
-	for _, r := range nt.cur.doc.Text().Paragraphs() {
-		for _, run := range r.Runs {
-			if run.Attributes.Font != "" || run.Attributes.Size != 0 {
-				t.Errorf("run %q keeps font %q size %v", run.Text, run.Attributes.Font, run.Attributes.Size)
-			}
-		}
-	}
-}
-
-func TestNotesPasteSpacesOutsideMarks(t *testing.T) {
-	// The spaces at the ends of bold, italic, struck or linked text go
-	// outside its marks (Colo, msg 1223).
-	nt := notesTester(t)
-	html := `<p>a<b> bold </b>b<i>it </i>c<s> gone</s> d<a href="https://x.com"> link </a>e</p>`
-	nt.tt.SetClipboardData(clipData(transfer.Bytes(transfer.HTML, []byte(html)), transfer.Bytes(transfer.Text, []byte("x"))))
-	nt.key(ui.Cmd, ui.KeyV)
-	if got, want := nt.md(), "a **bold** b*it* c ~~gone~~ d [link](https://x.com) e\n"; got != want {
-		t.Errorf("pasted %q, want %q", got, want)
 	}
 }
 

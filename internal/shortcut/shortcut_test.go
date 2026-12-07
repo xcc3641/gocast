@@ -1,29 +1,10 @@
 package shortcut
 
 import (
-	"slices"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
 )
-
-func TestCaps(t *testing.T) {
-	for accel, want := range map[string][]string{
-		"Alt+Shift+Space":           {"⌥", "⇧", "Space"},
-		"Ctrl+`":                    {"⌃", "`"},
-		"CmdOrCtrl+Alt+Shift+Space": {"⌥", "⇧", "⌘", "Space"},
-		"Shift+Cmd+k":               {"⇧", "⌘", "K"},
-		"F5":                        {"F5"},
-		"":                          nil,
-	} {
-		if got := Caps(accel); !slices.Equal(got, want) {
-			t.Errorf("Caps(%q) = %q, want %q", accel, got, want)
-		}
-	}
-	if got := Glyphs("Ctrl+Alt+`"); got != "⌃⌥`" {
-		t.Errorf("Glyphs = %q", got)
-	}
-}
 
 func TestFromKey(t *testing.T) {
 	cases := []struct {

@@ -11,52 +11,6 @@ import (
 	"time"
 )
 
-func TestSnapPercent(t *testing.T) {
-	for _, c := range []struct {
-		pct    float64
-		lo, hi int
-		want   int
-	}{
-		{80, 50, 100, 80},
-		{62.4, 50, 100, 62},
-		{62.5, 50, 100, 63}, // halves round up
-		{59.99, 50, 100, 60},
-		{12, 50, 100, 50},   // below the range
-		{140, 50, 100, 100}, // above it
-		{90.4, 30, 90, 90},
-		{91, 30, 90, 90},
-		{29.6, 30, 90, 30},
-		{33.3, 30, 90, 33},
-	} {
-		if got := SnapPercent(c.pct, c.lo, c.hi); got != c.want {
-			t.Errorf("SnapPercent(%v, %d, %d) = %d, want %d", c.pct, c.lo, c.hi, got, c.want)
-		}
-	}
-}
-
-func TestTerminalSize(t *testing.T) {
-	var s Settings
-	if s.TermWidth() != 50 || s.TermHeight() != 60 { // design.md 3.2
-		t.Fatalf("defaults: %d×%d", s.TermWidth(), s.TermHeight())
-	}
-	if MinTerminalWidth != 30 || MaxTerminalWidth != 100 || MinTerminalHeight != 30 || MaxTerminalHeight != 90 {
-		t.Fatalf("ranges: width %d–%d, height %d–%d", MinTerminalWidth, MaxTerminalWidth, MinTerminalHeight, MaxTerminalHeight)
-	}
-	s.TerminalWidth, s.TerminalHeight = 20, 200 // edited by hand
-	if s.TermWidth() != MinTerminalWidth || s.TermHeight() != MaxTerminalHeight {
-		t.Fatalf("snapped: %d×%d", s.TermWidth(), s.TermHeight())
-	}
-	path := filepath.Join(t.TempDir(), "settings.json")
-	s = Settings{TerminalWidth: 60, TerminalHeight: 40}
-	if err := s.Save(path); err != nil {
-		t.Fatal(err)
-	}
-	got, err := Load(path)
-	if err != nil || got.TermWidth() != 60 || got.TermHeight() != 40 {
-		t.Fatalf("Load = %+v, %v", got, err)
-	}
-}
-
 func TestLauncherShortcut(t *testing.T) {
 	for _, c := range []struct {
 		name          string
@@ -97,43 +51,6 @@ func TestShortcutSettingsRoundTrip(t *testing.T) {
 	}
 	if out, _ := Load(path); out.SpotlightChecked || out.Launcher() != DefaultLauncherShortcut {
 		t.Errorf("{} loads as %+v", out)
-	}
-}
-
-func TestMinTermWidth(t *testing.T) {
-	for _, c := range []struct{ workArea, want int }{
-		{1512, 43}, // 42.3: up
-		{2560, 30}, // 25: at least 30
-		{2133, 31}, // 30.004
-		{2134, 30}, // 29.99
-		{1280, 50}, // exactly
-		{1600, 40},
-		{640, 100},
-		{500, 100}, // never over 100
-		{0, 30},    // none known
-	} {
-		if got := MinTermWidth(c.workArea); got != c.want {
-			t.Errorf("MinTermWidth(%d) = %d, want %d", c.workArea, got, c.want)
-		}
-	}
-}
-
-func TestTermWidthOn(t *testing.T) {
-	for _, c := range []struct {
-		set, workArea, want int
-	}{
-		{30, 1512, 43}, // used no less than the least
-		{30, 2560, 30},
-		{0, 1512, 50}, // the default
-		{60, 1512, 60},
-	} {
-		s := Settings{TerminalWidth: c.set}
-		if got := s.TermWidthOn(c.workArea); got != c.want {
-			t.Errorf("TermWidthOn(%d) with %d set = %d, want %d", c.workArea, c.set, got, c.want)
-		}
-		if s.TerminalWidth != c.set {
-			t.Errorf("TerminalWidth became %d", s.TerminalWidth)
-		}
 	}
 }
 

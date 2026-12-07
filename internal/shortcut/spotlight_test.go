@@ -21,8 +21,3 @@ func TestSpotlightEntryHasCmdSpace(t *testing.T) {
 		}
 	}
 }
-
-func TestSpotlightHasCmdSpace(t *testing.T) {
-	// Only reads; the answer depends on the Mac.
-	t.Logf("Spotlight has ⌘Space: %v", SpotlightHasCmdSpace())
-}

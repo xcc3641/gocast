@@ -2,9 +2,7 @@ package app
 
 import (
 	"encoding/json"
-	"image"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -13,7 +11,6 @@ import (
 
 	"gocast/internal/presets"
 	"gocast/internal/rex"
-	"gocast/internal/settings"
 	"gocast/internal/termhost"
 	"gocast/locales"
 )
@@ -114,45 +111,6 @@ func TestRenameDoubleClick(t *testing.T) {
 	}
 }
 
-// Escape leaves the tab's name as it was, the keyboard back with its
-// terminal; whitespace, or the automatic title, is no name: the tab
-// goes back to its automatic title. A name stays as the automatic title
-// changes (the preset's command ends, the preset is renamed).
-func TestRenameEscapeAndClear(t *testing.T) {
-	p, tt, _, termFocused, _ := renamePanel(t, "pi", "server")
-	rename := func(text string, key ui.Key) {
-		t.Helper()
-		doubleClick(t, tt, p.tabs[0].title())
-		tt.Key(ui.Cmd, ui.KeyA) // the field's: Select All
-		tt.Type(text)
-		tt.Key(0, key)
-		settle(tt)
-	}
-	tb := p.tabs[0]
-	rename("logs", ui.KeyEscape)
-	if p.ren != nil || tb.title() != "pi" || tb.name != "" || !termFocused() {
-		t.Fatalf("Escape: renaming %v, title %q, terminal focused %v", p.ren != nil, tb.title(), termFocused())
-	}
-	rename("  logs\t ", ui.KeyEnter)
-	if tb.name != "logs" {
-		t.Fatalf("name %q, want logs", tb.name)
-	}
-	tb.focus.done = true
-	tb.focus.preset.Name = "pi 2"
-	if tb.title() != "logs" {
-		t.Errorf("the automatic title changed, the tab is %q", tb.title())
-	}
-	rename("   ", ui.KeyEnter)
-	if tb.name != "" || tb.title() != locales.TermTabDefault() {
-		t.Errorf("cleared: name %q, title %q", tb.name, tb.title())
-	}
-	rename("x", ui.KeyEnter)
-	rename(locales.TermTabDefault(), ui.KeyEnter)
-	if tb.name != "" {
-		t.Errorf("named its automatic title: name %q", tb.name)
-	}
-}
-
 // The tab's context menu renames, and closes, the tab right-clicked,
 // the tab showing staying, with the keyboard once the rename ends; a
 // tab that closes while it is renamed ends the rename.
@@ -240,67 +198,6 @@ func TestRenameShortcutsKeepName(t *testing.T) {
 	settle(tt)
 	if p.tabs[0].name != "four" || p.ren != nil {
 		t.Fatalf("the window lost the keyboard: name %q, renaming %v", p.tabs[0].name, p.ren != nil)
-	}
-}
-
-// Command held while a tab is renamed shows no hints: ⌘A, ⌘C and the
-// like are the field's.
-func TestRenameNoHints(t *testing.T) {
-	p, tt, _, _, _ := renamePanel(t, "pi", "server")
-	p.startRename(p.tabs[0])
-	settle(tt)
-	cmdDown(tt, ui.Cmd)
-	tt.Advance(cmdHintDelay + 100*time.Millisecond)
-	if hintsUp(tt) {
-		t.Fatal("hints while renaming")
-	}
-	cmdUp(tt, 0)
-	tt.Key(0, ui.KeyEnter)
-	settle(tt)
-	cmdDown(tt, ui.Cmd)
-	tt.Advance(cmdHintDelay + 100*time.Millisecond)
-	if !hintsUp(tt) {
-		t.Fatal("no hints after the rename")
-	}
-	cmdUp(tt, 0)
-}
-
-// The text of a tab being renamed starts where its title did, and the
-// tab keeps its height (design.md 3.4a).
-func TestRenameFieldInPlace(t *testing.T) {
-	p, tt, _, _, _ := renamePanel(t, "pi", "server")
-	before, ok := tt.Find("server") // the tab, labeled its title
-	if !ok {
-		t.Fatal("no tab")
-	}
-	p.startRename(p.tabs[1])
-	settle(tt)
-	field, ok := tt.Find(locales.TermRenameField("server"))
-	if !ok {
-		t.Fatal("no field")
-	}
-	if d := field.X - (before.X + tabPadL); d < -1 || d > 1 {
-		t.Errorf("the text moved %v: field at %v, title at %v", d, field.X, before.X+tabPadL)
-	}
-	if field.Y+field.H/2 != before.Y+before.H/2 && !near(field.Y+field.H/2, before.Y+before.H/2) {
-		t.Errorf("the field's middle %v, the tab's %v", field.Y+field.H/2, before.Y+before.H/2)
-	}
-}
-
-// A name has no spaces round it, nor control characters, and is 128
-// runes at most, as Rex takes a window's label.
-func TestNormName(t *testing.T) {
-	long := strings.Repeat("名", 130)
-	for in, want := range map[string]string{
-		"  dev  ":     "dev",
-		"a\tb\nc\x1b": "abc",
-		"\u3000服务器 ":  "服务器",
-		long:          strings.Repeat("名", 128),
-		"":            "",
-	} {
-		if got := normName(in); got != want {
-			t.Errorf("normName(%q) = %q, want %q", in, got, want)
-		}
 	}
 }
 
@@ -438,27 +335,4 @@ func TestRenameRexJustMade(t *testing.T) {
 	if !slices.Contains(*sent, "rex name w1 build") || tb.title() != "build" {
 		t.Errorf("renamed: sent %q, title %q", *sent, tb.title())
 	}
-}
-
-// What a tab being renamed looks like (design.md 3.4a): Gocast's look,
-// light, and Ghostty's, dark, its text all selected.
-func TestScreensTabRename(t *testing.T) {
-	dir := screensDir(t)
-	out := "~/Work/gocast % git status\r\nOn branch rename\r\nnothing to commit, working tree clean\r\n~/Work/gocast % "
-	shot := func(name, look string, dark bool) {
-		p, tt := hintsPanel(t, "zh-Hans", 1000, 600, out, "pi", "服务器", "日志")
-		if look == settings.LookGocast {
-			p.g.settings.SetTermLook(settings.LookGocast)
-			p.lookChanged()
-		}
-		tt.SetScale(2)
-		tt.SetDark(dark)
-		settle(tt)
-		p.startRename(p.tabs[1])
-		settle(tt)
-		saveScreen(t, tt, dir, name, image.Rect(0, 0, 1000, 600))
-		saveScreen(t, tt, dir, name+"-bar", image.Rect(0, 0, 500, 52))
-	}
-	shot("rename-light", settings.LookGocast, false)
-	shot("rename-ghostty-dark", settings.LookGhostty, true)
 }

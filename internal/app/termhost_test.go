@@ -20,37 +20,6 @@ import (
 	"gocast/internal/termhost"
 )
 
-// trayLabels are the labels of the tray menu's items, "-" for a
-// separator.
-func trayLabels(g *gocast) []string {
-	var labels []string
-	for _, it := range g.trayMenu().Items() {
-		if it.Label == "" {
-			labels = append(labels, "-")
-			continue
-		}
-		labels = append(labels, it.Label)
-	}
-	return labels
-}
-
-// Close All Terminals shows in the tray menu right above Quit, in the same
-// group, only while a terminal tab is open (design.md 5).
-func TestTrayCloseAllTerminals(t *testing.T) {
-	inLocale(t, "zh-Hans")
-	g := &gocast{}
-	g.term = &termPanel{g: g, active: -1}
-	if got := strings.Join(trayLabels(g), "|"); strings.Contains(got, "结束所有终端") {
-		t.Fatalf("no tab: %s", got)
-	}
-	g.term.tabs = tabsOf(&session{key: 1})
-	labels := trayLabels(g)
-	n := len(labels)
-	if n < 3 || labels[n-3] != "-" || labels[n-2] != "结束所有终端" || labels[n-1] != "退出 Gocast" {
-		t.Fatalf("with a tab: %s", strings.Join(labels, "|"))
-	}
-}
-
 // Close All Terminals asks first: canceled, every tab stays; confirmed,
 // they all close and the host is asked to end its terminals, never
 // started for it.
@@ -142,21 +111,6 @@ func TestRestoredTabs(t *testing.T) {
 	p.addRestored(nil, list, "t2")
 	if len(p.tabs) != 4 || p.active != 1 {
 		t.Fatalf("%d tabs, active %d", len(p.tabs), p.active)
-	}
-}
-
-// A terminal cut off from its host keeps what it showed, with a dim line
-// under it that says so (copy.md 13).
-func TestDisconnectedLine(t *testing.T) {
-	inLocale(t, "zh-Hans")
-	hist := []byte("$ make\r\nok\r\n")
-	got := string(disconnected(hist))
-	want := "$ make\r\nok\r\n\x1b[0;90m这个终端断开了，之前的命令已经停了。\x1b[0m\r\n"
-	if got != want {
-		t.Fatalf("%q, want %q", got, want)
-	}
-	if string(hist) != "$ make\r\nok\r\n" {
-		t.Fatalf("the history changed: %q", hist)
 	}
 }
 

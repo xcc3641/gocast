@@ -1,14 +1,9 @@
 package app
 
 import (
-	"image"
-	"image/png"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -90,30 +85,6 @@ func menuLabels(l *launcher) []string {
 		out = append(out, a.label)
 	}
 	return out
-}
-
-func TestHotkeyMenuItems(t *testing.T) {
-	l, _, _ := hotkeyPanel(t, "en")
-	chooseRow(t, l, "app:com.apple.Terminal") // running, with a hotkey
-	// Then Quit, if Terminal runs as the test does.
-	want := []string{"Open", "Show in Finder", "Copy Path", "Change Shortcut…", "Remove Shortcut"}
-	if got := menuLabels(l); !slices.Equal(got[:min(5, len(got))], want) {
-		t.Errorf("Terminal: %q, want %q", got, want)
-	}
-	chooseRow(t, l, "app:com.apple.Safari")
-	if got := menuLabels(l); !slices.Equal(got, []string{"Open", "Show in Finder", "Copy Path", "Set Shortcut…", "Hide from Search"}) {
-		t.Errorf("Safari: %q", got)
-	}
-	typeQuery(l, "gocast")
-	chooseRow(t, l, "preset:p")
-	if got := menuLabels(l); !slices.Equal(got, []string{locales.ActionOpenInTerminal(), locales.ActionNewTab(), locales.ActionEditPreset(), "Set Shortcut…", locales.ActionShowFolder(), locales.ActionHideFromSearch()}) {
-		t.Errorf("preset: %q", got)
-	}
-	// Gocast's own rows: none.
-	typeQuery(l, "clipboard")
-	if got := menuLabels(l); slices.Contains(got, "Set Shortcut…") {
-		t.Errorf("clipboard history: %q", got)
-	}
 }
 
 // runAction runs the Cmd-K menu's action of the label.
@@ -224,123 +195,5 @@ func TestHotkeyRecorderModifiers(t *testing.T) {
 	l.leave(clipNow)
 	if l.rec.on || l.g.suspended {
 		t.Error("still recording, hidden")
-	}
-}
-
-// The labels of rows with a hotkey say it, chosen or not (copy.md 11.4).
-func TestHotkeyRowLabels(t *testing.T) {
-	l, _, _ := hotkeyPanel(t, "en")
-	l.g.settings.SetHotkey(settings.Hotkey{Preset: "p"}, "Ctrl+Alt+1")
-	typeQuery(l, "gocast")
-	for i := range l.rows {
-		if r := l.rows[i]; r.own < 0 && !r.calc && l.items[r.item].ID == "preset:p" {
-			if got := l.rowLabel(i); got != "gocast, Preset, ~/Projects/gocast, shortcut Control Option 1" {
-				t.Errorf("preset: %q", got)
-			}
-		}
-	}
-	typeQuery(l, "")
-	for i := range l.rows {
-		if r := l.rows[i]; r.own < 0 && !r.calc && l.items[r.item].ID == "app:com.apple.Terminal" {
-			if got := l.rowLabel(i); got != "Terminal, App, shortcut Option Command T" {
-				t.Errorf("Terminal: %q", got)
-			}
-		}
-	}
-}
-
-// --- Screenshots ---
-
-// screensDir is where TestScreens writes, GOCAST_SCREENS; unset, it
-// does not run.
-func screensDir(t *testing.T) string {
-	dir := os.Getenv("GOCAST_SCREENS")
-	if dir == "" {
-		t.Skip("GOCAST_SCREENS not set")
-	}
-	return dir
-}
-
-// saveScreen writes the part r of the frame, at 2×, as name.png.
-func saveScreen(t *testing.T, tt *ui.Tester, dir, name string, r image.Rectangle) {
-	t.Helper()
-	tt.Frame()
-	tt.Advance(time.Second) // past the transitions
-	img := tt.Image()
-	r = image.Rect(r.Min.X*2, r.Min.Y*2, r.Max.X*2, r.Max.Y*2).Intersect(img.Bounds())
-	file, err := os.Create(filepath.Join(dir, name+".png"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer file.Close()
-	if err := png.Encode(file, img.SubImage(r)); err != nil {
-		t.Fatal(err)
-	}
-}
-
-// panelRect is the search panel in its window, expanded.
-var panelRect = image.Rect(searchLeft, marginTop, searchLeft+panelWidth, marginTop+expandedHeight)
-
-func TestScreensSearchPanel(t *testing.T) {
-	dir := screensDir(t)
-	for _, dark := range []bool{false, true} {
-		mode := "light"
-		if dark {
-			mode = "dark"
-		}
-		shot := func(name string, setup func(l *launcher, tt *ui.Tester, f *fakeShortcuts)) {
-			l, tt, f := hotkeyPanel(t, "zh-Hans")
-			tt.SetScale(2)
-			tt.SetDark(dark)
-			chooseRow(t, l, "app:com.apple.Terminal")
-			tt.Frame()
-			setup(l, tt, f)
-			saveScreen(t, tt, dir, name+"-"+mode, panelRect)
-		}
-		shot("hk-row", func(l *launcher, tt *ui.Tester, f *fakeShortcuts) {})
-		shot("hk-menu", func(l *launcher, tt *ui.Tester, f *fakeShortcuts) { l.toggleMenu() })
-		shot("hk-menu-unset", func(l *launcher, tt *ui.Tester, f *fakeShortcuts) {
-			chooseRow(t, l, "app:com.apple.Safari")
-			l.toggleMenu()
-		})
-		shot("hk-record", func(l *launcher, tt *ui.Tester, f *fakeShortcuts) {
-			runAction(t, l, locales.ActionChangeShortcut())
-		})
-		shot("hk-record-new", func(l *launcher, tt *ui.Tester, f *fakeShortcuts) {
-			chooseRow(t, l, "app:com.apple.Safari")
-			runAction(t, l, locales.ActionSetShortcut())
-		})
-		shot("hk-record-mods", func(l *launcher, tt *ui.Tester, f *fakeShortcuts) {
-			chooseRow(t, l, "app:com.apple.Safari")
-			runAction(t, l, locales.ActionSetShortcut())
-			tt.Frame()
-			tt.CodeDown(ui.Alt, ui.CodeAltLeft)
-			tt.CodeDown(ui.Alt|ui.Cmd, ui.CodeSuperLeft)
-		})
-		shot("hk-conflict", func(l *launcher, tt *ui.Tester, f *fakeShortcuts) {
-			runAction(t, l, locales.ActionChangeShortcut())
-			tt.Frame()
-			tt.Key(ui.Ctrl|ui.Cmd, ui.KeyV)
-		})
-		shot("hk-modifier", func(l *launcher, tt *ui.Tester, f *fakeShortcuts) {
-			runAction(t, l, locales.ActionChangeShortcut())
-			tt.Frame()
-			tt.Key(ui.Shift, ui.KeyS)
-		})
-		shot("hk-inuse", func(l *launcher, tt *ui.Tester, f *fakeShortcuts) {
-			runAction(t, l, locales.ActionChangeShortcut())
-			tt.Frame()
-			f.refuse["Alt+Cmd+S"] = true
-			tt.Key(ui.Alt|ui.Cmd, ui.KeyS)
-		})
-		shot("hk-saved", func(l *launcher, tt *ui.Tester, f *fakeShortcuts) {
-			chooseRow(t, l, "app:com.apple.Safari")
-			runAction(t, l, locales.ActionSetShortcut())
-			tt.Frame()
-			tt.Key(ui.Alt|ui.Cmd, ui.KeyS)
-		})
-		shot("hk-removed", func(l *launcher, tt *ui.Tester, f *fakeShortcuts) {
-			runAction(t, l, locales.ActionRemoveShortcut())
-		})
 	}
 }

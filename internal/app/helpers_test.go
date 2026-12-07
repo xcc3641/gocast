@@ -3,19 +3,23 @@ package app
 import (
 	"context"
 	"errors"
+	"io"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/ghosttyconf"
+	"gocast/internal/keepawake"
+	"gocast/internal/presets"
 	"gocast/internal/running"
 	"gocast/internal/termhost"
 	"gocast/internal/uninstall"
+	"gocast/internal/usage"
 )
 
 // fakeAppPaths are the apps the tests have installed, by bundle ID, as
@@ -106,44 +110,6 @@ func TestMain(m *testing.M) {
 	os.RemoveAll(noHome)
 	os.Exit(code)
 }
-
-// useGhosttyConfig gives the test a home folder of its own with the
-// Ghostty config files of files, by their path from it (".config/ghostty/
-// config", "Library/Application Support/com.mitchellh.ghostty/config",
-// "res/themes/…" for the themes Ghostty ships), and returns it.
-func useGhosttyConfig(t *testing.T, files map[string]string) string {
-	t.Helper()
-	home := t.TempDir()
-	for name, data := range files {
-		writeGhosttyFile(t, home, name, data)
-	}
-	was := sysGhosttyEnv
-	sysGhosttyEnv = func() ghosttyconf.Env {
-		return ghosttyconf.Env{Home: home, Resources: []string{filepath.Join(home, "res")}}
-	}
-	t.Cleanup(func() { sysGhosttyEnv = was })
-	return home
-}
-
-// writeGhosttyFile writes data to the file name under home, a minute later
-// than any write before it, whatever the file system's resolution.
-func writeGhosttyFile(t *testing.T, home, name, data string) {
-	t.Helper()
-	path := filepath.Join(home, name)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	ghosttyWrites++
-	at := time.Now().Add(time.Duration(ghosttyWrites) * time.Minute)
-	if err := os.Chtimes(path, at, at); err != nil {
-		t.Fatal(err)
-	}
-}
-
-var ghosttyWrites int
 
 // fakeShortcuts stands for MyGo's global shortcuts: it refuses the
 // shortcuts of refuse, as the system does those another app has.
@@ -307,4 +273,129 @@ func (f *fakeUpdater) ready(version string) {
 	if f.u.ready != version {
 		f.t.Fatalf("not ready: %q", f.u.ready)
 	}
+}
+
+// --- Shared by several test files ---
+
+// idleConn is the other end of a terminal in a test: nothing comes from
+// it until it closes, and what is typed goes nowhere.
+type idleConn struct {
+	r *io.PipeReader
+	w *io.PipeWriter
+}
+
+func newIdleConn() *idleConn {
+	r, w := io.Pipe()
+	return &idleConn{r, w}
+}
+
+func (c *idleConn) Read(b []byte) (int, error)  { return c.r.Read(b) }
+func (c *idleConn) Write(b []byte) (int, error) { return len(b), nil }
+func (c *idleConn) Close() error                { return c.w.Close() }
+
+func typeQuery(l *launcher, q string) {
+	l.query = q
+	l.filter()
+}
+
+// testLauncher is a search panel without its window, with apps and
+// presets, and usage as given.
+func testLauncher(t *testing.T, u *usage.Store, ps []presets.Preset) *launcher {
+	t.Helper()
+	g := &gocast{usage: u, presets: ps}
+	l := &launcher{g: g, icons: newIconCache(), filtered: noQuery}
+	for _, a := range []mygo.InstalledApp{
+		{Name: "Finder", ID: "com.apple.finder", Path: "/System/Library/CoreServices/Finder.app"},
+		{Name: "Notes", ID: "com.apple.Notes", Path: "/System/Applications/Notes.app"},
+		{Name: "Safari", ID: "com.apple.Safari", Path: "/Applications/Safari.app"},
+		{Name: "Xcode", ID: "com.apple.dt.Xcode", Path: "/Applications/Xcode.app"},
+		{Name: "Zed", ID: "dev.zed.Zed", Path: "/Applications/Zed.app"},
+	} {
+		l.apps = append(l.apps, a)
+		l.alts = append(l.alts, nil)
+		l.places = append(l.places, "")
+	}
+	l.rebuild()
+	return l
+}
+
+// shown spells the panel's rows by their keys, the chosen one marked.
+func shown(l *launcher) []string {
+	var out []string
+	for i := range l.rows {
+		s := l.rowKey(i).(string)
+		if i == l.chosen {
+			s = "> " + s
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+// panelTester draws the search panel as its window does, the tester
+// standing in for the window: hidden at first, as it is created.
+func panelTester(t *testing.T) (*launcher, *ui.Tester) {
+	t.Helper()
+	inLocale(t, "en")
+	l := testLauncher(t, usage.New(), []presets.Preset{{ID: "p", Name: "pi", Dir: "~"}})
+	l.clip = newClipView(l)
+	l.g.clip = &clipService{g: l.g, noAX: true}
+	return l, ui.NewTester(l.view, windowWidth, windowHeight)
+}
+
+// fakeAssertions stands for the system's power assertions: it holds
+// them by number, refusing them all while refuse is set.
+type fakeAssertions struct {
+	held   map[keepawake.Assertion]keepawake.AssertionType
+	next   keepawake.Assertion
+	refuse bool
+}
+
+func (f *fakeAssertions) Create(t keepawake.AssertionType, _ string) (keepawake.Assertion, error) {
+	if f.refuse {
+		return 0, errors.New("refused")
+	}
+	f.next++
+	f.held[f.next] = t
+	return f.next, nil
+}
+
+func (f *fakeAssertions) Release(a keepawake.Assertion) error {
+	delete(f.held, a)
+	return nil
+}
+
+// awakeNow is when the tests' Keep Awake starts: 15:00.
+var awakeNow = time.Date(2026, 11, 20, 15, 0, 0, 0, time.Local)
+
+// awakeFakes are a Keep Awake panel's clock and assertions.
+type awakeFakes struct {
+	now *time.Time
+	as  *fakeAssertions
+}
+
+// advance moves the clock by d and has the Keeper check it, as it does
+// every few seconds.
+func (f awakeFakes) advance(g *gocast, d time.Duration) {
+	*f.now = f.now.Add(d)
+	g.awake.Check()
+}
+
+// awakePanel is the search panel with Keep Awake, over fake assertions,
+// at awakeNow on a 24-hour clock; its changes shown at once, its own
+// goroutine never checking.
+func awakePanel(t *testing.T, locale string) (*launcher, *ui.Tester, awakeFakes) {
+	t.Helper()
+	l, tt, _ := actionPanel(t, locale)
+	oldPost, oldClock := sysAwakePost, sysClock
+	t.Cleanup(func() { sysAwakePost, sysClock = oldPost, oldClock })
+	sysAwakePost = func(_ *gocast, fn func()) { fn() }
+	sysClock = func(t time.Time, _ string) string { return t.Format("15:04") }
+	now := awakeNow
+	f := awakeFakes{now: &now, as: &fakeAssertions{held: map[keepawake.Assertion]keepawake.AssertionType{}}}
+	l.g.awakeNow = func() time.Time { return *f.now }
+	l.g.newAwake(keepawake.Options{Backend: f.as, After: func(time.Duration) <-chan time.Time { return nil }})
+	t.Cleanup(l.g.awake.Close)
+	l.rebuild()
+	return l, tt, f
 }

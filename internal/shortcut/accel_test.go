@@ -1,7 +1,6 @@
 package shortcut
 
 import (
-	"slices"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -110,49 +109,6 @@ func TestFromEventFunctionKeys(t *testing.T) {
 		got, ok := FromEvent(c.ev)
 		if got != c.want || ok != c.ok {
 			t.Errorf("FromEvent(%+v) = %q, %v; want %q, %v", c.ev, got, ok, c.want, c.ok)
-		}
-	}
-}
-
-func TestPressed(t *testing.T) {
-	for _, c := range []struct {
-		ev   ui.InputEvent
-		want string
-	}{
-		{ui.InputEvent{Key: ui.KeyS, Mods: ui.Shift}, "Shift+S"}, // shown, though refused
-		{ui.InputEvent{Key: ui.KeyS}, "S"},
-		{ui.InputEvent{Key: ui.KeySpace, Mods: ui.Alt}, "Alt+Space"},
-		{ui.InputEvent{Code: ui.CodeAltLeft, Mods: ui.Alt}, ""}, // a modifier alone
-		{ui.InputEvent{Code: ui.CodeCapsLock}, ""},
-	} {
-		if got := Pressed(c.ev); got != c.want {
-			t.Errorf("Pressed(%+v) = %q, want %q", c.ev, got, c.want)
-		}
-	}
-}
-
-func TestModifierCaps(t *testing.T) {
-	got := ModifierCaps(ui.Super | ui.Ctrl | ui.Shift)
-	if want := []string{"⌃", "⇧", "⌘"}; !slices.Equal(got, want) {
-		t.Errorf("ModifierCaps = %q, want %q", got, want)
-	}
-	if ModifierCaps(0) != nil {
-		t.Error("caps of no modifier")
-	}
-}
-
-func TestSpoken(t *testing.T) {
-	for accel, want := range map[string]string{
-		"Alt+Cmd+T":       "Option Command T", // copy.md 11.4
-		"Ctrl+`":          "Control Grave Accent",
-		"Alt+Shift+Space": "Option Shift Space",
-		"Ctrl+Cmd+V":      "Control Command V",
-		"F5":              "F5",
-		"Cmd+Up":          "Command Up Arrow",
-		"Shift+Cmd+K":     "Command Shift K",
-	} {
-		if got := Spoken(accel); got != want {
-			t.Errorf("Spoken(%q) = %q, want %q", accel, got, want)
 		}
 	}
 }

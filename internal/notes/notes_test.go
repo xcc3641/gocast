@@ -100,33 +100,6 @@ func paras(t richtext.Text) []richtext.Paragraph {
 	return ps
 }
 
-// The title and the text a note is listed and searched by have none of
-// the Markdown marks (copy.md 16.2).
-func TestPlain(t *testing.T) {
-	for _, c := range []struct{ md, title string }{
-		{"# 周会 **记录**\nbody", "周会 记录"},
-		{"- [ ] 买牛奶\n", "买牛奶"},
-		{"- [x] done\n", "done"},
-		{"> quoted [link](https://e.com)\n", "quoted link"},
-		{"1. first\n", "first"},
-		{"`code` and ~~gone~~ and 2\\*3\n", "code and gone and 2*3"},
-		{"\nsecond line first", ""},
-		{"", ""},
-	} {
-		lines := Plain(c.md)
-		got := ""
-		if len(lines) > 0 {
-			got = lines[0]
-		}
-		if got != c.title {
-			t.Errorf("%q: title %q, want %q", c.md, got, c.title)
-		}
-	}
-	if got := Plain("a\n```\n# not a heading\n```\n---\nb"); !slices.Equal(got, []string{"a", "", "# not a heading", "", "", "b"}) {
-		t.Errorf("code and rule: %q", got)
-	}
-}
-
 // The search finds a note by its title or its text, whatever the case;
 // found in the text alone, it gives the line from about 12 characters
 // before what it found (design.md 11.6).

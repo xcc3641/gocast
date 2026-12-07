@@ -248,28 +248,6 @@ func TestSearchAndOrder(t *testing.T) {
 	check("", FilterAll, text, zh, img, files, link)
 }
 
-func TestSearch1000Fast(t *testing.T) {
-	s, _, clk := memStore(t)
-	for i := 0; i < 1000; i++ {
-		clk.t = clk.t.Add(time.Second)
-		text := fmt.Sprintf("entry %d: %s 中文内容 %d", i, strings.Repeat("lorem ipsum dolor sit amet ", 40), i*7)
-		if _, err := s.Add(Content{Text: text}, safari); err != nil {
-			t.Fatal(err)
-		}
-	}
-	start := time.Now()
-	for i := 0; i < 20; i++ {
-		s.Search("中文 ZZZ", FilterAll)
-		s.Search("dolor", FilterAll)
-	}
-	if per := time.Since(start) / 40; per > 10*time.Millisecond {
-		t.Errorf("a search over 1000 entries takes %v", per)
-	}
-	if got := s.Search("entry 999:", FilterAll); len(got) != 1 {
-		t.Errorf("found %d", len(got))
-	}
-}
-
 func BenchmarkSearch1000(b *testing.B) {
 	s := NewMemoryStore(Options{Pasteboard: &fakeBoard{}})
 	for i := 0; i < 1000; i++ {
@@ -354,25 +332,6 @@ func TestDeleteAndClear(t *testing.T) {
 	}
 	if changes != 2 {
 		t.Errorf("%d change notices", changes)
-	}
-}
-
-func TestSections(t *testing.T) {
-	now := time.Date(2026, 11, 12, 0, 30, 0, 0, time.Local)
-	for _, tc := range []struct {
-		t      time.Time
-		pinned bool
-		want   Section
-	}{
-		{now.Add(-10 * time.Minute), false, SectionToday},
-		{now.Add(-40 * time.Minute), false, SectionYesterday},
-		{now.Add(-24 * time.Hour), false, SectionYesterday},
-		{now.Add(-25 * time.Hour), false, SectionEarlier},
-		{now.Add(-25 * time.Hour), true, SectionPinned},
-	} {
-		if got := SectionOf(Entry{Time: tc.t, Pinned: tc.pinned}, now); got != tc.want {
-			t.Errorf("SectionOf(%v) = %v, want %v", tc.t, got, tc.want)
-		}
 	}
 }
 

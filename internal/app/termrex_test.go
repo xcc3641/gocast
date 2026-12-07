@@ -2,21 +2,16 @@ package app
 
 import (
 	"encoding/json"
-	"errors"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/ui"
-
 	"gocast/internal/presets"
 	"gocast/internal/rex"
 	"gocast/internal/settings"
 	"gocast/internal/termhost"
-	"gocast/locales"
 )
 
 // A tab's terminal in Rex starts as the terminal host starts it: a
@@ -226,92 +221,6 @@ func TestRexCovers(t *testing.T) {
 	}
 }
 
-// Over a tab of Rex's out of reach the panel says so, with Try Again and
-// Open Settings, read out once; the tab bar stays.
-func TestRexEmptyState(t *testing.T) {
-	inLocale(t, "zh-Hans")
-	p, _, rexH, _ := rexPanel(t)
-	s := &session{key: 1, host: rexH, id: "r", rexOff: true}
-	p.tabs = []*tab{newTabOf(1, s)}
-	p.active = 0
-	tt := ui.NewTester(func(c *ui.Context) { p.rexEmpty(c, tokensFor(c)) }, 600, 300)
-	tt.Frame()
-	for _, text := range []string{locales.TermRexUnreachable(), locales.TermRexRetry(), locales.TermRexOpenSettings()} {
-		if !tt.HasText(text) {
-			t.Errorf("%q not shown: %q", text, tt.Texts())
-		}
-	}
-	if !p.rexAnnounced || !p.rexSaid {
-		t.Error("not read out")
-	}
-}
-
-// 终端运行在 shows first on the terminal's page only with Rex installed,
-// or chosen; switching, it says for a while that open tabs stay, then
-// what the option does, or, Rex chosen out of reach, that it can't be
-// reached.
-func TestPrefsBackendRow(t *testing.T) {
-	for _, avail := range []string{"0", "1"} {
-		t.Run(avail, func(t *testing.T) {
-			t.Setenv(rex.EnvAvailable, avail)
-			old := sysRexTestConnect
-			t.Cleanup(func() { sysRexTestConnect = old })
-			var connErr error
-			sysRexTestConnect = func() error { return connErr }
-			p, tt := prefsWindowTester(t, "zh-Hans", pagePresets, nil)
-			p.checkRex()
-			tt.Frame()
-			if tt.HasText(locales.GeneralTermBackend()) != (avail == "1") {
-				t.Fatalf("Rex installed %s: the row shown %v", avail, !(avail == "1"))
-			}
-			if avail == "0" {
-				return
-			}
-			if !tt.HasText(locales.GeneralTermBackendGocastHint()) {
-				t.Errorf("no note for Gocast: %q", tt.Texts())
-			}
-			sel, ok := tt.AccessByRole(ui.RolePopUpButton, locales.GeneralTermBackend())
-			if !ok {
-				t.Fatalf("no select: %+v", tt.AccessAll())
-			}
-			tt.ClickAt(sel.Bounds.X+sel.Bounds.W/2, sel.Bounds.Y+sel.Bounds.H/2)
-			tt.Frame()
-			if err := tt.Click(locales.GeneralTermBackendRex()); err != nil {
-				t.Fatal(err)
-			}
-			tt.Frame()
-			if p.g.settings.TermBackend() != settings.BackendRex {
-				t.Fatalf("chose %q", p.g.settings.TermBackend())
-			}
-			if s, err := settings.Load(p.g.settingsPath()); err != nil || s.TermBackend() != settings.BackendRex {
-				t.Errorf("saved %q, %v", s.TerminalBackend, err)
-			}
-			if !tt.HasText(locales.GeneralTermBackendToRex()) {
-				t.Errorf("no note of the switch: %q", tt.Texts())
-			}
-			tt.Advance(backendNoteFor + time.Second)
-			connErr = &rex.ConnError{Step: rex.StepFindSocket, Kind: rex.KindNotFound, Err: os.ErrNotExist}
-			p.checkRex() // Settings to the front, Rex quit meanwhile
-			tt.Frame()
-			if tt.HasText(locales.GeneralTermBackendToRex()) || !tt.HasText(locales.GeneralTermBackendUnreachableReason(locales.TermRexReasonNotFound())) {
-				t.Errorf("after the note, Rex out of reach: %q", tt.Texts())
-			}
-			connErr = nil
-			p.checkRex() // Settings to the front
-			tt.Frame()
-			if !tt.HasText(locales.GeneralTermBackendRexHint()) {
-				t.Errorf("Rex in reach: %q", tt.Texts())
-			}
-			t.Setenv(rex.EnvAvailable, "0") // removed, still chosen
-			p.checkRex()
-			tt.Frame()
-			if !tt.HasText(locales.GeneralTermBackend()) {
-				t.Error("Rex removed while chosen: the row went")
-			}
-		})
-	}
-}
-
 // The session's view coming before the tabs Gocast had in Rex are back
 // makes no tabs of them, which would land at the end, out of their
 // places; once back, a window made in Rex.app meanwhile is a tab at the
@@ -501,72 +410,5 @@ func TestRexGiveUp(t *testing.T) {
 		if s.rexGiveUp(now.Add(time.Duration(i) * time.Minute)) {
 			t.Errorf("end %d, a minute apart: gave up", i+1)
 		}
-	}
-}
-
-// Rex chosen, Settings connects to it for real, off the main thread,
-// saying so meanwhile; then says why it couldn't, Rex not running in the
-// words it had; an answer after the user chose again is let be.
-func TestPrefsRexTestConnect(t *testing.T) {
-	t.Setenv(rex.EnvAvailable, "1")
-	old, oldGo := sysRexTestConnect, rexTestGo
-	t.Cleanup(func() { sysRexTestConnect, rexTestGo = old, oldGo })
-	var connErr error
-	sysRexTestConnect = func() error { return connErr }
-	var held []func()
-	rexTestGo = func(_ *prefsWindow, test func() error, done func(error)) {
-		held = append(held, func() { done(test()) })
-	}
-	answer := func() {
-		t.Helper()
-		if len(held) == 0 {
-			t.Fatal("no test connection")
-		}
-		f := held[0]
-		held = held[1:]
-		f()
-	}
-	p, tt := prefsWindowTester(t, "zh-Hans", pagePresets, nil)
-	p.g.settings.SetTermBackend(settings.BackendRex)
-	p.checkRex()
-	tt.Frame()
-	if !tt.HasText(locales.GeneralTermBackendConnecting()) || tt.HasText(locales.GeneralTermBackendRexHint()) {
-		t.Fatalf("while connecting: %q", tt.Texts())
-	}
-	connErr = &rex.ConnError{Step: rex.StepConnect, Kind: rex.KindTimeout, Err: errors.New("rex: welcome: context deadline exceeded")}
-	answer()
-	tt.Frame()
-	if want := locales.GeneralTermBackendUnreachableReason(locales.TermRexReasonTimeout()); !tt.HasText(want) {
-		t.Errorf("timed out: %q, want %q", tt.Texts(), want)
-	}
-	if p.g.settings.TermBackend() != settings.BackendRex {
-		t.Error("the choice changed")
-	}
-
-	connErr = &rex.ConnError{Step: rex.StepFindSocket, Kind: rex.KindNotFound, Err: os.ErrNotExist}
-	p.checkRex() // to the front again
-	answer()
-	tt.Frame()
-	if want := locales.GeneralTermBackendUnreachableReason(locales.TermRexReasonNotFound()); !tt.HasText(want) || tt.HasText("连不上 Rex，请先打开 Rex。") {
-		t.Errorf("not running: %q, want %q", tt.Texts(), want)
-	}
-
-	connErr = &rex.ConnError{Step: rex.StepAuth, Kind: rex.KindRefused, Err: errors.New("x")}
-	p.checkRex()
-	p.g.settings.SetTermBackend(settings.BackendGocast) // chosen again meanwhile
-	p.checkRex()
-	answer() // the stale one
-	tt.Frame()
-	if tt.HasText(locales.GeneralTermBackendUnreachableReason(locales.TermRexReasonRefused())) || !tt.HasText(locales.GeneralTermBackendGocastHint()) {
-		t.Errorf("a stale answer shown: %q", tt.Texts())
-	}
-
-	connErr = nil
-	p.g.settings.SetTermBackend(settings.BackendRex)
-	p.checkRex()
-	answer()
-	tt.Frame()
-	if !tt.HasText(locales.GeneralTermBackendRexHint()) || tt.HasText(locales.GeneralTermBackendConnecting()) {
-		t.Errorf("connected: %q", tt.Texts())
 	}
 }

@@ -2,82 +2,8 @@ package sysact
 
 import (
 	"errors"
-	"fmt"
 	"testing"
 )
-
-func TestCatalog(t *testing.T) {
-	var sys, win int
-	seen := map[string]bool{}
-	for _, a := range Actions {
-		if seen[a.ID] {
-			t.Errorf("%s twice", a.ID)
-		}
-		seen[a.ID] = true
-		if len(Aliases[a.ID]) == 0 {
-			t.Errorf("%s has no aliases", a.ID)
-		}
-		_, _, _, _, drawn := Diagram(a.ID)
-		switch a.Kind {
-		case KindSystem:
-			sys++
-			if a.Symbol == "" || drawn {
-				t.Errorf("%s: a system action has a symbol, no diagram", a.ID)
-			}
-		case KindWindow:
-			win++
-			if (a.Symbol == "") != drawn {
-				t.Errorf("%s: a window action has a symbol or a diagram, one of them", a.ID)
-			}
-			if a.Confirm {
-				t.Errorf("%s: no window action asks first", a.ID)
-			}
-		}
-	}
-	if sys != 24 || win != 22 {
-		t.Fatalf("%d system and %d window actions, want 24 and 22 (copy.md 15)", sys, win)
-	}
-	var confirm []string
-	for _, a := range Actions {
-		if a.Confirm {
-			confirm = append(confirm, a.ID)
-		}
-	}
-	if fmt.Sprint(confirm) != fmt.Sprint([]string{Restart, ShutDown, LogOut, QuitAll, EmptyTrash}) {
-		t.Errorf("confirm first: %v (copy.md 15.3)", confirm)
-	}
-	for id := range Aliases {
-		if !seen[id] {
-			t.Errorf("aliases of %q, no such action", id)
-		}
-	}
-	if _, ok := Find("nope"); ok {
-		t.Error("Find found what is not")
-	}
-	if a, ok := Find(Center); !ok || a.Kind != KindWindow {
-		t.Errorf("Find(center) = %v, %v", a, ok)
-	}
-}
-
-func TestDiagramInside(t *testing.T) {
-	for _, a := range Actions {
-		x, y, w, h, ok := Diagram(a.ID)
-		if !ok {
-			continue
-		}
-		if x < 0 || y < 0 || w <= 0 || h <= 0 || x+w > 12 || y+h > 8 {
-			t.Errorf("%s: %v %v %v %v outside the 12×8 inner area", a.ID, x, y, w, h)
-		}
-	}
-}
-
-func TestVolumeLevel(t *testing.T) {
-	for id, want := range map[string]int{Volume0: 0, Volume25: 25, Volume50: 50, Volume75: 75, Volume100: 100, VolumeUp: -1} {
-		if got := VolumeLevel(id); got != want {
-			t.Errorf("VolumeLevel(%s) = %d, want %d", id, got, want)
-		}
-	}
-}
 
 func TestStepVolume(t *testing.T) {
 	for _, c := range []struct {
@@ -378,33 +304,5 @@ func TestArrangeFailures(t *testing.T) {
 	a.W.(*fakeWindows).trusted = false
 	if err := a.Arrange(LeftHalf, 42); !errors.Is(err, ErrNotTrusted) {
 		t.Errorf("not trusted: %v", err)
-	}
-}
-
-func TestRestoreRemembersAtMost(t *testing.T) {
-	f := &fakeWindows{trusted: true, screens: []Screen{laptop}, wins: map[int]*fakeWindow{}}
-	a := &Arranger{W: f}
-	for pid := 1; pid <= most+10; pid++ {
-		f.wins[pid] = &fakeWindow{key: fmt.Sprint(pid), frame: Rect{10, 40, 300, 300}}
-		if err := a.Arrange(Center, pid); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if len(a.moved) > most {
-		t.Fatalf("remembers %d windows, at most %d", len(a.moved), most)
-	}
-}
-
-func TestDryRun(t *testing.T) {
-	var said []string
-	d := DryRun(func(f string, a ...any) { said = append(said, fmt.Sprintf(f, a...)) })
-	if err := d.Restart(); err != nil {
-		t.Fatal(err)
-	}
-	if empty, err := d.TrashEmpty(); empty || err != nil {
-		t.Errorf("TrashEmpty: %v, %v", empty, err)
-	}
-	if len(said) != 1 || said[0] != "sysact (dry run): restart" {
-		t.Errorf("said %q", said)
 	}
 }

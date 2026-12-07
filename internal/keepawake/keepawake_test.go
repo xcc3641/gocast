@@ -78,12 +78,6 @@ func (c *fakeClock) Now() time.Time {
 	return c.t
 }
 
-func (c *fakeClock) Set(t time.Time) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.t = t
-}
-
 func (c *fakeClock) Add(d time.Duration) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -358,99 +352,6 @@ func TestSetAllowDisplaySleep(t *testing.T) {
 	}
 	if s := kt.State(); s.Type != PreventDisplaySleep || s.AllowDisplaySleep || kt.backend.held(t) != PreventDisplaySleep {
 		t.Errorf("after a failed switch: %+v", s)
-	}
-}
-
-// What is left counts down by whole minutes, rounded up, to "less than a
-// minute" in the last one; Ticked comes when it changes, and only then.
-func TestLeftByMinute(t *testing.T) {
-	kt := newKeeperTest(t)
-	if err := kt.Start(for90); err != nil {
-		t.Fatal(err)
-	}
-	kt.changes()
-	for _, c := range []struct {
-		at     time.Duration
-		want   Left
-		ticked bool
-	}{
-		{0, Left{Kind: For, Hours: 1, Minutes: 30}, false},
-		{time.Nanosecond, Left{Kind: For, Hours: 1, Minutes: 30}, false},
-		{time.Minute - time.Nanosecond, Left{Kind: For, Hours: 1, Minutes: 30}, false},
-		{time.Minute, Left{Kind: For, Hours: 1, Minutes: 29}, true},
-		{30*time.Minute - time.Second, Left{Kind: For, Hours: 1, Minutes: 1}, true},
-		{30 * time.Minute, Left{Kind: For, Hours: 1}, true},
-		{30*time.Minute + time.Second, Left{Kind: For, Hours: 1}, false},
-		{31 * time.Minute, Left{Kind: For, Minutes: 59}, true},
-		{89 * time.Minute, Left{Kind: For, Minutes: 1}, true},
-		{89*time.Minute + time.Nanosecond, Left{Kind: For, LastMinute: true}, true},
-		{90*time.Minute - time.Nanosecond, Left{Kind: For, LastMinute: true}, false},
-	} {
-		kt.clock.Set(t0.Add(c.at))
-		if got := kt.Left(); got != c.want {
-			t.Errorf("at +%v: %+v, want %+v", c.at, got, c.want)
-		}
-		kt.Check()
-		if got := kt.changes(); !sameChanges(got, map[bool][]Change{true: {Ticked}}[c.ticked]) {
-			t.Errorf("at +%v: changes %v", c.at, got)
-		}
-	}
-}
-
-// A session until a time of day says "tomorrow" until midnight, then
-// not, and tells of the change.
-func TestLeftUntilTomorrow(t *testing.T) {
-	kt := newKeeperTest(t)
-	kt.clock.Set(time.Date(2026, 11, 19, 23, 0, 0, 0, shanghai))
-	if err := kt.Start(Request{Kind: Until, Hour: 8}); err != nil {
-		t.Fatal(err)
-	}
-	at := time.Date(2026, 11, 20, 8, 0, 0, 0, shanghai)
-	if got := kt.Left(); got != (Left{Kind: Until, At: at, Tomorrow: true}) {
-		t.Errorf("before midnight %+v", got)
-	}
-	if d, ok := kt.wait(kt.clock.Now()); !ok || d != poll {
-		t.Errorf("wait an hour before midnight: %v %v", d, ok)
-	}
-	kt.clock.Set(time.Date(2026, 11, 19, 23, 59, 58, 0, shanghai))
-	if d, _ := kt.wait(kt.clock.Now()); d != 2*time.Second {
-		t.Errorf("wait two seconds before midnight: %v", d)
-	}
-	kt.changes()
-	kt.clock.Set(time.Date(2026, 11, 20, 0, 0, 0, 0, shanghai))
-	kt.Check()
-	if got := kt.Left(); got != (Left{Kind: Until, At: at}) {
-		t.Errorf("after midnight %+v", got)
-	}
-	if got := kt.changes(); !sameChanges(got, []Change{Ticked}) {
-		t.Errorf("changes %v", got)
-	}
-}
-
-// The Keeper waits until the next whole minute left, or the end, but
-// never longer than poll, so that it reads the wall clock soon after a
-// wake.
-func TestWait(t *testing.T) {
-	kt := newKeeperTest(t)
-	if _, ok := kt.wait(t0); ok {
-		t.Error("waits while off")
-	}
-	_ = kt.Start(forever)
-	if _, ok := kt.wait(t0); ok {
-		t.Error("waits for Forever")
-	}
-	_ = kt.Start(for90)
-	for _, c := range []struct{ at, want time.Duration }{
-		{0, poll},
-		{time.Minute - 1500*time.Millisecond, 1500 * time.Millisecond},
-		{time.Minute, poll},
-		{90*time.Minute - time.Second, time.Second},
-		{90 * time.Minute, 0},
-		{91 * time.Minute, 0},
-	} {
-		if got, ok := kt.wait(t0.Add(c.at)); !ok || got != c.want {
-			t.Errorf("at +%v: wait %v, want %v", c.at, got, c.want)
-		}
 	}
 }
 

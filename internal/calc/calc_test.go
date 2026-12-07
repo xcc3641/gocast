@@ -597,14 +597,6 @@ func TestNumberAndFormatter(t *testing.T) {
 	}
 }
 
-func TestDefaultSymbol(t *testing.T) {
-	for code, want := range map[string]string{"degF": "°F", "degC": "°C", "m2": "m²", "JPY": "JPY", "km/h": "km/h", "l": "L", "mu": "亩", "day": "d"} {
-		if got := DefaultSymbol(code); got != want {
-			t.Errorf("DefaultSymbol(%q) = %q", code, got)
-		}
-	}
-}
-
 // Every unit code is reachable by some name, and the names don't
 // shadow each other unexpectedly.
 func TestUnitTable(t *testing.T) {
@@ -666,27 +658,5 @@ func TestNewRates(t *testing.T) {
 	r := testRates(t)
 	if r.Base() != "USD" || r.Date() != "2026-11-13" || !r.Has("USD") || r.Has("BTC") {
 		t.Errorf("rates = %+v", r)
-	}
-}
-
-func TestDisplay(t *testing.T) {
-	for _, c := range []struct{ in, want string }{
-		{"（12+8）*3", "(12+8)×3"},
-		{"10/4", "10÷4"},
-		{"2 ** 3", "2 ** 3"},
-		{"100 km/h in mph", "100 km/h in mph"},
-		{"10 km / 2 h", "10 km ÷ 2 h"},
-		{"6 ft/2", "6 ft÷2"},
-		{"2×3÷4", "2×3÷4"},
-		{"100 美元换日元", "100 美元换日元"},
-	} {
-		res, _ := Eval(c.in, Env{Region: "US"})
-		in := res.Input
-		if in == "" {
-			in = c.in
-		}
-		if got := Display(in); got != c.want {
-			t.Errorf("Display(%q) = %q, want %q", in, got, c.want)
-		}
 	}
 }

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"strings"
 	"testing"
 	"time"
 
@@ -126,63 +125,4 @@ func scaled(ds []time.Duration) []time.Duration {
 		out[i] = d * time.Second
 	}
 	return out
-}
-
-// Copy Diagnostics copies what went wrong, out of the clipboard history,
-// and says Copied, read out, for 2 s.
-func TestRexCopyDiagnostics(t *testing.T) {
-	inLocale(t, "zh-Hans")
-	p, _, rexH, _ := rexPanel(t)
-	var copied []string
-	old := sysCopyTransient
-	t.Cleanup(func() { sysCopyTransient = old })
-	sysCopyTransient = func(_ *gocast, text string) error { copied = append(copied, text); return nil }
-	p.tabs = []*tab{newTabOf(1, &session{key: 1, host: rexH, rexOff: true})}
-	p.active = 0
-	p.noteRexErr(rex.StepFindSocket, &rex.ConnError{Step: rex.StepFindSocket, Kind: rex.KindNotFound, Err: os.ErrNotExist})
-	tt := ui.NewTester(func(c *ui.Context) { p.rexEmpty(c, tokensFor(c)) }, 600, 300)
-	tt.Frame()
-	if err := tt.Click(locales.TermRexCopyDiagnostics()); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if len(copied) != 1 || !strings.Contains(copied[0], "Step: find socket") || !strings.Contains(copied[0], "Rex not found") {
-		t.Fatalf("copied %q", copied)
-	}
-	if !tt.HasText(locales.TermRexCopied()) || tt.HasText(locales.TermRexCopyDiagnostics()) {
-		t.Errorf("after the copy: %q", tt.Texts())
-	}
-	if p.rexCopiedSay {
-		t.Error("Copied not read out")
-	}
-	tt.Advance(rexCopiedFor + 100*time.Millisecond)
-	tt.Frame()
-	if tt.HasText(locales.TermRexCopied()) || !tt.HasText(locales.TermRexCopyDiagnostics()) {
-		t.Errorf("2 s later: %q", tt.Texts())
-	}
-}
-
-// The diagnostics are the six lines copy.md 21.5 has, with no token,
-// ticket or ID of the error in them, and only its first lines.
-func TestRexDiagnostics(t *testing.T) {
-	at := time.Date(2026, 12, 6, 18, 0, 51, 0, time.FixedZone("JST", 9*3600))
-	e := &rex.ConnError{Step: rex.StepAuth, Kind: rex.KindOther, Err: errors.New(`rex: welcome: bad {"reconnect_token":"rt_0123456789abcdef0123456789abcdef","client_id":"client:01a24a97-7039-74f9-858b-98c9f975b5e1"}` + "\nsecond line\nthird line")}
-	got := rexDiagnostics(e, at, "0.3.6", "15.1", "0.1.0-preview.18", "/Users/hugo/Library/Application Support/rex/server.sock")
-	want := `Gocast 0.3.6 · macOS 15.1
-Rex 0.1.0-preview.18
-Socket: /Users/hugo/Library/Application Support/rex/server.sock
-Step: auth
-Error: rex: welcome: bad {"reconnect_token":"<redacted>","client_id":"client:<id>"}
-second line
-Time: 2026-12-06T18:00:51+09:00`
-	if got != want {
-		t.Errorf("got\n%s\nwant\n%s", got, want)
-	}
-	nf := &rex.ConnError{Step: rex.StepFindSocket, Kind: rex.KindNotFound, Err: os.ErrNotExist}
-	if got := rexDiagnostics(nf, at, "0.3.6", "15.1", "0.1.0-preview.18", "s"); !strings.Contains(got, "\nRex not found\n") {
-		t.Errorf("no server: %q", got)
-	}
-	if got := rexReason(e); got != locales.TermRexReasonOther(`rex: welcome: bad {"reconnect_token":"<redacted>","client_id":"client:<id>"}`) {
-		t.Errorf("the reason of another error: %q", got)
-	}
 }

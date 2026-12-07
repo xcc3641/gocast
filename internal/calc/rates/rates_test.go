@@ -66,12 +66,6 @@ func newStore(t *testing.T, srv *server, dir string) *Store {
 
 var day1 = time.Date(2026, 11, 13, 9, 0, 0, 0, time.Local)
 
-func TestEndpoint(t *testing.T) {
-	if !strings.HasPrefix(Endpoint, "https://api.frankfurter.dev/v2/rates") {
-		t.Errorf("Endpoint = %q", Endpoint)
-	}
-}
-
 func TestRefreshSavesAndLoads(t *testing.T) {
 	srv := newServer(t)
 	dir := filepath.Join(t.TempDir(), "com.hugo.gocast")

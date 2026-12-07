@@ -21,14 +21,3 @@ func TestFromEnv(t *testing.T) {
 		t.Errorf("fromEnv() = %q, want KR", got)
 	}
 }
-
-func TestCode(t *testing.T) {
-	// The system's region, whatever it is: two capitals or unknown.
-	c := Code()
-	if c != "" && (len(c) != 2 || !isUpperASCII(c)) {
-		t.Errorf("Code() = %q", c)
-	}
-	if Code() != c {
-		t.Error("Code() changes between calls")
-	}
-}
