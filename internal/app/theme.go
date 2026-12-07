@@ -52,9 +52,12 @@ const (
 	terminalTint = 0.88
 )
 
+// tokensFor returns the tokens of the window's view: each a color of
+// style.LightDark, of the light and the dark appearance, which follows the
+// window's theme as it paints, without a binding. More contrast changes
+// them: the view showing them is made again then (kitView).
 func tokensFor() tokens {
-	c := ui.Current()
-	return tokensOf(c.Theme().Dark, c.Preferences().HighContrast)
+	return kitOf(ui.Current().Preferences().HighContrast)
 }
 
 func tokensOf(dark, highContrast bool) tokens {
@@ -98,65 +101,146 @@ func tokensOf(dark, highContrast bool) tokens {
 	return k
 }
 
-// themed returns the window's theme with design.md's colors where MyGo's
-// differ (TextMuted, Danger, Warning), still following the system's
-// accent and contrast.
-func themed() *ui.Theme {
-	return themedWith(tokensFor())
+// kits are the tokens of kitOf, made once for each contrast: LightDark
+// tells apart a few hundred pairs in a program.
+var kits [2]*tokens
+
+// kitOf returns the tokens following the theme, with more contrast or not.
+func kitOf(highContrast bool) tokens {
+	i := b2i(highContrast)
+	if kits[i] == nil {
+		k := pairTokens(tokensOf(false, highContrast), tokensOf(true, highContrast))
+		kits[i] = &k
+	}
+	return *kits[i]
+}
+
+// pairTokens returns the tokens showing as light's in a light theme and
+// as dark's in a dark one (style.LightDark). A color neither has stays
+// unset.
+func pairTokens(light, dark tokens) tokens {
+	pair := func(l, d s.Color) s.Color {
+		if !l.IsSet() && !d.IsSet() {
+			return s.Color{}
+		}
+		return s.LightDark(l, d)
+	}
+	return tokens{
+		text: pair(light.text, dark.text), textSecondary: pair(light.textSecondary, dark.textSecondary),
+		textOnGlass: pair(light.textOnGlass, dark.textOnGlass),
+		selection:   pair(light.selection, dark.selection), hairline: pair(light.hairline, dark.hairline),
+		keycap: pair(light.keycap, dark.keycap), surface: pair(light.surface, dark.surface),
+		groupFill: pair(light.groupFill, dark.groupFill), cardFill: pair(light.cardFill, dark.cardFill),
+		hover: pair(light.hover, dark.hover), glassTint: pair(light.glassTint, dark.glassTint),
+		panelBorder: pair(light.panelBorder, dark.panelBorder), capsuleBorder: pair(light.capsuleBorder, dark.capsuleBorder),
+		panelShadow: pair(light.panelShadow, dark.panelShadow),
+		danger:      pair(light.danger, dark.danger), warning: pair(light.warning, dark.warning),
+		destructive: pair(light.destructive, dark.destructive), success: pair(light.success, dark.success),
+		scrim: pair(light.scrim, dark.scrim), keycapText: pair(light.keycapText, dark.keycapText),
+		overlay: pair(light.overlay, dark.overlay),
+	}
+}
+
+// alpha is c.Alpha(a) for a of more than 1 too, which a pair of
+// LightDark (whose alpha is a factor of its colors') takes on each side.
+func alpha(c s.Color, a float32) s.Color {
+	if l, d, ok := c.Pair(); ok {
+		f := float32(c.A) / 255
+		return s.LightDark(l.Alpha(a*f), d.Alpha(a*f))
+	}
+	return c.Alpha(a)
+}
+
+// kitView makes body with the window's tokens, again as the system's
+// contrast changes (the tokens follow light and dark by themselves), and
+// keeps the window's themes as theme makes them for each appearance, the
+// system's accent and contrast followed.
+func kitView(theme func(dark bool, p ui.Preferences) *ui.Theme, body func(k tokens)) {
+	c := ui.Current()
+	followThemes(theme)
+	ui.DynamicOn(func() bool { return c.Preferences().HighContrast }, func(hc bool) {
+		body(kitOf(hc))
+	})
+}
+
+// followThemes gives the window theme's light and dark themes, made again
+// as the system's preferences change.
+func followThemes(theme func(dark bool, p ui.Preferences) *ui.Theme) {
+	c := ui.Current()
+	ui.Effect(func() {
+		p := c.Preferences()
+		c.SetThemes(theme(false, p), theme(true, p))
+	})
+}
+
+// themed is the theme of a window in an appearance: MyGo's, with
+// design.md's colors where MyGo's differ (TextMuted, Danger, Warning),
+// following the system's accent and contrast.
+func themed(dark bool, p ui.Preferences) *ui.Theme {
+	return themedWith(dark, tokensOf(dark, p.HighContrast), p)
 }
 
 // themedWith is themed with the colors of k: the floating terminal's
 // look's (termLook.setTheme).
-func themedWith(k tokens) *ui.Theme {
-	c := ui.Current()
-	t := *c.Theme()
+func themedWith(dark bool, k tokens, p ui.Preferences) *ui.Theme {
+	t := *ui.LightTheme()
+	if dark {
+		t = *ui.DarkTheme()
+	}
 	t.Text = k.text
 	t.TextMuted = k.textSecondary
 	t.Danger = k.danger
 	t.Warning = k.warning
-	return t.WithPreferences(c.Preferences())
+	return t.WithPreferences(p)
 }
 
 // segmentTheme is the theme of Settings › Shortcuts' filter: the window's,
 // its spacing 2.4 for 4, which pads the segments' labels 7 at each side
 // for 12, nearer AppKit's segmented control, so that in English (System &
 // Window the longest) the search field keeps its 200 (design.md 4.4).
-func segmentTheme() *ui.Theme {
+func segmentTheme() func() *ui.Theme {
 	c := ui.Current()
-	t := *c.Theme()
-	t.Spacing = 2.4
-	return &t
+	return func() *ui.Theme {
+		t := *c.Theme()
+		t.Spacing = 2.4
+		return &t
+	}
 }
 
 // listTheme is the theme of lists in the selection gray: rows chosen in
 // the neutral selection color with their text unchanged, as Raycast's,
-// and no hover; the search results and Settings' sidebar.
-func listTheme(k tokens) *ui.Theme {
+// and no hover; the search results and Settings' sidebar. It follows the
+// window's theme.
+func listTheme(k tokens) func() *ui.Theme {
+	return listThemeWith(k, func(t *ui.Theme) {})
+}
+
+// listThemeWith is listTheme, changed by edit.
+func listThemeWith(k tokens, edit func(t *ui.Theme)) func() *ui.Theme {
 	c := ui.Current()
-	t := *c.Theme()
-	t.Accent = k.selection
-	t.InactiveAccent = k.selection
-	t.AccentText = k.text
-	t.SurfaceHover = s.Transparent
-	t.Radius = 8
-	return &t
+	return func() *ui.Theme {
+		t := *c.Theme()
+		t.Accent = k.selection
+		t.InactiveAccent = k.selection
+		t.AccentText = k.text
+		t.SurfaceHover = s.Transparent
+		t.Radius = 8
+		edit(&t)
+		return &t
+	}
 }
 
 // sidebarTheme is the theme of Settings' tabs: listTheme's, a tab under
 // the pointer in the hover gray (design.md 4.2).
-func sidebarTheme(k tokens) *ui.Theme {
-	t := listTheme(k)
-	t.SurfaceHover = k.hover
-	return t
+func sidebarTheme(k tokens) func() *ui.Theme {
+	return listThemeWith(k, func(t *ui.Theme) { t.SurfaceHover = k.hover })
 }
 
 // searchListTheme is the search panel's list's: its rows draw their own
 // selection (listRow), for the calculator's card to draw its own, 4 short
 // of its row and rounder (design.md 2.3a).
-func searchListTheme(k tokens) *ui.Theme {
-	t := listTheme(k)
-	t.Accent, t.InactiveAccent = s.Transparent, s.Transparent
-	return t
+func searchListTheme(k tokens) func() *ui.Theme {
+	return listThemeWith(k, func(t *ui.Theme) { t.Accent, t.InactiveAccent = s.Transparent, s.Transparent })
 }
 
 // --- The terminal's colors (design.md 3.3a) ---
