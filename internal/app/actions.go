@@ -197,19 +197,15 @@ func actionTier(a sysact.Action) int {
 // filled in the text color inside it.
 func actionSquare(k tokens, id string, size, radius, symbolSize float32, frame style.Color) ui.Element {
 	a, _ := sysact.Find(id)
-	// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	return ui.Box().Size(size, size).Style(style.Radius(radius), style.Background(k.keycap), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).AccessHidden(true).Children(func() {
+	return ui.Box().Style(style.Width(size), style.Height(size), style.Radius(radius), style.Background(k.keycap), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).AccessHidden(true).Children(func() {
 		x, y, w, h, ok := sysact.Diagram(id)
 		if !ok {
 			sfsymbols.Symbol(a.Symbol).Size(symbolSize).Color(k.text)
 			return
 		}
 		s := size / iconSize
-		ui.Box().Style(style.Position(style.Absolute), style.Left(3*s), style.Top(5*s), style.Radius(2*s), style.BorderWidth(1), style.BorderColor(frame)).Size(16*s, 12*s)
-		// TODO(mygo 1.0): .Left((5 + x) * s) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Left(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Top((7 + y) * s) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Background(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Box().Style(style.Position(style.Absolute), style.Left((5+x)*s), style.Top((7+y)*s), style.Radius(1*s), style.Background(k.text)).Size(w*s, h*s)
+		ui.Box().Style(style.Position(style.Absolute), style.Left(3*s), style.Top(5*s), style.Radius(2*s), style.BorderWidth(1), style.BorderColor(frame), style.Width(16*s), style.Height(12*s))
+		ui.Box().Style(style.Position(style.Absolute), style.Left((5+x)*s), style.Top((7+y)*s), style.Radius(1*s), style.Background(k.text), style.Width(w*s), style.Height(h*s))
 	})
 }
 
@@ -432,7 +428,7 @@ func (g *gocast) arrange(id string, src actionSource, pid int) {
 		l.askWindows = true
 		if src == fromHotkey {
 			l.showForAction()
-			l.query = ""
+			l.query.Set("")
 			l.filter()
 		}
 		l.redraw()
@@ -610,7 +606,10 @@ func (l *launcher) actionNoticeOf(k tokens, a actionNotice) notice {
 					log.Printf("system settings: %v", err)
 				}
 			})
-			dismissButton(k, locales.Dismiss(), func() { l.notice, l.noticeAct = "", nil })
+			dismissButton(k, locales.Dismiss(), func() {
+				l.notice, l.noticeAct = "", nil
+				l.redraw()
+			})
 		}
 	}
 	return n
@@ -633,6 +632,7 @@ func (l *launcher) checkWindows() {
 		l.win.Update(func() {
 			if l.windowsReadyN == n {
 				l.windowsReady = false
+				l.redraw()
 			}
 		})
 	})
@@ -643,49 +643,39 @@ func (l *launcher) checkWindows() {
 // allowed now.
 func (l *launcher) windowsBanner(k tokens) {
 	c := ui.Current()
-	if !l.askWindows && !l.windowsReady {
-		return
-	}
-	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
-	fade := &ui.Motion{Opacity: 0}
-	// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
-	tr := ui.ElementTransition{Exit: fade, ExitDuration: 150 * time.Millisecond}
-	if c.Preferences().ReduceMotion {
-		tr = ui.ElementTransition{}
-	}
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key("windowsBanner")
-	// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-	block := ui.Row().Style(style.Margin(8, 8, 8, 8), style.Radius(12), style.Background(k.keycap), style.Padding(12, 14), style.Gap(10), style.NoShrink(true)).Transition(tr)
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if l.windowsReady {
-		// TODO(mygo 1.0): .AlignItems is an attribute now: put s.AlignItems(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
-		block.Height(44).Padding(0, 14).AlignItems(style.Center).Role(ui.RoleStatus).Children(func() {
-			sfsymbols.Symbol("checkmark.circle.fill").Size(16).Color(k.success)
-			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(locales.WinAXReady()).Style(style.FontSize(13), style.TextColor(k.text))
-		})
-		return
-	}
-	title := locales.WinAXTitle()
-	// TODO(mygo 1.0): .AlignItems is an attribute now: put s.AlignItems(…) in the element's Style, given a signal or a function of the state
-	block.AlignItems(style.Center).Role(ui.RoleGroup).Label(title).Children(func() {
-		ui.Box().Style(style.AlignSelf(style.Start)).Children(func() {
-			sfsymbols.Symbol("hand.raised.fill").Size(16).Color(k.textOnGlass)
-		})
-		ui.Column().Style(style.Grow(1), style.Shrink(1), style.Gap(2), style.Margin(0, 6, 0, 0)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(title).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text)).Role(ui.RoleHeading)
-			// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(locales.WinAXBody()).Style(style.FontSize(12), style.TextColor(k.textOnGlass))
-		})
-		clipButton(k, locales.ClipOpenSettings(), true, func() {
-			if err := sysOpenURL(sysact.AccessibilitySettingsURL); err != nil {
-				log.Printf("accessibility settings: %v", err)
-			}
+	ui.Show(l.of(func() bool { return l.askWindows || l.windowsReady }), func() {
+		// One banner, which says it is allowed in place of asking.
+		ready := l.of(func() bool { return l.windowsReady })
+		block := ui.Row().Style(style.Margin(8, 8, 8, 8), style.Radius(12), style.Background(k.keycap), style.Padding(12, 14), style.Gap(10), style.NoShrink(true), style.Align(style.Center),
+			style.When(ready, style.Height(44), style.Padding(0, 14)))
+		if !ui.Untrack(c.Preferences).ReduceMotion {
+			block.Style(style.Exit(style.Opacity(0)), ui.Animate(&ui.Transition{Opacity: true, Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, ExitDuration: 150 * time.Millisecond}))
+		}
+		block.Children(func() {
+			ui.DynamicOn(ready, func(ready bool) {
+				if ready {
+					ui.Row().Style(style.Grow(1), style.Gap(10), style.Align(style.Center)).Role(ui.RoleStatus).Children(func() {
+						sfsymbols.Symbol("checkmark.circle.fill").Size(16).Color(k.success)
+						ui.Text(locales.WinAXReady()).Style(style.FontSize(13), style.TextColor(k.text))
+					})
+					return
+				}
+				title := locales.WinAXTitle()
+				ui.Row().Style(style.Grow(1), style.Gap(10), style.Align(style.Center)).Role(ui.RoleGroup).Label(title).Children(func() {
+					ui.Box().Style(style.AlignSelf(style.Start)).Children(func() {
+						sfsymbols.Symbol("hand.raised.fill").Size(16).Color(k.textOnGlass)
+					})
+					ui.Column().Style(style.Grow(1), style.Shrink(1), style.Gap(2), style.Margin(0, 6, 0, 0)).Children(func() {
+						ui.Text(title).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text)).Role(ui.RoleHeading)
+						ui.Text(locales.WinAXBody()).Style(style.FontSize(12), style.TextColor(k.textOnGlass))
+					})
+					clipButton(k, locales.ClipOpenSettings(), true, func() {
+						if err := sysOpenURL(sysact.AccessibilitySettingsURL); err != nil {
+							log.Printf("accessibility settings: %v", err)
+						}
+					})
+				})
+			})
 		})
 	})
 }

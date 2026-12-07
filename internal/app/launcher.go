@@ -82,11 +82,11 @@ type action struct {
 	danger bool
 }
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // launcher is the search panel. Its state is read and changed on the main
-// thread; the apps come from a goroutine through Window.Update.
+// thread; the apps come from a goroutine through Window.Update. The view
+// follows the state through its model: what changes it marks it changed.
 type launcher struct {
+	model
 	g   *gocast
 	win *mygo.Window
 
@@ -100,14 +100,18 @@ type launcher struct {
 	// the suggestions and Gocast's own items under an empty one; kept as
 	// the panel shrinks to its bar alone, for it to shrink with them.
 	rows     []panelRow
-	query    string
-	filtered string // the query of the rows
-	chosen   int    // the row chosen
-	moved    bool   // the user moved the choice since the rows changed
-	list     ui.ListState
-	input    ui.Handle
-	scroll   bool       // show the choice in the next frame
-	icons    *iconCache // by app path
+	query    *ui.Signal[string] // the search field's
+	filtered string             // the query of the rows
+	chosen   int                // the row chosen
+	moved    bool               // the user moved the choice since the rows changed
+	// sel is the key of the row chosen (rowKey), which the list shows
+	// chosen and a click sets.
+	sel    *ui.Signal[string]
+	list   *ui.ListElement[panelRow, string]
+	field  *ui.TextInputElement // the search field, as last made
+	input  ui.Element
+	scroll bool       // show the choice in the next frame
+	icons  *iconCache // by app path
 
 	loading, loaded bool // listing the apps; listed them once
 
@@ -116,9 +120,8 @@ type launcher struct {
 	// it before they order the window in; hide clears it. Hidden (and
 	// at first), the panel draws nothing (see view).
 	shown     bool
-	selectAll bool // select the query in the next frame (restored on show)
-	gen       int  // the panel's key: each show starts its animation afresh
-	composing bool // the input method composes in the field
+	shows     int  // the times it showed (the Mole found is of one, withMole)
+	selectAll bool // select the query as the field shows (restored on show)
 	region    float32
 
 	notice       string // in the footer for a while: a failure, a path copied
@@ -135,13 +138,13 @@ type launcher struct {
 	askWindows, windowsReady bool
 	windowsReadyN            int
 
-	menuOpen      bool
-	menuComposing bool
-	menuQuery     string
-	menuChosen    int
-	menuInput     ui.Handle
-	menuItems     []action // the menu's actions, as it opened
-	menuShown     []int    // those matching menuQuery
+	menuOpen   bool
+	menuQuery  *ui.Signal[string]
+	menuChosen int
+	menuField  *ui.TextInputElement
+	menuInput  ui.Element
+	menuItems  []action // the menu's actions, as it opened
+	menuShown  []int    // those matching menuQuery
 
 	// mole is Mole and the apps it lists, for Uninstall… (uninstall.go).
 	mole *moleCache
@@ -149,7 +152,7 @@ type launcher struct {
 	// rec is the card recording the hotkey of an app or preset, in the
 	// menu's place (design.md 2.5b).
 	rec      hotkeyRecorder
-	recInput ui.Handle
+	recInput ui.Element
 
 	// own are Gocast's own items, the rows after the suggestions
 	// (design.md 2.5a).
@@ -179,8 +182,15 @@ type launcher struct {
 	target pasteTarget
 }
 
+// makeLauncher makes the search panel's state, without its window (a
+// test's).
+func makeLauncher(g *gocast) *launcher {
+	return &launcher{g: g, icons: newIconCache(), filtered: noQuery,
+		query: ui.NewSignal(""), menuQuery: ui.NewSignal(""), sel: ui.NewSignal("")}
+}
+
 func newLauncher(g *gocast) *launcher {
-	l := &launcher{g: g, icons: newIconCache(), filtered: noQuery}
+	l := makeLauncher(g)
 	l.clip = newClipView(l)
 	l.win = mygo.NewWindow(mygo.WindowOptions{
 		Title:         appName,
@@ -214,7 +224,7 @@ func (l *launcher) compact() bool {
 }
 
 // empty reports whether the query is empty.
-func (l *launcher) empty() bool { return strings.TrimSpace(l.query) == "" }
+func (l *launcher) empty() bool { return strings.TrimSpace(l.query.Peek()) == "" }
 
 // targetHeight is the height of the panel for what it shows now.
 func (l *launcher) targetHeight() float32 {
@@ -234,7 +244,7 @@ func (l *launcher) targetHeight() float32 {
 
 func (l *launcher) view() {
 	c := ui.Current()
-	c.SetTheme(themed())
+	followThemes(themed)
 	c.Root().Style(style.Background(style.Transparent))
 	// Hidden, the panel draws nothing, so that it shows nothing stale as
 	// it shows again: the window keeps the last frame it drew, which
@@ -242,76 +252,92 @@ func (l *launcher) view() {
 	// tells it shows, a pass or more later, and the frame of what it shows
 	// now draws (frames wait while it is out of sight). Its last frame
 	// would be the search panel as the clipboard shortcut opens the
-	// clipboard view, or the reverse (design.md 2.8.1). Asking
-	// WindowHidden builds the view once more as the window hides: that
+	// clipboard view, or the reverse (design.md 2.8.1). Following
+	// WindowHidden draws nothing once more as the window hides: that
 	// frame, transparent, is the one the window keeps. Not shown yet, at
-	// first, it draws nothing either.
-	// TODO(mygo 1.0): c.WindowHidden() returns a ui.Reader[bool] in 1.0: read it with Get in a binding to follow it
-	if hidden := c.WindowHidden(); hidden || !l.shown {
-		return
-	}
-	k := tokensFor()
-	reduce := c.Preferences().ReduceMotion
-
-	if l.clip.open {
-		l.setRegion(clipWidth, expandedHeight)
-		l.clip.view(k)
-		return
-	}
-	if !l.rec.on { // the recorder takes every key
-		l.shortcuts()
-	}
-
-	target := l.targetHeight()
-	l.setRegion(panelWidth, target)
-	// What the panel lays out below its bar: the rows, the "no results"
-	// message, or, while it shrinks to its bar, what it showed.
-	body := target
-	if l.compact() {
-		body = expandedHeight
-		if len(l.rows) == 0 {
-			body = noResultHeight
-		}
-	}
-
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key(l.gen)
-	panel := ui.Column().Style(style.Position(style.Absolute), style.Left(searchLeft), style.Top(marginTop), style.Width(panelWidth), style.Overflow(style.Clip)).Material(glassOf(k, searchTint))
-	panelShadow(panelOutline(panel, k), k)
-	h := target
-	if !reduce {
-		// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
-		h = panel.AnimateTo("h", target, ui.Animation{Spring: ui.SpringOptions{Duration: 120 * time.Millisecond}})
-	}
-	// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
-	panel.Height(h).Children(func() {
-		l.searchBar(k)
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if body > barHeight {
-			// TODO(mygo 1.0): .Height(body - barHeight) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Column().Style(style.Height(body-barHeight), style.NoShrink(true)).Children(func() {
-				l.windowsBanner(k)
-				switch {
-				case len(l.rows) > 0:
-					l.resultList(k)
-				case l.loading && !l.loaded: // the apps come: no "no results" yet
-				default:
-					l.noResults(k)
+	// first, it draws nothing either. Each showing makes the panel anew,
+	// at its size, without animating to it.
+	hidden := c.WindowHidden()
+	ui.Show(func() bool { return !hidden.Get() && l.of(func() bool { return l.shown })() }, func() {
+		ui.DynamicOn(func() bool { return c.Preferences().HighContrast }, func(hc bool) {
+			k := kitOf(hc)
+			dyn(&l.model, func() bool { return l.clip.open }, func(open bool) {
+				if open {
+					l.clip.view(k)
+					return
 				}
+				l.panel(k)
 			})
-			l.footer(k, h)
-		}
-		if l.menuOpen {
-			l.actionsMenu(k)
-		}
-		if l.rec.on {
-			l.recorderCard(k)
+		})
+	})
+	// What a notice says, assistive technology reads.
+	ui.Watch(l.of(func() int { return l.noticeGen }), func(int, int) {
+		if l.announce {
+			l.announce = false
+			c.Announce(l.notice)
 		}
 	})
-	if l.announce {
-		l.announce = false
-		c.Announce(l.notice)
-	}
+	// The mouse goes through the window but over the panel.
+	ui.Watch(l.of(func() [2]float32 {
+		switch {
+		case !l.shown:
+			return [2]float32{l.regionW, l.region}
+		case l.clip.open:
+			return [2]float32{clipWidth, expandedHeight}
+		}
+		return [2]float32{panelWidth, l.targetHeight()}
+	}), func(r, _ [2]float32) { l.setRegion(r[0], r[1]) })
+}
+
+// panel is the search panel: its search bar, and under it its rows, the
+// "no results" message, or, while it shrinks to its bar, what it showed;
+// its footer, its actions menu and its hotkey recorder over them.
+func (l *launcher) panel(k tokens) {
+	// The recorder takes every key.
+	ui.Show(l.of(func() bool { return !l.rec.on }), l.shortcuts)
+	target := l.of(l.targetHeight)
+	// What the panel lays out below its bar: the rows, the "no results"
+	// message, or, while it shrinks to its bar, what it showed.
+	body := l.of(func() float32 {
+		if l.compact() {
+			if len(l.rows) == 0 {
+				return noResultHeight
+			}
+			return expandedHeight
+		}
+		return l.targetHeight()
+	})
+	h := ui.AnimateTo(target, ui.Animation{Spring: ui.SpringOptions{Duration: 120 * time.Millisecond}})
+	panel := ui.Column().Style(style.Position(style.Absolute), style.Left(searchLeft), style.Top(marginTop), style.Width(panelWidth), style.Overflow(style.Clip),
+		style.Height(h.Get)).Material(glassOf(k, searchTint))
+	panelShadow(panelOutline(panel, k), k)
+	panel.Children(func() {
+		l.searchBar(k)
+		ui.Show(func() bool { return body() > barHeight }, func() {
+			ui.Column().Style(style.Height(func() float32 { return body() - barHeight }), style.NoShrink(true)).Children(func() {
+				l.windowsBanner(k)
+				dyn(&l.model, func() int {
+					switch {
+					case len(l.rows) > 0:
+						return 1
+					case l.loading && !l.loaded: // the apps come: no "no results" yet
+						return 0
+					}
+					return 2
+				}, func(what int) {
+					switch what {
+					case 1:
+						l.resultList(k)
+					case 2:
+						l.noResults(k)
+					}
+				})
+			})
+			l.footer(k, h)
+		})
+		ui.Show(l.of(func() bool { return l.menuOpen }), func() { l.actionsMenu(k) })
+		ui.Show(l.of(func() bool { return l.rec.on }), func() { l.recorderCard(k) })
+	})
 }
 
 // setRegion takes the mouse over the panel, w wide and h high, centred in
@@ -355,54 +381,47 @@ func (l *launcher) searchBar(k tokens) {
 		// middle meets the 20 pt text's: the caps' and the Chinese
 		// characters' ink are 0.75 and 1 below the row's middle.
 		gocastMark(k).Style(style.Margin(1, 0, 0, 0))
-		// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep l.query in a *ui.Signal and pass it
-		// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
-		field := ui.TextInputBase(&l.query).
+		field := ui.TextInputBase(l.query).
 			Placeholder(locales.SearchPlaceholder()).
-			OnTextKey(l.textKey).Bind(&l.input).Style(style.Grow(1), style.FontSize(20)).
-			Label(locales.SearchPlaceholder())
-
-		l.composing = field.Composing()
-		if l.selectAll {
+			OnTextKey(l.textKey).OnChange(l.typed)
+		field.Ref(&l.input).Style(style.Grow(1), style.FontSize(20)).
+			Label(locales.SearchPlaceholder()).AutoFocus()
+		l.field = field
+		if l.selectAll { // restored as it shows: typing replaces it
 			l.selectAll = false
-			field.SetTextSelection(0, len([]rune(l.query)))
+			field.SetTextSelection(0, len([]rune(l.query.Peek())))
 		}
-		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-		if field.Changed() {
-			l.filter()
-		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if l.loading && !l.loaded && !l.empty() {
-			ui.Spinner().Size(14, 14)
-		}
+		ui.Show(l.of(func() bool { return l.loading && !l.loaded && !l.empty() }), func() {
+			ui.Spinner().Style(style.Width(14), style.Height(14))
+		})
 	})
+}
+
+// typed is the user changing the query: the rows found for it.
+func (l *launcher) typed() {
+	l.filter()
+	l.changed()
 }
 
 // textKey takes the keys of the search field that move the choice and act
 // on it, as they come, before the field: none while the input method
 // composes, whose keys (arrows, Enter, Escape) are its own.
 func (l *launcher) textKey(key ui.TextKey) bool {
-	if l.composing {
+	if l.field != nil && l.field.Composing() {
 		return false
 	}
-	// Keys typed before this one may not have reached the view yet: act
-	// on the query as it is now (type-ahead, then Enter at once), and
-	// put the bound value back as it was, which the field writes as the
-	// next frame is built (writing it here would make the field take it
-	// as the app's, over what it holds).
-	bound := l.query
-	if q := key.Text(); q != l.query {
-		l.query = q
+	defer l.changed()
+	// Keys typed before this one have reached the query: act on it as it
+	// is now (type-ahead, then Enter at once).
+	if l.queryKey() != l.filtered && !l.compact() {
 		l.filter()
-		defer func() { l.query = bound }()
 	}
 	mods := key.Mods
 	switch {
 	case key.Key == ui.KeyEscape && mods == 0:
 		switch {
-		case l.query != "":
-			key.SetText("") // and the bound value
-			bound, l.query = "", ""
+		case l.query.Peek() != "":
+			key.SetText("") // and the query
 			l.filter()
 		case l.searchOnly && l.expanded: // back to the bar alone
 			l.expanded = false
@@ -447,176 +466,228 @@ func (l *launcher) expand() {
 	l.expanded = true
 	l.filtered = noQuery
 	l.filter()
-	if l.win != nil {
-		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-		l.win.Invalidate()
-	}
+	l.changed()
 }
 
-// choose chooses the row i, telling the list the app chose it (else it
-// keeps the choice on the item it had, or on none when the item is gone),
-// and shows it in the next frame.
+// choose chooses the row i, the list showing it chosen, and scrolls it
+// into view.
 func (l *launcher) choose(i int) {
-	l.list.Selected = &l.chosen
-	l.list.Choose(i)
+	l.chosen = i
+	key := ""
+	if i >= 0 && i < len(l.rows) {
+		key = l.rowKey(i)
+	}
+	l.sel.Set(key)
 	l.scroll = true
+	l.showChosen()
+}
+
+// showChosen scrolls the list to the row chosen, once it shows it.
+func (l *launcher) showChosen() {
+	if !l.scroll || l.list == nil || !l.list.Valid() {
+		return
+	}
+	l.scroll = false
+	if l.chosen >= 0 && l.chosen < len(l.rows) {
+		l.list.ScrollTo(l.chosen, 0)
+	}
 }
 
 func (l *launcher) resultList(k tokens) {
-	l.list.Selected = &l.chosen
-	// The keys move it from the field, which keeps the focus: the chosen
-	// row stays in Gocast's selection, never MyGo's gray.
-	l.list.KeepAccent = true
-	l.list.Key = l.rowKey
-	l.list.Label = l.rowLabel
-	var list ui.Element
 	ui.Themed(searchListTheme(k)).Style(style.Background(style.Transparent), style.Grow(1)).Children(func() { // the glass shows through
 		// Room at the end for the last row to scroll above the actions
 		// capsule, which floats over the list. The rows draw their
-		// selection themselves, the calculator's card its own way.
-		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-		// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
-		list = ui.List(&l.list, len(l.rows)).Style(style.Grow(1), style.Padding(0, listInset, capsuleInset+capsuleHeight+capsuleInset, listInset)).
-			Rows(func(r ui.ListRow) { l.row(k, r.Index, r.Selected()) })
+		// selection themselves, the calculator's card its own way. The
+		// keys move the choice from the field, which keeps the focus.
+		l.list = ui.List(l.of(func() []panelRow { return l.rows }), l.keyOf, func(r panelRow, lr ui.ListRow) { l.row(k, r, lr) }).
+			Select(l.sel).KeepFocus().KeepAccent().RowLabel(l.labelOf).
+			OnActivate(func(panelRow) {
+				if !l.compact() {
+					l.primary() // a double click
+				}
+				l.changed()
+			}).
+			Style(style.Grow(1), style.Padding(0, listInset, capsuleInset+capsuleHeight+capsuleInset, listInset))
+		l.list.OnChange(func() {
+			// A click chose a row: the keyboard stays in the field.
+			if i := l.rowOf(l.sel.Peek()); i >= 0 {
+				l.chosen = i
+			}
+			l.moved = true
+			l.input.Focus()
+			l.changed()
+		})
+		l.scroll = true
+		l.showChosen()
 	})
-	if l.scroll && l.chosen >= 0 && l.chosen < len(l.rows) {
-		l.scroll = false
-		l.list.ScrollIntoView(l.chosen)
+}
+
+// rowOf is the index of the row of key, or -1.
+func (l *launcher) rowOf(key string) int {
+	for i := range l.rows {
+		if l.rowKey(i) == key {
+			return i
+		}
 	}
-	if list.Changed() {
-		// A click chose a row: the keyboard stays in the field.
-		l.choose(l.chosen)
-		l.scroll = false
-		l.moved = true
-		l.input.Focus()
-	}
-	if list.Submitted() && !l.compact() {
-		l.primary() // a double click
-	}
+	return -1
 }
 
 // row shows a row, in the selection gray when chosen: the calculator's
 // card, Gocast's own item, or a search item.
-func (l *launcher) row(k tokens, i int, chosen bool) {
-	r := l.rows[i]
-	switch {
-	case r.calc:
-		l.calcRow(k, chosen)
-	case r.own >= 0:
-		l.ownRow(k, l.own[r.own], chosen)
-	default:
-		l.itemRow(k, r.item, chosen)
+func (l *launcher) row(k tokens, r panelRow, lr ui.ListRow) {
+	if r.calc {
+		l.calcRow(k, lr.Selected)
+		return
 	}
+	dyn(&l.model, func() rowLook { return l.lookOf(r) }, func(v rowLook) {
+		if v.own {
+			l.ownRow(k, v, lr.Selected)
+			return
+		}
+		l.itemRow(k, v, lr.Selected)
+	})
+}
+
+// rowLook is what a row shows, as of the state.
+type rowLook struct {
+	own                     bool // Gocast's own item
+	icon                    string
+	title, subtitle, tag    string
+	accel                   string
+	action                  string // an action's, for its diagram
+	app                     string // an app's path, for its icon
+	hasIcon, preset, dimmed bool
+	titleWidth              float32
+}
+
+// lookOf is what the row r shows now; nothing for a row the rows have
+// lost (the list drops it).
+func (l *launcher) lookOf(r panelRow) rowLook {
+	if r.own >= 0 {
+		if r.own >= len(l.own) {
+			return rowLook{}
+		}
+		o := l.own[r.own]
+		return rowLook{own: true, icon: o.symbol, title: o.label, accel: o.accel, tag: locales.SearchTagGocast()}
+	}
+	if r.item < 0 || r.item >= len(l.items) {
+		return rowLook{}
+	}
+	it := l.items[r.item]
+	e := l.entries[r.item]
+	v := rowLook{title: it.Title, subtitle: e.place, tag: locales.SearchTagApp(), accel: l.entryAccel(e)}
+	switch {
+	case e.own != "":
+		v.tag, v.icon = locales.SearchTagGocast(), ownSymbol(l.own, e.own)
+	case e.action != "":
+		v.tag, v.action = actionTag(e.action), e.action
+	case e.awake != awakeNone:
+		v.tag, v.subtitle, v.icon = locales.SearchTagSystem(), l.awakeSubtitle(e), awakeSymbol(e)
+		v.dimmed = e.awake == awakeHint // nothing to start yet (design.md 2.10)
+	case e.app == nil:
+		v.tag, v.preset = locales.SearchTagPreset(), true
+		if j := presets.Find(l.g.presets, e.preset); j >= 0 {
+			v.subtitle = l.g.presetSubtitle(l.g.presets[j])
+		}
+	default:
+		v.app = e.app.Path
+		v.hasIcon = l.icon(*e.app) != nil
+	}
+	if v.subtitle != "" {
+		v.titleWidth = textWidth(it.Title, 14)
+	}
+	return v
 }
 
 // ownRow shows Gocast's own item as a search result shows (design.md
 // 2.5a): its symbol on a square, its name, and "Gocast" at the right,
 // with its shortcut's keys before it on the row chosen alone.
-func (l *launcher) ownRow(k tokens, o ownItem, chosen bool) {
+func (l *launcher) ownRow(k tokens, v rowLook, chosen func() bool) {
 	listRow(k, chosen, func() {
-		symbolSquare(k, o.symbol)
-		listTitle(k, o.label)
+		symbolSquare(k, v.icon)
+		listTitle(k, v.title)
 		ui.Spacer()
-		if chosen {
-			rowKeycaps(k, o.accel)
-		}
-		listNote(k, locales.SearchTagGocast()).Style(style.NoShrink(true))
+		ui.Show(chosen, func() { rowKeycaps(k, v.accel) })
+		listNote(k, v.tag).Style(style.NoShrink(true))
 	})
 }
 
 // itemRow shows a search item: its icon, its name, a preset's folder and
 // command, and what it is.
-func (l *launcher) itemRow(k tokens, item int, chosen bool) {
-	c := ui.Current()
-	it := l.items[item]
-	e := l.entries[item]
-	subtitle := e.place // what tells an app from another of its name (design.md 2.3)
-	tag := locales.SearchTagApp()
-	switch {
-	case e.own != "":
-		tag = locales.SearchTagGocast()
-	case e.action != "":
-		tag = actionTag(e.action)
-	case e.awake != awakeNone:
-		tag, subtitle = locales.SearchTagSystem(), l.awakeSubtitle(e)
-	case e.app == nil:
-		tag = locales.SearchTagPreset()
-		if j := presets.Find(l.g.presets, e.preset); j >= 0 {
-			subtitle = l.g.presetSubtitle(l.g.presets[j])
-		}
-	}
+func (l *launcher) itemRow(k tokens, v rowLook, chosen func() bool) {
 	row := listRow(k, chosen, func() {
-		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		switch {
-		case e.own != "":
-			symbolSquare(k, ownSymbol(l.own, e.own))
-		case e.action != "":
-			listIcon(func() { actionSquare(k, e.action, iconSize, 6, 13, k.textOnGlass) })
-		case e.awake != awakeNone:
-			symbolSquare(k, awakeSymbol(e))
-		case e.app == nil:
+		case v.icon != "":
+			symbolSquare(k, v.icon)
+		case v.action != "":
+			listIcon(func() { actionSquare(k, v.action, iconSize, 6, 13, k.textOnGlass) })
+		case v.preset:
 			presetSquare(k)
 		default:
-			app := *e.app
 			listIcon(func() {
-				if b := l.icon(app); b != nil {
-					ui.Image(b).Size(iconCell, iconCell)
+				if v.hasIcon {
+					ui.Image(l.icons.get(v.app, v.app, func() *ui.Bitmap { return decodeIcon(v.app, iconCell) })).Style(style.Width(iconCell), style.Height(iconCell))
 				} else {
-					ui.Avatar(it.Title, nil).Size(iconSize, iconSize) // its initial
+					ui.Avatar(v.title, nil).Style(style.Width(iconSize), style.Height(iconSize)) // its initial
 				}
 			})
 		}
 		// The subtitle at most 40% of the row, cut in its middle; the
 		// title shrinking first, to 160 (or its width), then the subtitle
 		// (design.md 2.3).
-		title := listTitle(k, it.Title)
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if subtitle != "" {
-			// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
-			w, _ := c.MeasureText(0, ui.Span{Text: it.Title, Style: style.FontSize(14)})
-			// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Shrink is an attribute now: put s.Shrink(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Margin is an attribute now: put s.Margin(…) in the element's Style, given a signal or a function of the state
-			title.Margin(0, -2, 0, 0).Shrink(1000).MinWidth(min(w, listTitleLeast)) // 8 to the subtitle, not the row's 10
-			// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(subtitle).Style(style.FontSize(13), style.TextColor(k.textOnGlass), style.SingleLine(true), style.MaxWidth(listNoteMax), style.Shrink(1)).TruncateMiddle()
-
+		title := listTitle(k, v.title)
+		if v.subtitle != "" {
+			title.Style(style.Margin(0, -2, 0, 0), style.Shrink(1000), style.MinWidth(min(v.titleWidth, listTitleLeast))) // 8 to the subtitle, not the row's 10
+			ui.Text(v.subtitle).Style(style.FontSize(13), style.TextColor(k.textOnGlass), style.SingleLine(true), style.MaxWidth(listNoteMax), style.Shrink(1)).TruncateMiddle()
 		}
 		ui.Spacer()
-		if chosen { // the hotkey's keys, on the row chosen alone (design.md 2.3)
-			rowKeycaps(k, l.entryAccel(e))
-		}
-		listNote(k, tag).Style(style.NoShrink(true))
+		// The hotkey's keys, on the row chosen alone (design.md 2.3).
+		ui.Show(chosen, func() { rowKeycaps(k, v.accel) })
+		listNote(k, v.tag).Style(style.NoShrink(true))
 	})
-	if e.awake == awakeHint { // nothing to start yet (design.md 2.10)
-		// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
-		row.Style(ui.LiveOpacity(0.55))
+	if v.dimmed { // nothing to start yet (design.md 2.10)
+		row.Style(style.Opacity(0.55))
 	}
 }
 
 // rowKey keeps the choice on its row as the rows change: its item's ID.
-func (l *launcher) rowKey(i int) any {
-	r := l.rows[i]
+func (l *launcher) rowKey(i int) string { return l.keyOf(l.rows[i]) }
+
+// keyOf is the key of the row r: its item's ID, "calc" for the
+// calculator's card.
+func (l *launcher) keyOf(r panelRow) string {
 	switch {
 	case r.calc:
 		return "calc"
 	case r.own >= 0:
-		return l.own[r.own].id
+		if r.own < len(l.own) {
+			return l.own[r.own].id
+		}
+		return ""
+	case r.item >= 0 && r.item < len(l.items):
+		return l.items[r.item].ID
 	}
-	return l.items[r.item].ID
+	return ""
 }
 
 // rowLabel is what assistive technology reads of a row (copy.md 2.3):
 // Gocast's own item as the clipboard history's result, "Settings…,
 // Gocast", with its shortcut, chosen or not (copy.md 11.4).
-func (l *launcher) rowLabel(i int) string {
-	r := l.rows[i]
+func (l *launcher) rowLabel(i int) string { return l.labelOf(l.rows[i]) }
+
+// labelOf is rowLabel of the row r.
+func (l *launcher) labelOf(r panelRow) string {
 	switch {
 	case r.calc:
 		return l.card(time.Now()).label
 	case r.own >= 0:
+		if r.own >= len(l.own) {
+			return ""
+		}
 		o := l.own[r.own]
 		return o.label + listSep() + locales.SearchTagGocast() + hotkeySpoken(o.accel)
+	case r.item < 0 || r.item >= len(l.items):
+		return ""
 	}
 	return l.itemLabel(r.item)
 }
@@ -662,33 +733,33 @@ func (g *gocast) presetLabel(p presets.Preset) string {
 }
 
 func (l *launcher) noResults(k tokens) {
-	q := strings.TrimSpace(l.query)
 	ui.Column().Style(style.Grow(1), style.Justify(style.Center), style.Align(style.Center), style.Padding(0, 24)).Children(func() {
 		// Only the query is cut, at its end, the line at most 544 wide
 		// (design.md 2.6).
 		before, after := around(locales.SearchNoResults(queryMark), queryMark)
-		ui.Row().Style(style.MaxWidth(panelWidth - 96)).Label(locales.SearchNoResults(q)).Children(func() {
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			for i, part := range []string{before, q, after} {
-				if part == "" {
-					continue
+		dyn(&l.model, func() string { return strings.TrimSpace(l.query.Peek()) }, func(q string) {
+			ui.Row().Style(style.MaxWidth(panelWidth - 96)).Label(locales.SearchNoResults(q)).Children(func() {
+				for i, part := range []string{before, q, after} {
+					if part == "" {
+						continue
+					}
+					ui.Text(part).Style(style.FontSize(14), style.FontWeight(500), style.TextColor(k.text), style.SingleLine(true), style.Shrink(b2f(i == 1))).AccessHidden(true)
 				}
-				// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				t := ui.Text(part).Style(style.FontSize(14), style.FontWeight(500), style.TextColor(k.text), style.SingleLine(true), style.NoShrink(true)).AccessHidden(true)
-				if i == 1 {
-					// TODO(mygo 1.0): .Shrink is an attribute now: put s.Shrink(…) in the element's Style, given a signal or a function of the state
-					t.Shrink(1)
-				}
-			}
+			})
 		})
-		// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(locales.SearchNoResultsHint()).Style(style.FontSize(13), style.TextColor(k.textOnGlass), style.Margin(8, 0, 0, 0))
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if len(l.g.presets) == 0 {
-			// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Show(l.of(func() bool { return len(l.g.presets) == 0 }), func() {
 			ui.Text(locales.SearchNoPresetsHint()).Style(style.FontSize(13), style.TextColor(k.textOnGlass), style.Margin(4, 0, 0, 0))
-		}
+		})
 	})
+}
+
+// b2f is 1 for true, 0 for false.
+func b2f(b bool) float32 {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 // queryMark stands for the query in the no-results line, to find what is
@@ -707,36 +778,74 @@ func around(s, mark string) (before, after string) {
 // actions menu, each clickable, and one at the bottom left with a notice,
 // for a few seconds. h is the panel's height as drawn: with the search bar
 // alone the capsule is centred in it (capsuleBottom).
-func (l *launcher) footer(k tokens, h float32) {
+func (l *launcher) footer(k tokens, h *ui.Animated) {
+	bottom := func() float32 { return capsuleBottom(h.Get()) }
+	room := l.of(func() float32 { return noticeRoom(panelWidth, actionsCapsuleWidth(l.segments(k)...)) })
+	// A notice covers the new version pill while it shows (design.md 4.5).
+	dyn(&l.model, func() int {
+		switch v, _ := l.g.updates.pill(); {
+		case l.notice != "":
+			return 1
+		case v != "":
+			return 2
+		}
+		return 0
+	}, func(what int) {
+		switch what {
+		case 1:
+			noticeCapsule(k, capsuleInset, bottom, room, l.of(func() notice { return l.footerNotice(k) }))
+		case 2:
+			l.updatePill(k, capsuleInset, bottom, room)
+		}
+	})
+	dyn(&l.model, func() footerLook {
+		segs := l.segments(k)
+		f := footerLook{actions: segs[len(segs)-1].dim}
+		if len(segs) > 1 {
+			f.primary = segs[0].label
+		}
+		return f
+	}, func(footerLook) { actionsCapsule(k, capsuleInset, bottom, l.segments(k)...) })
+}
+
+// footerLook is what tells the actions capsule from another: its primary
+// action, and Actions dimmed.
+type footerLook struct {
+	primary string
+	actions bool
+}
+
+// can reports whether the result chosen, e, can be acted on: the
+// calculator's card with no answer can't, though Cmd-K opens its actions,
+// dimmed (design.md 2.3a).
+func (l *launcher) can(e entry, ok bool) bool {
+	return ok && (!e.calc || l.card(time.Now()).ok())
+}
+
+// segments are the actions capsule's: the primary action, and Actions.
+func (l *launcher) segments(k tokens) []segment {
 	e, ok := l.current()
-	// The calculator's card with no answer: Actions alone, dimmed, though
-	// Cmd-K opens them (design.md 2.3a).
-	// TODO(mygo 1.0): .ok is not in 1.0: see docs/ui/migration.md
-	can := ok && (!e.calc || l.card(time.Now()).ok())
+	can := l.can(e, ok)
 	var segs []segment
 	if can {
 		segs = append(segs, segment{label: primaryName(e), color: k.text, key: ui.KeyEnter, caps: []string{"↩"}, act: l.primary})
 	}
 	// No results: nothing to act on. The search bar alone: the
 	// suggestions (design.md 2.5a).
-	segs = append(segs, segment{label: locales.FooterActions(), color: k.textOnGlass, mods: ui.Cmd, key: ui.KeyK,
+	return append(segs, segment{label: locales.FooterActions(), color: k.textOnGlass, mods: ui.Cmd, key: ui.KeyK,
 		caps: []string{"⌘", "K"}, dim: !can && !l.compact(), act: l.toggleMenu})
-	bottom := capsuleBottom(h)
-	room := noticeRoom(panelWidth, actionsCapsuleWidth(segs...))
-	// A notice covers the new version pill while it shows (design.md 4.5).
-	if l.notice != "" {
-		n := notice{icon: "checkmark.circle", iconColor: k.textOnGlass, color: k.textOnGlass, text: l.notice}
-		if l.noticeDanger {
-			n.icon, n.iconColor, n.color = "exclamationmark.triangle.fill", k.danger, k.danger
-		}
-		if a := l.noticeAct; a != nil {
-			n = l.actionNoticeOf(k, *a)
-		}
-		noticeCapsule(k, capsuleInset, bottom, room, n)
-	} else if v, relaunching := l.g.updates.pill(); v != "" {
-		l.updatePill(k, capsuleInset, bottom, room, v, relaunching)
+}
+
+// footerNotice is the notice the footer says.
+func (l *launcher) footerNotice(k tokens) notice {
+	n := notice{icon: "checkmark.circle", iconColor: k.textOnGlass, color: k.textOnGlass, text: l.notice}
+	if l.noticeDanger {
+		n.icon, n.iconColor, n.color = "exclamationmark.triangle.fill", k.danger, k.danger
 	}
-	actionsCapsule(k, capsuleInset, bottom, segs...)
+	if a := l.noticeAct; a != nil {
+		n = l.actionNoticeOf(k, *a)
+	}
+	return n
 }
 
 // capsuleBottom is how far the actions capsule is from the bottom of the
@@ -827,13 +936,13 @@ func (l *launcher) toggleMenu() {
 	if _, ok := l.current(); !ok {
 		return
 	}
+	// Its field takes the focus as it shows (actionsMenu).
 	l.menuOpen = true
-	l.menuQuery = ""
+	l.menuQuery.Set("")
 	l.menuChosen = 0
 	l.menuItems = l.actions()
 	l.prefetchMole()
 	l.filterMenu()
-	l.menuInput.Focus()
 	l.redraw()
 }
 
@@ -843,14 +952,9 @@ func (l *launcher) closeMenu() {
 	l.redraw()
 }
 
-// redraw draws the panel again, for state changed outside a frame; a
-// panel drawn in a test has no window.
-func (l *launcher) redraw() {
-	if l.win != nil {
-		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-		l.win.Invalidate()
-	}
-}
+// redraw shows the state changed: the panel's bindings follow it. On the
+// main thread.
+func (l *launcher) redraw() { l.changed() }
 
 // actions are what the menu offers for the result chosen, its primary
 // action first (copy.md 2.2), then Hide from Search when it may be hidden
@@ -931,14 +1035,13 @@ func (l *launcher) rowActions() []action {
 // may come while the menu shows; design.md 2.3a).
 func (l *launcher) menuDim() bool {
 	e, ok := l.current()
-	// TODO(mygo 1.0): .ok is not in 1.0: see docs/ui/migration.md
 	return ok && e.calc && !l.card(time.Now()).ok()
 }
 
 func (l *launcher) filterMenu() {
 	l.menuShown = l.menuShown[:0]
 	for i, a := range l.menuItems {
-		if search.NewKey(a.label).Rank(l.menuQuery) >= 0 {
+		if search.NewKey(a.label).Rank(l.menuQuery.Peek()) >= 0 {
 			l.menuShown = append(l.menuShown, i)
 		}
 	}
@@ -956,18 +1059,15 @@ func (l *launcher) runMenu(i int) {
 	l.menuOpen = false
 	l.input.Focus()
 	a.run()
+	l.redraw()
 }
 
 func (l *launcher) menuKey(key ui.TextKey) bool {
-	if l.menuComposing {
+	if l.menuField != nil && l.menuField.Composing() {
 		return false
 	}
-	if q := key.Text(); q != l.menuQuery { // as in textKey
-		bound := l.menuQuery
-		l.menuQuery = q
-		l.filterMenu()
-		defer func() { l.menuQuery = bound }()
-	}
+	defer l.redraw()
+	l.filterMenu() // as in textKey: the keys typed before this one
 	mods := key.Mods
 	switch {
 	case key.Key == ui.KeyEscape && mods == 0:
@@ -987,43 +1087,40 @@ func (l *launcher) menuKey(key ui.TextKey) bool {
 }
 
 func (l *launcher) actionsMenu(k tokens) {
-	c := ui.Current()
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key("actionsMenu")
-	dim := l.menuDim()
 	popupMenu(k, 1, 1).Style(style.Right(capsuleInset), style.Bottom(capsuleInset+capsuleHeight+8)).Children(func() {
 		menuField(k, func() {
-			// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep l.menuQuery in a *ui.Signal and pass it
-			// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
-			f := ui.TextInputBase(&l.menuQuery).
+			f := ui.TextInputBase(l.menuQuery).
 				Placeholder(locales.ActionsPlaceholder()).
-				OnTextKey(l.menuKey).Bind(&l.menuInput).Style(style.Grow(1), style.FontSize(13)).
-				Label(locales.ActionsPlaceholder())
-
-			l.menuComposing = f.Composing()
-			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-			if f.Changed() {
+				OnTextKey(l.menuKey).OnChange(func() {
 				l.filterMenu()
-			}
+				l.redraw()
+			})
+			f.Ref(&l.menuInput).Style(style.Grow(1), style.FontSize(13)).
+				Label(locales.ActionsPlaceholder()).AutoFocus()
+			l.menuField = f
 		})
 		menuItems(func() {
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if len(l.menuShown) == 0 {
-				// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Show(l.of(func() bool { return len(l.menuShown) == 0 }), func() {
 				ui.Text(locales.ActionsNoMatch()).Style(style.FontSize(13), style.TextColor(k.textOnGlass), style.Padding(8))
-			}
-			for i, ai := range l.menuShown {
-				a := l.menuItems[ai]
-				idx := i
-				if a.danger {
-					if i > 0 { // the rows it follows shown: a line between
-						menuSeparator(k)
+			})
+			// The rows of the actions matching, by their index in the
+			// menu's; all dimmed while the calculator's card has no
+			// answer.
+			dyn(&l.model, l.menuDim, func(dim bool) {
+				ui.For(l.of(func() []int { return slices.Clone(l.menuShown) }), func(ai int) int { return ai }, func(ai int) {
+					a := l.menuItems[ai]
+					at := func() int { return slices.Index(l.menuShown, ai) }
+					chosen := l.of(func() bool { return at() == l.menuChosen })
+					run := func() { l.runMenu(at()) }
+					if a.danger {
+						// The rows it follows shown: a line between.
+						ui.Show(l.of(func() bool { return at() > 0 }), func() { menuSeparator(k) })
+						menuRowDanger(k, a.icon, a.label, a.caps, chosen, run)
+						return
 					}
-					menuRowDanger(k, a.icon, a.label, a.caps, i == l.menuChosen, func() { l.runMenu(idx) })
-					continue
-				}
-				menuRowDim(k, a.icon, a.label, "", a.caps, i == l.menuChosen, dim, func() { l.runMenu(idx) })
-			}
+					menuRowDim(k, a.icon, a.label, "", a.caps, chosen, dim, run)
+				})
+			})
 		})
 	})
 }
@@ -1038,6 +1135,7 @@ func (l *launcher) primary() { l.act(false) }
 func (l *launcher) secondary() { l.act(true) }
 
 func (l *launcher) act(second bool) {
+	defer l.redraw()
 	e, ok := l.current()
 	if !ok {
 		return
@@ -1051,7 +1149,7 @@ func (l *launcher) act(second bool) {
 			return
 		}
 		if scored(e.own) {
-			l.g.record(e.own, l.query)
+			l.g.record(e.own, l.query.Peek())
 		}
 		if i := ownIndex(l.own, e.own); i >= 0 && l.own[i].run != nil {
 			l.own[i].run()
@@ -1060,7 +1158,7 @@ func (l *launcher) act(second bool) {
 	}
 	if e.action != "" {
 		if !second {
-			l.g.record(l.currentID(), l.query)
+			l.g.record(l.currentID(), l.query.Peek())
 			l.g.runAction(e.action, fromPanel, l.target.app.PID)
 		}
 		return
@@ -1072,7 +1170,7 @@ func (l *launcher) act(second bool) {
 		l.awakeAct(e) // no usage: the rows keep their order (copy.md 18.1)
 		return
 	}
-	l.g.record(l.currentID(), l.query)
+	l.g.record(l.currentID(), l.query.Peek())
 	l.hide() // the keyboard goes back to the app the user was in first
 	if e.app == nil {
 		l.g.term.openPreset(e.preset, second)
@@ -1105,6 +1203,7 @@ func (l *launcher) say(text string, danger bool) {
 	l.noticeAct = nil
 	l.noticeGen++
 	l.fadeNotice()
+	l.redraw()
 }
 
 // sayAction shows what an action says in the footer (design.md 2.9):
@@ -1119,9 +1218,8 @@ func (l *launcher) sayAction(n actionNotice) {
 		l.fadeNoticeAfter(hiddenNoticeFor)
 	case n.settings == "":
 		l.fadeNotice()
-	default:
-		l.redraw()
 	}
+	l.redraw()
 }
 
 // fadeNotice clears the notice said last after a few seconds.
@@ -1137,11 +1235,10 @@ func (l *launcher) fadeNoticeAfter(d time.Duration) {
 		l.win.Update(func() {
 			if l.noticeGen == gen {
 				l.notice, l.noticeAct = "", nil
+				l.redraw()
 			}
 		})
 	})
-	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-	l.win.Invalidate()
 }
 
 // --- Items ---
@@ -1171,9 +1268,10 @@ func (l *launcher) ownItems() []ownItem {
 // rebuild makes the searchable items, the terminal presets then the apps,
 // and finds the rows again, keeping the choice on its row.
 func (l *launcher) rebuild() {
+	defer l.redraw()
 	// Keep the choice on its row as the apps come in, unless it is the
 	// first row the user left as it was: the new first row takes it.
-	var was any
+	was := ""
 	if _, ok := l.chosenRow(); ok {
 		was = l.rowKey(l.chosen)
 	}
@@ -1227,7 +1325,7 @@ func (l *launcher) rebuild() {
 	l.filtered = l.queryKey()
 	l.rows = l.find()
 	chosen := l.firstRow()
-	if !first && was != nil {
+	if !first && was != "" {
 		for i := range l.rows {
 			if l.rowKey(i) == was {
 				chosen = i
@@ -1265,7 +1363,7 @@ func (l *launcher) queryKey() string {
 	if l.empty() {
 		return ""
 	}
-	return l.query
+	return l.query.Peek()
 }
 
 // noQuery is l.filtered when no rows were found for the query.
@@ -1279,7 +1377,8 @@ func (l *launcher) find() []panelRow {
 		return suggestionRows(suggested(l.ranked, padIDs(l.g.presets), l.suggestable), l.itemIndex, l.own, l.shownOwn)
 	}
 	// Those hidden left out (design.md 4.4).
-	rows := l.awakeRows(l.withoutHidden(itemRows(search.Filter(l.items, l.query, l.g.usage.Choice(l.query, time.Now())))))
+	q := l.query.Peek()
+	rows := l.awakeRows(l.withoutHidden(itemRows(search.Filter(l.items, q, l.g.usage.Choice(q, time.Now())))))
 	if l.calcOn { // the calculator's card first (design.md 2.3a)
 		rows = append([]panelRow{{calc: true, item: -1, own: -1}}, rows...)
 	}
@@ -1387,10 +1486,8 @@ func (l *launcher) show() {
 	d := mygo.Screen.DisplayNearestPoint(mygo.Screen.CursorScreenPoint())
 	wa := d.WorkArea
 	l.win.SetPosition(wa.X+(wa.Width-windowWidth)/2, wa.Y+wa.Height/5-marginTop)
-	l.input.Focus()
+	// The search field takes the focus as the panel shows (searchBar).
 	l.win.Show()
-	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-	l.win.Invalidate() // draw the state changed outside a frame
 	if l.g.loadPresets() {
 		l.g.presetsChanged()
 	}
@@ -1401,12 +1498,14 @@ func (l *launcher) show() {
 // enterSearch is show's state: all of it changes before the window
 // shows, which then draws the search panel as its first frame.
 func (l *launcher) enterSearch(now time.Time) {
+	defer l.redraw()
 	l.clip.open = false
 	restore := restoring(l.hiddenAt, now)
 	// The setting as the panel shows: switched while it shows, it does not
 	// change (design.md 4.4).
 	l.searchOnly = l.g.settings.SearchOnly
 	l.shown = true
+	l.shows++
 	l.own = l.ownItems()
 	// Ranked as it shows, the suggestions do not move until it shows again
 	// with an empty query after 90 seconds (design.md 2.5a).
@@ -1414,16 +1513,16 @@ func (l *launcher) enterSearch(now time.Time) {
 		l.ranked = l.g.usage.Ranked(now)
 	}
 	if !restore {
-		l.query, l.filtered, l.rows, l.moved, l.expanded = "", noQuery, nil, false, false
+		l.query.Set("")
+		l.filtered, l.rows, l.moved, l.expanded = noQuery, nil, false, false
 		l.notice, l.noticeAct = "", nil
-		// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-		l.list = ui.ListState{}
 	}
 	l.filter() // afresh; as they were, if restored
-	l.selectAll = restore && l.query != ""
+	l.selectAll = restore && l.query.Peek() != ""
 	l.menuOpen = false
 	l.stopRecorder()
-	l.gen++ // appears at its size, without animating to it
+	// The panel is made anew as it shows (view): at its size, without
+	// animating to it, its list scrolled to the row chosen.
 }
 
 func (l *launcher) hide() {
@@ -1432,8 +1531,7 @@ func (l *launcher) hide() {
 	}
 	l.leave(time.Now())
 	l.win.Hide()
-	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-	l.win.Invalidate() // nothing, the frame the window keeps (see view)
+	l.redraw() // nothing, the frame the window keeps (see view)
 }
 
 // leave is hide's state: the search panel kept for 90 seconds, the

@@ -118,7 +118,7 @@ func (l *launcher) prefetchMole() {
 // since the panel showed, else once found (off the main thread).
 func (l *launcher) withMole(fn func(mo string, list []uninstall.Entry)) {
 	c := l.mole
-	if c != nil && c.gen == l.gen {
+	if c != nil && c.gen == l.shows {
 		switch {
 		case fn == nil:
 		case c.done:
@@ -128,7 +128,7 @@ func (l *launcher) withMole(fn func(mo string, list []uninstall.Entry)) {
 		}
 		return
 	}
-	c = &moleCache{gen: l.gen}
+	c = &moleCache{gen: l.shows}
 	if fn != nil {
 		c.then = append(c.then, fn)
 	}

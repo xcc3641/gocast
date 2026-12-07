@@ -269,7 +269,7 @@ func (l *launcher) awakeRows(rows []panelRow) []panelRow {
 	// of a length or time typed, nor the hint's, which follow its switch
 	// (design.md 4.4).
 	shown := !l.itemHidden(toggle)
-	if m, ok := keepawake.ParseQuery(l.query); ok && shown {
+	if m, ok := keepawake.ParseQuery(l.query.Peek()); ok && shown {
 		e := entry{awake: awakeHint}
 		title := locales.AwakeUntilBare()
 		if !m.NeedTime {
@@ -293,7 +293,7 @@ func (l *launcher) awakeRows(rows []panelRow) []panelRow {
 			awake = append(awake, r)
 		}
 	}
-	if shown && !slices.ContainsFunc(awake, func(r panelRow) bool { return r.item == toggle }) && keepawake.Commanded(l.query) {
+	if shown && !slices.ContainsFunc(awake, func(r panelRow) bool { return r.item == toggle }) && keepawake.Commanded(l.query.Peek()) {
 		awake = append(awake, panelRow{item: toggle, own: -1})
 	}
 	if len(awake) == 0 {
@@ -349,13 +349,13 @@ func (l *launcher) awakeAct(e entry) {
 	// in its place (Keep Awake and Stop Keeping Awake): the typed row as
 	// Stop Keeping Awake comes over it or goes.
 	at := l.chosen
-	var was any
+	was := ""
 	if at >= 0 && at < len(l.rows) {
 		was = l.rowKey(at)
 	}
 	defer func() {
 		for i := range l.rows {
-			if was != nil && l.rowKey(i) == was {
+			if was != "" && l.rowKey(i) == was {
 				l.choose(i)
 				return
 			}
