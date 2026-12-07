@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/settings"
@@ -310,7 +311,7 @@ func TestSplitDividerGrab(t *testing.T) {
 		grab bool
 	}{{-5.1, false}, {-4.1, false}, {-3.9, true}, {0, true}, {0.5, true}, {4.9, true}, {5.1, false}, {6, false}} {
 		tt.Move(x+c.dx, y)
-		if got := tt.Cursor() == ui.CursorResizeEW; got != c.grab {
+		if got := tt.Cursor() == style.CursorResizeEW; got != c.grab {
 			t.Errorf("at line %+v: resize arrows %v, want %v", c.dx, got, c.grab)
 		}
 	}
@@ -325,7 +326,7 @@ func TestSplitDividerGrab(t *testing.T) {
 		grab bool
 	}{{-4.1, false}, {-3.9, true}, {4.9, true}, {5.1, false}} {
 		tt.Move(x, y+c.dy)
-		if got := tt.Cursor() == ui.CursorResizeNS; got != c.grab {
+		if got := tt.Cursor() == style.CursorResizeNS; got != c.grab {
 			t.Errorf("at line %+v: resize arrows %v, want %v", c.dy, got, c.grab)
 		}
 	}
@@ -835,7 +836,7 @@ func TestSplitOverlayFullBleed(t *testing.T) {
 	p.lookChanged()
 	tt.Frame()
 	th := *p.look.theme
-	th.Background = ui.RGB(255, 0, 0)
+	th.Background = style.RGB(255, 0, 0)
 	p.look.theme = &th
 	tt.Key(ui.Cmd, ui.KeyD)
 	settle(tt)

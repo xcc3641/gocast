@@ -11,6 +11,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/sfsymbols"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/rex"
@@ -144,6 +145,7 @@ func (p *termPanel) copyRexDiagnostics(now time.Time) {
 	p.rexCopied = now.Add(rexCopiedFor)
 	p.rexCopiedSay = true
 	if p.win != nil {
+		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 		p.win.Invalidate()
 	}
 }
@@ -151,20 +153,24 @@ func (p *termPanel) copyRexDiagnostics(now time.Time) {
 // rexCopyButton is Copy Diagnostics (design.md 4.4): a text button in
 // the accent, underlined under the pointer; Copied, with a check, while
 // copied.
-func (p *termPanel) rexCopyButton(c *ui.Context, k tokens, now time.Time, copied bool) {
+func (p *termPanel) rexCopyButton(k tokens, now time.Time, copied bool) {
+	c := ui.Current()
 	label, symbol := locales.TermRexCopyDiagnostics(), "doc.on.doc"
 	if copied {
 		label, symbol = locales.TermRexCopied(), "checkmark"
 	}
-	accent := c.Theme().Accent
+	accent := style.Palette.Accent
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("rex-copy")
-	b := ui.ButtonBase(c).Gap(4).Padding(2, 4).Margin(12, 0, 0, 0).Label(label).Cursor(ui.CursorPointer).
+	b := ui.ButtonBase().Style(style.Gap(4), style.Padding(2, 4), style.Margin(12, 0, 0, 0), style.Cursor(style.CursorPointer)).Label(label).
 		OnClick(func() { p.copyRexDiagnostics(now) })
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	hot := b.Hovered()
 	b.Children(func() {
-		sfsymbols.Symbol(c, symbol).Size(12).Color(accent)
-		t := ui.Text(c, label).FontSize(12).TextColor(accent).SingleLine().AccessHidden(true)
+		sfsymbols.Symbol(symbol).Size(12).Color(accent)
+		t := ui.Text(label).Style(style.FontSize(12), style.TextColor(accent), style.SingleLine(true)).AccessHidden(true)
 		if hot {
+			// TODO(mygo 1.0): .Underline is an attribute now: put s.Underline(…) in the element's Style, given a signal or a function of the state
 			t.Underline()
 		}
 	})
@@ -243,6 +249,7 @@ func (p *termPanel) rexTick() {
 	if now := rexNow(); p.rexAuto.due(now) {
 		p.rexAuto.tried(now)
 		if p.win != nil {
+			// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 			p.win.Invalidate() // reconnecting, from the first
 		}
 		if !p.rexTrying {

@@ -44,12 +44,12 @@ func renamePanel(t *testing.T, titles ...string) (p *termPanel, tt *ui.Tester, s
 		p.tabs = append(p.tabs, tabsOf(&session{key: p.keys, presetID: pr.ID, preset: pr, fontSize: 13, host: host, id: id})...)
 	}
 	focused, field := false, false
-	tt = ui.NewTester(func(c *ui.Context) {
-		p.view(c)
+	tt = ui.NewTester(func() {
+		p.view()
 		if s := p.current(); s != nil {
-			focused = s.focus.Focused(c)
+			focused = s.focus.Focused()
 		}
-		field = p.ren != nil && p.ren.input.Focused(c)
+		field = p.ren != nil && p.ren.input.Focused()
 	}, 1000, 600)
 	tt.Frame()
 	real := terminal.Load() == nil

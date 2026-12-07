@@ -10,6 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 )
@@ -24,7 +25,7 @@ type ruleData struct{}
 
 // Ink is the color a rule is drawn in, asked as it draws, for it to
 // follow the appearance; nil draws it gray.
-type Ink func() ui.Color
+type Ink func() style.Color
 
 // Rule returns a horizontal rule: an attachment far wider than any
 // editor, which the editor scales down to its width, a hairline drawn
@@ -33,7 +34,7 @@ func Rule(ink Ink) *richtext.Attachment {
 	return &richtext.Attachment{
 		Width: 4000, Height: 120, Name: ruleMark, Data: ruleData{},
 		Draw: func(p *ui.Painter, r ui.Rect) {
-			color := ui.RGBA(128, 128, 128, 0.4)
+			color := style.RGBA(128, 128, 128, 0.4)
 			if ink != nil {
 				color = ink()
 			}

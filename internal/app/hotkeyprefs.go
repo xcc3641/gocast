@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/plugins/sfsymbols"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/keepawake"
@@ -106,6 +107,8 @@ type hkLine struct {
 	row   int
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // hotkeyPage is the state of Settings › Search & Shortcuts.
 type hotkeyPage struct {
 	rows []hkRow // all, by group, in their order
@@ -132,7 +135,7 @@ type hotkeyPage struct {
 	lost   bool // the recorder lost the focus: cancel
 	// composing: the input method composes in the search field.
 	composing bool
-	accent    ui.Color // the window's, for the recorder recording
+	accent    style.Color // the window's, for the recorder recording
 	// theme is the window's, for the switches: the list's has no
 	// accent.
 	theme ui.Theme
@@ -362,7 +365,7 @@ func (p *prefsWindow) filterHotkeys(top bool) {
 	p.layoutHotkeys()
 	if top {
 		h.list.Choose(0)
-		h.list.ScrollTo(0, ui.Start)
+		h.list.ScrollTo(0, style.Start)
 	}
 }
 
@@ -792,38 +795,43 @@ func (p *prefsWindow) resetShortcut(row int) {
 
 // --- Drawing ---
 
-func (p *prefsWindow) shortcutsPage(c *ui.Context, k tokens) {
+func (p *prefsWindow) shortcutsPage(k tokens) {
+	c := ui.Current()
 	p.syncHotkeyRows()
 	h := &p.hk
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if !p.isRecording() {
-		if c.Shortcut(ui.Cmd, ui.KeyF) {
+		ui.Shortcut(ui.Cmd, ui.KeyF, func() {
 			h.search.Focus()
-		}
-		if c.Shortcut(ui.Cmd, ui.KeyBackspace) {
+		})
+		ui.Shortcut(ui.Cmd, ui.KeyBackspace, func() {
 			if r := p.hkRowAt(h.chosen); r != nil {
 				p.clearRow(r)
 			}
-		}
+		})
 	}
-	p.spotlightNotice(c, k)
-	ui.Text(c, locales.HotkeysIntro()).FontSize(12).TextColor(k.textSecondary).MaxLines(2).Margin(0, 0, 14, 0).Shrink(0)
-	ui.Row(c).Height(28).Shrink(0).Gap(10).AlignItems(ui.Center).Margin(0, 0, 10, 0).Children(func() {
-		p.hotkeySearch(c, k)
-		ui.Themed(c, segmentTheme(c)).Background(ui.Transparent).Shrink(0).Children(func() {
-			seg := ui.Segmented(c, &h.filter, locales.HotkeysFilterAll(), locales.HotkeysFilterSet(),
-				locales.HotkeysFilterHidden()).Height(28).FontSize(12).Shrink(0).Label(locales.HotkeysFilter())
+	p.spotlightNotice(k)
+	// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Text(locales.HotkeysIntro()).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.MaxLines(2), style.Margin(0, 0, 14, 0), style.NoShrink(true))
+	ui.Row().Style(style.Height(28), style.NoShrink(true), style.Gap(10), style.Align(style.Center), style.Margin(0, 0, 10, 0)).Children(func() {
+		p.hotkeySearch(k)
+		ui.Themed(segmentTheme()).Style(style.Background(style.Transparent), style.NoShrink(true)).Children(func() {
+			// TODO(mygo 1.0): ui.Segmented takes a signal in 1.0, not a pointer: keep h.filter in a *ui.Signal and pass it
+			seg := ui.Segmented(&h.filter, locales.HotkeysFilterAll(), locales.HotkeysFilterSet(),
+				locales.HotkeysFilterHidden()).Style(style.Height(28), style.FontSize(12), style.NoShrink(true)).Label(locales.HotkeysFilter())
+			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 			if seg.Changed() {
 				p.stopRecording(false)
 				p.filterHotkeys(true)
 			}
 		})
 	})
-	card(c, k).Grow(1).Shrink(1).Padding(hkListPad).Children(func() {
+	card(k).Style(style.Grow(1), style.Shrink(1), style.Padding(hkListPad)).Children(func() {
 		if len(h.lines) == 0 {
-			p.hotkeysEmpty(c, k)
+			p.hotkeysEmpty(k)
 			return
 		}
-		p.hotkeyList(c, k)
+		p.hotkeyList(k)
 	})
 	if h.rec.say != "" {
 		c.Announce(h.rec.say)
@@ -834,26 +842,33 @@ func (p *prefsWindow) shortcutsPage(c *ui.Context, k tokens) {
 // hotkeySearch is the search field over the list (design.md 4.4): 28
 // high, 7 round, a magnifying glass at its left, a button clearing it
 // while it holds any.
-func (p *prefsWindow) hotkeySearch(c *ui.Context, k tokens) {
+func (p *prefsWindow) hotkeySearch(k tokens) {
 	h := &p.hk
-	ui.Row(c).Grow(1).Shrink(1).Height(28).Radius(7).Background(k.cardFill).Border(1, k.hairline).Padding(0, 6, 0, 8).Gap(6).AlignItems(ui.Center).Children(func() {
-		sfsymbols.Symbol(c, "magnifyingglass").Size(12).Color(k.textSecondary)
-		field := ui.TextInputBase(c, &h.query).Bind(&h.search).Grow(1).Shrink(1).FontSize(13).
-			Placeholder(locales.HotkeysSearch()).Label(locales.HotkeysSearch()).OnTextKey(p.searchKey)
+	// TODO(mygo 1.0): .Background(k.cardFill) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(style.Grow(1), style.Shrink(1), style.Height(28), style.Radius(7), style.Background(k.cardFill), style.BorderWidth(1), style.BorderColor(k.hairline), style.Padding(0, 6, 0, 8), style.Gap(6), style.Align(style.Center)).Children(func() {
+		sfsymbols.Symbol("magnifyingglass").Size(12).Color(k.textSecondary)
+		// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep h.query in a *ui.Signal and pass it
+		// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+		field := ui.TextInputBase(&h.query).
+			Placeholder(locales.HotkeysSearch()).OnTextKey(p.searchKey).Bind(&h.search).Style(style.Grow(1), style.Shrink(1), style.FontSize(13)).
+			Label(locales.HotkeysSearch())
 		h.composing = field.Composing()
+		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 		if field.Changed() {
 			p.stopRecording(false)
 			p.filterHotkeys(true)
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if h.query != "" {
 			// Out of assistive technology's way, as Escape empties the
 			// field too (no copy for it).
-			b := ui.Box(c).Size(16, 16).Shrink(0).Center().AccessHidden(true).OnClick(func() {
+			b := ui.Box().Size(16, 16).Style(style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center)).AccessHidden(true).OnClick(func() {
 				h.query = ""
 				p.filterHotkeys(true)
 				h.search.Focus()
 			})
-			b.Children(func() { sfsymbols.Symbol(c, "xmark.circle.fill").Size(12).Color(k.textSecondary) })
+			b.Children(func() { sfsymbols.Symbol("xmark.circle.fill").Size(12).Color(k.textSecondary) })
 		}
 	})
 }
@@ -940,17 +955,19 @@ func (p *prefsWindow) moveChoice(d int) {
 }
 
 // hotkeysEmpty says why the list is empty, in its middle.
-func (p *prefsWindow) hotkeysEmpty(c *ui.Context, k tokens) {
+func (p *prefsWindow) hotkeysEmpty(k tokens) {
 	text := locales.HotkeysNoMatch()
 	if p.hk.filter == hkFilterHidden && strings.TrimSpace(p.hk.query) == "" {
 		text = locales.HiddenEmpty() // copy.md 19.4
 	}
-	ui.Column(c).Grow(1).Justify(ui.Center).AlignItems(ui.Center).Padding(0, 20).Children(func() {
-		ui.Text(c, text).FontSize(13).TextColor(k.textSecondary).TextAlign(ui.Center).MaxWidth(hkNoteWidth).Role(ui.RoleStatus)
+	ui.Column().Style(style.Grow(1), style.Justify(style.Center), style.Align(style.Center), style.Padding(0, 20)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(text).Style(style.FontSize(13), style.TextColor(k.textSecondary), style.TextAlign(style.Center), style.MaxWidth(hkNoteWidth)).Role(ui.RoleStatus)
 	})
 }
 
-func (p *prefsWindow) hotkeyList(c *ui.Context, k tokens) {
+func (p *prefsWindow) hotkeyList(k tokens) {
+	c := ui.Current()
 	h := &p.hk
 	h.list.Selected = &h.chosen
 	// Up, Down and Return move it from the search field too, which has the
@@ -963,11 +980,13 @@ func (p *prefsWindow) hotkeyList(c *ui.Context, k tokens) {
 		n++
 	}
 	var list ui.Element
-	h.accent = c.Theme().Accent // the list's theme has none
+	h.accent = style.Palette.Accent // the list's theme has none
 	h.theme = *c.Theme()
 	// The rows draw their own choice, 6 round (design.md 4.4).
-	ui.Themed(c, searchListTheme(c, k)).Background(ui.Transparent).Grow(1).Children(func() {
-		list = ui.List(c, &h.list, n).Grow(1).Rows(func(r ui.ListRow) { p.hotkeyRow(c, k, r) })
+	ui.Themed(searchListTheme(k)).Style(style.Background(style.Transparent), style.Grow(1)).Children(func() {
+		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+		// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
+		list = ui.List(&h.list, n).Style(style.Grow(1)).Rows(func(r ui.ListRow) { p.hotkeyRow(k, r) })
 	})
 	if h.chosen >= len(h.lines) && len(h.lines) > 0 { // the line under the rows is not chosen
 		h.list.Choose(len(h.lines) - 1)
@@ -976,11 +995,11 @@ func (p *prefsWindow) hotkeyList(c *ui.Context, k tokens) {
 	// chosen; Left and Right collapse and expand.
 	if !p.isRecording() {
 		switch {
-		case h.list.Shortcut(c, 0, ui.KeySpace):
+		case h.list.Shortcut(0, ui.KeySpace):
 			p.toggleShown()
-		case h.list.Shortcut(c, 0, ui.KeyLeft):
+		case h.list.Shortcut(0, ui.KeyLeft):
 			p.foldKey(true)
-		case h.list.Shortcut(c, 0, ui.KeyRight):
+		case h.list.Shortcut(0, ui.KeyRight):
 			p.foldKey(false)
 		}
 	}
@@ -1006,15 +1025,17 @@ func (p *prefsWindow) hotkeyList(c *ui.Context, k tokens) {
 // over the first; the arrow, the name, how many rows, how many of them
 // hidden; the group's switch. A click but on the switch collapses or
 // expands it.
-func (p *prefsWindow) groupTitle(c *ui.Context, k tokens, lr ui.ListRow, group string) {
+func (p *prefsWindow) groupTitle(k tokens, lr ui.ListRow, group string) {
 	n, hidden := p.groupCounts(group)
-	ui.Column(c).Shrink(0).Children(func() {
+	ui.Column().Style(style.NoShrink(true)).Children(func() {
 		if lr.Index > 0 {
-			ui.Box(c).Height(1).Shrink(0).Margin(0, 2).Background(k.hairline).AccessHidden(true)
+			// TODO(mygo 1.0): .Background(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(style.Height(1), style.NoShrink(true), style.Margin(0, 2), style.Background(k.hairline)).AccessHidden(true)
 		}
-		row := ui.Row(c).Height(hkTitleHeight).Shrink(0).Padding(0, hkRowPad).Radius(6).AlignItems(ui.Center).
+		row := ui.Row().Style(style.Height(hkTitleHeight), style.NoShrink(true), style.Padding(0, hkRowPad), style.Radius(6), style.Align(style.Center)).
 			OnClick(func() { p.toggleGroup(group) })
 		if lr.Selected() {
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			row.Background(k.selection)
 		}
 		row.Children(func() {
@@ -1022,18 +1043,20 @@ func (p *prefsWindow) groupTitle(c *ui.Context, k tokens, lr ui.ListRow, group s
 			if p.collapsed(group) {
 				arrow = "chevron.right"
 			}
-			ui.Box(c).Size(16, 16).Shrink(0).Center().AccessHidden(true).Children(func() {
-				sfsymbols.Symbol(c, arrow).Size(10).Weight(sfsymbols.Semibold).Color(k.textSecondary)
+			ui.Box().Size(16, 16).Style(style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center)).AccessHidden(true).Children(func() {
+				sfsymbols.Symbol(arrow).Size(10).Weight(sfsymbols.Semibold).Color(k.textSecondary)
 			})
-			ui.Text(c, groupName(group)).FontSize(13).FontWeight(600).TextColor(k.text).SingleLine().Shrink(1).Margin(0, 6, 0, 4).AccessHidden(true)
+			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(groupName(group)).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1), style.Margin(0, 6, 0, 4)).AccessHidden(true)
 			count := strconv.Itoa(n)
 			if hidden > 0 && p.hk.filter != hkFilterHidden {
 				count += " · " + locales.GroupHiddenCount(hidden)
 			}
-			ui.Text(c, count).FontSize(12).TextColor(k.textSecondary).FontFeatures("tnum").SingleLine().Shrink(0).AccessHidden(true)
-			ui.Box(c).Grow(1)
+			// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(count).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.FontFeatures("tnum"), style.SingleLine(true), style.NoShrink(true)).AccessHidden(true)
+			ui.Box().Style(style.Grow(1))
 			on := p.groupShown(group)
-			if p.smallSwitch(c, &on, locales.GroupShowTip(), locales.GroupSwitchSpoken(groupName(group))) {
+			if p.smallSwitch(&on, locales.GroupShowTip(), locales.GroupSwitchSpoken(groupName(group))) {
 				p.setGroupShown(group, on)
 			}
 		})
@@ -1043,10 +1066,13 @@ func (p *prefsWindow) groupTitle(c *ui.Context, k tokens, lr ui.ListRow, group s
 // smallSwitch is the small switch of the list, 32 by 18 (design.md
 // 4.4), rather than the regular one of the other pages, in the window's
 // accent; it reports whether it was turned.
-func (p *prefsWindow) smallSwitch(c *ui.Context, on *bool, tip, label string) bool {
+func (p *prefsWindow) smallSwitch(on *bool, tip, label string) bool {
 	changed := false
-	ui.Themed(c, &p.hk.theme).Background(ui.Transparent).Shrink(0).Children(func() {
-		sw := ui.Switch(c, on).Size(hkSwitchW, hkSwitchH).Radius(hkSwitchH / 2).Shrink(0).Tooltip(tip).Label(label)
+	// TODO(mygo 1.0): ui.Themed takes a signal in 1.0, not a pointer: keep p.hk.theme in a *ui.Signal and pass it
+	ui.Themed(&p.hk.theme).Style(style.Background(style.Transparent), style.NoShrink(true)).Children(func() {
+		// TODO(mygo 1.0): ui.Switch takes a label in 1.0, as Checkbox does: ui.Switch(on, "Label")
+		sw := ui.Switch(on).Size(hkSwitchW, hkSwitchH).Style(style.Radius(hkSwitchH/2), style.NoShrink(true)).Tooltip(tip).Label(label)
+		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 		changed = sw.Changed()
 	})
 	return changed
@@ -1055,15 +1081,17 @@ func (p *prefsWindow) smallSwitch(c *ui.Context, on *bool, tip, label string) bo
 // hotkeyRow draws a line: a group's title, or a row: icon, name,
 // recorder, switch; under it, while it records or something is wrong, a
 // line saying so (design.md 4.4).
-func (p *prefsWindow) hotkeyRow(c *ui.Context, k tokens, lr ui.ListRow) {
+func (p *prefsWindow) hotkeyRow(k tokens, lr ui.ListRow) {
 	if g, ok := p.hkTitleAt(lr.Index); ok {
-		p.groupTitle(c, k, lr, g)
+		p.groupTitle(k, lr, g)
 		return
 	}
 	r := p.hkRowAt(lr.Index)
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if r == nil {
-		ui.Box(c).Height(hkNoteHeight).Shrink(0).Center().Padding(0, 20).AccessHidden(true).Children(func() {
-			ui.Text(c, locales.HotkeysNoneSet()).FontSize(13).TextColor(k.textSecondary).TextAlign(ui.Center).MaxWidth(hkNoteWidth)
+		ui.Box().Style(style.Height(hkNoteHeight), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center), style.Padding(0, 20)).AccessHidden(true).Children(func() {
+			// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.HotkeysNoneSet()).Style(style.FontSize(13), style.TextColor(k.textSecondary), style.TextAlign(style.Center), style.MaxWidth(hkNoteWidth))
 		})
 		return
 	}
@@ -1074,37 +1102,45 @@ func (p *prefsWindow) hotkeyRow(c *ui.Context, k tokens, lr ui.ListRow) {
 	desc, descColor, movable := p.rowDesc(r, accel, recording, k)
 	target := float32(hkRowHeight)
 	if desc != "" {
-		target = p.descHeight(c, desc, movable)
+		target = p.descHeight(desc, movable)
 	}
-	box := ui.Column(c).Shrink(0).Padding(0, hkRowPad).Radius(6).Clip()
+	box := ui.Column().Style(style.NoShrink(true), style.Padding(0, hkRowPad), style.Radius(6), style.Overflow(style.Clip))
+	// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
+	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.NewAnimated) or animate the element's style with ui.Animate(…) (see docs/ui/migration.md#animation)
 	box.Height(box.AnimateWith("height", target, hkExpandFor, ui.EaseOut))
 	if chosen {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		box.Background(k.selection)
 	}
 	if r.missing {
 		box.Tooltip(locales.HotkeysAppMissingTip())
 	}
 	box.Children(func() {
-		ui.Row(c).Height(hkRowHeight).Shrink(0).AlignItems(ui.Center).Children(func() {
-			p.rowIcon(c, k, r)
-			ui.Row(c).Grow(1).Shrink(1).Margin(0, hkRecGap, 0, 10).Gap(8).AlignItems(ui.Center).Children(func() {
-				name := ui.Text(c, r.name).FontSize(13).TextColor(k.text).SingleLine().Shrink(1).AccessHidden(true)
+		ui.Row().Style(style.Height(hkRowHeight), style.NoShrink(true), style.Align(style.Center)).Children(func() {
+			p.rowIcon(k, r)
+			ui.Row().Style(style.Grow(1), style.Shrink(1), style.Margin(0, hkRecGap, 0, 10), style.Gap(8), style.Align(style.Center)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				name := ui.Text(r.name).Style(style.FontSize(13), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1)).AccessHidden(true)
+				// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				switch {
 				case r.missing:
+					// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 					name.TextColor(k.textSecondary)
-					ui.Text(c, locales.HotkeysAppMissing()).FontSize(12).TextColor(k.textSecondary).SingleLine().Shrink(0).AccessHidden(true)
+					// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(locales.HotkeysAppMissing()).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.SingleLine(true), style.NoShrink(true)).AccessHidden(true)
 				case r.own == 1 && p.g.spotlight:
-					ui.Text(c, locales.ShortcutSpotlightBusy()).FontSize(12).TextColor(k.textSecondary).SingleLine().Shrink(0).AccessHidden(true)
+					// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(locales.ShortcutSpotlightBusy()).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.SingleLine(true), style.NoShrink(true)).AccessHidden(true)
 				}
 			})
-			p.recorder(c, k, lr.Index, r, accel, recording, hot, desc != "" && descColor == k.danger)
+			p.recorder(k, lr.Index, r, accel, recording, hot, desc != "" && descColor == k.danger)
 			// The switch, or its room (design.md 4.4: the search panel's
 			// own shortcut has none).
-			cell := ui.Box(c).Size(hkSwitchW, hkSwitchH).Shrink(0).Margin(0, 0, 0, hkSwitchGap)
+			cell := ui.Box().Size(hkSwitchW, hkSwitchH).Style(style.NoShrink(true), style.Margin(0, 0, 0, hkSwitchGap))
 			if r.searchID != "" {
 				cell.Children(func() {
 					on := !p.rowHidden(r)
-					if p.smallSwitch(c, &on, locales.RowShowTip(), locales.RowSwitchSpoken(r.name)) {
+					if p.smallSwitch(&on, locales.RowShowTip(), locales.RowSwitchSpoken(r.name)) {
 						p.setRowShown(r, on)
 					}
 				})
@@ -1113,13 +1149,17 @@ func (p *prefsWindow) hotkeyRow(c *ui.Context, k tokens, lr ui.ListRow) {
 		if desc == "" {
 			return
 		}
-		ui.Row(c).Shrink(0).Padding(0, 0, 0, hkDescLeft).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, desc).FontSize(12).TextColor(descColor).MaxLines(2).Shrink(1).AccessHidden(true)
+		ui.Row().Style(style.NoShrink(true), style.Padding(0, 0, 0, hkDescLeft), style.Gap(8), style.Align(style.Center)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(descColor) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(desc).Style(style.FontSize(12), style.TextColor(descColor), style.MaxLines(2), style.Shrink(1)).AccessHidden(true)
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if movable {
-				b := ui.Box(c).Height(20).Padding(0, 8).Radius(5).Background(k.keycap).Center().Shrink(0).
+				// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				b := ui.Box().Style(style.Height(20), style.Padding(0, 8), style.Radius(5), style.Background(k.keycap), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).
 					Role(ui.RoleButton).Label(locales.HotkeysUseHere()).OnClick(p.useHere)
 				b.Children(func() {
-					ui.Text(c, locales.HotkeysUseHere()).FontSize(12).TextColor(k.text).SingleLine()
+					// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(locales.HotkeysUseHere()).Style(style.FontSize(12), style.TextColor(k.text), style.SingleLine(true))
 				})
 			}
 		})
@@ -1129,7 +1169,7 @@ func (p *prefsWindow) hotkeyRow(c *ui.Context, k tokens, lr ui.ListRow) {
 // rowDesc is the line under a row: while it records, the hint or what is
 // wrong with the shortcut pressed; else what stands wrong with its own,
 // as one the system refused; "" for none.
-func (p *prefsWindow) rowDesc(r *hkRow, accel string, recording bool, k tokens) (string, ui.Color, bool) {
+func (p *prefsWindow) rowDesc(r *hkRow, accel string, recording bool, k tokens) (string, style.Color, bool) {
 	if recording {
 		if rec := p.hk.rec; rec.problem != "" {
 			return rec.problem, k.danger, rec.movable
@@ -1150,14 +1190,16 @@ func (p *prefsWindow) rowDesc(r *hkRow, accel string, recording bool, k tokens) 
 
 // descHeight is a row's height with the line under it: 56 for a line of
 // text, 72 for two (design.md 4.4).
-func (p *prefsWindow) descHeight(c *ui.Context, desc string, movable bool) float32 {
+func (p *prefsWindow) descHeight(desc string, movable bool) float32 {
+	c := ui.Current()
 	width := float32(hkListWidth - hkRowPad - hkDescLeft - hkRowPad)
 	if movable {
-		w, _ := c.MeasureText(0, ui.Span{Text: locales.HotkeysUseHere(), Size: 12})
+		// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
+		w, _ := c.MeasureText(0, ui.Span{Text: locales.HotkeysUseHere(), Style: style.FontSize(12)})
 		width -= w + 16 + 8
 	}
-	_, one := c.MeasureText(0, ui.Span{Text: "Ag", Size: 12})
-	if _, h := c.MeasureText(width, ui.Span{Text: desc, Size: 12}); h > one*1.5 {
+	_, one := c.MeasureText(0, ui.Span{Text: "Ag", Style: style.FontSize(12)})
+	if _, h := c.MeasureText(width, ui.Span{Text: desc, Style: style.FontSize(12)}); h > one*1.5 {
 		return 72
 	}
 	return 56
@@ -1167,10 +1209,11 @@ func (p *prefsWindow) descHeight(c *ui.Context, desc string, movable bool) float
 // application icon, faded for an app missing; a symbol on a square for
 // a preset and Gocast's own; an action's, as the search panel's, scaled
 // to 20 (design.md 4.4).
-func (p *prefsWindow) rowIcon(c *ui.Context, k tokens, r *hkRow) {
+func (p *prefsWindow) rowIcon(k tokens, r *hkRow) {
 	square := func(symbol string, size float32) {
-		ui.Box(c).Size(hkIcon, hkIcon).Radius(5).Background(k.keycap).Center().Shrink(0).AccessHidden(true).
-			Children(func() { sfsymbols.Symbol(c, symbol).Size(size).Color(k.text) })
+		// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Box().Size(hkIcon, hkIcon).Style(style.Radius(5), style.Background(k.keycap), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).AccessHidden(true).
+			Children(func() { sfsymbols.Symbol(symbol).Size(size).Color(k.text) })
 	}
 	switch {
 	case r.own > 0:
@@ -1183,7 +1226,7 @@ func (p *prefsWindow) rowIcon(c *ui.Context, k tokens, r *hkRow) {
 		square("apple.terminal.fill", 11)
 		return
 	case r.kind == hkSystem || r.kind == hkWindow:
-		actionSquare(c, k, r.item.Action, hkIcon, 5, 11, k.textSecondary)
+		actionSquare(k, r.item.Action, hkIcon, 5, 11, k.textSecondary)
 		return
 	}
 	b := p.g.launcher.clip.genericAppIcon(hkIcon)
@@ -1192,11 +1235,14 @@ func (p *prefsWindow) rowIcon(c *ui.Context, k tokens, r *hkRow) {
 			b = icon
 		}
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if b == nil {
-		ui.Avatar(c, r.name, nil).Size(hkIcon, hkIcon).Shrink(0).AccessHidden(true).Opacity(missingOpacity(r))
+		// TODO(mygo 1.0): .Opacity(missingOpacity(r)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Opacity(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Avatar(r.name, nil).Size(hkIcon, hkIcon).Style(style.NoShrink(true), style.Opacity(missingOpacity(r))).AccessHidden(true)
 		return
 	}
-	ui.Image(c, b).Size(hkIcon, hkIcon).Shrink(0).AccessHidden(true).Opacity(missingOpacity(r))
+	// TODO(mygo 1.0): .Opacity(missingOpacity(r)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Opacity(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Image(b).Size(hkIcon, hkIcon).Style(style.NoShrink(true), style.Opacity(missingOpacity(r))).AccessHidden(true)
 }
 
 // missingOpacity is the opacity of a row's icon: 40% for an app missing.
@@ -1211,85 +1257,101 @@ func missingOpacity(r *hkRow) float32 {
 // its shortcut, "Set Shortcut" without one (on a box only as the row is
 // pointed at or chosen), the keys held while it records; at its right,
 // clear (an app's or preset's) or Reset to Default (Gocast's own).
-func (p *prefsWindow) recorder(c *ui.Context, k tokens, i int, r *hkRow, accel string, recording, hot, wrong bool) {
+func (p *prefsWindow) recorder(k tokens, i int, r *hkRow, accel string, recording, hot, wrong bool) {
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if r.noKeys { // its room alone (design.md 4.4: Quit Gocast)
-		ui.Box(c).Size(hkRecWidth, hkRecHeight).Shrink(0)
+		ui.Box().Size(hkRecWidth, hkRecHeight).Style(style.NoShrink(true))
 		return
 	}
 	rec := p.hk.rec
-	b := ui.Row(c).Size(hkRecWidth, hkRecHeight).Shrink(0).Radius(6).Padding(0, 4, 0, 6).Gap(4).AlignItems(ui.Center)
+	b := ui.Row().Size(hkRecWidth, hkRecHeight).Style(style.NoShrink(true), style.Radius(6), style.Padding(0, 4, 0, 6), style.Gap(4), style.Align(style.Center))
 	switch {
 	case recording && rec.problem != "", wrong:
+		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(k.surface).Border(1, k.danger)
 	case recording:
+		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(k.surface).Border(2, p.hk.accent)
 	case accel != "" || hot:
+		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(k.surface).Border(1, k.hairline)
 	}
 	if recording {
+		// TODO(mygo 1.0): HandleInput is gone: use OnPointer, OnPointerMove, OnKey, OnScroll and OnTouch
+		// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
 		b.Focusable().FocusRing(false).Bind(&p.hk.recBox).HandleInput(p.recordKey)
 		// The keys the list takes as its shortcuts, before the recorder's
 		// input: the recorder's while it records (design.md 4.4: only
 		// Escape cancels; Return is Use Here, or a key alone).
 		for _, key := range []ui.Key{ui.KeyUp, ui.KeyDown, ui.KeyHome, ui.KeyEnd, ui.KeyEnter} {
+			// TODO(mygo 1.0): an element's shortcuts are .OnShortcut(mods, key, fn) in 1.0, or .OnKey(func(ev ui.KeyEvent) bool { … }) returning whether it took the key; window-wide, ui.Shortcut(mods, key, fn)
 			if b.Shortcut(0, key) {
 				p.recordKey(ui.InputEvent{Kind: ui.InputKeyDown, Key: key})
 			}
 		}
-		if b.FocusLeft() {
+		// TODO(mygo 1.0): this handler changes p.hk.lost, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		b.OnFocusLeave(func() {
 			p.hk.lost = true
-		}
+		})
 	}
 	b.OnClick(func() { p.startRecording(i) })
 	b.Children(func() {
-		ui.Row(c).Grow(1).Shrink(1).Gap(3).AlignItems(ui.Center).Clip().Children(func() {
+		ui.Row().Style(style.Grow(1), style.Shrink(1), style.Gap(3), style.Align(style.Center), style.Overflow(style.Clip)).Children(func() {
 			capsColor := k.text
 			if r.missing {
 				capsColor = k.textSecondary
 			}
+			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			switch {
 			case recording && rec.problem != "":
-				recorderCaps(c, k, shortcut.Caps(rec.pressed), k.text)
+				recorderCaps(k, shortcut.Caps(rec.pressed), k.text)
 			case recording && rec.mods != 0:
-				recorderCaps(c, k, shortcut.ModifierCaps(rec.mods), k.text)
+				recorderCaps(k, shortcut.ModifierCaps(rec.mods), k.text)
 			case recording:
-				ui.Text(c, locales.ShortcutRecording()).FontSize(12).TextColor(k.textSecondary).SingleLine().AccessHidden(true)
+				// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(locales.ShortcutRecording()).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.SingleLine(true)).AccessHidden(true)
 			case accel != "":
-				recorderCaps(c, k, shortcut.Caps(accel), capsColor)
+				recorderCaps(k, shortcut.Caps(accel), capsColor)
 			default:
-				ui.Text(c, locales.HotkeysSetShortcut()).FontSize(12).TextColor(k.textSecondary).SingleLine().AccessHidden(true)
+				// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(locales.HotkeysSetShortcut()).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.SingleLine(true)).AccessHidden(true)
 			}
 		})
 		switch {
 		case recording:
 		case r.own > 0 && !shortcut.Same(accel, p.ownDefault(r.own)):
-			p.recorderButton(c, k, "arrow.counterclockwise", 11, locales.ShortcutReset(), true, func() { p.clearRow(r) })
+			p.recorderButton(k, "arrow.counterclockwise", 11, locales.ShortcutReset(), true, func() { p.clearRow(r) })
 		case r.own == 0 && accel != "" && hot:
-			p.recorderButton(c, k, "xmark.circle.fill", 12, locales.HotkeysRemoveFor(r.name), false, func() { p.clearRow(r) })
+			p.recorderButton(k, "xmark.circle.fill", 12, locales.HotkeysRemoveFor(r.name), false, func() { p.clearRow(r) })
 		}
 	})
 }
 
 // recorderButton is the 16 by 16 button at a recorder's right.
-func (p *prefsWindow) recorderButton(c *ui.Context, k tokens, symbol string, size float32, label string, tip bool, act func()) {
-	b := ui.Box(c).Size(16, 16).Shrink(0).Center().Role(ui.RoleButton).Label(label).OnClick(act)
+func (p *prefsWindow) recorderButton(k tokens, symbol string, size float32, label string, tip bool, act func()) {
+	b := ui.Box().Size(16, 16).Style(style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center)).Role(ui.RoleButton).Label(label).OnClick(act)
 	if tip {
 		b.Tooltip(label)
 	}
 	color := k.textSecondary
+	// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
 	if b.Pressed() {
 		color = k.text
 	}
-	b.Children(func() { sfsymbols.Symbol(c, symbol).Size(size).Color(color) })
+	b.Children(func() { sfsymbols.Symbol(symbol).Size(size).Color(color) })
 }
 
 // recorderCaps are the keys of a shortcut in a recorder (design.md 2.4,
 // 4.4): 18 high, 12, 3 apart.
-func recorderCaps(c *ui.Context, k tokens, caps []string, color ui.Color) {
-	ui.Row(c).Gap(3).AlignItems(ui.Center).Shrink(0).AccessHidden(true).Children(func() {
+func recorderCaps(k tokens, caps []string, color style.Color) {
+	ui.Row().Style(style.Gap(3), style.Align(style.Center), style.NoShrink(true)).AccessHidden(true).Children(func() {
 		for _, cp := range caps {
-			ui.Box(c).Height(18).MinWidth(18).Padding(0, 4).Radius(4).Background(k.keycap).Center().Shrink(0).Children(func() {
-				capLabel(c, cp, 12, color)
+			// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(style.Height(18), style.MinWidth(18), style.Padding(0, 4), style.Radius(4), style.Background(k.keycap), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).Children(func() {
+				capLabel(cp, 12, color)
 			})
 		}
 	})

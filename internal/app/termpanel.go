@@ -16,6 +16,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/sfsymbols"
 	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 
@@ -59,6 +60,7 @@ const (
 	cmdWTwice = 500 * time.Millisecond
 )
 
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // session is a pane of a tab (termsplit.go), a tab's only one unless it
 // is split: a terminal running a preset, or a plain one (no preset),
 // which keeps running while the panel hides, and while Gocast quits, in
@@ -148,7 +150,7 @@ type termPanel struct {
 	barAt   ui.Rect             // the tab bar, as the last frame drew it
 	taken   []ui.Rect           // the tabs and buttons in it, which take their presses
 	saveGen int                 // the size dragged to last, to save
-	accents [2]ui.Color         // the light and dark accents of the look's themes
+	accents [2]style.Color      // the light and dark accents of the look's themes
 	look    termLook            // what the panel and its terminals look like (termlook.go)
 	lookFor string              // the look's name in Settings (settings.TerminalLooks)
 	conf    *ghosttyconf.Result // the user's Ghostty config, as last read (readConf); nil before
@@ -282,41 +284,44 @@ func (p *termPanel) tabIndex(s *session) int {
 	return slices.Index(p.tabs, s.tab)
 }
 
-func (p *termPanel) view(c *ui.Context) {
-	p.followLook(c)
-	k := p.look.setTheme(c)
-	c.Root().Background(ui.Transparent)
-	p.shortcuts(c)
-	hints := p.hintsShown(c)
+func (p *termPanel) view() {
+	c := ui.Current()
+	p.followLook()
+	k := p.look.setTheme()
+	c.Root().Style(style.Background(style.Transparent))
+	p.shortcuts()
+	hints := p.hintsShown()
 	s := p.current()
 	// One surface, the look's (the tinted glass, or Ghostty's dark gray),
 	// under the tab bar and the terminal, with no line between them,
 	// outlined as the search panel (design.md 3.2, 3.3, 3.3b). It sees
 	// each key and click, which end the hints.
-	root := ui.Column(c).Fill().Background(p.look.fill(c, k)).ObserveInput(p.hints.input)
+	// TODO(mygo 1.0): .Background(p.look.fill(k)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	root := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(p.look.fill(k))).ObserveInput(p.hints.input)
 	panelOutline(root, k).Children(func() {
-		p.tabBar(c, k, hints)
+		p.tabBar(k, hints)
 		bottom := p.look.padBottom
 		if s != nil && p.hasCapsules(s) {
 			bottom = p.look.padCapsules // the last line and the cursor above the capsules
 		}
 		top, right, left := p.look.padTop, p.look.padRight, p.look.padLeft
-		area := ui.Column(c).Grow(1).Padding(top, right, bottom, left)
+		// TODO(mygo 1.0): .Padding(top) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		area := ui.Column().Style(style.Grow(1), style.Padding(top, right, bottom, left))
 		t := p.currentTab()
-		divider, overlay := p.look.splitColors(c, k)
+		divider, overlay := p.look.splitColors(k)
 		// Rex out of reach, its tab says so in place of its terminals
 		// (design.md 4.4); the tab bar stays.
 		covered := p.rexCovers(t, c.Now())
-		p.rexWake(c, t, c.Now())
+		p.rexWake(t, c.Now())
 		if !covered {
 			p.rexAnnounced = false
 		}
 		area.Children(func() {
 			switch {
 			case covered:
-				p.rexEmpty(c, k)
+				p.rexEmpty(k)
 			case t != nil:
-				p.paneTree(c, t, t.root, divider).Grow(1)
+				p.paneTree(t, t.root, divider).Style(style.Grow(1))
 			}
 		})
 		if t != nil && t.isSplit() && !covered {
@@ -336,7 +341,7 @@ func (p *termPanel) view(c *ui.Context) {
 		}
 		var card hintSize
 		if hints {
-			card = p.hintCardSize(c)
+			card = p.hintCardSize()
 		}
 		// The 「Rex」 badge of a tab of Rex's, where the hint card would
 		// be (design.md 4.4); a capsule leaves it its room, as the card.
@@ -345,25 +350,25 @@ func (p *termPanel) view(c *ui.Context) {
 		var rexIcon *ui.Bitmap
 		if badge {
 			rexIcon = p.rexBadgeIcon()
-			corner = rexBadgeWidth(c, rexIcon != nil)
+			corner = rexBadgeWidth(rexIcon != nil)
 		}
 		switch {
 		case covered:
 		case p.rexPillShown(t, c.Now()):
-			p.rexPillCapsule(c, k, corner)
+			p.rexPillCapsule(k, corner)
 		case s != nil:
-			p.capsules(c, k, s, corner)
+			p.capsules(k, s, corner)
 		}
 		if badge {
-			p.rexBadge(c, k, t, corner, rexIcon)
+			p.rexBadge(k, t, corner, rexIcon)
 		} else {
 			p.badgeFaded = false
 		}
 		if hints {
-			p.hintCard(c, k, card)
+			p.hintCard(k, card)
 		}
 		if p.menu {
-			p.newTabMenu(c, k)
+			p.newTabMenu(k)
 		}
 	})
 }
@@ -372,14 +377,15 @@ func (p *termPanel) view(c *ui.Context) {
 // by side or one over the other, by its ratio, with a divider in the
 // divider color between them, splitGap from each (design.md 3.5b). Its
 // parent sizes it (Grow).
-func (p *termPanel) paneTree(c *ui.Context, t *tab, n *pane, divider ui.Color) ui.Element {
+func (p *termPanel) paneTree(t *tab, n *pane, divider style.Color) ui.Element {
 	if n.s != nil {
-		return p.paneView(c, t, n.s)
+		return p.paneView(t, n.s)
 	}
 	down := n.dir == splitDown
-	box := ui.Row(c)
+	box := ui.Row()
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if down {
-		box = ui.Column(c)
+		box = ui.Column()
 	}
 	// The room as the last frame laid it out, which the divider's drag
 	// moves along.
@@ -387,13 +393,24 @@ func (p *termPanel) paneTree(c *ui.Context, t *tab, n *pane, divider ui.Color) u
 	if down {
 		total = box.Bounds().H
 	}
-	box.MinWidth(0).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-		a := p.paneTree(c, t, n.a, divider)
-		p.divider(c, t, n, total, divider)
-		b := p.paneTree(c, t, n.b, divider)
+	// TODO(mygo 1.0): .AlignItems is an attribute now: put s.AlignItems(…) in the element's Style, given a signal or a function of the state
+	// TODO(mygo 1.0): .MinHeight is an attribute now: put s.MinHeight(…) in the element's Style, given a signal or a function of the state
+	// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
+	box.MinWidth(0).MinHeight(0).AlignItems(style.Stretch).Children(func() {
+		a := p.paneTree(t, n.a, divider)
+		p.divider(t, n, total, divider)
+		b := p.paneTree(t, n.b, divider)
 		// Both from no size, sharing the room the divider leaves.
 		r := n.shown(total)
+		// TODO(mygo 1.0): .MinHeight is an attribute now: put s.MinHeight(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Basis is an attribute now: put s.Basis(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 		a.Grow(r).Basis(0).MinWidth(0).MinHeight(0)
+		// TODO(mygo 1.0): .MinHeight is an attribute now: put s.MinHeight(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Basis is an attribute now: put s.Basis(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 		b.Grow(1 - r).Basis(0).MinWidth(0).MinHeight(0)
 	})
 	return box
@@ -406,14 +423,22 @@ func (p *termPanel) paneTree(c *ui.Context, t *tab, n *pane, divider ui.Color) u
 // again. The line keeps its color, held or not. While it moves, the tab's
 // terminals keep their size in the host (hostConn.hold), which hears the
 // last as it lets go, with the tree.
-func (p *termPanel) divider(c *ui.Context, t *tab, n *pane, total float32, color ui.Color) {
+func (p *termPanel) divider(t *tab, n *pane, total float32, color style.Color) {
+	c := ui.Current()
 	down := n.dir == splitDown
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key(fmt.Sprintf("divider-%p", n))
-	h := ui.Box(c).Shrink(0).AccessHidden(true)
+	h := ui.Box().Style(style.NoShrink(true)).AccessHidden(true)
 	if down {
-		h.Height(splitLine + 2*splitGrab).MarginY(splitGap - splitGrab).Cursor(ui.CursorResizeNS)
+		// TODO(mygo 1.0): .Cursor is an attribute now: put s.Cursor(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .MarginY is an attribute now: put s.MarginY(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
+		h.Height(splitLine + 2*splitGrab).MarginY(splitGap - splitGrab).Cursor(style.CursorResizeNS)
 	} else {
-		h.Width(splitLine + 2*splitGrab).MarginX(splitGap - splitGrab).Cursor(ui.CursorResizeEW)
+		// TODO(mygo 1.0): .Cursor is an attribute now: put s.Cursor(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .MarginX is an attribute now: put s.MarginX(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
+		h.Width(splitLine + 2*splitGrab).MarginX(splitGap - splitGrab).Cursor(style.CursorResizeEW)
 	}
 	h.Draw(func(pt *ui.Painter, r ui.Rect) {
 		line := ui.Rect{X: r.X + splitGrab, Y: r.Y, W: splitLine, H: r.H}
@@ -422,6 +447,7 @@ func (p *termPanel) divider(c *ui.Context, t *tab, n *pane, total float32, color
 		}
 		pt.Fill(line, color, 0)
 	})
+	// TODO(mygo 1.0): DoubleClicked() is gone: use .OnPointer and the event's click count
 	if h.DoubleClicked() {
 		p.endDrag(t, n)
 		if r := n.fit(0.5, total); r != n.share() {
@@ -430,7 +456,9 @@ func (p *termPanel) divider(c *ui.Context, t *tab, n *pane, total float32, color
 		}
 		return
 	}
+	// TODO(mygo 1.0): Dragged is gone: .OnPointer gets the moves of a press on the element (Kind ui.PointerMove, X and Y in its box) wherever the pointer goes; .Draggable(offset, ui.DraggableOptions{…}) moves it with a *ui.Signal[ui.Point]
 	dx, dy, held := h.Dragged()
+	// TODO(mygo 1.0): PressCanceled is gone: .OnPointer's ui.PointerEvent with Kind ui.PointerCancel
 	switch {
 	case held:
 		if !n.dragging {
@@ -483,6 +511,7 @@ func (p *termPanel) ratioChanged(t *tab) {
 	t.rev++
 	p.saveTabMeta(t)
 	if p.win != nil { // nil: drawn in a test
+		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 		p.win.Invalidate()
 	}
 }
@@ -490,7 +519,8 @@ func (p *termPanel) ratioChanged(t *tab) {
 // paneView shows a pane's terminal; one not focused, in a tab split, its
 // cursor hollow (the terminal's, without the keyboard), under the overlay
 // the terminal area draws over its cell (view). A press in it focuses it.
-func (p *termPanel) paneView(c *ui.Context, t *tab, s *session) ui.Element {
+func (p *termPanel) paneView(t *tab, s *session) ui.Element {
+	c := ui.Current()
 	if s.pending {
 		// Started in the frame that shows it, so that the program starts
 		// at the size of the view, not at 80×24 (which agents'
@@ -498,20 +528,22 @@ func (p *termPanel) paneView(c *ui.Context, t *tab, s *session) ui.Element {
 		s.pending = false
 		startPane(p, s)
 	}
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("pane-" + strconv.Itoa(s.key))
-	cell := ui.Column(c).ObserveInput(func(ev ui.InputEvent) {
+	cell := ui.Column().ObserveInput(func(ev ui.InputEvent) {
 		if ev.Kind == ui.InputPointerDown && t.focus != s {
 			p.focusPane(s)
 		}
 	})
 	s.rect = cell.Bounds()
 	cell.Children(func() {
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if s.term == nil {
-			ui.Box(c).Grow(1) // it could not start: the capsule says why
+			ui.Box().Style(style.Grow(1)) // it could not start: the capsule says why
 			return
 		}
 		c.Key(strconv.Itoa(s.key) + "#" + strconv.Itoa(s.gen))
-		v := terminal.View(c, s.term).Grow(1).Bind(&s.focus)
+		v := terminal.View(s.term).Grow(1).Bind(&s.focus)
 		if t.focus == s {
 			v.AutoFocus()
 		}
@@ -526,7 +558,8 @@ func (p *termPanel) paneView(c *ui.Context, t *tab, s *session) ui.Element {
 // least contrast where the look changed them, its content and scrolling
 // kept (design.md 3.3b); the tabs at the font size new tabs had, the one
 // they have now. The cursor's shape changes with new tabs.
-func (p *termPanel) followLook(c *ui.Context) {
+func (p *termPanel) followLook() {
+	c := ui.Current()
 	p.prefs, p.sysDark = c.Preferences(), c.Theme().Dark
 	p.applyLook(p.prefs)
 }
@@ -535,7 +568,7 @@ func (p *termPanel) followLook(c *ui.Context) {
 // with the last frame's, where no frame comes first, as a hidden panel draws none (lookChanged,
 // show), so that the panel is placed with the look Settings names.
 func (p *termPanel) applyLook(prefs ui.Preferences) {
-	accents := [2]ui.Color{ui.LightTheme().WithPreferences(prefs).Accent, ui.DarkTheme().WithPreferences(prefs).Accent}
+	accents := [2]style.Color{ui.LightTheme().WithPreferences(prefs).Accent, ui.DarkTheme().WithPreferences(prefs).Accent}
 	name := p.g.settings.TermLook()
 	if p.look.theme != nil && accents == p.accents && name == p.lookFor && p.conf == p.lookOf {
 		if p.themed != p.sysDark && p.look.ownThemes() {
@@ -620,6 +653,7 @@ func (p *termPanel) lookChanged() {
 	p.readConf()
 	p.applyLook(p.prefs)
 	if p.win != nil { // nil: drawn in a test
+		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 		p.win.Invalidate()
 	}
 }
@@ -645,56 +679,60 @@ func (p *termPanel) fontSize() float32 {
 // no keybind for (only Cmd-C, V, A, K, the font size's and the scrolling
 // keys have one), so one of Gocast's left out of here does nothing at
 // all, as Cmd-, did.
-func (p *termPanel) shortcuts(c *ui.Context) {
+func (p *termPanel) shortcuts() {
+	c := ui.Current()
 	if p.menu {
-		p.menuKeys(c)
+		p.menuKeys()
 	}
-	if c.Shortcut(ui.Cmd, ui.KeyT) {
+	ui.Shortcut(ui.Cmd, ui.KeyT, func() {
 		p.newTab(p.g.defaultPreset())
-	}
+	})
 	// Settings, on the floating terminal's page, the panel hiding, as
 	// the search panel's Cmd-, hides it: it floats over every window.
-	if c.Shortcut(ui.Cmd, ui.KeyComma) {
+	ui.Shortcut(ui.Cmd, ui.KeyComma, func() {
 		p.hide()
 		p.g.openSettings(pagePresets)
-	}
+	})
 	// The application menu's Close takes Cmd-W first (closeKey); the
 	// panel sees it only where the menu does not.
-	if c.Shortcut(ui.Cmd, ui.KeyW) {
+	ui.Shortcut(ui.Cmd, ui.KeyW, func() {
 		p.closeKey(c.Now())
-	}
-	if c.Shortcut(ui.Cmd, ui.KeyD) {
+	})
+	ui.Shortcut(ui.Cmd, ui.KeyD, func() {
 		p.split(splitRight)
-	}
-	if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyD) {
+	})
+	ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyD, func() {
 		p.split(splitDown)
-	}
+	})
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if t := p.currentTab(); t != nil && t.isSplit() {
-		if c.Shortcut(ui.Cmd, ui.KeyBracketRight) {
+		ui.Shortcut(ui.Cmd, ui.KeyBracketRight, func() {
 			p.focusPane(t.cycle(t.focus, false))
-		}
-		if c.Shortcut(ui.Cmd, ui.KeyBracketLeft) {
+		})
+		ui.Shortcut(ui.Cmd, ui.KeyBracketLeft, func() {
 			p.focusPane(t.cycle(t.focus, true))
-		}
+		})
 		for key, d := range map[ui.Key]moveDir{ui.KeyLeft: moveLeft, ui.KeyRight: moveRight, ui.KeyUp: moveUp, ui.KeyDown: moveDown} {
-			if c.Shortcut(ui.Cmd|ui.Alt, key) {
+			ui.Shortcut(ui.Cmd|ui.Alt, key, func() {
 				p.focusPane(t.neighbor(t.focus, d))
-			}
+			})
 		}
 	}
 	digits := []ui.Key{ui.Key1, ui.Key2, ui.Key3, ui.Key4, ui.Key5, ui.Key6, ui.Key7, ui.Key8, ui.Key9}
 	for i, key := range digits {
+		// TODO(mygo 1.0): c.Shortcut is gone: use ui.Shortcut(mods, key, func() { … })
 		if c.Shortcut(ui.Cmd, key) && i < len(p.tabs) {
 			p.activate(i)
 		}
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if n := len(p.tabs); n > 0 {
-		if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyBracketRight) {
+		ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyBracketRight, func() {
 			p.activate((p.active + 1) % n)
-		}
-		if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyBracketLeft) {
+		})
+		ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyBracketLeft, func() {
 			p.activate((p.active - 1 + n) % n)
-		}
+		})
 	}
 	s := p.current()
 	if s == nil {
@@ -704,12 +742,13 @@ func (p *termPanel) shortcuts(c *ui.Context) {
 	if c.Shortcut(ui.Cmd, ui.KeyEqual) || c.Shortcut(ui.Cmd|ui.Shift, ui.KeyEqual) {
 		size = min(size+1, maxFontSize)
 	}
-	if c.Shortcut(ui.Cmd, ui.KeyMinus) {
+	// TODO(mygo 1.0): this handler changes size, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	ui.Shortcut(ui.Cmd, ui.KeyMinus, func() {
 		size = max(size-1, minFontSize)
-	}
-	if c.Shortcut(ui.Cmd, ui.Key0) {
+	})
+	ui.Shortcut(ui.Cmd, ui.Key0, func() {
 		size = p.fontSize()
-	}
+	})
 	if size != s.fontSize {
 		s.fontSize = size // this tab's, not written to the settings
 		if s.term != nil {
@@ -722,16 +761,17 @@ func (p *termPanel) shortcuts(c *ui.Context) {
 // tabBar shows Gocast's mark, the tabs, and the new tab and hide buttons,
 // on the glass, as the search bar (design.md 3.4); the tabs' numbers with
 // the hints.
-func (p *termPanel) tabBar(c *ui.Context, k tokens, hints bool) {
+func (p *termPanel) tabBar(k tokens, hints bool) {
 	// The tabs' row is padded renameRing, for the ring of a tab being
 	// renamed to show, its gap to Gocast's mark less by as much.
-	bar := ui.Row(c).Height(tabBarH).Shrink(0).Padding(0, 12, 0, 20).Gap(12 - renameRing).AlignItems(ui.Center)
+	bar := ui.Row().Style(style.Height(tabBarH), style.NoShrink(true), style.Padding(0, 12, 0, 20), style.Gap(12-renameRing), style.Align(style.Center))
 	// Its blank, and Gocast's mark, move the panel, as a title bar, once
 	// it is still where it showed: not as it moves in. A double click
 	// there does nothing, not zooming it (design.md 3.4).
 	if !p.sliding() {
 		bar.DragWindow()
 	}
+	// TODO(mygo 1.0): WindowDoubleClicked() is gone: use .OnWindowDoubleClick(func() { … })
 	bar.WindowDoubleClicked()
 	// A press there arms the move that follows (movedTo), and leaves the
 	// keyboard with the terminal.
@@ -743,24 +783,24 @@ func (p *termPanel) tabBar(c *ui.Context, k tokens, hints bool) {
 	})
 	p.barAt, p.taken = bar.Bounds(), p.taken[:0]
 	bar.Children(func() {
-		gocastMark(c, k)
-		scroll := ui.ScrollHorizontal(c).Grow(1).Shrink(1)
+		gocastMark(k)
+		scroll := ui.ScrollView().Style(style.Direction(style.Horizontal), style.Overflow(style.ScrollX), style.Grow(1), style.Shrink(1))
 		view := scroll.Bounds()
 		scroll.Children(func() {
-			ui.Row(c).Gap(4).Padding(renameRing).AlignItems(ui.Center).Children(func() {
+			ui.Row().Style(style.Gap(4), style.Padding(renameRing), style.Align(style.Center)).Children(func() {
 				for i, t := range p.tabs {
-					p.taken = append(p.taken, clipRect(p.tab(c, k, i, t, hints).Bounds(), view))
+					p.taken = append(p.taken, clipRect(p.tab(k, i, t, hints).Bounds(), view))
 				}
 			})
-			p.afterTabs(c)
+			p.afterTabs()
 		})
-		buttons := ui.Row(c).Gap(4).Shrink(0).AlignItems(ui.Center)
+		buttons := ui.Row().Style(style.Gap(4), style.NoShrink(true), style.Align(style.Center))
 		p.taken = append(p.taken, buttons.Bounds())
 		buttons.Children(func() {
-			roundButton(c, k, "plus", locales.TermNewTab(), p.menu).HasPopup(ui.PopupMenu).Expanded(p.menu).
+			roundButton(k, "plus", locales.TermNewTab(), p.menu).HasPopup(ui.PopupMenu).Expanded(p.menu).
 				OnClick(p.toggleMenu)
 			hide := locales.TermHide(shortcut.Glyphs(p.g.terminalKey))
-			roundButton(c, k, "chevron.up", hide, false).OnClick(p.hide)
+			roundButton(k, "chevron.up", hide, false).OnClick(p.hide)
 		})
 	})
 }
@@ -771,10 +811,11 @@ func (p *termPanel) tabBar(c *ui.Context, k tokens, hints bool) {
 // their number in its place, and none its close button; the tab keeps its
 // width (design.md 3.5a), which its title sets, and the title is cut
 // where the number's key, wider than the button, needs the room.
-func (p *termPanel) tab(c *ui.Context, k tokens, i int, t *tab, hints bool) ui.Element {
+func (p *termPanel) tab(k tokens, i int, t *tab, hints bool) ui.Element {
+	c := ui.Current()
 	s := t.focus
 	on := i == p.active
-	bg, fg := ui.Transparent, k.textOnGlass
+	bg, fg := style.Transparent, k.textOnGlass
 	if on {
 		bg, fg = k.selection, k.text
 	}
@@ -787,19 +828,23 @@ func (p *termPanel) tab(c *ui.Context, k tokens, i int, t *tab, hints bool) ui.E
 	if i < 9 {
 		tip += "  ⌘" + strconv.Itoa(i+1)
 	}
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key(t.key)
 	if p.renaming(t) {
-		return p.renameField(c, k, t)
+		return p.renameField(k, t)
 	}
 	title := t.title()
-	tab := ui.Row(c).Height(tabH).Width(tabWidth(c, title)).Padding(0, tabPadR, 0, tabPadL).Radius(tabH / 2).Background(bg).
-		Gap(tabGap).AlignItems(ui.Center).Tooltip(tip).Label(p.tabLabel(t, title))
+	// TODO(mygo 1.0): .Width(tabWidth(title)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	tab := ui.Row().Style(style.Height(tabH), style.Width(tabWidth(title)), style.Padding(0, tabPadR, 0, tabPadL), style.Radius(tabH/2), style.Background(bg), style.Gap(tabGap), style.Align(style.Center)).Tooltip(tip).Label(p.tabLabel(t, title))
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	hovered := tab.Hovered()
 	idx := i
 	// A double click renames it, the first click showing it; its context
 	// menu leaves the tab showing as it is (design.md 3.4a).
+	// TODO(mygo 1.0): DoubleClicked() is gone: use .OnPointer and the event's click count
 	if tab.DoubleClicked() {
 		p.startRename(t)
+		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 		c.Invalidate()
 	}
 	tab.ContextMenu(p.tabMenu(t))
@@ -808,25 +853,27 @@ func (p *termPanel) tab(c *ui.Context, k tokens, i int, t *tab, hints bool) ui.E
 			p.activate(idx)
 		}
 	}).Children(func() {
-		ui.Text(c, title).FontSize(13).TextColor(fg).SingleLine().Grow(1).Shrink(1)
+		// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(title).Style(style.FontSize(13), style.TextColor(fg), style.SingleLine(true), style.Grow(1), style.Shrink(1))
 		if hints {
 			if i < 9 {
-				tabNumber(c, k, i+1)
+				tabNumber(k, i+1)
 			} else {
-				ui.Box(c).Size(tabClose, tabClose).Shrink(0)
+				ui.Box().Size(tabClose, tabClose).Style(style.NoShrink(true))
 			}
 			return
 		}
-		closeBox := ui.Box(c).Size(tabClose, tabClose).Radius(8).Center().Shrink(0)
+		closeBox := ui.Box().Size(tabClose, tabClose).Style(style.Radius(8), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true))
 		if on || hovered {
 			closeBox.Label(locales.TermCloseTabTip()).Tooltip(locales.TermCloseTabTip()).
 				OnClick(func() { p.closeTab(t) }).Children(func() {
-				sfsymbols.Symbol(c, "xmark").Size(10).Color(closeColor(k, fg))
+				sfsymbols.Symbol("xmark").Size(10).Color(closeColor(k, fg))
 			})
 		}
 	})
 	if on && p.reveal {
 		p.reveal = false
+		// TODO(mygo 1.0): .ScrollIntoView takes ui.ScrollIntoViewOptions{Align: …} in 1.0 (zero: as little as shows it) and returns nothing
 		tab.ScrollIntoView()
 	}
 	return tab
@@ -860,8 +907,10 @@ const (
 
 // tabWidth is the width of a tab of title: its title whole, with its close
 // button, within tabMinW and tabMaxW, as its row would lay it out.
-func tabWidth(c *ui.Context, title string) float32 {
-	w, _ := c.MeasureText(0, ui.Span{Text: title, Size: 13})
+func tabWidth(title string) float32 {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
+	w, _ := c.MeasureText(0, ui.Span{Text: title, Style: style.FontSize(13)})
 	return min(max(w+tabPadL+tabGap+tabClose+tabPadR, tabMinW), tabMaxW)
 }
 
@@ -883,6 +932,7 @@ func (p *termPanel) toggleMenu() {
 	if !p.menu {
 		p.refocus()
 	}
+	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 	p.win.Invalidate()
 }
 
@@ -890,6 +940,7 @@ func (p *termPanel) closeMenu() {
 	if p.menu {
 		p.menu = false
 		p.refocus()
+		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 		p.win.Invalidate()
 	}
 }
@@ -918,8 +969,10 @@ func (p *termPanel) runMenu(i int) {
 
 // menuKeys are the new tab menu's keys, before the terminal's: Up and
 // Down (and Ctrl-P, Ctrl-N) choose, Enter opens, Escape closes it.
-func (p *termPanel) menuKeys(c *ui.Context) {
+func (p *termPanel) menuKeys() {
+	c := ui.Current()
 	n := len(p.menuEntries())
+	// TODO(mygo 1.0): c.Shortcut is gone: use ui.Shortcut(mods, key, func() { … })
 	switch {
 	case c.Shortcut(0, ui.KeyEscape):
 		p.closeMenu()
@@ -936,25 +989,28 @@ func (p *termPanel) menuKeys(c *ui.Context) {
 // actions menu (design.md 3.4), under the button, at its right: Open
 // with Preset over the presets, then a plain terminal. A click elsewhere
 // closes it.
-func (p *termPanel) newTabMenu(c *ui.Context, k tokens) {
-	ui.Box(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).AccessHidden(true).OnClick(p.closeMenu)
+func (p *termPanel) newTabMenu(k tokens) {
+	c := ui.Current()
+	ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Right(0), style.Bottom(0)).AccessHidden(true).OnClick(p.closeMenu)
 	right := float32(12 + roundButtonSize + 4)
 	top := float32((tabBarH-roundButtonSize)/2 + roundButtonSize + 8)
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("new-tab-menu")
-	popupMenu(c, k, 1, 0).Right(right).Top(top).Role(ui.RoleMenu).Label(locales.TermNewTabMenu()).Children(func() {
-		menuItems(c, func() {
-			menuTitle(c, k, locales.TermNewTabMenu())
+	// TODO(mygo 1.0): .Top(top) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	popupMenu(k, 1, 0).Style(style.Right(right), style.Top(top)).Role(ui.RoleMenu).Label(locales.TermNewTabMenu()).Children(func() {
+		menuItems(func() {
+			menuTitle(k, locales.TermNewTabMenu())
 			rows := p.menuEntries()
 			for i, pr := range rows {
 				idx := i
 				if pr == nil {
 					if i > 0 {
-						menuSeparator(c, k)
+						menuSeparator(k)
 					}
-					menuRow(c, k, "", locales.TermPlain(), "", nil, i == p.chosen, func() { p.runMenu(idx) })
+					menuRow(k, "", locales.TermPlain(), "", nil, i == p.chosen, func() { p.runMenu(idx) })
 					continue
 				}
-				menuRow(c, k, "", presetTitle(*pr), lastDir(p.g.shortDir(*pr)), nil, i == p.chosen, func() { p.runMenu(idx) })
+				menuRow(k, "", presetTitle(*pr), lastDir(p.g.shortDir(*pr)), nil, i == p.chosen, func() { p.runMenu(idx) })
 			}
 		})
 	})
@@ -988,22 +1044,23 @@ func (p *termPanel) plainTip(s *session) bool {
 // folder is gone, or the plain terminal's tip. A preset's command that
 // ended says so in the terminal itself (presets.After). Beside the hint
 // card, card wide, the capsule takes the room the card leaves.
-func (p *termPanel) capsules(c *ui.Context, k tokens, s *session, card float32) {
+func (p *termPanel) capsules(k tokens, s *session, card float32) {
+	c := ui.Current()
 	var n notice
 	switch {
 	case s.failure != "":
 		n = notice{icon: "exclamationmark.triangle", iconColor: k.danger, color: k.danger, text: s.failure}
 	case s.missingDir != "":
 		n = notice{icon: "exclamationmark.triangle", iconColor: k.warning, text: locales.TermFolderMissing(s.missingDir)}
-		n.extra = func() { dismissButton(c, k, locales.Dismiss(), func() { s.missingDir = "" }) }
+		n.extra = func() { dismissButton(k, locales.Dismiss(), func() { s.missingDir = "" }) }
 	case p.plainTip(s):
 		n = notice{icon: "info.circle", iconColor: k.textOnGlass, text: locales.TermPlainTip()}
 		n.extra = func() {
-			capsuleButton(c, k, locales.PresetsAdd(), func() {
+			capsuleButton(k, locales.PresetsAdd(), func() {
 				p.hide()
 				p.g.addPreset()
 			})
-			dismissButton(c, k, locales.Dismiss(), func() {
+			dismissButton(k, locales.Dismiss(), func() {
 				p.g.settings.PlainTipDismissed = true // never again
 				p.g.saveSettings()
 			})
@@ -1018,12 +1075,13 @@ func (p *termPanel) capsules(c *ui.Context, k tokens, s *session, card float32) 
 		s.announced = true
 		c.Announce(n.text)
 	}
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	w, _ := c.Size()
 	room := w - 2*termInset
 	if card > 0 {
 		room -= card + termInset
 	}
-	noticeCapsule(c, k, termInset, termInset, max(room, 160), n)
+	noticeCapsule(k, termInset, termInset, max(room, 160), n)
 }
 
 // --- Tabs ---
@@ -1077,6 +1135,7 @@ func (p *termPanel) activate(i int) {
 	}
 	p.syncVisible()
 	if p.win != nil { // nil: drawn in a test
+		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 		p.win.Invalidate()
 	}
 }
@@ -1123,6 +1182,7 @@ func (p *termPanel) split(dir splitDir) {
 	t.splitAt(t.focus, s, dir)
 	p.saveTabMeta(t)
 	if p.win != nil { // nil: drawn in a test
+		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 		p.win.Invalidate()
 	}
 }
@@ -1143,6 +1203,7 @@ func (p *termPanel) focusPane(s *session) {
 	}
 	p.saveTabMeta(t)
 	if p.win != nil { // nil: drawn in a test
+		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 		p.win.Invalidate()
 	}
 }
@@ -1275,6 +1336,7 @@ func (p *termPanel) dropPane(s *session) {
 	}
 	p.saveTabMeta(t)
 	if p.win != nil { // nil: drawn in a test
+		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 		p.win.Invalidate()
 	}
 }
@@ -1300,6 +1362,7 @@ func (p *termPanel) removeTab(t *tab) {
 		p.activate(min(i, len(p.tabs)-1)) // the tab after it, else the one before
 	}
 	if p.win != nil { // nil: drawn in a test
+		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 		p.win.Invalidate()
 	}
 }
@@ -1329,6 +1392,7 @@ func (p *termPanel) closeAll() {
 		p.request(h, "close all", "", func(c termBackend) error { return c.CloseAll() })
 	}
 	if p.win != nil {
+		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 		p.win.Invalidate()
 	}
 }
@@ -1571,6 +1635,7 @@ func (p *termPanel) lost(s *session) {
 			s.term, s.conn = nil, nil
 			if alive {
 				p.run(s, termhost.CreateRequest{}, id, true)
+				// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 				p.win.Invalidate()
 				return
 			}
@@ -1607,6 +1672,7 @@ func (p *termPanel) restore() {
 		}
 		p.win.Update(func() {
 			p.addRestored(h, list, active)
+			// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 			p.win.Invalidate()
 		})
 	})
@@ -1734,13 +1800,14 @@ func (p *termPanel) presetsChanged() {
 			p.saveMeta(s)
 		}
 	}
+	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 	p.win.Invalidate()
 }
 
 // closeColor is the color of a tab's close button, its title's fg: in
 // Ghostty's look, which has overlays, the secondary text's on every tab
 // (design.md 3.3b).
-func closeColor(k tokens, fg ui.Color) ui.Color {
+func closeColor(k tokens, fg style.Color) style.Color {
 	if k.overlay.A > 0 {
 		return k.textOnGlass
 	}
@@ -1758,6 +1825,7 @@ func (p *termPanel) fontChanged() {
 		p.saveMeta(s)
 	}
 	if p.win != nil { // nil: drawn in a test
+		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 		p.win.Invalidate()
 	}
 }
@@ -1844,6 +1912,7 @@ func (p *termPanel) show() {
 		s.focus.Focus()
 	}
 	p.win.Show()
+	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 	p.win.Invalidate()
 	// Still where it showed, the user may move it (sliding).
 	still := func() {
@@ -2123,6 +2192,7 @@ func (p *termPanel) replace() {
 	p.moved = false
 	p.pl = termPlacement(p.pos, p.wa, w, h, p.pointer, p.typedAnchor(h))
 	p.place(p.pl.rect)
+	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 	p.win.Invalidate()
 }
 
@@ -2226,6 +2296,7 @@ func (p *termPanel) hide() {
 	if p.win == nil { // drawn in a test
 		return
 	}
+	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 	p.win.Invalidate() // the tab bar moves the panel no more (sliding)
 	gen := p.anim.Add(1)
 	done := func() {

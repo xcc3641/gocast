@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/ghosttyconf"
@@ -64,7 +65,7 @@ type termLook struct {
 // termGround is a look's own surface, and the chrome drawn on it: the
 // terminals' background, at the config's background-opacity, and their
 // text (design.md 3.3b).
-type termGround struct{ bg, fg ui.Color }
+type termGround struct{ bg, fg style.Color }
 
 // lookFor is the look Settings names (settings.TermLook), for the user's
 // accent color, which Gocast's follows; Ghostty's with what the user's
@@ -101,12 +102,12 @@ func gocastLook(prefs ui.Preferences) termLook {
 // the terminal; the text on it, and the gray text; the selected tab's
 // fill, and keycaps'; what floats over the panel.
 var (
-	termBg            = ui.Hex("#282C34")
-	termText          = ui.Hex("#FFFFFF")
-	termTextSecondary = ui.Hex("#ABB2BF")
-	termSelection     = ui.RGBA(255, 255, 255, 0.10)
-	termKeycap        = ui.RGBA(255, 255, 255, 0.12)
-	termSurface       = ui.Hex("#363B45")
+	termBg            = style.Hex("#282C34")
+	termText          = style.Hex("#FFFFFF")
+	termTextSecondary = style.Hex("#ABB2BF")
+	termSelection     = style.RGBA(255, 255, 255, 0.10)
+	termKeycap        = style.RGBA(255, 255, 255, 0.12)
+	termSurface       = style.Hex("#363B45")
 )
 
 // ghosttyPalette is the 16 colors of Ghostty's built-in defaults (its
@@ -244,11 +245,11 @@ func lookUnrecognized(c *ghosttyconf.Config) bool {
 // over the background, where it sets none; and the panel's ground, its
 // background at the config's background-opacity.
 func ghosttyTheme(c *ghosttyconf.Config) (*terminal.Theme, termGround) {
-	color := func(v *ghosttyconf.Color, or ui.Color) ui.Color {
+	color := func(v *ghosttyconf.Color, or style.Color) style.Color {
 		if v == nil {
 			return or
 		}
-		return ui.RGB(v.R, v.G, v.B)
+		return style.RGB(v.R, v.G, v.B)
 	}
 	fg, bg := color(c.Foreground, termText), color(c.Background, termBg)
 	th := &terminal.Theme{
@@ -259,7 +260,7 @@ func ghosttyTheme(c *ghosttyconf.Config) (*terminal.Theme, termGround) {
 		Selection: color(c.SelectionBackground, fg), SelectionText: color(c.SelectionForeground, bg),
 	}
 	for i, h := range ghosttyPalette {
-		th.Palette[i] = color(c.Palette[i], ui.Hex(h))
+		th.Palette[i] = color(c.Palette[i], style.Hex(h))
 	}
 	g := termGround{bg: bg, fg: fg}
 	if c.BackgroundOpacity != nil {
@@ -269,13 +270,13 @@ func ghosttyTheme(c *ghosttyconf.Config) (*terminal.Theme, termGround) {
 }
 
 // isLight reports whether c is a light color: its luminance over half.
-func isLight(c ui.Color) bool {
+func isLight(c style.Color) bool {
 	return 0.2126*float32(c.R)+0.7152*float32(c.G)+0.0722*float32(c.B) > 127.5
 }
 
 // luminance is c's relative luminance, as WCAG 2 has it, its alpha
 // ignored.
-func luminance(c ui.Color) float64 {
+func luminance(c style.Color) float64 {
 	lin := func(v uint8) float64 {
 		s := float64(v) / 255
 		if s <= 0.04045 {
@@ -287,7 +288,7 @@ func luminance(c ui.Color) float64 {
 }
 
 // contrast is the contrast ratio of a and b, as WCAG 2 has it: 1 to 21.
-func contrast(a, b ui.Color) float64 {
+func contrast(a, b style.Color) float64 {
 	la, lb := luminance(a), luminance(b)
 	return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 }
@@ -304,7 +305,7 @@ const (
 // (design.md 3.3b): fg moved toward bg by secondaryMix, or less, where
 // that would take it under secondaryContrast with bg; fg itself where fg
 // is under it already.
-func secondaryText(fg, bg ui.Color) ui.Color {
+func secondaryText(fg, bg style.Color) style.Color {
 	if contrast(fg, bg) < secondaryContrast {
 		return fg
 	}
@@ -341,15 +342,15 @@ func groundTokens(g termGround, highContrast bool) tokens {
 		// the background, or, on a light one, toward white, else, where
 		// that is not apart from it (white, or near), a step darker.
 		secondary = secondaryText(g.fg, bg)
-		surface = bg.Mix(ui.RGB(255, 255, 255), 0.065)
+		surface = bg.Mix(style.RGB(255, 255, 255), 0.065)
 		if !dark {
-			surface = bg.Mix(ui.RGB(255, 255, 255), 0.6)
+			surface = bg.Mix(style.RGB(255, 255, 255), 0.6)
 			if contrast(surface, bg) < minSurfaceContrast {
-				surface = bg.Mix(ui.RGB(0, 0, 0), 0.05)
+				surface = bg.Mix(style.RGB(0, 0, 0), 0.05)
 			}
 			// The selected tab a shade darker than the background, not
 			// lighter.
-			selection = ui.RGBA(0, 0, 0, 0.06)
+			selection = style.RGBA(0, 0, 0, 0.06)
 		}
 	}
 	k.text, k.keycapText = g.fg, g.fg
@@ -378,11 +379,13 @@ func (l *termLook) sameFont(o *termLook) bool {
 
 // fill is the panel's surface: the look's own color, or the tinted glass
 // (design.md 3.2).
-func (l *termLook) fill(c *ui.Context, k tokens) ui.Color {
+func (l *termLook) fill(k tokens) style.Color {
+	c := ui.Current()
 	if l.grounds == nil {
-		return glassFill(c, k, l.tint)
+		return glassFill(k, l.tint)
 	}
 	bg := l.grounds[l.ground].bg
+	// TODO(mygo 1.0): c.Vibrancy() returns a ui.Reader[bool] in 1.0: read it with Get in a binding to follow it
 	if !c.Vibrancy() {
 		bg.A = 255 // no glass to show: opaque, as Gocast's
 	}
@@ -403,7 +406,8 @@ func b2i(b bool) int {
 // system's, and the appearance of its background, so that fields and
 // focus rings are drawn as the chrome: the terminals keep the theme of
 // the system's appearance (termThemes).
-func (l *termLook) setTheme(c *ui.Context) tokens {
+func (l *termLook) setTheme() tokens {
+	c := ui.Current()
 	sys := c.Theme().Dark
 	dark := l.dark
 	if l.grounds != nil {
@@ -413,6 +417,7 @@ func (l *termLook) setTheme(c *ui.Context) tokens {
 			dark = &d
 		}
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if dark != nil && *dark != sys {
 		t := ui.LightTheme()
 		if *dark {
@@ -420,11 +425,11 @@ func (l *termLook) setTheme(c *ui.Context) tokens {
 		}
 		c.SetTheme(t)
 	}
-	k := tokensFor(c)
+	k := tokensFor()
 	if l.grounds != nil {
 		k = groundTokens(l.grounds[l.ground], c.Preferences().HighContrast)
 	}
-	c.SetTheme(themedWith(c, k))
+	c.SetTheme(themedWith(k))
 	return k
 }
 
@@ -433,12 +438,13 @@ func (l *termLook) setTheme(c *ui.Context) tokens {
 // terminals' text at 12% over their background, in Gocast's the
 // hairline; and the overlay of the panes not focused, the terminals'
 // background at 30%, Reduce Transparency or not.
-func (l *termLook) splitColors(c *ui.Context, k tokens) (divider, overlay ui.Color) {
+func (l *termLook) splitColors(k tokens) (divider, overlay style.Color) {
+	c := ui.Current()
 	th := l.theme
 	if c.Theme().Dark && l.darkTheme != nil {
 		th = l.darkTheme
 	}
-	var bg, fg ui.Color
+	var bg, fg style.Color
 	switch {
 	case l.grounds != nil:
 		g := l.grounds[l.ground]

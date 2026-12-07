@@ -22,6 +22,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/plugins/sfsymbols"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/locales"
@@ -327,6 +328,7 @@ func (u *updateService) changed(ready bool) {
 		g.updateTray()
 	}
 	if g.prefs != nil && g.prefs.win != nil {
+		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 		g.prefs.win.Invalidate()
 	}
 }
@@ -409,8 +411,8 @@ func changelogURL(version string) string {
 // The system's link color (design.md 4.5), which keeps 4.5:1 on Settings'
 // white and dark surfaces.
 var (
-	linkLight = ui.Hex("#0068DA")
-	linkDark  = ui.Hex("#419CFF")
+	linkLight = style.Hex("#0068DA")
+	linkDark  = style.Hex("#419CFF")
 )
 
 // The status line's measures: as high as two lines of it, which it
@@ -424,20 +426,21 @@ const (
 
 // aboutButton is About's button: 检查更新, dimmed while it can't check,
 // or 重新打开 once a version is ready, in a slot 24 high.
-func (p *prefsWindow) aboutButton(c *ui.Context, st aboutStatus) {
+func (p *prefsWindow) aboutButton(st aboutStatus) {
 	u := p.g.updates
-	ui.Row(c).Height(24).Shrink(0).AlignItems(ui.Center).Children(func() {
+	ui.Row().Style(style.Height(24), style.NoShrink(true), style.Align(style.Center)).Children(func() {
 		if st.button == aboutRelaunch {
-			ui.PrimaryButton(c, locales.UpdateRelaunch()).OnClick(u.relaunch)
+			ui.PrimaryButton(locales.UpdateRelaunch()).OnClick(u.relaunch)
 			return
 		}
-		ui.Button(c, locales.AboutCheck()).Disabled(st.button == aboutCheckOff).OnClick(func() { u.check(true) })
+		ui.Button(locales.AboutCheck()).Disabled(st.button == aboutCheckOff).OnClick(func() { u.check(true) })
 	})
 }
 
 // aboutStatusLine is the line under About's button, 32 high whatever it
 // says (design.md 4.5); 已是最新版本 fades as it goes.
-func (p *prefsWindow) aboutStatusLine(c *ui.Context, k tokens, st aboutStatus) {
+func (p *prefsWindow) aboutStatusLine(k tokens, st aboutStatus) {
+	c := ui.Current()
 	if st.say && st.text != p.updateSaid {
 		c.Announce(st.text)
 	}
@@ -449,13 +452,17 @@ func (p *prefsWindow) aboutStatusLine(c *ui.Context, k tokens, st aboutStatus) {
 	if c.Theme().Dark {
 		link = linkDark
 	}
-	ui.Box(c).Height(aboutStatusHeight).Width(aboutStatusWidth).Shrink(0).Margin(8, 0, 0, 0).Children(func() {
+	ui.Box().Style(style.Height(aboutStatusHeight), style.Width(aboutStatusWidth), style.NoShrink(true), style.Margin(8, 0, 0, 0)).Children(func() {
 		if st.text == "" {
 			return
 		}
+		// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 		c.Key(st.text)
-		line := ui.Row(c).Fill().Justify(ui.Center).AlignItems(ui.Start).Gap(6).Role(ui.RoleStatus)
+		line := ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Justify(style.Center), style.Align(style.Start), style.Gap(6)).Role(ui.RoleStatus)
 		if !c.Preferences().ReduceMotion {
+			// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+			// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
+			// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 			line.Transition(ui.ElementTransition{Exit: &ui.Motion{Opacity: 0}, ExitDuration: 150 * time.Millisecond})
 		}
 		line.Children(func() {
@@ -463,17 +470,19 @@ func (p *prefsWindow) aboutStatusLine(c *ui.Context, k tokens, st aboutStatus) {
 			switch st.icon {
 			case "":
 			case spinnerIcon:
-				ui.Spinner(c).Size(12, 12).Shrink(0).Margin((aboutLine-12)/2, 0, 0, 0)
+				ui.Spinner().Size(12, 12).Style(style.NoShrink(true), style.Margin((aboutLine-12)/2, 0, 0, 0))
 			default:
-				sfsymbols.Symbol(c, st.icon).Size(12).Color(k.textSecondary).Margin((aboutLine-12)/2, 0, 0, 0)
+				sfsymbols.Symbol(st.icon).Size(12).Color(k.textSecondary).Margin((aboutLine-12)/2, 0, 0, 0)
 			}
-			ui.Text(c, st.text).FontSize(12).LineHeight(aboutLine / 12.0).TextColor(k.textSecondary).MaxLines(2).Shrink(1)
+			// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(st.text).Style(style.FontSize(12), style.LineHeight(aboutLine/12.0), style.TextColor(k.textSecondary), style.MaxLines(2), style.Shrink(1))
 			if st.version != "" {
 				// 「 · 」: the dot 4 from either side (the text trims the
 				// spaces of " · ").
-				ui.Row(c).Shrink(0).Gap(4).Margin(0, 0, 0, -2).Children(func() {
-					ui.Text(c, "·").FontSize(12).LineHeight(aboutLine / 12.0).TextColor(k.textSecondary).AccessHidden(true)
-					ui.Link(c, locales.UpdateWhatsNew(), changelogURL(st.version)).FontSize(12).LineHeight(aboutLine / 12.0).TextColor(link)
+				ui.Row().Style(style.NoShrink(true), style.Gap(4), style.Margin(0, 0, 0, -2)).Children(func() {
+					// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text("·").Style(style.FontSize(12), style.LineHeight(aboutLine/12.0), style.TextColor(k.textSecondary)).AccessHidden(true)
+					ui.Link(locales.UpdateWhatsNew(), changelogURL(st.version)).Style(style.FontSize(12), style.LineHeight(aboutLine/12.0), style.TextColor(link))
 				})
 			}
 		})
@@ -499,20 +508,27 @@ const (
 // panel, inset from the left and bottom from the bottom, at most maxWidth
 // wide, its text cut at the end if it must: the version ready, Relaunch
 // and ×; or, relaunching, a spinner and 正在重新打开….
-func (l *launcher) updatePill(c *ui.Context, k tokens, inset, bottom, maxWidth float32, version string, relaunching bool) {
+func (l *launcher) updatePill(k tokens, inset, bottom, maxWidth float32, version string, relaunching bool) {
+	c := ui.Current()
 	u := l.g.updates
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("update")
-	e := capsule(c, k, bottom).Left(inset).MaxWidth(maxWidth).Padding(0, pillPadR, 0, noticeCapsulePadL)
+	e := capsule(k, bottom).Style(style.Left(inset), style.MaxWidth(maxWidth), style.Padding(0, pillPadR, 0, noticeCapsulePadL))
 	if !c.Preferences().ReduceMotion {
+		// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 		fade := &ui.Motion{Opacity: 0}
+		// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+		// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
 		e.Transition(ui.ElementTransition{Enter: fade, Exit: fade, Duration: 150 * time.Millisecond})
 	}
 	if relaunching {
 		text := locales.UpdateRelaunching()
+		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
 		e.Padding(0, noticeCapsulePadL).Role(ui.RoleStatus).Label(text).Children(func() {
-			ui.Spinner(c).Size(14, 14).TextColor(k.textOnGlass).Shrink(0).AccessHidden(true)
-			ui.Text(c, text).FontSize(12).TextColor(k.textOnGlass).SingleLine().Shrink(1).
-				Margin(0, 0, 0, pillTextIconGap).AccessHidden(true)
+			// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Spinner().Size(14, 14).Style(style.TextColor(k.textOnGlass), style.NoShrink(true)).AccessHidden(true)
+			// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(text).Style(style.FontSize(12), style.TextColor(k.textOnGlass), style.SingleLine(true), style.Shrink(1), style.Margin(0, 0, 0, pillTextIconGap)).AccessHidden(true)
 		})
 		return
 	}
@@ -523,33 +539,37 @@ func (l *launcher) updatePill(c *ui.Context, k tokens, inset, bottom, maxWidth f
 		c.Announce(label)
 	}
 	e.Tooltip(text).Children(func() {
-		sfsymbols.Symbol(c, "arrow.down.circle.fill").Size(14).Color(c.Theme().Accent)
-		ui.Text(c, text).FontSize(12).TextColor(k.text).SingleLine().Shrink(1).
-			Margin(0, 0, 0, pillTextIconGap).AccessHidden(true)
-		b := ui.Row(c).Height(pillButtonHeight).Radius(pillButtonHeight/2).Padding(0, pillButtonPad).
-			AlignItems(ui.Center).Shrink(0).Margin(0, 0, 0, pillButtonGap).Background(k.keycap).
+		sfsymbols.Symbol("arrow.down.circle.fill").Size(14).Color(style.Palette.Accent)
+		// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(text).Style(style.FontSize(12), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1), style.Margin(0, 0, 0, pillTextIconGap)).AccessHidden(true)
+		// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		b := ui.Row().Style(style.Height(pillButtonHeight), style.Radius(pillButtonHeight/2), style.Padding(0, pillButtonPad), style.Align(style.Center), style.NoShrink(true), style.Margin(0, 0, 0, pillButtonGap), style.Background(k.keycap)).
 			Role(ui.RoleButton).Label(label).OnClick(func() {
 			l.input.Focus()
 			u.relaunch()
 		})
+		// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
 		if b.Pressed() {
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			b.Background(pressedFill(k))
 		}
 		b.Children(func() {
-			ui.Text(c, locales.UpdateRelaunch()).FontSize(12).FontWeight(500).TextColor(k.text).SingleLine()
+			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.UpdateRelaunch()).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(k.text), style.SingleLine(true))
 		})
-		x := ui.Box(c).Size(pillDismissSize, pillDismissSize).Radius(pillDismissSize/2).Center().Shrink(0).
-			Margin(0, 0, 0, pillDismissGap).Role(ui.RoleButton).Label(locales.Dismiss()).Tooltip(locales.Dismiss()).
+		x := ui.Box().Size(pillDismissSize, pillDismissSize).Style(style.Radius(pillDismissSize/2), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true), style.Margin(0, 0, 0, pillDismissGap)).Role(ui.RoleButton).Label(locales.Dismiss()).Tooltip(locales.Dismiss()).
 			OnClick(func() {
 				u.pillClosed = true
 				l.input.Focus()
 				l.redraw()
 			})
+		// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
 		if x.Pressed() {
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			x.Background(k.selection)
 		}
 		x.Children(func() {
-			sfsymbols.Symbol(c, "xmark").Size(10).Weight(sfsymbols.Semibold).Color(k.textOnGlass)
+			sfsymbols.Symbol("xmark").Size(10).Weight(sfsymbols.Semibold).Color(k.textOnGlass)
 		})
 	})
 }
@@ -557,7 +577,7 @@ func (l *launcher) updatePill(c *ui.Context, k tokens, inset, bottom, maxWidth f
 // pressedFill is the pill's Relaunch button pressed: the selection gray
 // with 0.04 more black (white in dark mode) over it (design.md 4.5): the
 // selection's own color, black or white, so the two make one fill.
-func pressedFill(k tokens) ui.Color {
+func pressedFill(k tokens) style.Color {
 	s := k.selection
 	a := float32(s.A) / 255
 	return s.Alpha((a + 0.04*(1-a)) / a)

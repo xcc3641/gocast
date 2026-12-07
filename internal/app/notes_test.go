@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 
@@ -595,9 +596,9 @@ func TestNotesFind(t *testing.T) {
 // default theme has MyGo's own accent.
 func systemBlue(dark bool) ui.Preferences {
 	if dark {
-		return ui.Preferences{Accent: ui.Hex("#0A84FF")}
+		return ui.Preferences{Accent: style.Hex("#0A84FF")}
 	}
-	return ui.Preferences{Accent: ui.Hex("#007AFF")}
+	return ui.Preferences{Accent: style.Hex("#007AFF")}
 }
 
 func TestNotesFindBarLayout(t *testing.T) {
@@ -1157,7 +1158,7 @@ func TestNotesTypography(t *testing.T) {
 // editor's place: the line straddles the bar's edge.
 func scrollUnderBar(t *testing.T, nt *notesTest, i int, top float32) ui.Rect {
 	t.Helper()
-	nt.cur.doc.ScrollToParagraph(i, ui.ScrollStart)
+	nt.cur.doc.ScrollToParagraph(i, style.Start)
 	nt.frame()
 	for _, p := range nt.cur.doc.VisibleParagraphs() {
 		if p.Index == i {
@@ -1249,7 +1250,7 @@ func TestScreensNotes(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		shot("notes-default", notesWidth, notesHeight, dark, list, nil)
 		shot("notes-blocks", notesWidth, 820, dark, []string{blocks}, func(nt *notesTest) {
-			nt.cur.doc.ScrollToParagraph(0, ui.ScrollStart)
+			nt.cur.doc.ScrollToParagraph(0, style.Start)
 			nt.frame()
 		})
 		shot("notes-scrolled", notesWidth, notesHeight, dark, []string{blocks}, func(nt *notesTest) {

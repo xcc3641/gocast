@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 
@@ -115,6 +116,8 @@ func (d *noteDoc) dirty() bool {
 	return d.doc.Version() != d.saved && !(d.id == "" && d.doc.Text().Len() == 0)
 }
 
+// TODO(mygo 1.0): ui.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // notesWindow is the notes window.
 type notesWindow struct {
 	g     *gocast
@@ -225,6 +228,7 @@ func (n *notesWindow) post(fn func()) {
 // redraw draws the window again, for state changed outside a frame.
 func (n *notesWindow) redraw() {
 	if n.win != nil {
+		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 		n.win.Invalidate()
 	}
 }
@@ -301,6 +305,7 @@ func (n *notesWindow) show() {
 	n.win.SetBounds(n.frame())
 	n.win.Show()
 	n.win.Focus()
+	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 	n.win.Invalidate()
 }
 
@@ -458,7 +463,7 @@ func (n *notesWindow) showNote(id string) {
 	if d.place != nil {
 		p := d.place
 		d.doc.SetSelection(p.anchor, p.caret)
-		d.doc.ScrollToParagraph(p.para, ui.ScrollStart)
+		d.doc.ScrollToParagraph(p.para, s.Start)
 		d.doc.ScrollBy(-p.top)
 	} else {
 		end := d.doc.Text().Len()
@@ -818,4 +823,4 @@ func (n *notesWindow) tell(nt notice) {
 
 // ruleInk is the color of the rules: the hairline of the appearance
 // shown.
-func (n *notesWindow) ruleInk() ui.Color { return n.design.k.hairline }
+func (n *notesWindow) ruleInk() s.Color { return n.design.k.hairline }

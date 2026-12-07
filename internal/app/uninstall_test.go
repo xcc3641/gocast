@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/uninstall"
@@ -214,7 +215,7 @@ func TestUninstallMenuLooks(t *testing.T) {
 		if got := redOf(tt.Image(), un); got != want {
 			t.Errorf("dark %v: Uninstall… in %v, want %v", dark, got, want)
 		}
-		if want := ui.Hex(map[bool]string{false: "#FF3B30", true: "#FF453A"}[dark]); tokensOf(dark, false).destructive != want {
+		if want := style.Hex(map[bool]string{false: "#FF3B30", true: "#FF453A"}[dark]); tokensOf(dark, false).destructive != want {
 			t.Errorf("dark %v: destructive %v", dark, tokensOf(dark, false).destructive)
 		}
 
@@ -243,14 +244,14 @@ func TestUninstallMenuLooks(t *testing.T) {
 
 // redOf is the most saturated red of the text in r of img, at the scale
 // the tester draws: the color its glyphs are drawn in.
-func redOf(img *image.RGBA, r ui.Rect) ui.Color {
-	var best ui.Color
+func redOf(img *image.RGBA, r ui.Rect) style.Color {
+	var best style.Color
 	bestSat := -1
 	for y := int(r.Y); y < int(r.Y+r.H); y++ {
 		for x := int(r.X); x < int(r.X+r.W); x++ {
 			c := img.RGBAAt(x, y)
 			if sat := int(c.R) - int(c.G); sat > bestSat && c.A == 255 {
-				bestSat, best = sat, ui.RGB(c.R, c.G, c.B)
+				bestSat, best = sat, style.RGB(c.R, c.G, c.B)
 			}
 		}
 	}

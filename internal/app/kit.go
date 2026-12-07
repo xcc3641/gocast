@@ -16,6 +16,7 @@ import (
 
 	"github.com/egoist/mygo/plugins/glass"
 	"github.com/egoist/mygo/plugins/sfsymbols"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/icon"
@@ -56,7 +57,7 @@ const (
 // panelGlass is the material of the search panel, the capsules and the
 // popup menus: the system's Liquid Glass under the tint where it has it,
 // else the tint opaque (older macOS, Reduce Transparency), design.md 2.1.
-type panelGlass struct{ fallback, tint ui.Color }
+type panelGlass struct{ fallback, tint s.Color }
 
 // glassOf is the glass under the tint at alpha (searchTint,
 // terminalTint).
@@ -83,7 +84,9 @@ func (g panelGlass) PaintMaterial(p *ui.Painter, box ui.Rect, radii [4]float32) 
 // glass (the floating terminal), or the tint opaque where the window has
 // no material (c.Vibrancy is false: older macOS, Reduce Transparency), as
 // panelGlass does.
-func glassFill(c *ui.Context, k tokens, alpha float32) ui.Color {
+func glassFill(k tokens, alpha float32) s.Color {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.Vibrancy() returns a ui.Reader[bool] in 1.0: read it with Get in a binding to follow it
 	if c.Vibrancy() {
 		return k.glassTint.Alpha(alpha)
 	}
@@ -144,9 +147,9 @@ func templateBitmap(data []byte) *ui.Bitmap {
 // terminal's tab bar, the shape of the tray's (design.md 1.6): the
 // template image drawn at 20×20 in textSecondaryOnGlass, so it follows
 // light and dark.
-func gocastMark(c *ui.Context, k tokens) ui.Element {
+func gocastMark(k tokens) ui.Element {
 	logo := gocastLogo()
-	return ui.Box(c).Size(20, 20).Shrink(0).AccessHidden(true).Draw(func(p *ui.Painter, r ui.Rect) {
+	return ui.Box().Size(20, 20).Style(s.NoShrink(true)).AccessHidden(true).Draw(func(p *ui.Painter, r ui.Rect) {
 		p.ImageRegion(logo, ui.Rect{}, r, ui.ImageOptions{Tint: k.textOnGlass})
 	})
 }
@@ -155,24 +158,27 @@ func gocastMark(c *ui.Context, k tokens) ui.Element {
 
 // keycap draws a key of a shortcut, as ⌘ or K, in menus and Settings;
 // assistive technology skips it (the control says its shortcut).
-func keycap(c *ui.Context, k tokens, label string, size float32) {
-	keycapColored(c, k, label, size, k.keycapText)
+func keycap(k tokens, label string, size float32) {
+	keycapColored(k, label, size, k.keycapText)
 }
 
 // keycapColored is keycap, its label in color: faded in a dimmed row.
-func keycapColored(c *ui.Context, k tokens, label string, size float32, color ui.Color) {
-	ui.Box(c).Height(20).MinWidth(20).Padding(0, 5).Radius(5).Background(k.keycap).Center().AccessHidden(true).Children(func() {
-		capLabel(c, label, size, color)
+func keycapColored(k tokens, label string, size float32, color s.Color) {
+	// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Style(s.Height(20), s.MinWidth(20), s.Padding(0, 5), s.Radius(5), s.Background(k.keycap), s.Align(s.Center), s.Justify(s.Center)).AccessHidden(true).Children(func() {
+		capLabel(label, size, color)
 	})
 }
 
 // capLabel is the label of a keycap, moved by capNudge to look centered.
-func capLabel(c *ui.Context, label string, size float32, color ui.Color) ui.Element {
-	t := ui.Text(c, label).FontSize(size).TextColor(color).SingleLine()
+func capLabel(label string, size float32, color s.Color) ui.Element {
+	t := ui.Text(label).Style(s.FontSize(size), s.TextColor(color), s.SingleLine(true))
 	// A margin on one side moves the centered text by half of it.
 	if n := capNudge(label); n > 0 {
+		// TODO(mygo 1.0): .Margin is an attribute now: put s.Margin(…) in the element's Style, given a signal or a function of the state
 		t.Margin(2*n, 0, 0, 0)
 	} else if n < 0 {
+		// TODO(mygo 1.0): .Margin is an attribute now: put s.Margin(…) in the element's Style, given a signal or a function of the state
 		t.Margin(0, 0, -2*n, 0)
 	}
 	return t
@@ -195,26 +201,27 @@ func capNudge(label string) float32 {
 }
 
 // keycaps draws the keys of a shortcut, 4 apart.
-func keycaps(c *ui.Context, k tokens, caps []string, size float32) {
-	keycapsColored(c, k, caps, size, k.keycapText)
+func keycaps(k tokens, caps []string, size float32) {
+	keycapsColored(k, caps, size, k.keycapText)
 }
 
 // keycapsColored is keycaps, their labels in color.
-func keycapsColored(c *ui.Context, k tokens, caps []string, size float32, color ui.Color) {
-	ui.Row(c).Gap(4).AlignItems(ui.Center).Shrink(0).AccessHidden(true).Children(func() {
+func keycapsColored(k tokens, caps []string, size float32, color s.Color) {
+	ui.Row().Style(s.Gap(4), s.Align(s.Center), s.NoShrink(true)).AccessHidden(true).Children(func() {
 		for _, cp := range caps {
-			keycapColored(c, k, cp, size, color)
+			keycapColored(k, cp, size, color)
 		}
 	})
 }
 
 // outlineKeycaps draws the keys of a shortcut in an actions capsule
 // (design.md 2.4): 22 high, outlined in the hairline, not filled.
-func outlineKeycaps(c *ui.Context, k tokens, color ui.Color, caps ...string) {
-	ui.Row(c).Gap(capGap).AlignItems(ui.Center).Shrink(0).AccessHidden(true).Children(func() {
+func outlineKeycaps(k tokens, color s.Color, caps ...string) {
+	ui.Row().Style(s.Gap(capGap), s.Align(s.Center), s.NoShrink(true)).AccessHidden(true).Children(func() {
 		for _, cp := range caps {
-			ui.Box(c).Height(outlineCap).MinWidth(outlineCap).Padding(0, outlineCapPad).Radius(6).Border(1, k.hairline).Center().Children(func() {
-				capLabel(c, cp, 12, color)
+			// TODO(mygo 1.0): .Border(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(s.Height(outlineCap), s.MinWidth(outlineCap), s.Padding(0, outlineCapPad), s.Radius(6), s.BorderWidth(1), s.BorderColor(k.hairline), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				capLabel(cp, 12, color)
 			})
 		}
 	})
@@ -226,15 +233,17 @@ func outlineKeycaps(c *ui.Context, k tokens, color ui.Color, caps ...string) {
 // bottom from its bottom (8 in the search panel, 12 in the terminal; in
 // the search bar alone, centred in it: capsuleBottom): place it with Left
 // or Right, and fill it.
-func capsule(c *ui.Context, k tokens, bottom float32) ui.Element {
+func capsule(k tokens, bottom float32) ui.Element {
 	// The capsules are the system's glass, as the panel: MyGo's glass
 	// over the window's would show what the window painted under it,
 	// nothing, as gray.
-	e := ui.Row(c).Absolute().Bottom(bottom).Height(capsuleHeight).Radius(capsuleHeight / 2).AlignItems(ui.Center)
+	e := ui.Row().Style(s.Position(s.Absolute), s.Bottom(bottom), s.Height(capsuleHeight), s.Radius(capsuleHeight/2), s.Align(s.Center))
 	if k.overlay.A > 0 {
 		return overlaid(e, k)
 	}
-	return e.Material(glassOf(k, searchTint)).Border(1, k.capsuleBorder).Shadow(0, 4, 12, 0, ui.RGBA(0, 0, 0, 0.12))
+	// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(…) in the element's Style, given a signal or a function of the state
+	// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
+	return e.Material(glassOf(k, searchTint)).Border(1, k.capsuleBorder).Shadow(0, 4, 12, 0, s.RGBA(0, 0, 0, 0.12))
 }
 
 // overlaid fills a capsule, card or popup menu with the tokens' overlay,
@@ -242,18 +251,24 @@ func capsule(c *ui.Context, k tokens, bottom float32) ui.Element {
 // Ghostty look's opaque dark gray, glass would show the same gray, and
 // blur; a shade lighter, outlined, with a deeper shadow, it floats.
 func overlaid(e ui.Element, k tokens) ui.Element {
-	return e.Background(k.overlay).Border(1, k.capsuleBorder).Shadow(0, 8, 24, 0, ui.RGBA(0, 0, 0, 0.40))
+	return e.Background(k.overlay).Border(1, k.capsuleBorder).Shadow(0, 8, 24, 0, s.RGBA(0, 0, 0, 0.40))
 }
 
 // actionsCapsule is the capsule of actions at the bottom right, inset
 // from the right and bottom from the bottom, as wide as its segments are,
 // never shortened (design.md 2.4): the notice capsule beside it gives way.
-func actionsCapsule(c *ui.Context, k tokens, inset, bottom float32, segs ...segment) {
+func actionsCapsule(k tokens, inset, bottom float32, segs ...segment) {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("actions")
-	e := capsule(c, k, bottom)
+	e := capsule(k, bottom)
+	// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
+	// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+	// TODO(mygo 1.0): .Shrink is an attribute now: put s.Shrink(…) in the element's Style, given a signal or a function of the state
+	// TODO(mygo 1.0): .Right is an attribute now: put s.Right(…) in the element's Style, given a signal or a function of the state
 	e.Right(inset).Shrink(0).Padding(0, capsulePadR, 0, capsulePadL).Gap(segmentGap).Children(func() {
 		for _, sg := range segs {
-			sg.draw(c, k)
+			sg.draw(k)
 		}
 	})
 }
@@ -270,9 +285,11 @@ const (
 
 // actionsCapsuleWidth is the width of the actions capsule of segs, its
 // border included, as laid out.
-func actionsCapsuleWidth(c *ui.Context, segs ...segment) float32 {
+func actionsCapsuleWidth(segs ...segment) float32 {
+	c := ui.Current()
 	return capsuleWidthOf(func(text string, size float32) float32 {
-		w, _ := c.MeasureText(0, ui.Span{Text: text, Size: size})
+		// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
+		w, _ := c.MeasureText(0, ui.Span{Text: text, Style: s.FontSize(size)})
 		return w
 	}, segs...)
 }
@@ -308,7 +325,7 @@ func noticeRoom(width, actions float32) float32 {
 // action that can't be taken.
 type segment struct {
 	label string
-	color ui.Color
+	color s.Color
 	mods  ui.Modifiers
 	key   ui.Key
 	caps  []string
@@ -316,17 +333,18 @@ type segment struct {
 	act   func()
 }
 
-func (sg segment) draw(c *ui.Context, k tokens) {
+func (sg segment) draw(k tokens) {
 	label, color, caps, dim, act := sg.label, sg.color, sg.caps, sg.dim, sg.act
-	seg := ui.Row(c).Height(capsuleHeight-6).Radius(14).Padding(0, segmentPadR, 0, segmentPadL).Gap(segmentKeys).
-		AlignItems(ui.Center).Shrink(0).Label(label).KeyShortcuts(sg.mods, sg.key)
+	seg := ui.Row().Style(s.Height(capsuleHeight-6), s.Radius(14), s.Padding(0, segmentPadR, 0, segmentPadL), s.Gap(segmentKeys), s.Align(s.Center), s.NoShrink(true)).Label(label).KeyShortcuts(sg.mods, sg.key)
 	if dim {
 		// Dimmed by its colors, as opacity under glass draws the glass
 		// dark.
 		color = color.Alpha(0.4)
 		seg.AccessDisabled(true)
 	} else {
+		// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
 		if seg.Pressed() {
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			seg.Background(k.selection)
 		}
 		seg.OnClick(act)
@@ -336,15 +354,16 @@ func (sg segment) draw(c *ui.Context, k tokens) {
 		capColor = capColor.Alpha(0.4)
 	}
 	seg.Children(func() {
-		ui.Text(c, label).FontSize(13).TextColor(color).SingleLine().Shrink(0)
-		outlineKeycaps(c, k, capColor, caps...)
+		// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(s.FontSize(13), s.TextColor(color), s.SingleLine(true), s.NoShrink(true))
+		outlineKeycaps(k, capColor, caps...)
 	})
 }
 
 // notice is what a notice capsule says, at the bottom left.
 type notice struct {
 	icon             string
-	iconColor, color ui.Color
+	iconColor, color s.Color
 	text             string
 	size             float32 // of the text: 12 unless set
 	// extra comes after the text: a button, the × that dismisses.
@@ -355,23 +374,31 @@ type notice struct {
 // and bottom from the bottom, at most maxWidth wide,
 // its text cut at the end if it must, which its label and tooltip say
 // whole; fading in and out (design.md 2.4, 3.6).
-func noticeCapsule(c *ui.Context, k tokens, inset, bottom, maxWidth float32, n notice) {
+func noticeCapsule(k tokens, inset, bottom, maxWidth float32, n notice) {
+	c := ui.Current()
 	size := n.size
 	if size == 0 {
 		size = 12
 	}
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("notice")
-	e := capsule(c, k, bottom).Left(inset).MaxWidth(maxWidth).Padding(0, 14).Gap(6).Label(n.text).Tooltip(n.text)
+	e := capsule(k, bottom).Style(s.Left(inset), s.MaxWidth(maxWidth), s.Padding(0, 14), s.Gap(6)).Label(n.text).Tooltip(n.text)
 	if n.extra != nil {
+		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
 		e.Padding(0, 8, 0, 14)
 	}
 	if !c.Preferences().ReduceMotion {
+		// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 		fade := &ui.Motion{Opacity: 0}
+		// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+		// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
 		e.Transition(ui.ElementTransition{Enter: fade, Exit: fade, Duration: 150 * time.Millisecond})
 	}
 	e.Children(func() {
-		sfsymbols.Symbol(c, n.icon).Size(14).Color(n.iconColor)
-		ui.Text(c, n.text).FontSize(size).TextColor(n.color).SingleLine().Shrink(1).AccessHidden(true)
+		sfsymbols.Symbol(n.icon).Size(14).Color(n.iconColor)
+		// TODO(mygo 1.0): .FontSize(size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .TextColor(n.color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(n.text).Style(s.FontSize(size), s.TextColor(n.color), s.SingleLine(true), s.Shrink(1)).AccessHidden(true)
 		if n.extra != nil {
 			n.extra()
 		}
@@ -380,22 +407,26 @@ func noticeCapsule(c *ui.Context, k tokens, inset, bottom, maxWidth float32, n n
 
 // capsuleButton is a small button inside a capsule (design.md 3.6): 24
 // high, round, in the selection gray.
-func capsuleButton(c *ui.Context, k tokens, label string, act func()) {
-	b := ui.Row(c).Height(24).Radius(12).Padding(0, 10).AlignItems(ui.Center).Shrink(0).
-		Background(k.selection).Role(ui.RoleButton).Label(label).OnClick(act)
+func capsuleButton(k tokens, label string, act func()) {
+	// TODO(mygo 1.0): .Background(k.selection) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	b := ui.Row().Style(s.Height(24), s.Radius(12), s.Padding(0, 10), s.Align(s.Center), s.NoShrink(true), s.Background(k.selection)).Role(ui.RoleButton).Label(label).OnClick(act)
+	// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
 	if b.Pressed() {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(k.selection.Alpha(2))
 	}
+	// TODO(mygo 1.0): .Margin is an attribute now: put s.Margin(…) in the element's Style, given a signal or a function of the state
 	b.Margin(0, 0, 0, 6).Children(func() {
-		ui.Text(c, label).FontSize(12).TextColor(k.text).SingleLine()
+		// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(s.FontSize(12), s.TextColor(k.text), s.SingleLine(true))
 	})
 }
 
 // dismissButton is the × of a notice capsule.
-func dismissButton(c *ui.Context, k tokens, label string, act func()) {
-	ui.Box(c).Size(20, 20).Radius(10).Center().Shrink(0).Role(ui.RoleButton).Label(label).Tooltip(label).
+func dismissButton(k tokens, label string, act func()) {
+	ui.Box().Size(20, 20).Style(s.Radius(10), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true)).Role(ui.RoleButton).Label(label).Tooltip(label).
 		OnClick(act).Children(func() {
-		sfsymbols.Symbol(c, "xmark").Size(10).Color(k.textOnGlass)
+		sfsymbols.Symbol("xmark").Size(10).Color(k.textOnGlass)
 	})
 }
 
@@ -404,19 +435,27 @@ func dismissButton(c *ui.Context, k tokens, label string, act func()) {
 // popupMenu is a menu drawn in its window, on glass (design.md 2.5): the
 // actions menu (Cmd-K) and the terminal's new tab menu. Place it with
 // Absolute's edges; origin is the corner it grows from, as TransformOrigin.
-func popupMenu(c *ui.Context, k tokens, originX, originY float32) ui.Element {
+func popupMenu(k tokens, originX, originY float32) ui.Element {
+	c := ui.Current()
+	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 	enter := &ui.Motion{Opacity: 0, Scale: 0.97}
+	// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
 	tr := ui.ElementTransition{Enter: enter, Exit: enter, Duration: 120 * time.Millisecond, ExitDuration: 80 * time.Millisecond}
 	if c.Preferences().ReduceMotion {
 		fade := &ui.Motion{Opacity: 0}
 		tr = ui.ElementTransition{Enter: fade, Exit: fade, Duration: 80 * time.Millisecond}
 	}
-	e := ui.Column(c).Absolute().Width(menuWidth).MaxHeight(menuMaxHeight).Radius(12)
+	e := ui.Column().Style(s.Position(s.Absolute), s.Width(menuWidth), s.MaxHeight(menuMaxHeight), s.Radius(12))
 	if k.overlay.A > 0 {
 		overlaid(e, k)
 	} else {
-		e.Material(glassOf(k, searchTint)).Border(1, k.capsuleBorder).Shadow(0, 8, 24, 0, ui.RGBA(0, 0, 0, 0.20))
+		// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
+		e.Material(glassOf(k, searchTint)).Border(1, k.capsuleBorder).Shadow(0, 8, 24, 0, s.RGBA(0, 0, 0, 0.20))
 	}
+	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+	// TODO(mygo 1.0): a transform's origin is an attribute in 1.0 (s.Origin(x, y), fractions of the box, its center when not set)
+	// TODO(mygo 1.0): .Clip is an attribute now: put s.Clip(…) in the element's Style, given a signal or a function of the state
 	return e.Clip().TransformOrigin(originX, originY).Transition(tr)
 }
 
@@ -426,29 +465,31 @@ const menuFieldH = 37
 // menuField is the top of a popup menu, 36 high, over a hairline, for its
 // filter field, which starts where the rows' icons do and ends where their
 // keys do (design.md 2.5).
-func menuField(c *ui.Context, k tokens, field func()) {
-	ui.Row(c).Height(menuFieldH-1).Shrink(0).Padding(0, menuTextInsetR, 0, menuTextInset).AlignItems(ui.Center).Children(field)
-	ui.Box(c).Height(1).Background(k.hairline).Shrink(0)
+func menuField(k tokens, field func()) {
+	ui.Row().Style(s.Height(menuFieldH-1), s.NoShrink(true), s.Padding(0, menuTextInsetR, 0, menuTextInset), s.Align(s.Center)).Children(field)
+	// TODO(mygo 1.0): .Background(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Style(s.Height(1), s.Background(k.hairline), s.NoShrink(true))
 }
 
 // menuItems is the scrolling list of a popup menu's rows.
-func menuItems(c *ui.Context, rows func()) {
-	ui.Scroll(c).Shrink(1).Children(func() {
-		ui.Column(c).Padding(menuPad).Children(rows)
+func menuItems(rows func()) {
+	ui.ScrollView().Style(s.Shrink(1)).Children(func() {
+		ui.Column().Style(s.Padding(menuPad)).Children(rows)
 	})
 }
 
 // menuRow is a row of a popup menu: an icon, its name, then at the right
 // a note (a folder) or keys, in the selection gray when chosen.
-func menuRow(c *ui.Context, k tokens, icon, label, note string, caps []string, chosen bool, act func()) {
-	menuRowDim(c, k, icon, label, note, caps, chosen, false, act)
+func menuRow(k tokens, icon, label, note string, caps []string, chosen bool, act func()) {
+	menuRowDim(k, icon, label, note, caps, chosen, false, act)
 }
 
 // menuRowDim is menuRow, dimmed for an action that can't be taken (the
 // calculator's with no answer, design.md 2.3a): its colors faded, as an
 // actions capsule's segment, and not clickable.
-func menuRowDim(c *ui.Context, k tokens, icon, label, note string, caps []string, chosen, dim bool, act func()) {
-	bg := ui.Transparent
+func menuRowDim(k tokens, icon, label, note string, caps []string, chosen, dim bool, act func()) {
+	c := ui.Current()
+	bg := s.Transparent
 	if chosen {
 		bg = k.selection
 	}
@@ -456,8 +497,9 @@ func menuRowDim(c *ui.Context, k tokens, icon, label, note string, caps []string
 	if dim {
 		text, secondary = text.Alpha(0.4), secondary.Alpha(0.4)
 	}
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key(label)
-	r := ui.Row(c).Height(menuRowHeight).Padding(0, menuRowPadR, 0, menuRowPad).Radius(8).Gap(8).AlignItems(ui.Center).Background(bg).
+	r := ui.Row().Style(s.Height(menuRowHeight), s.Padding(0, menuRowPadR, 0, menuRowPad), s.Radius(8), s.Gap(8), s.Align(s.Center), s.Background(bg)).
 		Role(ui.RoleMenuItem).Label(label)
 	if dim {
 		r.AccessDisabled(true)
@@ -466,16 +508,18 @@ func menuRowDim(c *ui.Context, k tokens, icon, label, note string, caps []string
 	}
 	r.Children(func() {
 		if icon != "" {
-			sfsymbols.Symbol(c, icon).Size(16).Color(text)
+			sfsymbols.Symbol(icon).Size(16).Color(text)
 		}
 		// The name cut at its end, the keys whole, 12 apart at least
 		// (design.md 2.5): the row's 8 and 4.
-		ui.Text(c, label).FontSize(13).TextColor(text).SingleLine().Shrink(1).Grow(1).Margin(0, menuNameGap-8, 0, 0)
+		// TODO(mygo 1.0): .TextColor(text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(s.FontSize(13), s.TextColor(text), s.SingleLine(true), s.Shrink(1), s.Grow(1), s.Margin(0, menuNameGap-8, 0, 0))
 		if note != "" {
-			ui.Text(c, note).FontSize(12).TextColor(secondary).SingleLine().Shrink(1)
+			// TODO(mygo 1.0): .TextColor(secondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(note).Style(s.FontSize(12), s.TextColor(secondary), s.SingleLine(true), s.Shrink(1))
 		}
 		if len(caps) > 0 {
-			keycapsColored(c, k, caps, 12, secondary)
+			keycapsColored(k, caps, 12, secondary)
 		}
 	})
 }
@@ -483,32 +527,37 @@ func menuRowDim(c *ui.Context, k tokens, icon, label, note string, caps []string
 // menuRowDanger is menuRow for an action that can't be undone (the search
 // panel's Uninstall…, design.md 2.5c): its icon and name in the system's
 // red (destructive), its keys and chosen gray as any row's.
-func menuRowDanger(c *ui.Context, k tokens, icon, label string, caps []string, chosen bool, act func()) {
-	bg := ui.Transparent
+func menuRowDanger(k tokens, icon, label string, caps []string, chosen bool, act func()) {
+	c := ui.Current()
+	bg := s.Transparent
 	if chosen {
 		bg = k.selection
 	}
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key(label)
-	ui.Row(c).Height(menuRowHeight).Padding(0, menuRowPadR, 0, menuRowPad).Radius(8).Gap(8).AlignItems(ui.Center).Background(bg).
+	ui.Row().Style(s.Height(menuRowHeight), s.Padding(0, menuRowPadR, 0, menuRowPad), s.Radius(8), s.Gap(8), s.Align(s.Center), s.Background(bg)).
 		Role(ui.RoleMenuItem).Label(label).OnClick(act).Children(func() {
 		if icon != "" {
-			sfsymbols.Symbol(c, icon).Size(16).Color(k.destructive)
+			sfsymbols.Symbol(icon).Size(16).Color(k.destructive)
 		}
-		ui.Text(c, label).FontSize(13).TextColor(k.destructive).SingleLine().Shrink(1).Grow(1).Margin(0, menuNameGap-8, 0, 0)
+		// TODO(mygo 1.0): .TextColor(k.destructive) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(label).Style(s.FontSize(13), s.TextColor(k.destructive), s.SingleLine(true), s.Shrink(1), s.Grow(1), s.Margin(0, menuNameGap-8, 0, 0))
 		if len(caps) > 0 {
-			keycapsColored(c, k, caps, 12, k.textOnGlass)
+			keycapsColored(k, caps, 12, k.textOnGlass)
 		}
 	})
 }
 
 // menuTitle is the small title over a popup menu's rows.
-func menuTitle(c *ui.Context, k tokens, title string) {
-	ui.Text(c, title).FontSize(12).TextColor(k.textOnGlass).Padding(6, menuRowPad, 4, menuRowPad).SingleLine()
+func menuTitle(k tokens, title string) {
+	// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Text(title).Style(s.FontSize(12), s.TextColor(k.textOnGlass), s.Padding(6, menuRowPad, 4, menuRowPad), s.SingleLine(true))
 }
 
 // menuSeparator separates groups of a popup menu's rows.
-func menuSeparator(c *ui.Context, k tokens) {
-	ui.Box(c).Height(1).Background(k.hairline).Margin(4, 8).Shrink(0)
+func menuSeparator(k tokens) {
+	// TODO(mygo 1.0): .Background(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Style(s.Height(1), s.Background(k.hairline), s.Margin(4, 8), s.NoShrink(true))
 }
 
 // --- The search panel's list (design.md 2.3, 2.5a) ---
@@ -532,40 +581,43 @@ const (
 // cell, 10, the title starting 54 from the panel's edge (the list's 8
 // included), then the rest, 12 from the right; in the selection gray when
 // chosen (a ui.List draws its own).
-func listRow(c *ui.Context, k tokens, chosen bool, children func()) ui.Element {
-	r := ui.Row(c).Height(rowHeight).Shrink(0).Padding(0, listRowPadR, 0, 10).Gap(10).AlignItems(ui.Center).Radius(8)
+func listRow(k tokens, chosen bool, children func()) ui.Element {
+	r := ui.Row().Style(s.Height(rowHeight), s.NoShrink(true), s.Padding(0, listRowPadR, 0, 10), s.Gap(10), s.Align(s.Center), s.Radius(8))
 	if chosen {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		r.Background(k.selection)
 	}
 	return r.Children(children)
 }
 
 // listIcon is a row's icon cell, its icon centered in it.
-func listIcon(c *ui.Context, icon func()) ui.Element {
-	return ui.Box(c).Size(iconCell, iconCell).Center().Shrink(0).Children(icon)
+func listIcon(icon func()) ui.Element {
+	return ui.Box().Size(iconCell, iconCell).Style(s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true)).Children(icon)
 }
 
 // listSymbol is a row's icon cell with a symbol, 16, secondary.
-func listSymbol(c *ui.Context, k tokens, symbol string) {
-	listIcon(c, func() { sfsymbols.Symbol(c, symbol).Size(16).Color(k.textOnGlass) })
+func listSymbol(k tokens, symbol string) {
+	listIcon(func() { sfsymbols.Symbol(symbol).Size(16).Color(k.textOnGlass) })
 }
 
 // presetSquare is a preset's icon: a terminal on a keycap-gray square.
-func presetSquare(c *ui.Context, k tokens) { symbolSquare(c, k, "apple.terminal.fill") }
+func presetSquare(k tokens) { symbolSquare(k, "apple.terminal.fill") }
 
 // symbolSquare is a symbol on a keycap-gray square, as a preset's icon:
 // Gocast's own rows in the results, as the clipboard history's.
-func symbolSquare(c *ui.Context, k tokens, symbol string) {
-	listIcon(c, func() {
-		ui.Box(c).Size(iconSize, iconSize).Radius(6).Background(k.keycap).Center().Children(func() {
-			sfsymbols.Symbol(c, symbol).Size(13).Color(k.text)
+func symbolSquare(k tokens, symbol string) {
+	listIcon(func() {
+		// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Box().Size(iconSize, iconSize).Style(s.Radius(6), s.Background(k.keycap), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+			sfsymbols.Symbol(symbol).Size(13).Color(k.text)
 		})
 	})
 }
 
 // listTitle is a row's name, 14.
-func listTitle(c *ui.Context, k tokens, title string) ui.Element {
-	return ui.Text(c, title).FontSize(14).TextColor(k.text).SingleLine().Shrink(1)
+func listTitle(k tokens, title string) ui.Element {
+	// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Text(title).Style(s.FontSize(14), s.TextColor(k.text), s.SingleLine(true), s.Shrink(1))
 }
 
 // listNoteMax is the most a row's subtitle, or the folder at its right,
@@ -580,8 +632,9 @@ const listTitleLeast = 160
 // past the row's padding: its glyphs end inside their advance (应用 1.5,
 // a digit 1.5, App and ~ 0.5 in), and then end within 1 of the right line
 // the keys at the right end on (design.md 2.1a).
-func listNote(c *ui.Context, k tokens, note string) ui.Element {
-	return ui.Text(c, note).FontSize(12).TextColor(k.textOnGlass).SingleLine().Margin(0, -noteBearing, 0, 0)
+func listNote(k tokens, note string) ui.Element {
+	// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Text(note).Style(s.FontSize(12), s.TextColor(k.textOnGlass), s.SingleLine(true), s.Margin(0, -noteBearing, 0, 0))
 }
 
 // noteBearing is how much of a 12 text's advance, at its right, is
@@ -590,17 +643,19 @@ const noteBearing = 1
 
 // listSection is the title of a section of rows: 28 high, 12 Medium,
 // secondary, aligned with the rows' titles, 6 over its bottom.
-func listSection(c *ui.Context, k tokens, title, label string) {
-	ui.Column(c).Height(sectionHeight).Shrink(0).Justify(ui.End).Padding(0, 0, 6, listTextLeft-listInset).
+func listSection(k tokens, title, label string) {
+	ui.Column().Style(s.Height(sectionHeight), s.NoShrink(true), s.Justify(s.End), s.Padding(0, 0, 6, listTextLeft-listInset)).
 		Label(label).Children(func() {
-		ui.Text(c, title).FontSize(12).FontWeight(500).TextColor(k.textOnGlass).SingleLine().AccessHidden(true)
+		// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(title).Style(s.FontSize(12), s.FontWeight(500), s.TextColor(k.textOnGlass), s.SingleLine(true)).AccessHidden(true)
 	})
 }
 
 // listDivider separates sections of rows: a hairline, 10 in from the
 // rows' sides, 4 over and under.
-func listDivider(c *ui.Context, k tokens) {
-	ui.Box(c).Height(1).Margin(4, 10).Background(k.hairline).Shrink(0).AccessHidden(true)
+func listDivider(k tokens) {
+	// TODO(mygo 1.0): .Background(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Style(s.Height(1), s.Margin(4, 10), s.Background(k.hairline), s.NoShrink(true)).AccessHidden(true)
 }
 
 // --- Buttons ---
@@ -608,12 +663,14 @@ func listDivider(c *ui.Context, k tokens) {
 // roundButton is a round button with a symbol on glass (design.md 3.4): no
 // background, the selection gray while pressed or while on (its menu
 // open).
-func roundButton(c *ui.Context, k tokens, symbol, tip string, on bool) ui.Element {
-	b := ui.Box(c).Size(roundButtonSize, roundButtonSize).Radius(roundButtonSize / 2).Center().Shrink(0).
+func roundButton(k tokens, symbol, tip string, on bool) ui.Element {
+	b := ui.Box().Size(roundButtonSize, roundButtonSize).Style(s.Radius(roundButtonSize/2), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true)).
 		Role(ui.RoleButton).Label(tip).Tooltip(tip)
+	// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
 	if on || b.Pressed() {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(k.selection)
 	}
-	b.Children(func() { sfsymbols.Symbol(c, symbol).Size(14).Color(k.textOnGlass) })
+	b.Children(func() { sfsymbols.Symbol(symbol).Size(14).Color(k.textOnGlass) })
 	return b
 }

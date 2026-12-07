@@ -16,6 +16,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/plugins/sfsymbols"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/settings"
@@ -194,17 +195,21 @@ func actionTier(a sysact.Action) int {
 // symbolSize, or a window action's diagram, scaled from the 22 one:
 // a frame 16×12 outlined in frame's color, the place the window goes
 // filled in the text color inside it.
-func actionSquare(c *ui.Context, k tokens, id string, size, radius, symbolSize float32, frame ui.Color) ui.Element {
+func actionSquare(k tokens, id string, size, radius, symbolSize float32, frame style.Color) ui.Element {
 	a, _ := sysact.Find(id)
-	return ui.Box(c).Size(size, size).Radius(radius).Background(k.keycap).Center().Shrink(0).AccessHidden(true).Children(func() {
+	// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Box().Size(size, size).Style(style.Radius(radius), style.Background(k.keycap), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).AccessHidden(true).Children(func() {
 		x, y, w, h, ok := sysact.Diagram(id)
 		if !ok {
-			sfsymbols.Symbol(c, a.Symbol).Size(symbolSize).Color(k.text)
+			sfsymbols.Symbol(a.Symbol).Size(symbolSize).Color(k.text)
 			return
 		}
 		s := size / iconSize
-		ui.Box(c).Absolute().Left(3*s).Top(5*s).Size(16*s, 12*s).Radius(2*s).Border(1, frame)
-		ui.Box(c).Absolute().Left((5+x)*s).Top((7+y)*s).Size(w*s, h*s).Radius(1 * s).Background(k.text)
+		ui.Box().Style(style.Position(style.Absolute), style.Left(3*s), style.Top(5*s), style.Radius(2*s), style.BorderWidth(1), style.BorderColor(frame)).Size(16*s, 12*s)
+		// TODO(mygo 1.0): .Left((5 + x) * s) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Left(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Top((7 + y) * s) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Background(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Box().Style(style.Position(style.Absolute), style.Left((5+x)*s), style.Top((7+y)*s), style.Radius(1*s), style.Background(k.text)).Size(w*s, h*s)
 	})
 }
 
@@ -592,7 +597,7 @@ func (l *launcher) showForAction() {
 // 2.9): its symbol, secondary or the warning's, the text in the text
 // color; a button to System Settings, 12 from the text (the gap and its
 // margin), and a × when it has one.
-func (l *launcher) actionNoticeOf(c *ui.Context, k tokens, a actionNotice) notice {
+func (l *launcher) actionNoticeOf(k tokens, a actionNotice) notice {
 	n := notice{icon: a.icon, iconColor: k.textOnGlass, color: k.text, text: a.text}
 	if a.warning {
 		n.iconColor = k.warning
@@ -600,12 +605,12 @@ func (l *launcher) actionNoticeOf(c *ui.Context, k tokens, a actionNotice) notic
 	if a.settings != "" {
 		url := a.settings
 		n.extra = func() {
-			capsuleButton(c, k, locales.ClipOpenSettings(), func() {
+			capsuleButton(k, locales.ClipOpenSettings(), func() {
 				if err := sysOpenURL(url); err != nil {
 					log.Printf("system settings: %v", err)
 				}
 			})
-			dismissButton(c, k, locales.Dismiss(), func() { l.notice, l.noticeAct = "", nil })
+			dismissButton(k, locales.Dismiss(), func() { l.notice, l.noticeAct = "", nil })
 		}
 	}
 	return n
@@ -636,34 +641,48 @@ func (l *launcher) checkWindows() {
 // windowsBanner asks for Accessibility over the list, as the clipboard
 // view's does (design.md 2.8.7, 2.9), with its one button; or says it is
 // allowed now.
-func (l *launcher) windowsBanner(c *ui.Context, k tokens) {
+func (l *launcher) windowsBanner(k tokens) {
+	c := ui.Current()
 	if !l.askWindows && !l.windowsReady {
 		return
 	}
+	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 	fade := &ui.Motion{Opacity: 0}
+	// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
 	tr := ui.ElementTransition{Exit: fade, ExitDuration: 150 * time.Millisecond}
 	if c.Preferences().ReduceMotion {
 		tr = ui.ElementTransition{}
 	}
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("windowsBanner")
-	block := ui.Row(c).Margin(8, 8, 8, 8).Radius(12).Background(k.keycap).Padding(12, 14).Gap(10).Shrink(0).Transition(tr)
+	// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+	block := ui.Row().Style(style.Margin(8, 8, 8, 8), style.Radius(12), style.Background(k.keycap), style.Padding(12, 14), style.Gap(10), style.NoShrink(true)).Transition(tr)
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if l.windowsReady {
-		block.Height(44).Padding(0, 14).AlignItems(ui.Center).Role(ui.RoleStatus).Children(func() {
-			sfsymbols.Symbol(c, "checkmark.circle.fill").Size(16).Color(k.success)
-			ui.Text(c, locales.WinAXReady()).FontSize(13).TextColor(k.text)
+		// TODO(mygo 1.0): .AlignItems is an attribute now: put s.AlignItems(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
+		block.Height(44).Padding(0, 14).AlignItems(style.Center).Role(ui.RoleStatus).Children(func() {
+			sfsymbols.Symbol("checkmark.circle.fill").Size(16).Color(k.success)
+			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.WinAXReady()).Style(style.FontSize(13), style.TextColor(k.text))
 		})
 		return
 	}
 	title := locales.WinAXTitle()
-	block.AlignItems(ui.Center).Role(ui.RoleGroup).Label(title).Children(func() {
-		ui.Box(c).AlignSelf(ui.Start).Children(func() {
-			sfsymbols.Symbol(c, "hand.raised.fill").Size(16).Color(k.textOnGlass)
+	// TODO(mygo 1.0): .AlignItems is an attribute now: put s.AlignItems(…) in the element's Style, given a signal or a function of the state
+	block.AlignItems(style.Center).Role(ui.RoleGroup).Label(title).Children(func() {
+		ui.Box().Style(style.AlignSelf(style.Start)).Children(func() {
+			sfsymbols.Symbol("hand.raised.fill").Size(16).Color(k.textOnGlass)
 		})
-		ui.Column(c).Grow(1).Shrink(1).Gap(2).Margin(0, 6, 0, 0).Children(func() {
-			ui.Text(c, title).FontSize(13).FontWeight(600).TextColor(k.text).Role(ui.RoleHeading)
-			ui.Text(c, locales.WinAXBody()).FontSize(12).TextColor(k.textOnGlass)
+		ui.Column().Style(style.Grow(1), style.Shrink(1), style.Gap(2), style.Margin(0, 6, 0, 0)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(title).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text)).Role(ui.RoleHeading)
+			// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.WinAXBody()).Style(style.FontSize(12), style.TextColor(k.textOnGlass))
 		})
-		clipButton(c, k, locales.ClipOpenSettings(), true, func() {
+		clipButton(k, locales.ClipOpenSettings(), true, func() {
 			if err := sysOpenURL(sysact.AccessibilitySettingsURL); err != nil {
 				log.Printf("accessibility settings: %v", err)
 			}

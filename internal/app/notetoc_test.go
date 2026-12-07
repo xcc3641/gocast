@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -29,7 +30,7 @@ func tocNote(lead, lines int, heads ...string) string {
 // atTop is the note shown from its top, the caret at its start.
 func (nt *notesTest) atTop() {
 	nt.cur.doc.SetSelection(0, 0)
-	nt.cur.doc.ScrollToParagraph(0, ui.ScrollStart)
+	nt.cur.doc.ScrollToParagraph(0, s.Start)
 	nt.frame()
 }
 
@@ -62,7 +63,7 @@ func (nt *notesTest) openTocCard(t *testing.T) {
 // scrollPara scrolls paragraph i's top to y below the editor's.
 func (nt *notesTest) scrollPara(t *testing.T, i int, y float32) {
 	t.Helper()
-	nt.cur.doc.ScrollToParagraph(i, ui.ScrollStart)
+	nt.cur.doc.ScrollToParagraph(i, s.Start)
 	nt.frame()
 	if top, ok := nt.paraTop(i); ok {
 		nt.cur.doc.ScrollBy(top - y)

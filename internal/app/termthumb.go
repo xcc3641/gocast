@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/settings"
@@ -73,21 +74,21 @@ func uiRect(r mygo.Rectangle) ui.Rect {
 
 // thumbColors are the pictures' colors, light or dark (design.md 3.7).
 type thumbColors struct {
-	screen, screenLine, bars, term, termLine, tabs, line ui.Color
+	screen, screenLine, bars, term, termLine, tabs, line style.Color
 }
 
 func thumbColorsOf(dark bool) thumbColors {
 	if dark {
 		return thumbColors{
-			screen: ui.Hex("#3A3B42"), screenLine: ui.RGBA(255, 255, 255, 0.10), bars: ui.RGBA(255, 255, 255, 0.14),
-			term: ui.Hex("#1C1C1E"), termLine: ui.RGBA(255, 255, 255, 0.22), tabs: ui.Hex("#0A84FF"),
-			line: ui.RGBA(255, 255, 255, 0.30),
+			screen: style.Hex("#3A3B42"), screenLine: style.RGBA(255, 255, 255, 0.10), bars: style.RGBA(255, 255, 255, 0.14),
+			term: style.Hex("#1C1C1E"), termLine: style.RGBA(255, 255, 255, 0.22), tabs: style.Hex("#0A84FF"),
+			line: style.RGBA(255, 255, 255, 0.30),
 		}
 	}
 	return thumbColors{
-		screen: ui.Hex("#DCDDE3"), screenLine: ui.RGBA(0, 0, 0, 0.10), bars: ui.RGBA(0, 0, 0, 0.12),
-		term: ui.Hex("#FFFFFF"), termLine: ui.RGBA(0, 0, 0, 0.18), tabs: ui.Hex("#007AFF"),
-		line: ui.RGBA(0, 0, 0, 0.25),
+		screen: style.Hex("#DCDDE3"), screenLine: style.RGBA(0, 0, 0, 0.10), bars: style.RGBA(0, 0, 0, 0.12),
+		term: style.Hex("#FFFFFF"), termLine: style.RGBA(0, 0, 0, 0.18), tabs: style.Hex("#007AFF"),
+		line: style.RGBA(0, 0, 0, 0.25),
 	}
 }
 
@@ -98,28 +99,32 @@ func thumbColorsOf(dark bool) thumbColors {
 // has built and chosen what plays: a drawing only, hidden from assistive technology, which reads
 // the radio button around it (copy.md 17). It reports whether the pointer
 // is over it.
-func (p *prefsWindow) positionPicture(c *ui.Context, pos string, chosen, focused, pressed bool, pose func() thumbPose) bool {
+func (p *prefsWindow) positionPicture(pos string, chosen, focused, pressed bool, pose func() thumbPose) bool {
+	c := ui.Current()
 	col := thumbColorsOf(c.Theme().Dark)
-	accent := c.Theme().Accent
+	accent := style.Palette.Accent
 	term := uiRect(thumbRect(pos, p.termWidth, p.termHeight))
 	pointer := pos == settings.PositionPointer
-	ring := ui.Box(c).Size(ringBoxW, ringBoxH).Shrink(0).AccessHidden(true).Draw(func(pt *ui.Painter, r ui.Rect) {
+	ring := ui.Box().Size(ringBoxW, ringBoxH).Style(style.NoShrink(true)).AccessHidden(true).Draw(func(pt *ui.Painter, r ui.Rect) {
 		r = snapRect(pt, r)
 		if chosen {
-			pt.Stroke(r, accent, ringRadius, ringW)
+			pt.Border(r, accent, ringW, ringRadius)
 		}
 		if focused {
+			// TODO(mygo 1.0): p.FocusRing takes one radius in 1.0, not four: p.FocusRing(r, radius) (was [4]float32{ringRadius, ringRadius, ringRadius, ringRadius})
 			pt.FocusRing(r, [4]float32{ringRadius, ringRadius, ringRadius, ringRadius})
 		}
 	})
 	ring.Children(func() {
-		pic := ui.Box(c).Size(thumbW, thumbH).Margin(ringOut).Shrink(0).Draw(func(pt *ui.Painter, r ui.Rect) {
+		pic := ui.Box().Size(thumbW, thumbH).Style(style.Margin(ringOut), style.NoShrink(true)).Draw(func(pt *ui.Painter, r ui.Rect) {
 			drawThumb(pt, r, col, term, pointer, pose())
 		})
 		if pressed {
-			pic.Opacity(pressedOpacity)
+			// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
+			pic.Style(ui.LiveOpacity(pressedOpacity))
 		}
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	return ring.Hovered()
 }
 
@@ -144,14 +149,14 @@ func drawThumb(pt *ui.Painter, r ui.Rect, col thumbColors, term ui.Rect, pointer
 	}
 	screen := at(0, 0, thumbW, thumbH)
 	pt.Fill(screen, col.screen, 4)
-	pt.Stroke(screen, col.screenLine, 4, 1)
+	pt.Border(screen, col.screenLine, 1, 4)
 	pt.FillRadii(at(0, 0, thumbW, 3), [4]float32{4, 4, 0, 0}, col.bars) // the menu bar
 	pt.Fill(at((thumbW-28)/2, thumbH-2-4, 28, 4), col.bars, 1.5)        // the Dock
 	if pose.term > 0 {
 		pt.Clip(screen, 4, func() {
 			box := at(term.X+pose.dx, term.Y+pose.dy, term.W, term.H)
 			pt.Fill(box, col.term.Alpha(pose.term), 2)
-			pt.Stroke(box, col.termLine.Alpha(pose.term), 2, 1)
+			pt.Border(box, col.termLine.Alpha(pose.term), 1, 2)
 			pt.FillRadii(ui.Rect{X: box.X, Y: box.Y, W: box.W, H: 3}, [4]float32{2, 2, 0, 0}, col.tabs.Alpha(pose.term)) // the tabs
 			if pointer {
 				line := at(term.X+pose.dx+thumbLineInset, thumbLineY+pose.dy, term.W-2*thumbLineInset, thumbLineH)
@@ -168,6 +173,6 @@ func drawThumb(pt *ui.Painter, r ui.Rect, col thumbColors, term ui.Rect, pointer
 	arrow := new(ui.Path).MoveTo(x, y).LineTo(x, y+8).LineTo(x+1.9, y+6.2).LineTo(x+3.1, y+9).
 		LineTo(x+4.4, y+8.4).LineTo(x+3.2, y+5.7).LineTo(x+6, y+5.7).Close()
 	arrow.Join(ui.MiterJoin)
-	pt.StrokePath(arrow, 2, ui.RGB(255, 255, 255).Alpha(pose.pointer))
-	pt.FillPath(arrow, ui.RGB(0, 0, 0).Alpha(pose.pointer))
+	pt.StrokePath(arrow, 2, style.RGB(255, 255, 255).Alpha(pose.pointer))
+	pt.FillPath(arrow, style.RGB(0, 0, 0).Alpha(pose.pointer))
 }

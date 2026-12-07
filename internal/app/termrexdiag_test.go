@@ -68,7 +68,7 @@ func TestRexRetriesByItself(t *testing.T) {
 	p.active = 0
 	p.noteRexErr(rex.StepConnect, down)
 	p.rexDropped(true)
-	tt := ui.NewTester(func(c *ui.Context) { p.rexEmpty(c, tokensFor(c)) }, 600, 300)
+	tt := ui.NewTester(func() { p.rexEmpty(tokensFor()) }, 600, 300)
 	tt.Frame()
 	for _, text := range []string{locales.TermRexUnreachable(), locales.TermRexReasonNotFound(), locales.TermRexRetry(), locales.TermRexCopyDiagnostics()} {
 		if !tt.HasText(text) {
@@ -140,7 +140,7 @@ func TestRexCopyDiagnostics(t *testing.T) {
 	p.tabs = []*tab{newTabOf(1, &session{key: 1, host: rexH, rexOff: true})}
 	p.active = 0
 	p.noteRexErr(rex.StepFindSocket, &rex.ConnError{Step: rex.StepFindSocket, Kind: rex.KindNotFound, Err: os.ErrNotExist})
-	tt := ui.NewTester(func(c *ui.Context) { p.rexEmpty(c, tokensFor(c)) }, 600, 300)
+	tt := ui.NewTester(func() { p.rexEmpty(tokensFor()) }, 600, 300)
 	tt.Frame()
 	if err := tt.Click(locales.TermRexCopyDiagnostics()); err != nil {
 		t.Fatal(err)

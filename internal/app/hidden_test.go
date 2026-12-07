@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/keepawake"
@@ -448,7 +449,7 @@ func TestScreensSearchShortcuts(t *testing.T) {
 			shot("keep-awake", func(p *prefsWindow, tt *ui.Tester) {
 				_ = p.g.setHotkey(settings.Hotkey{Awake: settings.AwakeToggle}, "Ctrl+Alt+K")
 				collapse(p, settings.GroupGocast)
-				p.hk.list.ScrollTo(rowIndex(t, p, awakeToggleID)-4, ui.Start)
+				p.hk.list.ScrollTo(rowIndex(t, p, awakeToggleID)-4, style.Start)
 				p.hk.list.Choose(rowIndex(t, p, awakeToggleID))
 				tt.Frame()
 			})

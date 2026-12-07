@@ -14,8 +14,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/transfer"
-	"github.com/egoist/mygo/ui"
 )
 
 // How often a stream's frames are read: nothing tells a terminal no view
@@ -648,7 +648,10 @@ func (st *stream) last() {
 }
 
 func (th themeMsg) theme() *terminal.Theme {
-	c := func(v [4]uint8) ui.Color { return ui.Color{R: v[0], G: v[1], B: v[2], A: v[3]} }
+	c := func(v [4]uint8) style.Color {
+		// TODO(mygo 1.0): style.Color{…} literals are ignored by style attributes in 1.0 (unexported set flag): use s.RGB, s.RGBA or s.Hex
+		return style.Color{R: v[0], G: v[1], B: v[2], A: v[3]}
+	}
 	t := &terminal.Theme{Foreground: c(th.Foreground), Background: c(th.Background), Cursor: c(th.Cursor), CursorText: c(th.CursorText)}
 	for i, p := range th.Palette {
 		t.Palette[i] = c(p)
@@ -657,7 +660,7 @@ func (th themeMsg) theme() *terminal.Theme {
 }
 
 func themeOf(t *terminal.Theme) themeMsg {
-	c := func(v ui.Color) [4]uint8 { return [4]uint8{v.R, v.G, v.B, v.A} }
+	c := func(v style.Color) [4]uint8 { return [4]uint8{v.R, v.G, v.B, v.A} }
 	th := themeMsg{Foreground: c(t.Foreground), Background: c(t.Background), Cursor: c(t.Cursor), CursorText: c(t.CursorText)}
 	for i, p := range t.Palette {
 		th.Palette[i] = c(p)

@@ -3,6 +3,7 @@ package app
 import (
 	"testing"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/rex"
@@ -81,8 +82,10 @@ func badgeShows(t *testing.T, tt *ui.Tester) bool {
 		t.Errorf("the badge at %+v, not at the bottom right", r)
 	}
 	var whole float32
-	ui.NewTester(func(c *ui.Context) {
-		whole, _ = c.MeasureText(0, ui.Span{Text: badgeText, Size: badgeTextSize, Weight: 500})
+	ui.NewTester(func() {
+		c := ui.Current()
+		// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
+		whole, _ = c.MeasureText(0, ui.Span{Text: badgeText, Style: style.Of(style.FontSize(badgeTextSize), style.FontWeight(500))})
 	}, 100, 100)
 	if ok && r.W < whole-0.01 { // within rounding
 		t.Errorf("the badge's text cut short: %v wide of %v", r.W, whole)
@@ -207,7 +210,7 @@ func TestRexBadgeOverText(t *testing.T) {
 // with no icon to be had, the badge is its text alone, as wide as before.
 func TestRexBadgeIcon(t *testing.T) {
 	var textW float32
-	ui.NewTester(func(c *ui.Context) { textW = rexBadgeWidth(c, false) }, 100, 100)
+	ui.NewTester(func() { textW = rexBadgeWidth(false) }, 100, 100)
 	// red reports whether the frame shows the icon (red) where it goes
 	// in the badge, w wide.
 	red := func(tt *ui.Tester, w float32) bool {
@@ -232,7 +235,7 @@ func TestRexBadgeIcon(t *testing.T) {
 	t.Cleanup(func() { sysFileIcon = old })
 	p, tt, f := badgePanel(t)
 	var w float32
-	ui.NewTester(func(c *ui.Context) { w = rexBadgeWidth(c, true) }, 100, 100)
+	ui.NewTester(func() { w = rexBadgeWidth(true) }, 100, 100)
 	if w != textW+13 { // 3, 14 and 3 in place of 7
 		t.Errorf("the badge %v wide with the icon, %v without: want 13 more", w, textW)
 	}

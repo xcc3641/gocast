@@ -23,10 +23,10 @@ func prefsWindowTester(t *testing.T, locale, page string, after func(c *ui.Conte
 	p, _, _ := hotkeyPrefs(t, locale)
 	p.g.term = &termPanel{g: p.g} // hidden
 	p.goTo(page)
-	tt := ui.NewTester(func(c *ui.Context) {
-		p.view(c)
+	tt := ui.NewTester(func() {
+		p.view()
 		if after != nil {
-			after(c, p)
+			after(p)
 		}
 	}, prefsWidth, prefsHeight)
 	tt.Frame()
@@ -40,8 +40,8 @@ func prefsWindowTester(t *testing.T, locale, page string, after func(c *ui.Conte
 func TestPrefsDragRegions(t *testing.T) {
 	for _, page := range []string{pageShortcuts, pagePresets, pageGeneral, pageAbout} {
 		var bar, header, side ui.Rect
-		p, tt := prefsWindowTester(t, "zh-Hans", page, func(c *ui.Context, p *prefsWindow) {
-			bar, header, side = p.bar.Bounds(c), p.header.Bounds(c), p.sideBar.Bounds(c)
+		p, tt := prefsWindowTester(t, "zh-Hans", page, func(p *prefsWindow) {
+			bar, header, side = p.bar.Bounds(), p.header.Bounds(), p.sideBar.Bounds()
 		})
 		tt.Frame()
 		if want := (ui.Rect{X: 200, W: prefsWidth - 200, H: prefsBarHeight}); header != want {
@@ -78,7 +78,7 @@ func TestPrefsDragRegions(t *testing.T) {
 func TestPrefsDragOverDialog(t *testing.T) {
 	for _, locale := range []string{"zh-Hans", "en"} {
 		var bar ui.Rect
-		p, tt := prefsWindowTester(t, locale, pagePresets, func(c *ui.Context, p *prefsWindow) { bar = p.bar.Bounds(c) })
+		p, tt := prefsWindowTester(t, locale, pagePresets, func(p *prefsWindow) { bar = p.bar.Bounds() })
 		p.editID, p.draft, p.editing = "", presets.Preset{}, true // a new one
 		p.envOpen, p.envText = true, "A=1\nB=2\nC=3\nD=4"
 		p.nameProblem = locales.PresetNameTaken("a name long enough to take two lines, if the error wraps at all")

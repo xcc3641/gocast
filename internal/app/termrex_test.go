@@ -234,7 +234,7 @@ func TestRexEmptyState(t *testing.T) {
 	s := &session{key: 1, host: rexH, id: "r", rexOff: true}
 	p.tabs = []*tab{newTabOf(1, s)}
 	p.active = 0
-	tt := ui.NewTester(func(c *ui.Context) { p.rexEmpty(c, tokensFor(c)) }, 600, 300)
+	tt := ui.NewTester(func() { p.rexEmpty(tokensFor()) }, 600, 300)
 	tt.Frame()
 	for _, text := range []string{locales.TermRexUnreachable(), locales.TermRexRetry(), locales.TermRexOpenSettings()} {
 		if !tt.HasText(text) {

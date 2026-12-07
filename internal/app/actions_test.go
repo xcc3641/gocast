@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/clipboard"
@@ -298,8 +299,8 @@ func TestHotkeyPrefsSearchWidth(t *testing.T) {
 
 // textWidth is the width of s on one line at size.
 func textWidth(s string, size float32) float32 {
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).AlignItems(ui.Start).Children(func() { ui.Text(c, s).FontSize(size) })
+	tt := ui.NewTester(func() {
+		ui.Column().Style(style.Align(style.Start)).Children(func() { ui.Text(s).Style(style.FontSize(size)) })
 	}, 800, 100)
 	tt.Frame()
 	r, _ := tt.Find(s)
@@ -834,7 +835,7 @@ func TestScreensActions(t *testing.T) {
 			if loc == "en" {
 				continue
 			}
-			p.hk.list.ScrollTo(rowIndex(t, p, actionPrefix+sysact.LeftHalf), ui.Start)
+			p.hk.list.ScrollTo(rowIndex(t, p, actionPrefix+sysact.LeftHalf), style.Start)
 			saveScreen(t, tt, dir, "settings-actions-window-"+mode, image.Rect(0, 0, prefsWidth, prefsHeight))
 		}
 	}

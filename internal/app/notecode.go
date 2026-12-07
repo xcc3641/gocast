@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/plugins/sfsymbols"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 
@@ -102,7 +103,8 @@ func codeOf(t richtext.Text, first int) string {
 
 // codeCopyButton draws the copy button of the block of code the pointer
 // is over, in the editor e of d, whose text is padX from its sides.
-func (n *notesWindow) codeCopyButton(c *ui.Context, k tokens, e ui.Element, d *noteDoc, padX float32) {
+func (n *notesWindow) codeCopyButton(k tokens, e ui.Element, d *noteDoc, padX float32) {
+	c := ui.Current()
 	cc := &n.codeCopy
 	px, py, over := e.PointerPosition()
 	if v := d.doc.Version(); cc.doc != d.doc {
@@ -138,40 +140,49 @@ func (n *notesWindow) codeCopyButton(c *ui.Context, k tokens, e ui.Element, d *n
 	if copied {
 		tip = locales.NotesCodeCopied()
 	}
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key(codeCopyKey{d, b.first})
-	btn := ui.Box(c).Absolute().Left(b.box.X+b.box.W-codeCopyInset-codeCopySize).Top(b.box.Y+codeCopyInset).
-		Size(codeCopySize, codeCopySize).Radius(6).Center().
-		Background(codeCopyFill(n.design.dark)).Border(1, k.hairline).
+	// TODO(mygo 1.0): .Left(b.box.X + b.box.W - codeCopyInset - codeCopySize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Left(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Top(b.box.Y + codeCopyInset) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(codeCopyFill(n.design.dark)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	btn := ui.Box().Style(s.Position(s.Absolute), s.Left(b.box.X+b.box.W-codeCopyInset-codeCopySize), s.Top(b.box.Y+codeCopyInset), s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.Background(codeCopyFill(n.design.dark)), s.BorderWidth(1), s.BorderColor(k.hairline)).Size(codeCopySize, codeCopySize).
 		Role(ui.RoleButton).Label(tip).Tooltip(tip).KeepFocus() // the caret stays in the text
+	// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
 	if btn.Pressed() {
-		btn.Opacity(0.7)
+		// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
+		btn.Style(ui.LiveOpacity(0.7))
 	}
 	if !c.Preferences().ReduceMotion {
+		// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 		fade := &ui.Motion{Opacity: 0}
+		// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+		// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
 		btn.Transition(ui.ElementTransition{Enter: fade, Exit: fade, Duration: codeCopyFade})
 	}
 	first := b.first
 	btn.OnClick(func() { n.copyCode(d, first) })
 	btn.Children(func() {
 		if copied {
-			sfsymbols.Symbol(c, "checkmark").Size(codeCopySymbol).Weight(sfsymbols.Semibold).Color(n.design.accent)
+			sfsymbols.Symbol("checkmark").Size(codeCopySymbol).Weight(sfsymbols.Semibold).Color(n.design.accent)
 			return
 		}
 		color := k.textOnGlass
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		if btn.Hovered() {
 			color = k.text
 		}
-		sfsymbols.Symbol(c, "doc.on.doc").Size(codeCopySymbol).Color(color)
+		sfsymbols.Symbol("doc.on.doc").Size(codeCopySymbol).Color(color)
 	})
 }
 
 // codeCopyFill is the copy button's background: white over the block's
 // gray, light or dark.
-func codeCopyFill(dark bool) ui.Color {
+func codeCopyFill(dark bool) s.Color {
 	if dark {
-		return ui.RGBA(255, 255, 255, 0.10)
+		return s.RGBA(255, 255, 255, 0.10)
 	}
-	return ui.RGBA(255, 255, 255, 0.85)
+	return s.RGBA(255, 255, 255, 0.85)
 }
 
 // copyCode copies the block of code from paragraph first of d, and shows

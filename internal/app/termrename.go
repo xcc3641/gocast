@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/locales"
@@ -21,6 +22,7 @@ import (
 // its window's label in Rex, which Rex keeps and Rex.app renames too
 // (syncRex follows it).
 
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // tabRename is the rename in progress: of the tab t, the field's text,
 // bound to it, and the title it had, and its width, as it began.
 type tabRename struct {
@@ -203,38 +205,48 @@ func (b *rexBackend) setWindowName(win, name string) error {
 // title did, and no close button. It is no narrower than the tab was,
 // and grows to the right with the text up to tabMaxW, where the field
 // scrolls. Empty, the field shows the automatic title in gray.
-func (p *termPanel) renameField(c *ui.Context, k tokens, t *tab) ui.Element {
+func (p *termPanel) renameField(k tokens, t *tab) ui.Element {
+	c := ui.Current()
 	r := p.ren
 	auto := t.autoTitle()
 	if r.width == 0 {
-		r.width = tabWidth(c, r.from)
+		r.width = tabWidth(r.from)
 	}
 	shown := r.text
 	if shown == "" {
 		shown = auto
 	}
-	tw, _ := c.MeasureText(0, ui.Span{Text: shown, Size: 13})
+	// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
+	tw, _ := c.MeasureText(0, ui.Span{Text: shown, Style: style.FontSize(13)})
 	width := max(r.width, min(tw+2*tabPadL+renameCaret, tabMaxW))
-	ring := c.Theme().Focus
-	box := ui.Row(c).Height(tabH).Width(width).Shrink(0).Padding(0, tabPadL, 0, tabPadL).Radius(tabH / 2).
-		Background(k.selection).AlignItems(ui.Center)
+	ring := style.Palette.Focus
+	// TODO(mygo 1.0): .Width(width) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(k.selection) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	box := ui.Row().Style(style.Height(tabH), style.Width(width), style.NoShrink(true), style.Padding(0, tabPadL, 0, tabPadL), style.Radius(tabH/2), style.Background(k.selection), style.Align(style.Center))
 	box.DrawOver(func(pt *ui.Painter, b ui.Rect) {
 		const d = renameRing
-		pt.Stroke(ui.Rect{X: b.X - d, Y: b.Y - d, W: b.W + 2*d, H: b.H + 2*d}, ring, tabH/2+d, d)
+		pt.Border(ui.Rect{X: b.X - d, Y: b.Y - d, W: b.W + 2*d, H: b.H + 2*d}, ring, d, tabH/2+d)
 	})
 	left := false
 	box.Children(func() {
-		field := ui.TextInputBase(c, &r.text).Bind(&r.input).FontSize(13).TextColor(k.text).
-			Placeholder(auto).PlaceholderColor(k.textOnGlass).CaretColor(p.accents[b2i(c.Theme().Dark)]).
-			FocusRing(false).Grow(1).Shrink(1).MinWidth(0).Label(locales.TermRenameField(r.from)).
-			OnTextKey(p.renameKey)
+		// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep r.text in a *ui.Signal and pass it
+		// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .PlaceholderColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .CaretColor(p.accents[b2i(c.Theme().Dark)]) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.CaretColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+		field := ui.TextInputBase(&r.text).
+			Placeholder(auto).
+			OnTextKey(p.renameKey).Bind(&r.input).Style(style.FontSize(13), style.TextColor(k.text), style.PlaceholderColor(k.textOnGlass), style.CaretColor(p.accents[b2i(c.Theme().Dark)]), style.Grow(1), style.Shrink(1), style.MinWidth(0)).FocusRing(false).Label(locales.TermRenameField(r.from))
+
 		r.composing = field.Composing()
+		// TODO(mygo 1.0): FocusLeft() is gone: run the code in .OnFocusLeave(func() { … })
 		left = field.FocusLeft()
 	})
 	if left && p.ren == r {
 		// A click elsewhere (the terminal, another tab, outside the
 		// window): the name is kept, the focus where it went.
 		p.commitRename(false)
+		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 		c.Invalidate()
 	}
 	return box
@@ -257,10 +269,12 @@ func (p *termPanel) tabMenu(t *tab) func(m *ui.Menu) {
 
 // afterTabs runs what a tab's menu chose, once the tab bar's tabs are
 // built: closing one while they are would change the tabs in its loop.
-func (p *termPanel) afterTabs(c *ui.Context) {
+func (p *termPanel) afterTabs() {
+	c := ui.Current()
 	if f := p.tabAct; f != nil {
 		p.tabAct = nil
 		f()
+		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 		c.Invalidate()
 	}
 }

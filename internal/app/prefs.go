@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/glass"
 	"github.com/egoist/mygo/plugins/sfsymbols"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/icon"
@@ -50,6 +51,8 @@ const (
 	frostFor        = 180 * time.Millisecond
 )
 
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
+// TODO(mygo 1.0): a ui.ScrollState is made with ui.NewScrollState() and bound with .TrackScroll(state); read its X(), Y(), MaxX() and MaxY(), and scroll with state.ScrollTo(x, y) (math.MaxFloat32 is the end)
 // prefsWindow is the Settings window: an ordinary window, the only one that
 // makes Gocast the active app, which hides rather than closes, back on the
 // page it showed.
@@ -147,6 +150,7 @@ func newPrefsWindow(g *gocast) *prefsWindow {
 	p.win.OnFocus(func() { // the default folder, gone or back meanwhile; Rex too
 		p.checkDefaultFolder()
 		p.checkRex()
+		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 		p.win.Invalidate()
 	})
 	p.win.OnClose(func(e *mygo.CloseEvent) {
@@ -195,6 +199,7 @@ func (p *prefsWindow) show(page string) {
 	mygo.App.Focus()
 	p.win.Show()
 	p.win.Focus()
+	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 	p.win.Invalidate()
 }
 
@@ -217,58 +222,68 @@ func (p *prefsWindow) hide() {
 	mygo.App.Hide()
 }
 
-func (p *prefsWindow) view(c *ui.Context) {
-	c.SetTheme(themed(c))
-	k := tokensFor(c)
+func (p *prefsWindow) view() {
+	c := ui.Current()
+	c.SetTheme(themed())
+	k := tokensFor()
 	root := c.Root()
+	// TODO(mygo 1.0): c.Vibrancy() returns a ui.Reader[bool] in 1.0: read it with Get in a binding to follow it
 	if c.Vibrancy() {
-		root.Background(ui.Transparent)
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		root.Background(style.Transparent)
 	} else {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		root.Background(k.groupFill)
 	}
+	// TODO(mygo 1.0): c.Shortcut is gone: use ui.Shortcut(mods, key, func() { … })
 	if !p.isRecording() && c.Shortcut(ui.Cmd, ui.KeyW) { // recording, the recorder takes it
 		p.hide()
 	}
-	ui.Row(c).Fill().AlignItems(ui.Stretch).Children(func() {
-		p.sidebar(c, k)
-		ui.Column(c).Grow(1).Shrink(1).Background(k.surface).Children(func() {
+	ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch)).Children(func() {
+		p.sidebar(k)
+		// TODO(mygo 1.0): .Background(k.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Grow(1), style.Shrink(1), style.Background(k.surface)).Children(func() {
 			scrolls := p.page != pageShortcuts
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if scrolls {
+				// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 				c.Key("page-" + p.page)
-				ui.Scroll(c).Grow(1).TrackScroll(p.scrollOf(p.page)).ScrollbarInsets(prefsBarHeight, 0, 0, 0).Children(func() {
-					ui.Column(c).Padding(pageTop, pagePadX, pageBottom, pagePadX).Children(func() {
+				ui.ScrollView().Style(style.Grow(1)).TrackScroll(p.scrollOf(p.page)).ScrollbarInsets(style.Pad(prefsBarHeight, 0, 0, 0)).Children(func() {
+					ui.Column().Style(style.Padding(pageTop, pagePadX, pageBottom, pagePadX)).Children(func() {
 						switch p.page {
 						case pagePresets:
-							p.presetsPage(c, k)
+							p.presetsPage(k)
 						case pageClipboard:
-							p.clipboardPage(c, k)
+							p.clipboardPage(k)
 						case pageGeneral:
-							p.generalPage(c, k)
+							p.generalPage(k)
 						default:
-							p.aboutPage(c, k)
+							p.aboutPage(k)
 						}
 					})
 				})
 			} else {
 				// The page itself does not scroll, its list does (design.md
 				// 4.4).
-				ui.Column(c).Grow(1).Shrink(1).Padding(pageTop, pagePadX, pageBottom, pagePadX).Children(func() {
-					p.shortcutsPage(c, k)
+				ui.Column().Style(style.Grow(1), style.Shrink(1), style.Padding(pageTop, pagePadX, pageBottom, pagePadX)).Children(func() {
+					p.shortcutsPage(k)
 				})
 			}
-			p.pageHeader(c, k, scrolls)
+			p.pageHeader(k, scrolls)
 			// The line between the sidebar and the page, the page's
 			// (design.md 4.2).
-			ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(1).Background(k.hairline).PassThrough().ZIndex(2)
+			// TODO(mygo 1.0): .Background(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Bottom(0), style.Width(1), style.Background(k.hairline), style.ZIndex(2)).PassThrough(true)
 		})
 	})
-	p.editor(c, k)
-	p.clearConfirmation(c, k)
+	p.editor(k)
+	p.clearConfirmation(k)
 	if p.editing || p.clipConfirm {
-		p.titleBar(c)
+		p.titleBar()
 	}
 }
 
+// TODO(mygo 1.0): a ui.ScrollState is made with ui.NewScrollState() and bound with .TrackScroll(state); read its X(), Y(), MaxX() and MaxY(), and scroll with state.ScrollTo(x, y) (math.MaxFloat32 is the end)
 // scrollOf is where the page with the ID is scrolled to.
 func (p *prefsWindow) scrollOf(page string) *ui.ScrollState {
 	if p.scrolls == nil {
@@ -301,26 +316,33 @@ func pageName(page string) string {
 // along its bottom, fading in as the page is scrolled from its top or the
 // pointer is over the bar, out as neither is (design.md 4.3). It moves the
 // window, as a title bar.
-func (p *prefsWindow) pageHeader(c *ui.Context, k tokens, scrolls bool) {
-	bar := ui.Row(c).Absolute().Top(0).Left(0).Right(0).Height(prefsBarHeight).Padding(0, pagePadX).AlignItems(ui.Center).
-		DragWindow().Bind(&p.header).ZIndex(2)
+func (p *prefsWindow) pageHeader(k tokens, scrolls bool) {
+	// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+	bar := ui.Row().Style(style.Position(style.Absolute), style.Top(0), style.Left(0), style.Right(0), style.Height(prefsBarHeight), style.Padding(0, pagePadX), style.Align(style.Center), style.ZIndex(2)).DragWindow().Bind(&p.header)
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	p.frostOn = scrolls && (p.scrollOf(p.page).Y > 0 || bar.Hovered())
 	target := float32(0)
 	if p.frostOn {
 		target = 1
 	}
 	// At once with less motion, which it is not told is no motion.
+	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
 	p.frost = bar.AnimateTo("frost", target, ui.Animation{Duration: frostFor})
 	bar.Children(func() {
-		ui.Text(c, pageName(p.page)).FontSize(15).FontWeight(700).TextColor(k.text).SingleLine().Shrink(1).Role(ui.RoleHeading)
+		// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(pageName(p.page)).Style(style.FontSize(15), style.FontWeight(700), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1)).Role(ui.RoleHeading)
 	})
 	// The frost, under the bar's name, not inside the bar: there, it
 	// would frost the name too.
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if p.frost > 0 {
-		ui.Box(c).Absolute().Top(0).Left(0).Right(0).Height(prefsBarHeight - 1).Opacity(p.frost).PassThrough().ZIndex(1).
+		// TODO(mygo 1.0): .Opacity(p.frost) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Opacity(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Box().Style(style.Position(style.Absolute), style.Top(0), style.Left(0), style.Right(0), style.Height(prefsBarHeight-1), style.Opacity(p.frost), style.ZIndex(1)).PassThrough(true).
 			Material(glass.ScrollEdge{Hard: true, Background: k.surface})
-		ui.Box(c).Absolute().Left(0).Right(0).Top(prefsBarHeight - 1).Height(1).Opacity(p.frost).PassThrough().ZIndex(1).
-			Background(k.hairline)
+		// TODO(mygo 1.0): .Opacity(p.frost) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Opacity(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Background(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Right(0), style.Top(prefsBarHeight-1), style.Height(1), style.Opacity(p.frost), style.ZIndex(1), style.Background(k.hairline)).PassThrough(true)
+
 	}
 }
 
@@ -328,16 +350,18 @@ func (p *prefsWindow) pageHeader(c *ui.Context, k tokens, scrolls bool) {
 // dimmed window, which moves the window as a title bar does: Settings
 // hides its own (design.md 4.1). Without a dialog, the sidebar and the
 // page's header do.
-func (p *prefsWindow) titleBar(c *ui.Context) {
-	ui.Overlay(c, func() {
-		ui.Box(c).Absolute().Left(0).Top(0).Right(0).Height(prefsBarHeight).DragWindow().AccessHidden(true).Bind(&p.bar)
+func (p *prefsWindow) titleBar() {
+	ui.Overlay(func() {
+		// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+		ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Right(0), style.Height(prefsBarHeight)).DragWindow().AccessHidden(true).Bind(&p.bar)
 	})
 }
 
 // sidebar lists the pages, under room for the traffic lights, on the
 // window's sidebar material; anywhere but on its tabs, it moves the
 // window (design.md 4.2).
-func (p *prefsWindow) sidebar(c *ui.Context, k tokens) {
+func (p *prefsWindow) sidebar(k tokens) {
+	c := ui.Current()
 	pages := []struct{ id, icon, label string }{
 		{pageShortcuts, "keyboard", locales.PageShortcuts()},
 		{pagePresets, "apple.terminal", locales.PagePresets()},
@@ -353,9 +377,11 @@ func (p *prefsWindow) sidebar(c *ui.Context, k tokens) {
 			p.goTo(pages[j].id)
 		}
 	}
-	accent := c.Theme().Accent
-	ui.Column(c).Width(200).Shrink(0).Padding(prefsBarHeight, 10, 10, 10).DragWindow().Bind(&p.sideBar).Children(func() {
-		ui.Column(c).Role(ui.RoleList).Label(locales.SettingsTitle()).Focusable().HandleInput(func(ev ui.InputEvent) bool {
+	accent := style.Palette.Accent
+	// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+	ui.Column().Style(style.Width(200), style.NoShrink(true), style.Padding(prefsBarHeight, 10, 10, 10)).DragWindow().Bind(&p.sideBar).Children(func() {
+		// TODO(mygo 1.0): HandleInput is gone: use OnPointer, OnPointerMove, OnKey, OnScroll and OnTouch
+		ui.Column().Role(ui.RoleList).Label(locales.SettingsTitle()).Focusable().HandleInput(func(ev ui.InputEvent) bool {
 			if ev.Kind != ui.InputKeyDown || ev.Mods != 0 {
 				return false
 			}
@@ -367,12 +393,13 @@ func (p *prefsWindow) sidebar(c *ui.Context, k tokens) {
 			default:
 				return false
 			}
+			// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 			p.win.Invalidate()
 			return true
 		}).Children(func() {
 			// Chosen in the selection gray, as the search results and
 			// the terminal's tabs, its icon in the accent (design.md 4.2).
-			ui.Themed(c, sidebarTheme(c, k)).Background(ui.Transparent).Gap(2).Children(func() {
+			ui.Themed(sidebarTheme(k)).Style(style.Background(style.Transparent), style.Gap(2)).Children(func() {
 				for _, pg := range pages {
 					on := p.page == pg.id
 					icon := k.textSecondary
@@ -380,11 +407,13 @@ func (p *prefsWindow) sidebar(c *ui.Context, k tokens) {
 						icon = accent
 					}
 					id := pg.id
+					// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 					c.Key(id)
-					ui.Row(c).Height(32).Padding(0, 9).Radius(8).Gap(9).AlignItems(ui.Center).Selected(on).
+					ui.Row().Style(style.Height(32), style.Padding(0, 9), style.Radius(8), style.Gap(9), style.Align(style.Center)).Selected(on).
 						Role(ui.RoleListItem).Label(pg.label).OnClick(func() { p.goTo(id) }).Children(func() {
-						sfsymbols.Symbol(c, pg.icon).Size(16).Color(icon)
-						ui.Text(c, pg.label).FontSize(13).FontWeight(500).TextColor(k.text).SingleLine().Shrink(1)
+						sfsymbols.Symbol(pg.icon).Size(16).Color(icon)
+						// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(pg.label).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1))
 					})
 				}
 			})
@@ -413,67 +442,74 @@ func (p *prefsWindow) goTo(page string) {
 
 // groupTitle is the title over a card (13 Semibold), and its description
 // under it (12, textSecondary), in by 4, 8 over the card.
-func groupTitle(c *ui.Context, k tokens, title, desc string) {
-	ui.Column(c).Gap(2).Margin(0, 4, 8, 4).Children(func() {
-		ui.Text(c, title).FontSize(13).FontWeight(600).TextColor(k.text).Role(ui.RoleHeading)
+func groupTitle(k tokens, title, desc string) {
+	ui.Column().Style(style.Gap(2), style.Margin(0, 4, 8, 4)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(title).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text)).Role(ui.RoleHeading)
 		if desc != "" {
-			ui.Text(c, desc).FontSize(12).LineHeight(1.4).TextColor(k.textSecondary)
+			// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(desc).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.textSecondary))
 		}
 	})
 }
 
 // card is a block of Settings on the page's own white, set apart by a
 // hairline around it: a card of rows, or what else stands in a block.
-func card(c *ui.Context, k tokens) ui.Element {
-	return ui.Column(c).Background(k.surface).Border(cardBorder, k.hairline).Radius(prefsCardRadius)
+func card(k tokens) ui.Element {
+	// TODO(mygo 1.0): .Background(k.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Column().Style(style.Background(k.surface), style.BorderWidth(cardBorder), style.BorderColor(k.hairline), style.Radius(prefsCardRadius))
 }
 
 // group is a card of rows, rows separated by hairlines.
 type group struct{ rows int }
 
-func newGroup(c *ui.Context, k tokens, rows func(g *group)) {
+func newGroup(k tokens, rows func(g *group)) {
 	g := &group{}
-	card(c, k).Margin(0, 0, 20, 0).Children(func() { rows(g) })
+	card(k).Style(style.Margin(0, 0, 20, 0)).Children(func() { rows(g) })
 }
 
 // newGroupNoted is a group with a note under it (12, textSecondary), in by
 // 4, 20 over what follows.
-func newGroupNoted(c *ui.Context, k tokens, note string, rows func(g *group)) {
+func newGroupNoted(k tokens, note string, rows func(g *group)) {
 	g := &group{}
-	card(c, k).Children(func() { rows(g) })
-	ui.Text(c, note).FontSize(12).LineHeight(1.4).TextColor(k.textSecondary).Margin(6, 4, 20, 4)
+	card(k).Children(func() { rows(g) })
+	// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Text(note).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.textSecondary), style.Margin(6, 4, 20, 4))
 }
 
 // groupDivider is the hairline between a group's rows, across the card
 // (design.md 4.3).
-func groupDivider(c *ui.Context, k tokens) {
-	ui.Box(c).Height(1).Background(k.hairline).Shrink(0)
+func groupDivider(k tokens) {
+	// TODO(mygo 1.0): .Background(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Style(style.Height(1), style.Background(k.hairline), style.NoShrink(true))
 }
 
 // row is a row of a group: label and a description under it at the left,
 // the control at the right. A description in the warning color says a
 // problem, after a warning sign.
-func (g *group) row(c *ui.Context, k tokens, label, desc string, descColor ui.Color, control func()) {
-	g.rowWith(c, k, label, desc, descColor, nil, control)
+func (g *group) row(k tokens, label, desc string, descColor style.Color, control func()) {
+	g.rowWith(k, label, desc, descColor, nil, control)
 }
 
 // rowWith is a row whose label has under, as a button, under its
 // description.
-func (g *group) rowWith(c *ui.Context, k tokens, label, desc string, descColor ui.Color, under, control func()) {
+func (g *group) rowWith(k tokens, label, desc string, descColor style.Color, under, control func()) {
 	if g.rows > 0 {
-		groupDivider(c, k)
+		groupDivider(k)
 	}
 	g.rows++
-	ui.Row(c).MinHeight(48).Padding(cardPadY, cardPadX).Gap(16).AlignItems(ui.Center).Children(func() {
-		ui.Column(c).Grow(1).Shrink(1).Gap(3).Children(func() {
-			ui.Text(c, label).FontSize(13).FontWeight(500).TextColor(k.text)
+	ui.Row().Style(style.MinHeight(48), style.Padding(cardPadY, cardPadX), style.Gap(16), style.Align(style.Center)).Children(func() {
+		ui.Column().Style(style.Grow(1), style.Shrink(1), style.Gap(3)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(label).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(k.text))
 			if desc != "" && descColor == k.warning {
-				ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
-					sfsymbols.Symbol(c, "exclamationmark.triangle").Size(12).Color(k.warning)
-					ui.Text(c, desc).FontSize(12).LineHeight(1.4).TextColor(descColor).Shrink(1)
+				ui.Row().Style(style.Gap(4), style.Align(style.Center)).Children(func() {
+					sfsymbols.Symbol("exclamationmark.triangle").Size(12).Color(k.warning)
+					ui.Text(desc).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(descColor), style.Shrink(1))
 				})
 			} else if desc != "" {
-				ui.Text(c, desc).FontSize(12).LineHeight(1.4).TextColor(descColor)
+				ui.Text(desc).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(descColor))
 			}
 			if under != nil {
 				under()
@@ -501,39 +537,49 @@ const noticeSolvedFor = 3 * time.Second
 // that Spotlight has ⌘Space, with a button to System Settings and one to
 // keep ⌥⇧Space; then, once the user freed ⌘Space, that the search panel
 // has it, for a while (design.md 4.4).
-func (p *prefsWindow) spotlightNotice(c *ui.Context, k tokens) {
+func (p *prefsWindow) spotlightNotice(k tokens) {
+	c := ui.Current()
 	if p.notice == noticeNone {
 		return
 	}
+	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 	fade := &ui.Motion{Opacity: 0}
+	// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
 	tr := ui.ElementTransition{Exit: fade, ExitDuration: 150 * time.Millisecond}
 	if c.Preferences().ReduceMotion {
 		tr = ui.ElementTransition{}
 	}
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("spotlightNotice")
-	block := card(c, k).Row().Padding(14).Gap(10).Margin(0, 0, 14, 0).Shrink(0).
-		AlignItems(ui.Start).Transition(tr)
+	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+	block := card(k).Style(style.Direction(style.Horizontal), style.Padding(14), style.Gap(10), style.Margin(0, 0, 14, 0), style.NoShrink(true), style.Align(style.Start)).Transition(tr)
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if p.notice == noticeSolved {
-		block.AlignItems(ui.Center).Role(ui.RoleStatus).Children(func() {
-			sfsymbols.Symbol(c, "checkmark.circle.fill").Size(16).Color(k.success)
-			ui.Text(c, locales.ShortcutSpotlightSolved()).FontSize(13).FontWeight(600).TextColor(k.text)
+		// TODO(mygo 1.0): .AlignItems is an attribute now: put s.AlignItems(…) in the element's Style, given a signal or a function of the state
+		block.AlignItems(style.Center).Role(ui.RoleStatus).Children(func() {
+			sfsymbols.Symbol("checkmark.circle.fill").Size(16).Color(k.success)
+			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.ShortcutSpotlightSolved()).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text))
 		})
 		return
 	}
 	block.Role(ui.RoleGroup).Label(locales.ShortcutSpotlightTitle()).Children(func() {
-		sfsymbols.Symbol(c, "exclamationmark.triangle.fill").Size(16).Color(k.warning)
-		ui.Column(c).Grow(1).Shrink(1).Gap(2).Children(func() {
-			ui.Text(c, locales.ShortcutSpotlightTitle()).FontSize(13).FontWeight(600).TextColor(k.text).Role(ui.RoleHeading)
-			ui.Text(c, locales.ShortcutSpotlightBody()).FontSize(12).TextColor(k.textSecondary)
-			ui.Row(c).Gap(8).Margin(8, 0, 0, 0).Children(func() { // 10 under the text with the column's gap
-				ui.PrimaryButton(c, locales.ShortcutSpotlightOpen()).OnClick(func() {
+		sfsymbols.Symbol("exclamationmark.triangle.fill").Size(16).Color(k.warning)
+		ui.Column().Style(style.Grow(1), style.Shrink(1), style.Gap(2)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.ShortcutSpotlightTitle()).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text)).Role(ui.RoleHeading)
+			// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.ShortcutSpotlightBody()).Style(style.FontSize(12), style.TextColor(k.textSecondary))
+			ui.Row().Style(style.Gap(8), style.Margin(8, 0, 0, 0)).Children(func() { // 10 under the text with the column's gap
+				ui.PrimaryButton(locales.ShortcutSpotlightOpen()).OnClick(func() {
 					if err := mygo.Shell.OpenExternal(shortcut.SpotlightURL); err != nil {
 						log.Printf("system settings: %v", err)
 					}
 				})
-				ui.Button(c, locales.ShortcutSpotlightKeep()).OnClick(func() {
+				ui.Button(locales.ShortcutSpotlightKeep()).OnClick(func() {
 					p.notice = noticeNone
 					p.g.keepFallback()
+					// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 					p.win.Invalidate()
 				})
 			})
@@ -545,6 +591,7 @@ func (p *prefsWindow) spotlightNotice(c *ui.Context, k tokens) {
 // has ⌘Space now, for noticeSolvedFor, if the notice showed.
 func (p *prefsWindow) spotlightSolved() {
 	if p.notice == noticeNone {
+		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 		p.win.Invalidate()
 		return
 	}
@@ -566,20 +613,24 @@ func (p *prefsWindow) spotlightSolved() {
 // terminalGroup is the floating terminal's own settings, over the
 // presets on their page, with the note on resizing under it (design.md
 // 4.4).
-func (p *prefsWindow) terminalGroup(c *ui.Context, k tokens) {
+func (p *prefsWindow) terminalGroup(k tokens) {
 	// From the least the terminal is wide on its display; the width set
 	// shown no less, though kept until changed. Before the position's
 	// pictures, which draw the terminal at that width in the same frame.
 	lo := settings.MinTermWidth(p.g.term.workAreaWidth())
 	p.termWidth = max(p.termWidth, float64(lo))
-	newGroupNoted(c, k, locales.GeneralTerminalGroupHint(), func(g *group) {
-		p.backendRow(c, k, g)
-		p.defaultFolderRow(c, k, g)
-		p.lookRow(c, k, g)
-		g.row(c, k, locales.GeneralFontSize(), "", k.textSecondary, func() {
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, strconv.FormatFloat(p.fontSize, 'f', -1, 32)).FontSize(13).Font("monospace").TextColor(k.text)
-				if ui.Stepper(c, &p.fontSize, settings.MinFontSize, settings.MaxFontSize, 1).Label(locales.GeneralFontSize()).Changed() {
+	newGroupNoted(k, locales.GeneralTerminalGroupHint(), func(g *group) {
+		p.backendRow(k, g)
+		p.defaultFolderRow(k, g)
+		p.lookRow(k, g)
+		g.row(k, locales.GeneralFontSize(), "", k.textSecondary, func() {
+			ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(strconv.FormatFloat(p.fontSize, 'f', -1, 32)).Style(style.FontSize(13), style.Font("monospace"), style.TextColor(k.text))
+				// TODO(mygo 1.0): ui.Stepper takes a signal in 1.0, not a pointer: keep p.fontSize in a *ui.Signal and pass it
+				// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				if ui.Stepper(&p.fontSize, settings.MinFontSize, settings.MaxFontSize, 1).Label(locales.GeneralFontSize()).Changed() {
 					// Kept, 13 too: chosen here, it is Gocast's from now on,
 					// whatever Ghostty's config says (settings.Settings.FontSize).
 					p.fontSize = math.Round(p.fontSize) // a step from Ghostty's 16.5
@@ -589,24 +640,28 @@ func (p *prefsWindow) terminalGroup(c *ui.Context, k tokens) {
 				}
 			})
 		})
-		p.positionRow(c, k, g)
+		p.positionRow(k, g)
 		sizeHint := locales.GeneralSizeHint()
-		g.row(c, k, locales.GeneralWidth(), sizeHint, k.textSecondary, func() {
-			if p.percentSlider(c, k, locales.GeneralWidth(), &p.termWidth, lo, settings.MaxTerminalWidth) {
+		g.row(k, locales.GeneralWidth(), sizeHint, k.textSecondary, func() {
+			if p.percentSlider(k, locales.GeneralWidth(), &p.termWidth, lo, settings.MaxTerminalWidth) {
 				p.g.settings.TerminalWidth = int(p.termWidth)
 				p.g.saveSettings()
 				p.g.term.sizeChanged()
 			}
 		})
-		g.row(c, k, locales.GeneralHeight(), sizeHint, k.textSecondary, func() {
-			if p.percentSlider(c, k, locales.GeneralHeight(), &p.termHeight, settings.MinTerminalHeight, settings.MaxTerminalHeight) {
+		g.row(k, locales.GeneralHeight(), sizeHint, k.textSecondary, func() {
+			if p.percentSlider(k, locales.GeneralHeight(), &p.termHeight, settings.MinTerminalHeight, settings.MaxTerminalHeight) {
 				p.g.settings.TerminalHeight = int(p.termHeight)
 				p.g.saveSettings()
 				p.g.term.sizeChanged()
 			}
 		})
-		g.row(c, k, locales.GeneralHideOnBlur(), locales.GeneralHideOnBlurHint(), k.textSecondary, func() {
-			if ui.Switch(c, &p.hideBlur).Label(locales.GeneralHideOnBlur()).Changed() {
+		g.row(k, locales.GeneralHideOnBlur(), locales.GeneralHideOnBlurHint(), k.textSecondary, func() {
+			// TODO(mygo 1.0): ui.Switch takes a signal in 1.0, not a pointer: keep p.hideBlur in a *ui.Signal and pass it
+			// TODO(mygo 1.0): ui.Switch takes a label in 1.0, as Checkbox does: ui.Switch(on, "Label")
+			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+			if ui.Switch(&p.hideBlur).Label(locales.GeneralHideOnBlur()).Changed() {
 				p.g.settings.KeepTerminalOnBlur = !p.hideBlur
 				p.g.saveSettings()
 			}
@@ -619,15 +674,17 @@ func (p *prefsWindow) terminalGroup(c *ui.Context, k tokens) {
 // is, Ghostty's whether the user's Ghostty config changed it (copy.md
 // 20). Saved, and every tab of the terminal changed, at once; the font
 // size shown the look's, till the user chose one.
-func (p *prefsWindow) lookRow(c *ui.Context, k tokens, g *group) {
+func (p *prefsWindow) lookRow(k tokens, g *group) {
 	hint := p.g.term.confHint()
 	if settings.TerminalLooks[p.termLook] == settings.LookGocast {
 		hint = locales.GeneralTermLookGocastHint()
 	}
-	g.row(c, k, locales.GeneralTermLook(), hint, k.textSecondary, func() {
-		ui.Themed(c, segmentTheme(c)).Background(ui.Transparent).Shrink(0).Children(func() {
-			seg := ui.Segmented(c, &p.termLook, locales.GeneralTermLookGhostty(), locales.GeneralTermLookGocast()).
-				Height(24).FontSize(12).Shrink(0).Label(locales.GeneralTermLook())
+	g.row(k, locales.GeneralTermLook(), hint, k.textSecondary, func() {
+		ui.Themed(segmentTheme()).Style(style.Background(style.Transparent), style.NoShrink(true)).Children(func() {
+			// TODO(mygo 1.0): ui.Segmented takes a signal in 1.0, not a pointer: keep p.termLook in a *ui.Signal and pass it
+			seg := ui.Segmented(&p.termLook, locales.GeneralTermLookGhostty(), locales.GeneralTermLookGocast()).
+				Style(style.Height(24), style.FontSize(12), style.NoShrink(true)).Label(locales.GeneralTermLook())
+			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 			if seg.Changed() {
 				p.g.settings.SetTermLook(settings.TerminalLooks[p.termLook])
 				p.g.saveSettings()
@@ -661,30 +718,35 @@ func positionLabel(pos string) string {
 // group, each named under its picture. A picture clicked, or its name, or
 // the arrows, choose it: saved at once, and the terminal showing moved
 // there at once. The note says how At Pointer places it, while chosen.
-func (p *prefsWindow) positionRow(c *ui.Context, k tokens, g *group) {
+func (p *prefsWindow) positionRow(k tokens, g *group) {
 	if g.rows > 0 {
-		groupDivider(c, k)
+		groupDivider(k)
 	}
 	g.rows++
 	// The note of the position chosen, as the pictures show it, in the
 	// same frame; as high as the higher of the two, wrapped, for the
 	// pictures under it not to move as it changes (design.md 3.7).
 	hint := positionHint(p.termPos)
-	lines := max(textLines(c, locales.GeneralPositionHint(), 12, positionRowWidth), textLines(c, locales.GeneralPositionPointerHint(), 12, positionRowWidth))
+	lines := max(textLines(locales.GeneralPositionHint(), 12, positionRowWidth), textLines(locales.GeneralPositionPointerHint(), 12, positionRowWidth))
 	hintHeight := float32(lines) * 12 * 1.4
-	ui.Column(c).Padding(cardPadY, cardPadX).Gap(12).Children(func() {
-		ui.Column(c).Gap(3).Children(func() {
-			ui.Text(c, locales.GeneralPosition()).FontSize(13).FontWeight(500).TextColor(k.text)
-			ui.Text(c, hint).FontSize(12).LineHeight(1.4).TextColor(k.textSecondary).MinHeight(hintHeight)
+	ui.Column().Style(style.Padding(cardPadY, cardPadX), style.Gap(12)).Children(func() {
+		ui.Column().Style(style.Gap(3)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.GeneralPosition()).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(k.text))
+			// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .MinHeight(hintHeight) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(hint).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.textSecondary), style.MinHeight(hintHeight))
 		})
-		p.positionPictures(c, k, hint)
+		p.positionPictures(k, hint)
 	})
 }
 
 // textLines is how many lines s takes at size, wrapped at width.
-func textLines(c *ui.Context, s string, size, width float32) int {
-	_, line := c.MeasureText(0, ui.Span{Text: "x", Size: size})
-	_, h := c.MeasureText(width, ui.Span{Text: s, Size: size})
+func textLines(s string, size, width float32) int {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
+	_, line := c.MeasureText(0, ui.Span{Text: "x", Style: style.FontSize(size)})
+	_, h := c.MeasureText(width, ui.Span{Text: s, Style: style.FontSize(size)})
 	return max(int(math.Round(float64(h/line))), 1)
 }
 
@@ -719,21 +781,24 @@ func positionsPerRow(n int) int {
 // would be under pictureCell wide. The arrows choose the next or the one
 // before, stopping at the ends. The picture chosen plays, and one the
 // pointer rests on (design.md 3.7).
-func (p *prefsWindow) positionPictures(c *ui.Context, k tokens, hint string) {
+func (p *prefsWindow) positionPictures(k tokens, hint string) {
+	c := ui.Current()
 	positions := settings.TerminalPositions
 	perRow := positionsPerRow(len(positions))
 	focusedAt := -1
 	now, on := c.Now(), ""
 	cell := func(i int, pos string) {
 		name := positionLabel(pos)
+		// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 		c.Key("position-" + pos)
-		item := ui.RadioBase(c, &p.termPos, pos).Column().Grow(1).Basis(0).AlignItems(ui.Center).Gap(nameGap).
-			FocusRing(false).Cursor(ui.CursorDefault).Label(name)
+		// TODO(mygo 1.0): ui.RadioBase takes a signal in 1.0, not a pointer: keep p.termPos in a *ui.Signal and pass it
+		item := ui.RadioBase(&p.termPos, pos).Style(style.Direction(style.Vertical), style.Grow(1), style.Basis(0), style.Align(style.Center), style.Gap(nameGap), style.Cursor(style.CursorDefault)).FocusRing(false).Label(name)
+		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 		if item.Changed() {
 			p.g.settings.SetTermPosition(p.termPos)
 			p.g.saveSettings()
 			p.g.term.positionChanged()
-			p.choosePicture(c, pos)
+			p.choosePicture(pos)
 		}
 		if item.Focused() {
 			focusedAt = i
@@ -741,31 +806,37 @@ func (p *prefsWindow) positionPictures(c *ui.Context, k tokens, hint string) {
 		chosen := p.termPos == pos
 		item.Children(func() {
 			pose := func() thumbPose { return p.play.poseOf(pos, now) }
-			if p.positionPicture(c, pos, chosen, item.FocusVisible(), item.Pressed(), pose) {
+			// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
+			if p.positionPicture(pos, chosen, item.FocusVisible(), item.Pressed(), pose) {
 				on = pos
 			}
-			t := ui.Text(c, name).FontSize(12).FixedLineHeight(nameLine).SingleLine().AccessHidden(true)
+			t := ui.Text(name).Style(style.FontSize(12), style.FixedLineHeight(nameLine), style.SingleLine(true)).AccessHidden(true)
 			if chosen {
+				// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .FontWeight is an attribute now: put s.FontWeight(…) in the element's Style, given a signal or a function of the state
 				t.FontWeight(500).TextColor(k.text)
 			} else {
+				// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 				t.TextColor(k.textSecondary)
 			}
 		})
 	}
-	group := ui.RadioGroup(c, func() {
+	group := ui.RadioGroup(func() {
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for start := 0; start < len(positions); start += perRow {
-			ui.Row(c).Children(func() {
+			ui.Row().Children(func() {
 				for i := start; i < min(start+perRow, len(positions)); i++ {
 					cell(i, positions[i])
 				}
 			})
 		}
-	}).Gap(pictureRowGap).Label(locales.GeneralPosition()).Description(hint)
-	p.restOn(c, on)
-	p.playOn(c)
+	}).Style(style.Gap(pictureRowGap)).Label(locales.GeneralPosition()).Description(hint)
+	p.restOn(on)
+	p.playOn()
 	// The group goes round from the last to the first: not here.
 	switch focusedAt {
 	case 0:
+		// TODO(mygo 1.0): an element's shortcuts are .OnShortcut(mods, key, fn) in 1.0, or .OnKey(func(ev ui.KeyEvent) bool { … }) returning whether it took the key; window-wide, ui.Shortcut(mods, key, fn)
 		group.Shortcut(0, ui.KeyLeft)
 		group.Shortcut(0, ui.KeyUp)
 	case len(positions) - 1:
@@ -774,44 +845,54 @@ func (p *prefsWindow) positionPictures(c *ui.Context, k tokens, hint string) {
 	}
 }
 
-func (p *prefsWindow) presetsPage(c *ui.Context, k tokens) {
-	p.terminalGroup(c, k)
-	groupTitle(c, k, locales.PresetsGroup(), locales.PresetsIntro())
+func (p *prefsWindow) presetsPage(k tokens) {
+	c := ui.Current()
+	p.terminalGroup(k)
+	groupTitle(k, locales.PresetsGroup(), locales.PresetsIntro())
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if len(p.g.presets) == 0 {
-		card(c, k).Height(160).Justify(ui.Center).AlignItems(ui.Center).Gap(6).Children(func() {
-			sfsymbols.Symbol(c, "apple.terminal").Size(28).Color(k.textSecondary)
-			ui.Text(c, locales.PresetsEmptyTitle()).FontSize(15).FontWeight(600).TextColor(k.text)
-			ui.Text(c, locales.PresetsEmptyExample()).FontSize(13).TextColor(k.textSecondary)
-			ui.PrimaryButton(c, locales.PresetsAdd()).Margin(6, 0, 0, 0).OnClick(func() { p.edit("") })
+		card(k).Style(style.Height(160), style.Justify(style.Center), style.Align(style.Center), style.Gap(6)).Children(func() {
+			sfsymbols.Symbol("apple.terminal").Size(28).Color(k.textSecondary)
+			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.PresetsEmptyTitle()).Style(style.FontSize(15), style.FontWeight(600), style.TextColor(k.text))
+			// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.PresetsEmptyExample()).Style(style.FontSize(13), style.TextColor(k.textSecondary))
+			ui.PrimaryButton(locales.PresetsAdd()).Style(style.Margin(6, 0, 0, 0)).OnClick(func() { p.edit("") })
 		})
 		return
 	}
-	card(c, k).Children(func() {
+	card(k).Children(func() {
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for i, pr := range p.g.presets {
 			if i > 0 {
-				groupDivider(c, k)
+				groupDivider(k)
 			}
 			id := pr.ID
+			// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 			c.Key(id)
-			ui.Row(c).Height(52).Padding(0, cardPadX).Gap(8).AlignItems(ui.Center).Role(ui.RoleButton).
+			ui.Row().Style(style.Height(52), style.Padding(0, cardPadX), style.Gap(8), style.Align(style.Center)).Role(ui.RoleButton).
 				Label(presetTitle(pr) + "，" + p.g.presetSubtitle(pr)).OnClick(func() { p.edit(id) }).Children(func() {
-				ui.Column(c).Grow(1).Shrink(1).Gap(2).Children(func() {
-					ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-						ui.Text(c, presetTitle(pr)).FontSize(13).FontWeight(500).TextColor(k.text).SingleLine().Shrink(1)
+				ui.Column().Style(style.Grow(1), style.Shrink(1), style.Gap(2)).Children(func() {
+					ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+						// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(presetTitle(pr)).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1))
 						if pr.Default {
-							ui.Box(c).Height(18).Padding(0, 6).Radius(9).Background(k.keycap).Center().Children(func() {
-								ui.Text(c, locales.PresetDefaultBadge()).FontSize(11).TextColor(k.textSecondary)
+							// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+							ui.Box().Style(style.Height(18), style.Padding(0, 6), style.Radius(9), style.Background(k.keycap), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+								// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+								ui.Text(locales.PresetDefaultBadge()).Style(style.FontSize(11), style.TextColor(k.textSecondary))
 							})
 						}
 					})
-					ui.Text(c, p.g.presetSubtitle(pr)).FontSize(12).TextColor(k.textSecondary).SingleLine().TruncateMiddle()
+					// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(p.g.presetSubtitle(pr)).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.SingleLine(true)).TruncateMiddle()
 				})
-				sfsymbols.Symbol(c, "chevron.right").Size(12).Color(k.textSecondary)
+				sfsymbols.Symbol("chevron.right").Size(12).Color(k.textSecondary)
 			})
 		}
 	})
-	ui.Row(c).Margin(12, 0, 0, 0).Children(func() {
-		ui.Button(c, "+ "+locales.PresetsAdd()).OnClick(func() { p.edit("") })
+	ui.Row().Style(style.Margin(12, 0, 0, 0)).Children(func() {
+		ui.Button("+ " + locales.PresetsAdd()).OnClick(func() { p.edit("") })
 	})
 }
 
@@ -826,64 +907,82 @@ func (p *prefsWindow) edit(id string) {
 	p.makeDefault = p.draft.Default
 	p.nameProblem = ""
 	p.editing, p.focusName, p.confirmDelete = true, true, false
+	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 	p.win.Invalidate()
 }
 
 // editor is the dialog editing a preset, over Settings.
-func (p *prefsWindow) editor(c *ui.Context, k tokens) {
+func (p *prefsWindow) editor(k tokens) {
 	if !p.editing {
 		return
 	}
 	submit := false // Enter in a single-line field saves
-	ui.Modal(c, &p.editing, func() {
+	// TODO(mygo 1.0): ui.Modal takes a signal in 1.0, not a pointer: keep p.editing in a *ui.Signal and pass it
+	// TODO(mygo 1.0): ui.Modal is gone: use ui.Dialog(open, func(panel ui.Element) { … })
+	ui.Modal(&p.editing, func() {
 		if p.confirmDelete {
-			p.deleteConfirmation(c, k)
+			p.deleteConfirmation(k)
 			return
 		}
-		ui.Column(c).Width(460).Padding(20).Gap(16).Children(func() {
-			ui.Form(c, func() {
-				ui.Field(c, locales.PresetName(), func() {
-					in := ui.TextInput(c, &p.draft.Name).Placeholder(locales.PresetNamePlaceholder()).Bind(&p.nameInput)
+		ui.Column().Style(style.Width(460), style.Padding(20), style.Gap(16)).Children(func() {
+			ui.Form(func() {
+				ui.Field(locales.PresetName(), func() {
+					// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep p.draft.Name in a *ui.Signal and pass it
+					// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+					in := ui.TextInput(&p.draft.Name).Placeholder(locales.PresetNamePlaceholder()).Bind(&p.nameInput)
 					if p.focusName {
 						p.focusName = false
+						// TODO(mygo 1.0): .Focus() gives the focus once and returns nothing in 1.0 (called every frame, it kept it): in a view, .AutoFocus(); from a handler, el.Focus()
 						in.Focus()
 					}
+					// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
 					submit = submit || in.Submitted()
 				}).Error(p.nameProblem)
-				ui.Field(c, locales.PresetFolder(), func() {
-					ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-						ui.Box(c).Height(28).Grow(1).Shrink(1).Padding(0, 8).Radius(6).Background(k.cardFill).Border(1, k.hairline).
-							Justify(ui.Center).Children(func() {
+				ui.Field(locales.PresetFolder(), func() {
+					ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+						// TODO(mygo 1.0): .Background(k.cardFill) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .Border(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Box().Style(style.Height(28), style.Grow(1), style.Shrink(1), style.Padding(0, 8), style.Radius(6), style.Background(k.cardFill), style.BorderWidth(1), style.BorderColor(k.hairline), style.Justify(style.Center)).Children(func() {
+							// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 							if strings.TrimSpace(p.draft.Dir) != "" {
-								ui.Text(c, presets.ShortPath(p.draft.Dir)).FontSize(12).Font("monospace").TextColor(k.text).SingleLine().TruncateMiddle()
+								// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+								ui.Text(presets.ShortPath(p.draft.Dir)).Style(style.FontSize(12), style.Font("monospace"), style.TextColor(k.text), style.SingleLine(true)).TruncateMiddle()
 							} else { // the default folder, which it starts in
-								ui.Text(c, locales.PresetFolderDefault(presets.ShortPath(p.g.settings.TerminalDir))).FontSize(12).TextColor(k.textSecondary).SingleLine().TruncateMiddle()
+								// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+								ui.Text(locales.PresetFolderDefault(presets.ShortPath(p.g.settings.TerminalDir))).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.SingleLine(true)).TruncateMiddle()
 							}
 						})
-						ui.Button(c, locales.PresetChoose()).OnClick(p.chooseFolder)
+						ui.Button(locales.PresetChoose()).OnClick(p.chooseFolder)
 					})
 				})
-				ui.Field(c, locales.PresetCommand(), func() {
-					cmd := ui.TextInput(c, &p.draft.Command).Font("monospace").FontSize(13).Placeholder(locales.PresetCommandPlaceholder())
+				ui.Field(locales.PresetCommand(), func() {
+					// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep p.draft.Command in a *ui.Signal and pass it
+					cmd := ui.TextInput(&p.draft.Command).Placeholder(locales.PresetCommandPlaceholder()).Style(style.Font("monospace"), style.FontSize(13))
+					// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
 					submit = submit || cmd.Submitted()
 				})
-				ui.Field(c, "", func() {
-					ui.Collapsible(c, locales.PresetEnv(), &p.envOpen, func() {
-						ui.TextArea(c, &p.envText).Label(locales.PresetEnv()).Font("monospace").FontSize(12).Lines(4, 4).Placeholder(locales.PresetEnvHint())
+				ui.Field("", func() {
+					// TODO(mygo 1.0): ui.Collapsible takes a signal in 1.0, not a pointer: keep p.envOpen in a *ui.Signal and pass it
+					ui.Collapsible(locales.PresetEnv(), &p.envOpen, func() {
+						// TODO(mygo 1.0): ui.TextArea takes a signal in 1.0, not a pointer: keep p.envText in a *ui.Signal and pass it
+						ui.TextArea(&p.envText).Lines(4, 4).Placeholder(locales.PresetEnvHint()).Label(locales.PresetEnv()).Style(style.Font("monospace"), style.FontSize(12))
 					})
 				})
-				ui.Field(c, "", func() {
-					ui.Checkbox(c, &p.makeDefault, locales.PresetMakeDefault())
+				ui.Field("", func() {
+					// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep p.makeDefault in a *ui.Signal and pass it
+					ui.Checkbox(&p.makeDefault, locales.PresetMakeDefault())
 				}).Description(locales.PresetDefaultHint())
 			})
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if p.editID != "" {
-					ui.Text(c, locales.PresetDelete()).FontSize(13).TextColor(k.danger).Role(ui.RoleButton).
+					// TODO(mygo 1.0): .TextColor(k.danger) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(locales.PresetDelete()).Style(style.FontSize(13), style.TextColor(k.danger)).Role(ui.RoleButton).
 						Label(locales.PresetDelete()).OnClick(func() { p.confirmDelete = true })
 				}
-				ui.Spacer(c)
-				ui.Button(c, locales.Cancel()).OnClick(func() { p.editing = false })
-				ui.PrimaryButton(c, locales.Save()).KeyShortcuts(0, ui.KeyEnter).OnClick(p.save)
+				ui.Spacer()
+				ui.Button(locales.Cancel()).OnClick(func() { p.editing = false })
+				ui.PrimaryButton(locales.Save()).KeyShortcuts(0, ui.KeyEnter).OnClick(p.save)
 			})
 		})
 	})
@@ -898,15 +997,18 @@ func (p *prefsWindow) editor(c *ui.Context, k tokens) {
 // deleteConfirmation asks before deleting the preset, in place of the
 // editor: an alert, but with Delete in danger red, and Cancel the default,
 // as for any destructive choice on the Mac.
-func (p *prefsWindow) deleteConfirmation(c *ui.Context, k tokens) {
-	ui.Column(c).Width(300).Padding(20).Gap(8).Role(ui.RoleAlertDialog).
+func (p *prefsWindow) deleteConfirmation(k tokens) {
+	ui.Column().Style(style.Width(300), style.Padding(20), style.Gap(8)).Role(ui.RoleAlertDialog).
 		Label(locales.PresetDeleteTitle(presetTitle(p.draft))).Children(func() {
-		ui.Text(c, locales.PresetDeleteTitle(presetTitle(p.draft))).FontSize(13).FontWeight(600).TextColor(k.text).Role(ui.RoleHeading)
-		ui.Text(c, locales.PresetDeleteMessage()).FontSize(12).TextColor(k.textSecondary)
-		ui.Row(c).Margin(12, 0, 0, 0).Gap(8).Children(func() {
-			ui.Spacer(c)
-			ui.Button(c, locales.Cancel()).AutoFocus().OnClick(func() { p.confirmDelete = false })
-			ui.Button(c, locales.Delete()).TextColor(k.danger).OnClick(p.delete)
+		// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.PresetDeleteTitle(presetTitle(p.draft))).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text)).Role(ui.RoleHeading)
+		// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.PresetDeleteMessage()).Style(style.FontSize(12), style.TextColor(k.textSecondary))
+		ui.Row().Style(style.Margin(12, 0, 0, 0), style.Gap(8)).Children(func() {
+			ui.Spacer()
+			ui.Button(locales.Cancel()).AutoFocus().OnClick(func() { p.confirmDelete = false })
+			// TODO(mygo 1.0): .TextColor(k.danger) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Button(locales.Delete()).Style(style.TextColor(k.danger)).OnClick(p.delete)
 		})
 	})
 }
@@ -914,6 +1016,7 @@ func (p *prefsWindow) deleteConfirmation(c *ui.Context, k tokens) {
 func (p *prefsWindow) chooseFolder() {
 	if dir, ok := p.pickFolder(p.g.workDir(p.draft)); ok {
 		p.draft.Dir = dir
+		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 		p.win.Invalidate()
 	}
 }
@@ -1003,10 +1106,14 @@ func searchOnlyHint(registered, set string) string {
 	return locales.GeneralSearchOnlyHint(shortcut.Glyphs(registered))
 }
 
-func (p *prefsWindow) generalPage(c *ui.Context, k tokens) {
-	newGroup(c, k, func(g *group) {
-		g.row(c, k, locales.GeneralLogin(), locales.GeneralLoginHint(), k.textSecondary, func() {
-			if ui.Switch(c, &p.login).Label(locales.GeneralLogin()).Changed() {
+func (p *prefsWindow) generalPage(k tokens) {
+	newGroup(k, func(g *group) {
+		g.row(k, locales.GeneralLogin(), locales.GeneralLoginHint(), k.textSecondary, func() {
+			// TODO(mygo 1.0): ui.Switch takes a signal in 1.0, not a pointer: keep p.login in a *ui.Signal and pass it
+			// TODO(mygo 1.0): ui.Switch takes a label in 1.0, as Checkbox does: ui.Switch(on, "Label")
+			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+			if ui.Switch(&p.login).Label(locales.GeneralLogin()).Changed() {
 				if err := mygo.App.SetOpenAtLogin(p.login); err != nil {
 					log.Printf("open at login: %v", err)
 					if p.g.loadPresets() { // edited by hand meanwhile
@@ -1018,37 +1125,54 @@ func (p *prefsWindow) generalPage(c *ui.Context, k tokens) {
 		})
 		// Off: checks only as asked; a version downloaded stays ready
 		// (design.md 4.4, 4.5).
-		g.row(c, k, locales.GeneralAutoUpdate(), locales.GeneralAutoUpdateHint(), k.textSecondary, func() {
-			if ui.Switch(c, &p.autoUpdate).Label(locales.GeneralAutoUpdate()).Changed() {
+		g.row(k, locales.GeneralAutoUpdate(), locales.GeneralAutoUpdateHint(), k.textSecondary, func() {
+			// TODO(mygo 1.0): ui.Switch takes a signal in 1.0, not a pointer: keep p.autoUpdate in a *ui.Signal and pass it
+			// TODO(mygo 1.0): ui.Switch takes a label in 1.0, as Checkbox does: ui.Switch(on, "Label")
+			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+			if ui.Switch(&p.autoUpdate).Label(locales.GeneralAutoUpdate()).Changed() {
 				p.g.setAutoUpdates(p.autoUpdate)
 			}
 		})
 		// Taken as the panel next shows (design.md 4.4).
-		g.row(c, k, locales.GeneralSearchOnly(), searchOnlyHint(p.g.launcherKey, p.g.settings.Launcher()), k.textSecondary, func() {
-			if ui.Switch(c, &p.searchOnly).Label(locales.GeneralSearchOnly()).Changed() {
+		g.row(k, locales.GeneralSearchOnly(), searchOnlyHint(p.g.launcherKey, p.g.settings.Launcher()), k.textSecondary, func() {
+			// TODO(mygo 1.0): ui.Switch takes a signal in 1.0, not a pointer: keep p.searchOnly in a *ui.Signal and pass it
+			// TODO(mygo 1.0): ui.Switch takes a label in 1.0, as Checkbox does: ui.Switch(on, "Label")
+			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+			if ui.Switch(&p.searchOnly).Label(locales.GeneralSearchOnly()).Changed() {
 				p.g.settings.SearchOnly = p.searchOnly
 				p.g.saveSettings()
 			}
 		})
 		// Off: no card, no fetching; the rates kept stay (design.md 4.4).
-		g.row(c, k, locales.GeneralCalculator(), locales.GeneralCalculatorHint(), k.textSecondary, func() {
-			if ui.Switch(c, &p.calculator).Label(locales.GeneralCalculator()).Changed() {
+		g.row(k, locales.GeneralCalculator(), locales.GeneralCalculatorHint(), k.textSecondary, func() {
+			// TODO(mygo 1.0): ui.Switch takes a signal in 1.0, not a pointer: keep p.calculator in a *ui.Signal and pass it
+			// TODO(mygo 1.0): ui.Switch takes a label in 1.0, as Checkbox does: ui.Switch(on, "Label")
+			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+			if ui.Switch(&p.calculator).Label(locales.GeneralCalculator()).Changed() {
 				p.g.calc.setOn(p.calculator)
 			}
 		})
 	})
 	// Keep Awake's one switch, a group of its own with no title: at once,
 	// to a session running too, saying nothing (design.md 2.10).
-	newGroup(c, k, func(g *group) {
-		g.row(c, k, locales.AwakeScreenOff(), locales.AwakeScreenOffNote(), k.textSecondary, func() {
-			if ui.Switch(c, &p.screenOff).Label(locales.AwakeScreenOff()).Changed() && !p.g.setAwakeScreenOff(p.screenOff) {
+	newGroup(k, func(g *group) {
+		g.row(k, locales.AwakeScreenOff(), locales.AwakeScreenOffNote(), k.textSecondary, func() {
+			// TODO(mygo 1.0): ui.Switch takes a signal in 1.0, not a pointer: keep p.screenOff in a *ui.Signal and pass it
+			// TODO(mygo 1.0): ui.Switch takes a label in 1.0, as Checkbox does: ui.Switch(on, "Label")
+			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+			if ui.Switch(&p.screenOff).Label(locales.AwakeScreenOff()).Changed() && !p.g.setAwakeScreenOff(p.screenOff) {
 				p.screenOff = p.g.settings.AwakeScreenOff
 			}
 		})
 	})
-	newGroup(c, k, func(g *group) {
-		g.row(c, k, locales.GeneralAppearance(), "", k.textSecondary, func() {
-			ui.Text(c, locales.GeneralAppearanceHint()).FontSize(12).TextColor(k.textSecondary)
+	newGroup(k, func(g *group) {
+		g.row(k, locales.GeneralAppearance(), "", k.textSecondary, func() {
+			// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.GeneralAppearanceHint()).Style(style.FontSize(12), style.TextColor(k.textSecondary))
 		})
 	})
 }
@@ -1056,12 +1180,13 @@ func (p *prefsWindow) generalPage(c *ui.Context, k tokens) {
 // percentSlider is a slider of the floating terminal's size, in steps of
 // settings.SizeStep, with its value at its left, as the font size's; it
 // reports a new value.
-func (p *prefsWindow) percentSlider(c *ui.Context, k tokens, label string, value *float64, lo, hi int) bool {
+func (p *prefsWindow) percentSlider(k tokens, label string, value *float64, lo, hi int) bool {
 	changed := false
-	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, locales.GeneralPercent(int(*value))).FontSize(13).Font("monospace").TextColor(k.text).
-			Width(40).TextAlign(ui.End)
-		changed = ui.Slider(c, value, float64(lo), float64(hi)).Step(settings.SizeStep).Width(200).Label(label).Changed()
+	ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.GeneralPercent(int(*value))).Style(style.FontSize(13), style.Font("monospace"), style.TextColor(k.text), style.Width(40), style.TextAlign(style.End))
+		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
+		changed = ui.Slider(value, float64(lo), float64(hi)).Step(settings.SizeStep).Style(style.Width(200)).Label(label).Changed()
 	})
 	if changed {
 		*value = float64(settings.SnapPercent(*value, lo, hi))
@@ -1073,6 +1198,7 @@ func (p *prefsWindow) percentSlider(c *ui.Context, k tokens, label string, value
 func (p *prefsWindow) terminalSizeChanged() {
 	p.termWidth = float64(p.g.settings.TermWidth())
 	p.termHeight = float64(p.g.settings.TermHeight())
+	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 	p.win.Invalidate()
 }
 
@@ -1081,17 +1207,20 @@ func (p *prefsWindow) terminalSizeChanged() {
 // aboutPage is About: the app icon, name, tagline and version, then the
 // button of updates and the status line under it, which says what the
 // check found on the page (design.md 4.4, 4.5).
-func (p *prefsWindow) aboutPage(c *ui.Context, k tokens) {
+func (p *prefsWindow) aboutPage(k tokens) {
 	st := p.g.updates.about()
 	// In the room under the header (design.md 4.3).
-	ui.Column(c).MinHeight(prefsHeight - pageTop - pageBottom).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
+	ui.Column().Style(style.MinHeight(prefsHeight-pageTop-pageBottom), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
 		// The app icon, icon.png at 64 (design.md 1.6, 4.2).
-		ui.Image(c, appIcon()).Size(64, 64).Shrink(0)
-		ui.Text(c, appName).FontSize(20).FontWeight(600).TextColor(k.text).Margin(12, 0, 0, 0)
-		ui.Text(c, locales.AboutTagline()).FontSize(13).TextColor(k.textSecondary)
-		ui.Text(c, locales.AboutVersion(appVersion())).FontSize(12).TextColor(k.textSecondary).Margin(4, 0, 16, 0)
-		p.aboutButton(c, st)
-		p.aboutStatusLine(c, k, st)
+		ui.Image(appIcon()).Size(64, 64).Style(style.NoShrink(true))
+		// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(appName).Style(style.FontSize(20), style.FontWeight(600), style.TextColor(k.text), style.Margin(12, 0, 0, 0))
+		// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.AboutTagline()).Style(style.FontSize(13), style.TextColor(k.textSecondary))
+		// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.AboutVersion(appVersion())).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.Margin(4, 0, 16, 0))
+		p.aboutButton(st)
+		p.aboutStatusLine(k, st)
 	})
 }
 
@@ -1153,34 +1282,41 @@ func (g *gocast) defaultPreset() *presets.Preset {
 
 // defaultFolderRow is the first row of the terminal's group (design.md
 // 4.4): the folder new terminals start in, and Choose….
-func (p *prefsWindow) defaultFolderRow(c *ui.Context, k tokens, g *group) {
+func (p *prefsWindow) defaultFolderRow(k tokens, g *group) {
 	dir := p.g.settings.TerminalDir
 	home := strings.TrimSpace(dir) == "" || presets.ExpandHome(dir) == presets.ExpandHome("~")
 	hint, hintColor := locales.GeneralDefaultFolderHint(), k.textSecondary
 	if p.folderGone {
 		hint, hintColor = locales.GeneralDefaultFolderMissing(), k.warning
 	}
-	g.row(c, k, locales.GeneralDefaultFolder(), hint, hintColor, func() {
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Shrink(0).Children(func() {
+	g.row(k, locales.GeneralDefaultFolder(), hint, hintColor, func() {
+		ui.Row().Style(style.Gap(8), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 			// A small box on the card, not a card (design.md 4.3).
-			box := ui.Box(c).Width(240).Height(28).Padding(0, 8).Radius(6).Background(k.cardFill).Border(1, k.hairline).Justify(ui.Center).
+			// TODO(mygo 1.0): .Background(k.cardFill) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Border(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			box := ui.Box().Style(style.Width(240), style.Height(28), style.Padding(0, 8), style.Radius(6), style.Background(k.cardFill), style.BorderWidth(1), style.BorderColor(k.hairline), style.Justify(style.Center)).
 				OnClick(p.chooseDefaultFolder)
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if home {
 				box.Children(func() {
-					ui.Text(c, locales.GeneralDefaultFolderHome()).FontSize(12).TextColor(k.text).SingleLine()
+					// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(locales.GeneralDefaultFolderHome()).Style(style.FontSize(12), style.TextColor(k.text), style.SingleLine(true))
 				})
 				return
 			}
 			box.Tooltip(presets.ExpandHome(dir)).Children(func() {
-				t := ui.Text(c, presets.ShortPath(dir)).FontSize(12).Font("monospace").SingleLine().TruncateMiddle()
+				t := ui.Text(presets.ShortPath(dir)).Style(style.FontSize(12), style.Font("monospace"), style.SingleLine(true)).TruncateMiddle()
 				if p.folderGone {
+					// TODO(mygo 1.0): .Strikethrough is an attribute now: put s.Strikethrough(…) in the element's Style, given a signal or a function of the state
+					// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 					t.TextColor(k.textSecondary).Strikethrough()
 				} else {
+					// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 					t.TextColor(k.text)
 				}
 			})
 		})
-		ui.Button(c, locales.PresetChoose()).Label(locales.GeneralDefaultFolder()).OnClick(p.chooseDefaultFolder)
+		ui.Button(locales.PresetChoose()).Label(locales.GeneralDefaultFolder()).OnClick(p.chooseDefaultFolder)
 	})
 }
 
@@ -1197,6 +1333,7 @@ func (p *prefsWindow) chooseDefaultFolder() {
 	p.g.settings.TerminalDir = dir
 	p.g.saveSettings()
 	p.checkDefaultFolder()
+	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 	p.win.Invalidate()
 }
 
@@ -1245,6 +1382,7 @@ func (p *prefsWindow) checkRex() {
 			log.Printf("rex: Settings: %s failed (%s): %s", p.rexFail.Step, p.rexFail.Kind, firstLines(rex.Scrub(err.Error()), 2))
 		}
 		if p.win != nil {
+			// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 			p.win.Invalidate()
 		}
 	})
@@ -1276,7 +1414,8 @@ func (p *prefsWindow) endBackendNote() {
 // just now. The note under it says what the option chosen does; after a
 // switch, for backendNoteFor, that open tabs stay where they are (way A
 // of copy.md 21.2); Rex chosen out of reach, a warning.
-func (p *prefsWindow) backendRow(c *ui.Context, k tokens, g *group) {
+func (p *prefsWindow) backendRow(k tokens, g *group) {
+	c := ui.Current()
 	chosen := p.g.settings.TermBackend()
 	if p.backendNote != "" {
 		now := c.Now()
@@ -1284,6 +1423,7 @@ func (p *prefsWindow) backendRow(c *ui.Context, k tokens, g *group) {
 			p.backendTill = now.Add(backendNoteFor)
 		}
 		if left := p.backendTill.Sub(now); left > 0 {
+			// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 			c.After(left)
 		} else {
 			p.endBackendNote()
@@ -1294,13 +1434,16 @@ func (p *prefsWindow) backendRow(c *ui.Context, k tokens, g *group) {
 	}
 	note, noteColor := locales.GeneralTermBackendGocastHint(), k.textSecondary
 	var testing func()
+	// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	switch {
 	case chosen == settings.BackendRex && p.rexTesting:
 		// Connecting, in the note's place (copy.md 21.5).
 		note, testing = "", func() {
-			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.Spinner(c).Size(12, 12).TextColor(k.textSecondary).AccessHidden(true)
-				ui.Text(c, locales.GeneralTermBackendConnecting()).FontSize(12).LineHeight(1.4).TextColor(k.textSecondary)
+			ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Spinner().Size(12, 12).Style(style.TextColor(k.textSecondary)).AccessHidden(true)
+				// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(locales.GeneralTermBackendConnecting()).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.textSecondary))
 			})
 		}
 	case chosen == settings.BackendRex && p.rexFail != nil:
@@ -1311,11 +1454,13 @@ func (p *prefsWindow) backendRow(c *ui.Context, k tokens, g *group) {
 	case chosen == settings.BackendRex:
 		note = locales.GeneralTermBackendRexHint()
 	}
-	g.rowWith(c, k, locales.GeneralTermBackend(), note, noteColor, testing, func() {
+	g.rowWith(k, locales.GeneralTermBackend(), note, noteColor, testing, func() {
 		// ui.Select's options are text alone, so neither has its app's
 		// icon (design.md 4.4: both or neither, the control kept).
 		labels := []string{backendLabel(settings.BackendGocast), backendLabel(settings.BackendRex)}
-		sel := ui.Select(c, &p.termBackend, labels).Width(160).Label(locales.GeneralTermBackend())
+		// TODO(mygo 1.0): ui.Select takes a signal in 1.0, not a pointer: keep p.termBackend in a *ui.Signal and pass it
+		sel := ui.Select(&p.termBackend, labels).Style(style.Width(160)).Label(locales.GeneralTermBackend())
+		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 		if !sel.Changed() {
 			return
 		}
@@ -1333,6 +1478,7 @@ func (p *prefsWindow) backendRow(c *ui.Context, k tokens, g *group) {
 		p.g.settings.SetTermBackend(b)
 		p.g.saveSettings()
 		p.checkRex()
+		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 		c.Invalidate()
 	})
 }

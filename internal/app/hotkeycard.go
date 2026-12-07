@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/plugins/sfsymbols"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/presets"
@@ -162,48 +163,57 @@ func (l *launcher) recordKey(ev ui.InputEvent) bool {
 // recorderCard is the card recording a hotkey: the Cmd-K menu's place
 // and glass, 320 wide, its bottom where the menu's is, growing up; over
 // a clear layer that cancels on a click outside it (design.md 2.5b).
-func (l *launcher) recorderCard(c *ui.Context, k tokens) {
+func (l *launcher) recorderCard(k tokens) {
+	c := ui.Current()
 	r := &l.rec
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("recorderOutside")
-	ui.Box(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).AccessHidden(true).OnClick(l.stopRecorder)
+	ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0)).AccessHidden(true).OnClick(l.stopRecorder)
 	title := locales.HotkeyRecordTitle(r.name)
 	hint, hintColor := locales.ShortcutRecordingHint(), k.textOnGlass
 	if r.problem != "" {
 		hint, hintColor = r.problem, k.danger
 	}
 	c.Key("recorder")
-	card := popupMenu(c, k, 1, 1).Right(capsuleInset).Bottom(capsuleInset + capsuleHeight + 8).MaxHeight(400).
+	// TODO(mygo 1.0): HandleInput is gone: use OnPointer, OnPointerMove, OnKey, OnScroll and OnTouch
+	// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+	card := popupMenu(k, 1, 1).Style(s.Right(capsuleInset), s.Bottom(capsuleInset+capsuleHeight+8), s.MaxHeight(400)).
 		Role(ui.RoleGroup).Label(title + listSep() + locales.ShortcutRecording()).
 		Focusable().FocusRing(false).Bind(&l.recInput).AutoFocus().HandleInput(l.recordKey)
 	card.Children(func() {
-		ui.Row(c).Height(36).Shrink(0).Padding(0, 12, 0, 14).Gap(8).AlignItems(ui.Center).Children(func() {
-			l.recorderIcon(c, k)
-			quotedTitle(c, k, title, r.name)
+		ui.Row().Style(s.Height(36), s.NoShrink(true), s.Padding(0, 12, 0, 14), s.Gap(8), s.Align(s.Center)).Children(func() {
+			l.recorderIcon(k)
+			quotedTitle(k, title, r.name)
 		})
-		ui.Box(c).Height(1).Background(k.hairline).Shrink(0)
-		ui.Column(c).Padding(12, 14, 14, 14).Gap(8).AlignItems(ui.Center).Children(func() {
-			box := ui.Row(c).Size(recBoxWidth, recBoxHeight).Radius(8).Background(k.cardFill).
-				Justify(ui.Center).AlignItems(ui.Center).Gap(6).AccessHidden(true)
+		// TODO(mygo 1.0): .Background(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Box().Style(s.Height(1), s.Background(k.hairline), s.NoShrink(true))
+		ui.Column().Style(s.Padding(12, 14, 14, 14), s.Gap(8), s.Align(s.Center)).Children(func() {
+			// TODO(mygo 1.0): .Background(k.cardFill) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			box := ui.Row().Size(recBoxWidth, recBoxHeight).Style(s.Radius(8), s.Background(k.cardFill), s.Justify(s.Center), s.Align(s.Center), s.Gap(6)).AccessHidden(true)
 			if r.problem != "" {
+				// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
 				box.Border(1, k.danger)
 			} else {
-				box.Border(2, c.Theme().Accent)
+				// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
+				box.Border(2, s.Palette.Accent)
 			}
 			box.Children(func() {
 				old := l.g.settings.Hotkey(r.item)
+				// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				switch {
 				case r.problem != "":
-					bigKeycaps(c, k, shortcut.Caps(r.pressed), k.text)
+					bigKeycaps(k, shortcut.Caps(r.pressed), k.text)
 				case r.mods != 0:
-					bigKeycaps(c, k, shortcut.ModifierCaps(r.mods), k.text)
+					bigKeycaps(k, shortcut.ModifierCaps(r.mods), k.text)
 				case old != "":
-					bigKeycaps(c, k, shortcut.Caps(old), k.textOnGlass)
+					bigKeycaps(k, shortcut.Caps(old), k.textOnGlass)
 				default:
-					ui.Text(c, locales.ShortcutRecording()).FontSize(13).TextColor(k.textOnGlass).SingleLine()
+					// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(locales.ShortcutRecording()).Style(s.FontSize(13), s.TextColor(k.textOnGlass), s.SingleLine(true))
 				}
 			})
-			ui.Text(c, hint).FontSize(12).TextColor(hintColor).TextAlign(ui.Center).MaxLines(2).
-				Width(recBoxWidth).AccessHidden(true)
+			// TODO(mygo 1.0): .TextColor(hintColor) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(hint).Style(s.FontSize(12), s.TextColor(hintColor), s.TextAlign(s.Center), s.MaxLines(2), s.Width(recBoxWidth)).AccessHidden(true)
 		})
 	})
 	if r.say != "" {
@@ -214,15 +224,16 @@ func (l *launcher) recorderCard(c *ui.Context, k tokens) {
 
 // recorderIcon is the icon of the item recording, 16: the app's, a
 // preset's square, or an action's.
-func (l *launcher) recorderIcon(c *ui.Context, k tokens) {
+func (l *launcher) recorderIcon(k tokens) {
 	e := l.rec.entry
 	if e.action != "" {
-		actionSquare(c, k, e.action, 16, 4, 10, k.textOnGlass)
+		actionSquare(k, e.action, 16, 4, 10, k.textOnGlass)
 		return
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if e.app != nil {
 		if b := l.icon(*e.app); b != nil {
-			ui.Image(c, b).Size(16, 16).Shrink(0)
+			ui.Image(b).Size(16, 16).Style(s.NoShrink(true))
 			return
 		}
 	}
@@ -230,25 +241,29 @@ func (l *launcher) recorderIcon(c *ui.Context, k tokens) {
 	if noteItem(e.own) != "" {
 		symbol = ownSymbolOf(e.own)
 	}
-	ui.Box(c).Size(16, 16).Radius(4).Background(k.keycap).Center().Shrink(0).Children(func() {
-		sfsymbols.Symbol(c, symbol).Size(10).Color(k.text)
+	// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Size(16, 16).Style(s.Radius(4), s.Background(k.keycap), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true)).Children(func() {
+		sfsymbols.Symbol(symbol).Size(10).Color(k.text)
 	})
 }
 
 // quotedTitle is a title of 13 Medium with a name in it, the name alone
 // cut at its end (design.md 2.5b: the quotes stay).
-func quotedTitle(c *ui.Context, k tokens, title, name string) {
+func quotedTitle(k tokens, title, name string) {
 	before, after := around(title, name)
 	if name == "" || !strings.Contains(title, name) {
 		before, after, name = title, "", ""
 	}
-	ui.Row(c).Grow(1).Shrink(1).AccessHidden(true).Children(func() {
+	ui.Row().Style(s.Grow(1), s.Shrink(1)).AccessHidden(true).Children(func() {
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for i, part := range []string{before, name, after} {
 			if part == "" {
 				continue
 			}
-			t := ui.Text(c, part).FontSize(13).FontWeight(500).TextColor(k.text).SingleLine().Shrink(0)
+			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			t := ui.Text(part).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(k.text), s.SingleLine(true), s.NoShrink(true))
 			if i == 1 {
+				// TODO(mygo 1.0): .Shrink is an attribute now: put s.Shrink(…) in the element's Style, given a signal or a function of the state
 				t.Shrink(1)
 			}
 		}
@@ -257,21 +272,22 @@ func quotedTitle(c *ui.Context, k tokens, title, name string) {
 
 // bigKeycaps are the recorder's keycaps (design.md 2.5b): 32 high, 15
 // Medium, 6 apart.
-func bigKeycaps(c *ui.Context, k tokens, caps []string, color ui.Color) {
+func bigKeycaps(k tokens, caps []string, color s.Color) {
 	for _, cp := range caps {
-		ui.Box(c).Height(bigCap).MinWidth(bigCap).Padding(0, 8).Radius(7).Background(k.keycap).Center().Shrink(0).Children(func() {
-			ui.Text(c, cp).FontSize(15).FontWeight(500).TextColor(color).SingleLine()
+		// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Box().Style(s.Height(bigCap), s.MinWidth(bigCap), s.Padding(0, 8), s.Radius(7), s.Background(k.keycap), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true)).Children(func() {
+			ui.Text(cp).Style(s.FontSize(15), s.FontWeight(500), s.TextColor(color), s.SingleLine(true))
 		})
 	}
 }
 
 // rowKeycaps are the keycaps of the hotkey of the row chosen, before its
 // tag, 8 from it (design.md 2.3).
-func rowKeycaps(c *ui.Context, k tokens, accel string) {
+func rowKeycaps(k tokens, accel string) {
 	if accel == "" {
 		return
 	}
-	ui.Row(c).Shrink(0).Margin(0, -2, 0, 0).Children(func() { keycaps(c, k, shortcut.Caps(accel), 12) })
+	ui.Row().Style(s.NoShrink(true), s.Margin(0, -2, 0, 0)).Children(func() { keycaps(k, shortcut.Caps(accel), 12) })
 }
 
 // hotkeySpoken is what assistive technology reads after a row's label

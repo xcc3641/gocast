@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 
@@ -14,7 +15,7 @@ type noteDesign struct {
 	zoom   float32
 	k      tokens
 	dark   bool
-	accent ui.Color
+	accent style.Color
 }
 
 // The 11.4 sizes at 100%, in DIPs.
@@ -38,19 +39,19 @@ func (d noteDesign) z() float32 {
 func em(dips float32) float32 { return dips / noteBodySize }
 
 // link is the system's link color (design.md 4.5).
-func (d noteDesign) link() ui.Color {
+func (d noteDesign) link() style.Color {
 	if d.dark {
-		return ui.Hex("#419CFF")
+		return style.Hex("#419CFF")
 	}
-	return ui.Hex("#0068DA")
+	return style.Hex("#0068DA")
 }
 
 // quoteBar is the bar of a quotation.
-func (d noteDesign) quoteBar() ui.Color {
+func (d noteDesign) quoteBar() style.Color {
 	if d.dark {
-		return ui.RGBA(255, 255, 255, 0.22)
+		return style.RGBA(255, 255, 255, 0.22)
 	}
-	return ui.RGBA(0, 0, 0, 0.15)
+	return style.RGBA(0, 0, 0, 0.15)
 }
 
 // font is the text's: 15 on lines of 25 at 100%.
@@ -75,7 +76,7 @@ func (d noteDesign) theme() *richtext.Theme {
 		Indent:              em(20),
 		Marker:              k.textOnGlass,
 		Checkbox:            d.accent,
-		Checkmark:           ui.RGB(255, 255, 255),
+		Checkmark:           style.RGB(255, 255, 255),
 		QuoteBar:            d.quoteBar(),
 		QuoteText:           k.textOnGlass,
 		QuoteBarWidth:       3 * d.z(),

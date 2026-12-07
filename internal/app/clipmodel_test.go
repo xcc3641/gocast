@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/i18n"
-	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/style"
 
 	"gocast/internal/clipboard"
 	"gocast/internal/sysfmt"
@@ -495,10 +495,10 @@ func TestClipCardColors(t *testing.T) {
 	// confirmation's scrim thicker in dark mode.
 	for _, c := range []struct {
 		dark          bool
-		border, scrim ui.Color
+		border, scrim style.Color
 	}{
-		{false, ui.RGBA(0, 0, 0, 0.08), ui.RGBA(0, 0, 0, 0.12)},
-		{true, ui.RGBA(255, 255, 255, 0.12), ui.RGBA(0, 0, 0, 0.30)},
+		{false, style.RGBA(0, 0, 0, 0.08), style.RGBA(0, 0, 0, 0.12)},
+		{true, style.RGBA(255, 255, 255, 0.12), style.RGBA(0, 0, 0, 0.30)},
 	} {
 		k := tokensOf(c.dark, false)
 		if k.capsuleBorder != c.border || k.scrim != c.scrim {

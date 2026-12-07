@@ -10,6 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
@@ -21,11 +22,12 @@ import (
 // The find bar's highlights (design.md 11.4): every match, and the one
 // shown, whose text is dark in both appearances.
 var (
-	findHighlight   = ui.RGBA(255, 214, 10, 0.35)
-	findCurrent     = ui.Hex("#FFD60A")
-	findCurrentText = ui.Hex("#1D1D1F")
+	findHighlight   = style.RGBA(255, 214, 10, 0.35)
+	findCurrent     = style.Hex("#FFD60A")
+	findCurrentText = style.Hex("#1D1D1F")
 )
 
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // noteFind is the find bar's state.
 type noteFind struct {
 	open      bool
@@ -494,7 +496,7 @@ func (n *notesWindow) showMatch() {
 	m := f.matches[f.match]
 	t := n.cur.doc.Text()
 	para := strings.Count(t.Slice(0, m[0]).String(), "\n")
-	n.cur.doc.ScrollToParagraph(para, ui.ScrollCenter)
+	n.cur.doc.ScrollToParagraph(para, style.Center)
 	n.spansVer++
 	n.redraw()
 }

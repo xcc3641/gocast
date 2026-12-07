@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/plugins/terminal"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/ghosttyconf"
@@ -16,7 +17,7 @@ import (
 // monospaced font with its rows 1.25 high, terminalTheme's colors for the
 // accent of each appearance, the tinted glass in the system's appearance.
 func TestGocastLook(t *testing.T) {
-	for _, prefs := range []ui.Preferences{{}, {Accent: ui.Hex("#FF2D55")}} {
+	for _, prefs := range []ui.Preferences{{}, {Accent: s.Hex("#FF2D55")}} {
 		l := gocastLook(prefs)
 		for _, size := range []float32{settings.MinFontSize, settings.DefaultFontSize, 16, settings.MaxFontSize} {
 			if got, want := l.font(size), (terminal.Font{Size: size, LineHeight: termLineHeight}); !reflect.DeepEqual(got, want) {
@@ -43,7 +44,7 @@ func TestGocastLook(t *testing.T) {
 		}
 	}
 	// The accent colors the cursor and selection.
-	if a, b := gocastLook(ui.Preferences{}), gocastLook(ui.Preferences{Accent: ui.Hex("#FF2D55")}); a.theme.Cursor == b.theme.Cursor {
+	if a, b := gocastLook(ui.Preferences{}), gocastLook(ui.Preferences{Accent: s.Hex("#FF2D55")}); a.theme.Cursor == b.theme.Cursor {
 		t.Errorf("cursor %v whatever the accent", a.theme.Cursor)
 	}
 }
@@ -70,15 +71,15 @@ func TestGhosttyLook(t *testing.T) {
 		t.Errorf("font = %+v, want %+v", got, want)
 	}
 	want := &terminal.Theme{
-		Foreground: ui.Hex("#FFFFFF"), Background: ui.Hex("#282C34"),
-		Cursor: ui.Hex("#FFFFFF"), CursorText: ui.Hex("#282C34"),
-		Selection: ui.Hex("#FFFFFF"), SelectionText: ui.Hex("#282C34"),
+		Foreground: s.Hex("#FFFFFF"), Background: s.Hex("#282C34"),
+		Cursor: s.Hex("#FFFFFF"), CursorText: s.Hex("#282C34"),
+		Selection: s.Hex("#FFFFFF"), SelectionText: s.Hex("#282C34"),
 	}
 	for i, h := range []string{
 		"#1D1F21", "#CC6666", "#B5BD68", "#F0C674", "#81A2BE", "#B294BB", "#8ABEB7", "#C5C8C6",
 		"#666666", "#D54E53", "#B9CA4A", "#E7C547", "#7AA6DA", "#C397D8", "#70C0B1", "#EAEAEA",
 	} {
-		want.Palette[i] = ui.Hex(h)
+		want.Palette[i] = s.Hex(h)
 	}
 	if !reflect.DeepEqual(l.theme, want) || !reflect.DeepEqual(l.darkTheme, want) {
 		t.Errorf("themes = %+v, %+v, want %+v in both", l.theme, l.darkTheme, want)
@@ -86,7 +87,7 @@ func TestGhosttyLook(t *testing.T) {
 	if l.cursor != terminal.CursorBlock || l.noBlink || l.contrast != 1 {
 		t.Errorf("cursor %v, noBlink %v, contrast %v", l.cursor, l.noBlink, l.contrast)
 	}
-	if l.grounds == nil || l.grounds[0] != l.grounds[1] || l.grounds[0].bg != ui.Hex("#282C34") || l.grounds[0].bg.A != 255 || l.dark == nil || !*l.dark {
+	if l.grounds == nil || l.grounds[0] != l.grounds[1] || l.grounds[0].bg != s.Hex("#282C34") || l.grounds[0].bg.A != 255 || l.dark == nil || !*l.dark {
 		t.Errorf("grounds %v, dark %v, want #282C34, opaque, dark", l.grounds, l.dark)
 	}
 	if l.padLeft != 20 || l.padRight != 20 || l.padTop != 0 || l.padBottom != 12 || l.padCapsules != 60 || l.gridPadding != (terminal.Padding{X: -1, Y: -1}) {
@@ -103,20 +104,21 @@ func TestGhosttyLook(t *testing.T) {
 func TestTermLookChrome(t *testing.T) {
 	// Each look in a window of its own, as SetTheme is the window's.
 	chrome := func(dark bool, look func(c *ui.Context) termLook) (k tokens, chromeDark bool) {
-		tt := ui.NewTester(func(c *ui.Context) {
-			l := look(c)
-			k, chromeDark = l.setTheme(c), c.Theme().Dark
+		tt := ui.NewTester(func() {
+			c := ui.Current()
+			l := look()
+			k, chromeDark = l.setTheme(), c.Theme().Dark
 		}, 200, 100)
 		tt.SetDark(dark)
 		tt.Frame()
 		return k, chromeDark
 	}
 	for _, dark := range []bool{false, true} {
-		ghostty, ghosttyDark := chrome(dark, func(*ui.Context) termLook { return ghosttyLook(nil) })
-		gocast, gocastDark := chrome(dark, func(c *ui.Context) termLook { return gocastLook(c.Preferences()) })
-		if !ghosttyDark || ghostty.text != ui.Hex("#FFFFFF") || ghostty.textOnGlass != ui.Hex("#ABB2BF") ||
-			ghostty.keycapText != ui.Hex("#FFFFFF") || ghostty.overlay != ui.Hex("#363B45") ||
-			ghostty.panelBorder != ui.RGBA(255, 255, 255, 0.18) || ghostty.warning != ui.Hex("#FFB340") {
+		ghostty, ghosttyDark := chrome(dark, func() termLook { return ghosttyLook(nil) })
+		gocast, gocastDark := chrome(dark, func() termLook { c := ui.Current(); return gocastLook(c.Preferences()) })
+		if !ghosttyDark || ghostty.text != s.Hex("#FFFFFF") || ghostty.textOnGlass != s.Hex("#ABB2BF") ||
+			ghostty.keycapText != s.Hex("#FFFFFF") || ghostty.overlay != s.Hex("#363B45") ||
+			ghostty.panelBorder != s.RGBA(255, 255, 255, 0.18) || ghostty.warning != s.Hex("#FFB340") {
 			t.Errorf("system dark %v: the Ghostty look's chrome dark %v, %+v", dark, ghosttyDark, ghostty)
 		}
 		if gocastDark != dark || gocast != tokensOf(dark, false) {
@@ -163,7 +165,7 @@ func TestTermLookSwitchHidden(t *testing.T) {
 }
 
 func TestCloseColor(t *testing.T) {
-	white := ui.Hex("#FFFFFF")
+	white := s.Hex("#FFFFFF")
 	gh := tokens{textOnGlass: termTextSecondary, overlay: termSurface}
 	if got := closeColor(gh, white); got != termTextSecondary {
 		t.Errorf("Ghostty: %v", got)
@@ -201,10 +203,10 @@ func TestGhosttyLookConfig(t *testing.T) {
 		t.Errorf("font %+v, size %v; want %+v, 15.5", l.font(15), l.fontSize, want)
 	}
 	th := l.theme
-	if th != l.darkTheme || th.Background != ui.Hex("#1e1e2e") || th.Foreground != ui.Hex("#cdd6f4") ||
-		th.Palette[0] != ui.Hex("#45475a") || th.Palette[1] != ui.Hex("#ff0000") || th.Palette[2] != ui.Hex("#B5BD68") ||
-		th.Cursor != ui.Hex("#f5e0dc") || th.CursorText != ui.Hex("#11111b") ||
-		th.Selection != ui.Hex("#353749") || th.SelectionText != ui.Hex("#cdd6f4") {
+	if th != l.darkTheme || th.Background != s.Hex("#1e1e2e") || th.Foreground != s.Hex("#cdd6f4") ||
+		th.Palette[0] != s.Hex("#45475a") || th.Palette[1] != s.Hex("#ff0000") || th.Palette[2] != s.Hex("#B5BD68") ||
+		th.Cursor != s.Hex("#f5e0dc") || th.CursorText != s.Hex("#11111b") ||
+		th.Selection != s.Hex("#353749") || th.SelectionText != s.Hex("#cdd6f4") {
 		t.Errorf("theme %+v", th)
 	}
 	if l.cursor != terminal.CursorBar || !l.noBlink || l.contrast != 1 {
@@ -213,26 +215,27 @@ func TestGhosttyLookConfig(t *testing.T) {
 	if l.padLeft != 24 || l.padRight != 20 || l.padTop != 6 || l.padBottom != 30 || l.padCapsules != 60 {
 		t.Errorf("room %v %v %v %v %v", l.padLeft, l.padRight, l.padTop, l.padBottom, l.padCapsules)
 	}
-	if g := l.grounds[0]; l.dark == nil || !*l.dark || g != l.grounds[1] || g.bg != ui.Hex("#1e1e2e").Alpha(0.8) {
+	if g := l.grounds[0]; l.dark == nil || !*l.dark || g != l.grounds[1] || g.bg != s.Hex("#1e1e2e").Alpha(0.8) {
 		t.Errorf("dark %v, ground %+v", l.dark, g)
 	}
 	// The chrome on it: its text, and its background opaque.
 	var k tokens
-	var fill ui.Color
+	var fill s.Color
 	var panelDark bool
-	tt := ui.NewTester(func(c *ui.Context) {
-		k = l.setTheme(c)
-		fill, panelDark = l.fill(c, k), c.Theme().Dark
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		k = l.setTheme()
+		fill, panelDark = l.fill(k), c.Theme().Dark
 	}, 200, 100)
 	tt.SetDark(false)
 	tt.SetVibrancy(true)
 	tt.Frame()
-	if k.text != ui.Hex("#cdd6f4") || k.glassTint != ui.Hex("#1e1e2e") || !panelDark || fill != ui.Hex("#1e1e2e").Alpha(0.8) {
+	if k.text != s.Hex("#cdd6f4") || k.glassTint != s.Hex("#1e1e2e") || !panelDark || fill != s.Hex("#1e1e2e").Alpha(0.8) {
 		t.Errorf("chrome %+v, dark %v, fill %v", k, panelDark, fill)
 	}
 	tt.SetVibrancy(false) // Reduce Transparency: no glass to show through
 	tt.Frame()
-	if fill != ui.Hex("#1e1e2e") {
+	if fill != s.Hex("#1e1e2e") {
 		t.Errorf("fill without the glass %v", fill)
 	}
 }
@@ -247,20 +250,21 @@ func TestGhosttyLookAppearance(t *testing.T) {
 		ghosttyConfig:       "theme = Latte\n",
 	})
 	l := ghosttyLook(ghosttyconf.Load(sysGhosttyEnv()))
-	if l.dark == nil || *l.dark || l.theme.Background != ui.Hex("#eff1f5") {
+	if l.dark == nil || *l.dark || l.theme.Background != s.Hex("#eff1f5") {
 		t.Errorf("light theme: dark %v, %v", l.dark, l.theme.Background)
 	}
 	writeGhosttyFile(t, home, ghosttyConfig, "theme = light:Latte,dark:Mocha\n")
 	l = ghosttyLook(ghosttyconf.Load(sysGhosttyEnv()))
-	if l.dark != nil || l.theme.Background != ui.Hex("#eff1f5") || l.darkTheme.Background != ui.Hex("#1e1e2e") {
+	if l.dark != nil || l.theme.Background != s.Hex("#eff1f5") || l.darkTheme.Background != s.Hex("#1e1e2e") {
 		t.Fatalf("light and dark: dark %v, %v, %v", l.dark, l.theme.Background, l.darkTheme.Background)
 	}
-	for dark, want := range map[bool]ui.Color{false: ui.Hex("#eff1f5"), true: ui.Hex("#1e1e2e")} {
-		var fill ui.Color
+	for dark, want := range map[bool]s.Color{false: s.Hex("#eff1f5"), true: s.Hex("#1e1e2e")} {
+		var fill s.Color
 		var panelDark bool
-		tt := ui.NewTester(func(c *ui.Context) {
-			k := l.setTheme(c)
-			fill, panelDark = l.fill(c, k), c.Theme().Dark
+		tt := ui.NewTester(func() {
+			c := ui.Current()
+			k := l.setTheme()
+			fill, panelDark = l.fill(k), c.Theme().Dark
 		}, 200, 100)
 		tt.SetDark(dark)
 		tt.Frame()
@@ -314,7 +318,7 @@ func TestGhosttyConfigReload(t *testing.T) {
 	p.tabs = tabsOf(&session{fontSize: 14}, &session{fontSize: 18})
 	show := func() { p.readConf(); p.applyLook(p.prefs) } // as show does
 	show()
-	if p.look.theme.Background != ui.Hex("#1e1e2e") || p.fontSize() != 14 {
+	if p.look.theme.Background != s.Hex("#1e1e2e") || p.fontSize() != 14 {
 		t.Fatalf("read: %v, %v", p.look.theme.Background, p.fontSize())
 	}
 	look := p.look
@@ -329,12 +333,12 @@ func TestGhosttyConfigReload(t *testing.T) {
 	}
 	writeGhosttyFile(t, home, ghosttyThemeShipped, "background = #000001\n")
 	show()
-	if p.look.theme.Background != ui.Hex("#000001") {
+	if p.look.theme.Background != s.Hex("#000001") {
 		t.Errorf("theme edited: %v", p.look.theme.Background)
 	}
 	writeGhosttyFile(t, home, ghosttyAppSupport, "background = #000002\n")
 	show()
-	if p.look.theme.Background != ui.Hex("#000002") {
+	if p.look.theme.Background != s.Hex("#000002") {
 		t.Errorf("a file of the four added: %v", p.look.theme.Background)
 	}
 
@@ -347,7 +351,7 @@ func TestGhosttyConfigReload(t *testing.T) {
 	}
 	p.g.settings.SetTermLook(settings.LookGhostty)
 	p.lookChanged()
-	if p.look.theme.Background != ui.Hex("#000003") {
+	if p.look.theme.Background != s.Hex("#000003") {
 		t.Errorf("Ghostty's chosen again: %v", p.look.theme.Background)
 	}
 }
@@ -419,7 +423,7 @@ func TestSecondaryText(t *testing.T) {
 		{"Solarized dark", "#839496", "#002B36", true},
 		{"Solarized light", "#657B83", "#FDF6E3", false},
 	} {
-		fg, bg := ui.Hex(c.fg), ui.Hex(c.bg)
+		fg, bg := s.Hex(c.fg), s.Hex(c.bg)
 		got := secondaryText(fg, bg)
 		if got != fg && contrast(got, bg) < 4.5 {
 			t.Errorf("%s: %v, %.2f:1", c.name, got, contrast(got, bg))
@@ -432,12 +436,13 @@ func TestSecondaryText(t *testing.T) {
 		}
 	}
 	// Far apart, the full 35%.
-	white, black := ui.Hex("#FFFFFF"), ui.Hex("#000000")
+	white, black := s.Hex("#FFFFFF"), s.Hex("#000000")
+	// TODO(mygo 1.0): .Mix is not in 1.0: see docs/ui/migration.md
 	if got := secondaryText(white, black); got != white.Mix(black, 0.35) {
 		t.Errorf("white on black: %v", got)
 	}
-	k := groundTokens(termGround{bg: ui.Hex("#EFF1F5"), fg: ui.Hex("#4C4F69")}, false)
-	if k.textSecondary != secondaryText(ui.Hex("#4C4F69"), ui.Hex("#EFF1F5")) || k.textOnGlass != k.textSecondary {
+	k := groundTokens(termGround{bg: s.Hex("#EFF1F5"), fg: s.Hex("#4C4F69")}, false)
+	if k.textSecondary != secondaryText(s.Hex("#4C4F69"), s.Hex("#EFF1F5")) || k.textOnGlass != k.textSecondary {
 		t.Errorf("tokens: %v, %v", k.textSecondary, k.textOnGlass)
 	}
 }
@@ -447,26 +452,28 @@ func TestSecondaryText(t *testing.T) {
 // the selected tab 6% black. On a dark one, 6.5% toward white and the
 // text at 10%, as before (design.md 3.3b).
 func TestGroundTokensLight(t *testing.T) {
-	white, black := ui.RGB(255, 255, 255), ui.RGB(0, 0, 0)
+	white, black := s.RGB(255, 255, 255), s.RGB(0, 0, 0)
+	// TODO(mygo 1.0): .Mix is not in 1.0: see docs/ui/migration.md
 	for _, c := range []struct {
 		bg      string
-		surface ui.Color
+		surface s.Color
 	}{
 		{"#FFFFFF", white.Mix(black, 0.05)},
-		{"#FDF6E3", ui.Hex("#FDF6E3").Mix(black, 0.05)},
-		{"#EEE8D5", ui.Hex("#EEE8D5").Mix(white, 0.6)},
-		{"#E0E0E0", ui.Hex("#E0E0E0").Mix(white, 0.6)},
+		{"#FDF6E3", s.Hex("#FDF6E3").Mix(black, 0.05)},
+		{"#EEE8D5", s.Hex("#EEE8D5").Mix(white, 0.6)},
+		{"#E0E0E0", s.Hex("#E0E0E0").Mix(white, 0.6)},
 	} {
-		bg := ui.Hex(c.bg)
-		k := groundTokens(termGround{bg: bg, fg: ui.Hex("#333333")}, false)
+		bg := s.Hex(c.bg)
+		k := groundTokens(termGround{bg: bg, fg: s.Hex("#333333")}, false)
 		if k.surface != c.surface || k.overlay != c.surface || contrast(k.surface, bg) < minSurfaceContrast {
 			t.Errorf("%s: surface %v, %.3f:1, want %v", c.bg, k.surface, contrast(k.surface, bg), c.surface)
 		}
-		if k.selection != ui.RGBA(0, 0, 0, 0.06) {
+		if k.selection != s.RGBA(0, 0, 0, 0.06) {
 			t.Errorf("%s: selection %v", c.bg, k.selection)
 		}
 	}
-	bg, fg := ui.Hex("#1E1E2E"), ui.Hex("#CDD6F4")
+	bg, fg := s.Hex("#1E1E2E"), s.Hex("#CDD6F4")
+	// TODO(mygo 1.0): .Alpha is not in 1.0: see docs/ui/migration.md
 	if k := groundTokens(termGround{bg: bg, fg: fg}, false); k.surface != bg.Mix(white, 0.065) || k.selection != fg.Alpha(0.10) {
 		t.Errorf("dark: surface %v, selection %v", k.surface, k.selection)
 	}
@@ -483,23 +490,24 @@ func TestGhosttyLookConditionalTheme(t *testing.T) {
 		"res/themes/Nord":   "background = #2e3440\nforeground = #d8dee9\n",
 		ghosttyConfig:       "theme = light:Mocha,dark:Latte\n",
 	})
-	frame := func(l *termLook, sysDark bool) (panelDark bool, fill ui.Color) {
-		tt := ui.NewTester(func(c *ui.Context) {
-			k := l.setTheme(c)
-			fill, panelDark = l.fill(c, k), c.Theme().Dark
+	frame := func(l *termLook, sysDark bool) (panelDark bool, fill s.Color) {
+		tt := ui.NewTester(func() {
+			c := ui.Current()
+			k := l.setTheme()
+			fill, panelDark = l.fill(k), c.Theme().Dark
 		}, 200, 100)
 		tt.SetDark(sysDark)
 		tt.Frame()
 		return panelDark, fill
 	}
-	mocha, latte := ui.Hex("#1e1e2e"), ui.Hex("#eff1f5")
+	mocha, latte := s.Hex("#1e1e2e"), s.Hex("#eff1f5")
 	l := ghosttyLook(ghosttyconf.Load(sysGhosttyEnv()))
 	if !l.ownThemes() {
 		t.Fatal("light and dark: not the system's themes")
 	}
 	for sysDark, want := range map[bool]struct {
 		dark bool
-		bg   ui.Color
+		bg   s.Color
 	}{false: {true, mocha}, true: {false, latte}} {
 		if dark, fill := frame(&l, sysDark); dark != want.dark || fill != want.bg {
 			t.Errorf("inverted, system dark %v: panel dark %v, fill %v", sysDark, dark, fill)
@@ -511,7 +519,7 @@ func TestGhosttyLookConditionalTheme(t *testing.T) {
 	// Both dark: the panel dark in either, the terminals the system's.
 	writeGhosttyFile(t, home, ghosttyConfig, "theme = light:Nord,dark:Mocha\n")
 	l = ghosttyLook(ghosttyconf.Load(sysGhosttyEnv()))
-	for sysDark, want := range map[bool]ui.Color{false: ui.Hex("#2e3440"), true: mocha} {
+	for sysDark, want := range map[bool]s.Color{false: s.Hex("#2e3440"), true: mocha} {
 		if dark, fill := frame(&l, sysDark); !dark || fill != want {
 			t.Errorf("both dark, system dark %v: panel dark %v, fill %v", sysDark, dark, fill)
 		}

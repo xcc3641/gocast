@@ -13,6 +13,7 @@ import (
 
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/plugins/sfsymbols"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/calc"
@@ -250,28 +251,31 @@ func (l *launcher) card(now time.Time) calcCard {
 // calcRow draws the card: a row 96 high and 4 under it, in the selection
 // gray when chosen (the list draws no selection of its own, see
 // resultList).
-func (l *launcher) calcRow(c *ui.Context, k tokens, chosen bool) {
+func (l *launcher) calcRow(k tokens, chosen bool) {
 	card := l.card(time.Now())
 	bg := k.cardFill
 	if chosen {
 		bg = k.selection
 	}
-	ui.Column(c).Height(cardHeight+cardGap).Shrink(0).Padding(0, 0, cardGap, 0).Children(func() {
-		ui.Row(c).Height(cardHeight).Shrink(0).Radius(cardRadius).Background(bg).AccessHidden(true).Children(func() {
+	ui.Column().Style(style.Height(cardHeight+cardGap), style.NoShrink(true), style.Padding(0, 0, cardGap, 0)).Children(func() {
+		// TODO(mygo 1.0): .Background(bg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(style.Height(cardHeight), style.NoShrink(true), style.Radius(cardRadius), style.Background(bg)).AccessHidden(true).Children(func() {
 			noted := card.from != "" || card.to != ""
-			cardSide(c, k, noted, card.from, func() { cardExpr(c, k, card.expr) })
+			cardSide(k, noted, card.from, func() { cardExpr(k, card.expr) })
 			// The line, broken around the arrow.
 			const piece = (cardHeight - 2*cardLine - cardBreak) / 2
-			ui.Column(c).Width(1).Height(cardHeight).Shrink(0).Padding(cardLine, 0).Children(func() {
-				ui.Box(c).Width(1).Height(piece).Shrink(0).Background(k.hairline)
-				ui.Box(c).Height(cardBreak).Shrink(0)
-				ui.Box(c).Width(1).Height(piece).Shrink(0).Background(k.hairline)
+			ui.Column().Style(style.Width(1), style.Height(cardHeight), style.NoShrink(true), style.Padding(cardLine, 0)).Children(func() {
+				// TODO(mygo 1.0): .Background(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Box().Style(style.Width(1), style.Height(piece), style.NoShrink(true), style.Background(k.hairline))
+				ui.Box().Style(style.Height(cardBreak), style.NoShrink(true))
+				// TODO(mygo 1.0): .Background(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Box().Style(style.Width(1), style.Height(piece), style.NoShrink(true), style.Background(k.hairline))
 			})
-			cardSide(c, k, noted, card.to, func() { cardAnswerLine(c, k, card) })
-			ui.Box(c).Absolute().Left(cardWidth/2-cardBreak/2).Top(cardHeight/2-cardBreak/2).Size(cardBreak, cardBreak).
-				Center().Children(func() {
-				sfsymbols.Symbol(c, "arrow.right").Size(14).Weight(sfsymbols.Semibold).Color(k.textOnGlass)
-			})
+			cardSide(k, noted, card.to, func() { cardAnswerLine(k, card) })
+			ui.Box().Style(style.Position(style.Absolute), style.Left(cardWidth/2-cardBreak/2), style.Top(cardHeight/2-cardBreak/2), style.Align(style.Center), style.Justify(style.Center)).Size(cardBreak, cardBreak).
+				Children(func() {
+					sfsymbols.Symbol("arrow.right").Size(14).Weight(sfsymbols.Semibold).Color(k.textOnGlass)
+				})
 		})
 	})
 }
@@ -279,19 +283,20 @@ func (l *launcher) calcRow(c *ui.Context, k tokens, chosen bool) {
 // cardSide is a side of the card: its main line, 30 high, and its note
 // under it, 8 apart, centred; with no notes on either side, the main
 // line alone, centred (design.md 2.3a).
-func cardSide(c *ui.Context, k tokens, noted bool, note string, main func()) {
-	ui.Column(c).Width(cardHalf).Shrink(0).Padding(0, cardPad).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-		ui.Row(c).Height(cardMainH).MaxWidth(cardTextW).Shrink(0).AlignItems(ui.Center).Justify(ui.Center).Children(main)
+func cardSide(k tokens, noted bool, note string, main func()) {
+	ui.Column().Style(style.Width(cardHalf), style.NoShrink(true), style.Padding(0, cardPad), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Height(cardMainH), style.MaxWidth(cardTextW), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center)).Children(main)
 		if !noted {
 			return
 		}
-		ui.Box(c).Height(cardNoteH).Shrink(0).Margin(8, 0, 0, 0).Children(func() {
+		ui.Box().Style(style.Height(cardNoteH), style.NoShrink(true), style.Margin(8, 0, 0, 0)).Children(func() {
 			if note == "" {
 				return
 			}
-			ui.Row(c).Height(cardNoteH).MaxWidth(cardTextW).Radius(6).Padding(0, 8).AlignItems(ui.Center).
-				Background(k.keycap).Children(func() {
-				ui.Text(c, note).FontSize(12).TextColor(k.textOnGlass).SingleLine().Shrink(1)
+			// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(style.Height(cardNoteH), style.MaxWidth(cardTextW), style.Radius(6), style.Padding(0, 8), style.Align(style.Center), style.Background(k.keycap)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(note).Style(style.FontSize(12), style.TextColor(k.textOnGlass), style.SingleLine(true), style.Shrink(1))
 			})
 		})
 	})
@@ -303,12 +308,14 @@ var cardSizes = []float32{0, 17, 15} // 0: the side's own, 20 or 24
 
 // cardFit returns the size of s, which starts at first, for it to fit
 // the side, or 15 when nothing does.
-func cardFit(c *ui.Context, s string, first float32, weight int) (size float32, fits bool) {
+func cardFit(s string, first float32, weight int) (size float32, fits bool) {
+	c := ui.Current()
 	for _, size := range cardSizes {
 		if size == 0 {
 			size = first
 		}
-		w, _ := c.MeasureText(0, ui.Span{Text: s, Size: size, Weight: weight})
+		// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
+		w, _ := c.MeasureText(0, ui.Span{Text: s, Style: style.Of(style.FontSize(size), style.FontWeight(style.Weight(weight)))})
 		if w+2 <= cardTextW { // tabular digits are a little wider
 			return size, true
 		}
@@ -319,40 +326,48 @@ func cardFit(c *ui.Context, s string, first float32, weight int) (size float32, 
 // cardExpr is the left side's main line: the expression, 20 Regular,
 // cut at its start when even 15 does not fit, keeping what was typed
 // last.
-func cardExpr(c *ui.Context, k tokens, expr string) {
-	size, fits := cardFit(c, expr, 20, 400)
+func cardExpr(k tokens, expr string) {
+	c := ui.Current()
+	size, fits := cardFit(expr, 20, 400)
 	if !fits {
 		expr = fitHead(expr, cardTextW-2, func(s string) float32 {
-			w, _ := c.MeasureText(0, ui.Span{Text: s, Size: size})
+			// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
+			w, _ := c.MeasureText(0, ui.Span{Text: s, Style: style.FontSize(size)})
 			return w
 		})
 	}
-	ui.Text(c, expr).FontSize(size).TextColor(k.text).FontFeatures("tnum").SingleLine().Shrink(1)
+	// TODO(mygo 1.0): .FontSize(size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Text(expr).Style(style.FontSize(size), style.TextColor(k.text), style.FontFeatures("tnum"), style.SingleLine(true), style.Shrink(1))
 }
 
 // cardAnswerLine is the right side's main line: the answer, 24 Semibold, in
 // the secondary gray while being typed; or why there is none.
-func cardAnswerLine(c *ui.Context, k tokens, card calcCard) {
+func cardAnswerLine(k tokens, card calcCard) {
 	switch card.state {
 	case cardAnswer, cardStale:
 		color := k.text
 		if card.state == cardStale {
 			color = k.textOnGlass
 		}
-		size, _ := cardFit(c, card.answer, 24, 600)
-		ui.Text(c, card.answer).FontSize(size).FontWeight(600).FontFeatures("tnum").TextColor(color).SingleLine().Shrink(0)
+		size, _ := cardFit(card.answer, 24, 600)
+		// TODO(mygo 1.0): .FontSize(size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(card.answer).Style(style.FontSize(size), style.FontWeight(600), style.FontFeatures("tnum"), style.TextColor(color), style.SingleLine(true), style.NoShrink(true))
 	case cardCant:
-		ui.Text(c, locales.CalcCantCalculate()).FontSize(15).TextColor(k.textOnGlass).SingleLine().Shrink(1)
+		// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.CalcCantCalculate()).Style(style.FontSize(15), style.TextColor(k.textOnGlass), style.SingleLine(true), style.Shrink(1))
 	case cardNeedsRates, cardGettingRates:
 		text := locales.CalcNeedsRates()
-		ui.Row(c).Gap(6).AlignItems(ui.Center).Shrink(1).Children(func() {
+		ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Shrink(1)).Children(func() {
 			if card.state == cardGettingRates {
 				text = locales.CalcGettingRates()
-				ui.Spinner(c).Size(14, 14).Shrink(0)
+				ui.Spinner().Size(14, 14).Style(style.NoShrink(true))
 			} else {
-				sfsymbols.Symbol(c, "wifi.slash").Size(14).Color(k.textOnGlass)
+				sfsymbols.Symbol("wifi.slash").Size(14).Color(k.textOnGlass)
 			}
-			ui.Text(c, text).FontSize(13).TextColor(k.textOnGlass).SingleLine().Shrink(1)
+			// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(text).Style(style.FontSize(13), style.TextColor(k.textOnGlass), style.SingleLine(true), style.Shrink(1))
 		})
 	}
 }
@@ -402,6 +417,7 @@ func (l *launcher) calcAct(second bool) {
 // no notice, hiding says it (design.md 2.3a).
 func (l *launcher) calcCopy(what func(calcCard) string) {
 	card := l.card(time.Now())
+	// TODO(mygo 1.0): .ok is not in 1.0: see docs/ui/migration.md
 	if !card.ok() {
 		return
 	}
@@ -417,6 +433,7 @@ func (l *launcher) calcCopy(what func(calcCard) string) {
 // permission, it copies it, and the panel stays and says to press ⌘V.
 func (l *launcher) calcPaste() {
 	card := l.card(time.Now())
+	// TODO(mygo 1.0): .ok is not in 1.0: see docs/ui/migration.md
 	if !card.ok() {
 		return
 	}

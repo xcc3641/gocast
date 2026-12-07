@@ -7,6 +7,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/terminal"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/settings"
@@ -521,15 +522,15 @@ func TestPositionLayoutHoldsStill(t *testing.T) {
 						t.Errorf("frame %d: %s chosen, the note %q", frame, builtPos, tt.Texts())
 					}
 				}
-				tt = ui.NewTester(func(c *ui.Context) {
+				tt = ui.NewTester(func() {
 					if tt != nil {
 						look()
 					}
-					p.view(c)
+					p.view()
 					builtPos = p.termPos
 					// Counts the frames painted.
-					ui.Overlay(c, func() {
-						ui.Box(c).Absolute().Size(1, 1).Draw(func(*ui.Painter, ui.Rect) { paints++ })
+					ui.Overlay(func() {
+						ui.Box().Style(s.Position(s.Absolute)).Size(1, 1).Draw(func(*ui.Painter, ui.Rect) { paints++ })
 					})
 				}, prefsWidth, 700)
 				tt.Frame()

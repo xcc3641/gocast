@@ -31,6 +31,7 @@ import (
 
 	"github.com/egoist/mygo/plugins/sfsymbols"
 	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 
@@ -771,7 +772,7 @@ func (r *rexStream) Ended() (exited bool, code int, lost bool) {
 
 // rexTheme is the view's colors as Rex takes them.
 func rexTheme(t *terminal.Theme) rex.Theme {
-	hex := func(c ui.Color) string { return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B) }
+	hex := func(c style.Color) string { return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B) }
 	th := rex.Theme{Foreground: hex(t.Foreground)}
 	if t.Background.A > 0 {
 		th.Background = hex(t.Background)
@@ -947,16 +948,19 @@ func (p *termPanel) rexUp() {
 
 // rexWake asks for the frame that changes what the tab t shows of Rex:
 // the grace over, the pill gone.
-func (p *termPanel) rexWake(c *ui.Context, t *tab, now time.Time) {
+func (p *termPanel) rexWake(t *tab, now time.Time) {
+	c := ui.Current()
 	if !p.isRexTab(t) {
 		return
 	}
 	if p.rexDown {
 		if left := p.rexDownAt.Add(rexGrace).Sub(now); left > 0 {
+			// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 			c.After(left)
 		}
 	}
 	if left := p.rexPill.Sub(now); left > 0 {
+		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 		c.After(left)
 	}
 }
@@ -1127,7 +1131,8 @@ func (p *termPanel) openRexSettings() {
 // reached, and why, with Try Again (↵), Open Settings and Copy
 // Diagnostics (design.md 4.4); trying again by itself, that it is
 // reconnecting, with Retry Now. The two differ in icon and words alone.
-func (p *termPanel) rexEmpty(c *ui.Context, k tokens) {
+func (p *termPanel) rexEmpty(k tokens) {
+	c := ui.Current()
 	p.rexSaid = true
 	auto := p.rexAuto.retrying()
 	text, retry := locales.TermRexUnreachable(), locales.TermRexRetry()
@@ -1146,29 +1151,36 @@ func (p *termPanel) rexEmpty(c *ui.Context, k tokens) {
 	now := c.Now()
 	copied := now.Before(p.rexCopied)
 	if copied {
+		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 		c.After(p.rexCopied.Sub(now))
 	}
-	if c.Shortcut(0, ui.KeyEnter) {
+	ui.Shortcut(0, ui.KeyEnter, func() {
 		p.retryRex()
-	}
+	})
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("rex-unreachable")
-	ui.Column(c).Grow(1).Justify(ui.Center).AlignItems(ui.Center).Padding(0, 24).Children(func() {
-		ui.Box(c).Size(28, 28).Center().Margin(0, 0, 12, 0).Children(func() {
+	ui.Column().Style(style.Grow(1), style.Justify(style.Center), style.Align(style.Center), style.Padding(0, 24)).Children(func() {
+		ui.Box().Size(28, 28).Style(style.Align(style.Center), style.Justify(style.Center), style.Margin(0, 0, 12, 0)).Children(func() {
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if auto {
-				ui.Spinner(c).Size(20, 20).TextColor(k.textOnGlass).AccessHidden(true)
+				// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Spinner().Size(20, 20).Style(style.TextColor(k.textOnGlass)).AccessHidden(true)
 			} else {
-				sfsymbols.Symbol(c, "exclamationmark.triangle").Size(28).Color(k.textOnGlass)
+				sfsymbols.Symbol("exclamationmark.triangle").Size(28).Color(k.textOnGlass)
 			}
 		})
-		ui.Text(c, text).FontSize(13).TextColor(k.text).TextAlign(ui.Center)
+		// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(text).Style(style.FontSize(13), style.TextColor(k.text), style.TextAlign(style.Center))
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if reason != "" {
-			ui.Text(c, reason).FontSize(12).TextColor(k.textOnGlass).TextAlign(ui.Center).MaxLines(2).Margin(4, 0, 0, 0)
+			// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(reason).Style(style.FontSize(12), style.TextColor(k.textOnGlass), style.TextAlign(style.Center), style.MaxLines(2), style.Margin(4, 0, 0, 0))
 		}
-		ui.Row(c).Gap(8).Margin(16, 0, 0, 0).Children(func() {
-			clipButton(c, k, retry, true, p.retryRex)
-			clipButton(c, k, locales.TermRexOpenSettings(), false, p.openRexSettings)
+		ui.Row().Style(style.Gap(8), style.Margin(16, 0, 0, 0)).Children(func() {
+			clipButton(k, retry, true, p.retryRex)
+			clipButton(k, locales.TermRexOpenSettings(), false, p.openRexSettings)
 		})
-		p.rexCopyButton(c, k, now, copied)
+		p.rexCopyButton(k, now, copied)
 	})
 }
 
@@ -1179,14 +1191,16 @@ func (p *termPanel) rexPillShown(t *tab, now time.Time) bool {
 
 // rexPillCapsule is 「已重新连上 Rex」, as the capsules float over the
 // terminal (capsules), beside the hint card card wide.
-func (p *termPanel) rexPillCapsule(c *ui.Context, k tokens, card float32) {
+func (p *termPanel) rexPillCapsule(k tokens, card float32) {
+	c := ui.Current()
 	text := locales.TermRexReconnected()
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	w, _ := c.Size()
 	room := w - 2*termInset
 	if card > 0 {
 		room -= card + termInset
 	}
-	noticeCapsule(c, k, termInset, termInset, max(room, 160), notice{icon: "checkmark.circle", iconColor: k.textOnGlass, color: k.text, text: text})
+	noticeCapsule(k, termInset, termInset, max(room, 160), notice{icon: "checkmark.circle", iconColor: k.textOnGlass, color: k.text, text: text})
 }
 
 // tellRexActive keeps in the store which tab the user last had: one of
