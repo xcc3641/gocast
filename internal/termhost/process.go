@@ -153,7 +153,7 @@ func spawn(dir, exe string) (exited <-chan struct{}, err error) {
 			env = append(env, kv)
 		}
 	}
-	p, err := startDetached([]string{exe, Flag, dir}, env, logf)
+	p, err := StartDetached([]string{exe, Flag, dir}, env, logf)
 	if err != nil {
 		return nil, err
 	}
@@ -165,7 +165,7 @@ func spawn(dir, exe string) (exited <-chan struct{}, err error) {
 	return done, nil
 }
 
-// startDetachedExec is startDetached with Go's fork and exec, which pass
+// startDetachedExec is StartDetached with Go's fork and exec, which pass
 // on every descriptor that lacks close-on-exec.
 func startDetachedExec(argv, env []string, out *os.File) (*os.Process, error) {
 	cmd := exec.Command(argv[0], argv[1:]...)

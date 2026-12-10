@@ -70,15 +70,16 @@ func loadSpawn() bool {
 	return l.ok
 }
 
-// startDetached starts argv[0] with argv and env in a session of its own,
+// StartDetached starts argv[0] with argv and env in a session of its own,
 // in /, its input /dev/null and its output out, and with no other
 // descriptor of Gocast's: posix_spawn with POSIX_SPAWN_CLOEXEC_DEFAULT,
 // which closes in the child, at once, every descriptor no file action
 // names. Go's fork and exec pass on whatever lacks close-on-exec, which
 // the frameworks' threads open all the time (Metal's shader cache with
 // fopen), and the host can't safely close them itself (Main). Its
-// signals start at their defaults, unblocked.
-func startDetached(argv, env []string, out *os.File) (*os.Process, error) {
+// signals start at their defaults, unblocked. The host starts so, and
+// so does the herdr server Gocast starts (package herdr).
+func StartDetached(argv, env []string, out *os.File) (*os.Process, error) {
 	if !loadSpawn() {
 		return startDetachedExec(argv, env, out)
 	}

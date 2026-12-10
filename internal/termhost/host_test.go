@@ -814,7 +814,7 @@ print "cwd ", getcwd(), "\n";
 print "stdin ", ((stat STDIN)[6] == (stat "/dev/null")[6] ? "null" : "other"), "\n";
 print "env $ENV{GOCAST_TEST}\n";
 print STDERR "stderr\n";`
-	p, err := startDetached([]string{perl, "-e", script, fmt.Sprint(leak)}, []string{"GOCAST_TEST=yes"}, out)
+	p, err := StartDetached([]string{perl, "-e", script, fmt.Sprint(leak)}, []string{"GOCAST_TEST=yes"}, out)
 	if err != nil {
 		t.Fatal(err)
 	}
