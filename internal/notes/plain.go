@@ -24,6 +24,7 @@ var (
 // gone), trimmed. The lines of code are as they are, the fences and rules
 // empty lines.
 func Plain(md string) []string {
+	md = strings.TrimPrefix(md, "\uFEFF") // a byte order mark, kept in the file
 	md = strings.TrimSuffix(strings.ReplaceAll(md, "\r\n", "\n"), "\n")
 	if md == "" {
 		return nil

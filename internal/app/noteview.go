@@ -71,12 +71,14 @@ func (n *notesWindow) view(c *ui.Context) {
 }
 
 // noteLook is what the page's look follows: the zoom (1 for 100%), the
-// appearance and its tokens, the accent.
+// appearance and its tokens, the accent, and the window's glass tint,
+// which the page paints itself.
 type noteLook struct {
 	zoom   float32
 	k      tokens
 	dark   bool
 	accent ui.Color
+	glass  ui.Color
 }
 
 // follow follows what the text is styled by: the appearance, the accent
@@ -87,7 +89,8 @@ func (n *notesWindow) follow(c *ui.Context, k tokens) {
 	if dark {
 		base = ui.DarkTheme()
 	}
-	n.design = noteLook{zoom: float32(n.g.settings.Zoom()) / 100, k: k, dark: dark, accent: base.WithPreferences(c.Preferences()).Accent}
+	n.design = noteLook{zoom: float32(n.g.settings.Zoom()) / 100, k: k, dark: dark, accent: base.WithPreferences(c.Preferences()).Accent,
+		glass: glassFill(c, k, terminalTint)}
 	n.restyle()
 }
 
@@ -176,8 +179,14 @@ func roundButtonSized(c *ui.Context, k tokens, symbol, tip string, on bool, size
 // scrolled is cut as the top bar cuts it above (11.3); the page lays the
 // text out 24 from the sides, at most 680 wide in the middle, 4 from its
 // top. With no web view (tests), an empty box in its place.
+//
+// The room below is 16, not 16 less the outline's 0.5 as the other
+// rooms are: the page's box must be whole points tall (the window's
+// height, less the outline's 0.5 twice, the top bar's 44 and this), or
+// the web view, rounded down, leaves a line of the bare material, which
+// nothing paints, under the text.
 func (n *notesWindow) editorArea(c *ui.Context, k tokens) {
-	ui.Column(c).Grow(1).Shrink(1).AlignItems(ui.Stretch).Padding(0, 0, notePadBottom-notePadTop-panelBorderWidth, 0).Children(func() {
+	ui.Column(c).Grow(1).Shrink(1).AlignItems(ui.Stretch).Padding(0, 0, notePadBottom-notePadTop, 0).Children(func() {
 		var e ui.Element
 		if n.web != nil {
 			e = ui.WebView(c, n.web).Grow(1).Shrink(1).MinHeight(0)

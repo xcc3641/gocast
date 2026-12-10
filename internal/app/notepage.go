@@ -357,6 +357,7 @@ func (n *notesWindow) restyle() {
 			"accent-select": cssColor(d.accent.Alpha(0.28)),
 			"accent-flash":  cssColor(d.accent.Alpha(0.18)),
 			"copy":          cssColor(copyFill),
+			"glass":         cssColor(d.glass),
 		},
 		Placeholder: locales.NotesPlaceholder(),
 		Editor:      locales.NotesEditorLabel(n.title()),
@@ -397,7 +398,7 @@ func cssColor(c ui.Color) string {
 // noteTitle is a note's title as the top bar shows it: its first line,
 // without its marks (copy.md 16.2), as Browse Notes shows it.
 func noteTitle(text string) string {
-	lines := notes.Plain(strings.TrimPrefix(text, "\uFEFF"))
+	lines := notes.Plain(text)
 	if len(lines) == 0 {
 		return ""
 	}

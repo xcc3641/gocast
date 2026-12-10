@@ -31,6 +31,13 @@ body {
   -webkit-text-size-adjust: none;
 }
 
+/* The window paints nothing under the page (MyGo's web view cuts a hole
+   in it): the page lays the window's glass tint over the material itself,
+   --glass from Go, for the text to sit on the same glass as the bars. */
+html {
+  background: var(--glass, transparent);
+}
+
 #editor {
   height: 100%;
 }
