@@ -563,7 +563,9 @@ html.panel-debug body > #panel-debug { display: block !important; position: abso
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
   .hero { padding-top: 88px; }
   .hero-icon-w { width: 54px; height: 54px; margin-bottom: 16px; }
-  :lang(en) .hero h1 { font-size: clamp(30px, 7.8vw, 38px); }
+  /* v1.4: one sentence per line. */
+  :lang(en) .hero h1 { font-size: clamp(26px, 6.8vw, 38px); }
+  :lang(en) .hero h1 .ln { white-space: nowrap; }
   :lang(zh) .hero h1 { font-size: clamp(28px, 7.8vw, 34px); }
   .hero-sub { font-size: 15.5px; line-height: 1.5; }
   .hero-btns { flex-direction: column; gap: 18px; width: 100%; }
@@ -576,7 +578,7 @@ html.panel-debug body > #panel-debug { display: block !important; position: abso
   .chapters { margin-top: 22px; grid-template-columns: minmax(0, 1fr); }
   .chap-tabs { gap: 12px; }
   .chap-t { font-size: 13px; }
-  .steps { width: 100%; grid-template-columns: 1fr; gap: 28px; margin-top: 56px; }
+  .steps { width: 100%; grid-template-columns: 1fr; gap: 28px; margin-top: 56px; padding: 0 16px; }
 }
 
 /* ---------- §7 features ---------- */
@@ -623,7 +625,7 @@ html.panel-debug body > #panel-debug { display: block !important; position: abso
 /* ---------- §9 install ---------- */
 .install .h2 { text-align: center; margin-bottom: 56px; }
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.card { background: var(--surface); border-radius: 18px; padding: 28px; display: flex; flex-direction: column; min-width: 0; }
+.card { position: relative; background: var(--surface); border-radius: 18px; padding: 28px; display: flex; flex-direction: column; min-width: 0; }
 .card-n { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--ink-3); margin-bottom: 10px; letter-spacing: .08em; }
 .card h3 { font-size: 19px; font-weight: 650; color: var(--ink); line-height: 1.3; margin-bottom: 8px; }
 .card p { font-size: 15px; line-height: 1.6; color: var(--ink-2); margin-bottom: 18px; }
@@ -655,6 +657,11 @@ html.panel-debug body > #panel-debug { display: block !important; position: abso
 .copy::before { content: ""; position: absolute; inset: -8px; }
 .req { margin-top: 24px; text-align: center; font-size: 13.5px; color: var(--ink-3); }
 @media (max-width: 1099px) { .cards { grid-template-columns: 1fr; gap: 16px; } }
+/* v1.4 phone: Copy goes to the card's top right, so the brew line fits in one line at 390. */
+@media (max-width: 767px) {
+  .card .codebox { position: static; padding-right: 14px; }
+  .card .copy { top: 24px; right: 20px; }
+}
 
 /* ---------- §10 FAQ ---------- */
 .faq-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 72px; align-items: start; }
