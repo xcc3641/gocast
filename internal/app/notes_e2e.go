@@ -10,7 +10,8 @@ package app
 // JSON; a script "#ime {json}" composes as an input method does
 // (notes_e2e_darwin.go), "#open" opens the window as its row in the
 // search panel does (for a Mac whose panel cannot be driven: the screen
-// locked). GOCAST_NOTES_TRASH names a folder the notes
+// locked); "#hit", "#mouse" and "#key" point and press in the window
+// (notes_e2e_input_darwin.go). GOCAST_NOTES_TRASH names a folder the notes
 // deleted move to, in place of the system's Trash, which a test's notes
 // must stay out of.
 
@@ -58,6 +59,8 @@ func notesE2E(n *notesWindow) {
 					var v any
 					if cmd, ok := strings.CutPrefix(string(script), "#ime "); ok {
 						v, err = notesIME(n, cmd)
+					} else if strings.HasPrefix(string(script), "#hit ") || strings.HasPrefix(string(script), "#mouse ") || strings.HasPrefix(string(script), "#key ") {
+						v, err = notesInput(n, string(script))
 					} else if string(script) == "#open" {
 						n.post(func() { n.open(notesShow) })
 						v = true
