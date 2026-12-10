@@ -10,8 +10,9 @@ package app
 // menu's line in place of 检查更新…, and the status line of Settings ›
 // About, where 检查更新 checks on the page. With 自动重新打开以更新 on
 // too, Gocast relaunches into it by itself once it disturbs no one: none
-// of its windows showing, the Mac left alone for two minutes; the search
-// panel then says 已更新到 once (updatedPill).
+// of its windows, alerts or menus showing, no Keep Awake, no note unsaved,
+// the Mac left alone for two minutes; the search panel then says 已更新到
+// once (sayUpdated).
 
 import (
 	"context"
@@ -40,8 +41,9 @@ const (
 
 	// A version ready relaunches by itself (design.md 4.5) once the
 	// keyboard and the mouse have been left alone for autoIdle, none of
-	// Gocast's windows showing; it looks again every autoEvery till then,
-	// and, the quit of one canceled, no sooner than autoRetry later.
+	// Gocast's windows showing; it looks again every autoEvery till then
+	// (afresh as the Mac wakes), and, the quit of one canceled, no sooner
+	// than autoRetry later.
 	autoIdle  = 2 * time.Minute
 	autoEvery = 30 * time.Second
 	autoRetry = 10 * time.Minute
@@ -77,10 +79,12 @@ var (
 		}}, nil
 	}
 	sysRelaunch = func() { mygo.App.Relaunch(relaunchedArg) }
-	// How long ago the keyboard or the mouse was last used, and whether
-	// any of Gocast's windows shows: what relaunching by itself waits on.
+	// How long ago the keyboard or the mouse was last used, whether any
+	// of Gocast's windows shows, and whether one of its alerts, open
+	// panels or menus is open: what relaunching by itself waits on.
 	sysIdleTime      = systemIdle
 	sysWindowShowing = func(g *gocast) bool { return g.windowShowing() }
+	sysModal         = systemModal
 )
 
 // relaunched reports whether this Gocast relaunched to update.
@@ -136,10 +140,14 @@ type updateService struct {
 	ready       string
 	relaunching bool
 	// auto: the relaunch under way is one by itself (autoRelaunch);
-	// autoStop stops the timer that looks whether it may, or is nil;
-	// autoAfter is when it may again, after the quit of one canceled.
+	// autoStop stops the timer that looks whether it may, or is nil, and
+	// autoGen counts the timers armed, so that one stopped as it fired
+	// does nothing; autoArmed is when the last was armed; autoAfter is
+	// when it may again, after the quit of one canceled.
 	auto      bool
 	autoStop  func()
+	autoGen   int
+	autoArmed time.Time
 	autoAfter time.Time
 	// The pill: closed with its × for this run; announced once.
 	pillClosed, pillSaid bool
@@ -162,8 +170,31 @@ func newUpdateService(g *gocast, now time.Time) *updateService {
 // time asleep.
 func (u *updateService) start() {
 	u.schedule()
-	mygo.Power.OnResume(func() { u.post(u.schedule) })
+	mygo.Power.OnResume(func() {
+		u.post(func() {
+			u.schedule()
+			u.woke()
+		})
+	})
 	mygo.App.OnQuitCanceled(u.quitCanceled)
+}
+
+// woke takes the Mac awake again: relaunching by itself waits autoEvery
+// afresh, then looks at the idle time again, rather than going by a timer
+// armed before it slept, which may fire in the first seconds of a dark
+// wake (Power Nap).
+func (u *updateService) woke() { u.armAuto() }
+
+// sleptSince reports whether the Mac slept between then and now: the
+// wall clock went on further than the monotonic one, which stops while
+// it sleeps, by more than autoEvery (a clock set forward also counts,
+// which only waits once more). Times without a monotonic reading (the
+// tests') never tell.
+func sleptSince(then, now time.Time) bool {
+	if then.IsZero() {
+		return false
+	}
+	return now.Round(0).Sub(then.Round(0))-now.Sub(then) > autoEvery
 }
 
 // quitCanceled takes the quit of a relaunch canceled (an app asked, the
@@ -182,6 +213,7 @@ func (u *updateService) quitCanceled() {
 	}
 	u.relaunching = false
 	u.changed(false)
+	u.schedule()
 	u.armAuto()
 }
 
@@ -201,14 +233,14 @@ func nextCheck(last, launched, now time.Time) time.Time {
 }
 
 // schedule arms the timer of the next automatic check, or checks now if
-// it is due; none while 「自动检查更新」 is off, a check runs, or this
-// build can't update itself.
+// it is due; none while 「自动检查更新」 is off, a check runs, Gocast
+// relaunches, or this build can't update itself.
 func (u *updateService) schedule() {
 	if u.stopTimer != nil {
 		u.stopTimer()
 		u.stopTimer = nil
 	}
-	if !u.enabled || !u.g.settings.AutoUpdates() || u.phase != updateIdle {
+	if !u.enabled || !u.g.settings.AutoUpdates() || u.phase != updateIdle || u.relaunching {
 		return
 	}
 	now := u.now()
@@ -222,9 +254,9 @@ func (u *updateService) schedule() {
 
 // check checks for a newer version, and installs it; asked: the user
 // asked (About's button, the tray), and About says what it found. A check
-// asked for while one runs joins it.
+// asked for while one runs joins it; none while Gocast relaunches.
 func (u *updateService) check(asked bool) {
-	if !u.enabled {
+	if !u.enabled || u.relaunching {
 		return // About says why; its button is dimmed
 	}
 	if u.phase != updateIdle {
@@ -325,33 +357,63 @@ func (u *updateService) autoOn() bool {
 // itself, autoEvery from now, or when it may again; none while it can't:
 // the switches off, nothing ready, relaunching.
 func (u *updateService) armAuto() {
-	if u.autoStop != nil {
-		u.autoStop()
-		u.autoStop = nil
-	}
+	u.stopAuto()
 	if !u.autoOn() || u.ready == "" || u.relaunching {
 		return
 	}
-	d := max(autoEvery, u.autoAfter.Sub(u.now()))
+	now := u.now()
+	d := max(autoEvery, u.autoAfter.Sub(now))
+	gen := u.autoGen
+	u.autoArmed = now
 	u.autoStop = u.after(d, func() {
+		if gen != u.autoGen {
+			return // stopped as it fired, its post waiting
+		}
 		u.autoStop = nil
 		u.tryAuto()
 	})
 }
 
+// stopAuto stops the timer armAuto armed, if any, even one that fired
+// already, its run waiting on the main thread.
+func (u *updateService) stopAuto() {
+	u.autoGen++
+	if u.autoStop != nil {
+		u.autoStop()
+		u.autoStop = nil
+	}
+}
+
 // tryAuto relaunches by itself if it disturbs no one: no check or
-// download under way (which would be lost), none of Gocast's windows
-// showing, the keyboard and the mouse left alone for autoIdle; else it
-// looks again later, with no deadline.
+// download under way (which would be lost), nothing of Gocast's in the
+// way (disturbs), the keyboard and the mouse left alone for autoIdle;
+// else it looks again later, with no deadline. The Mac slept since it
+// last looked, it waits autoEvery afresh (woke), whether or not
+// Power.OnResume told.
 func (u *updateService) tryAuto() {
 	if !u.autoOn() || u.ready == "" || u.relaunching {
 		return
 	}
-	if u.phase != updateIdle || u.now().Before(u.autoAfter) || sysWindowShowing(u.g) || sysIdleTime() < autoIdle {
+	now := u.now()
+	if sleptSince(u.autoArmed, now) {
+		u.woke()
+		return
+	}
+	if u.phase != updateIdle || now.Before(u.autoAfter) || u.disturbs() || sysIdleTime() < autoIdle {
 		u.armAuto()
 		return
 	}
 	u.autoRelaunch()
+}
+
+// disturbs reports whether relaunching now would get in the way, as Gocast
+// quits: a window of Gocast's showing; one of its alerts or open panels,
+// or a menu of its (the tray's), open, which quitting would close under
+// the user; Keep Awake on, which ends as Gocast quits; a note not written,
+// whose 「仍要退出」 alert would come unasked (design.md 4.5).
+func (u *updateService) disturbs() bool {
+	g := u.g
+	return sysWindowShowing(g) || sysModal() || g.awakeActive() || g.notes != nil && g.notes.unsaved()
 }
 
 // autoRelaunch relaunches by itself: as relaunch, nothing said, but the
@@ -370,9 +432,10 @@ func (u *updateService) relaunch() {
 	if u.ready == "" || u.relaunching {
 		return
 	}
-	if u.autoStop != nil {
-		u.autoStop()
-		u.autoStop = nil
+	u.stopAuto()
+	if u.stopTimer != nil { // no check as it quits
+		u.stopTimer()
+		u.stopTimer = nil
 	}
 	u.relaunching = true
 	u.changed(false)
@@ -470,7 +533,7 @@ func (u *updateService) canUpdate() bool { return u != nil && u.enabled }
 // saying nothing.
 func (g *gocast) takeUpdated(running string) string {
 	v := g.settings.UpdatedTo
-	if v != "" && v != running {
+	if v != "" && plainVersion(v) != plainVersion(running) {
 		g.settings.UpdatedTo = ""
 		g.saveSettings()
 		return ""
@@ -478,14 +541,36 @@ func (g *gocast) takeUpdated(running string) string {
 	return v
 }
 
-// sayUpdated says 已更新到 in the notice capsule, as 已拷贝, fading
-// after a few seconds; once: it is cleared from the settings as it does.
+// plainVersion is a version as the updater's and the app's compare: no
+// leading v, no build metadata (+…).
+func plainVersion(v string) string {
+	v = strings.TrimPrefix(strings.TrimSpace(v), "v")
+	if i := strings.IndexByte(v, '+'); i >= 0 {
+		v = v[:i]
+	}
+	return v
+}
+
+// sayUpdated says 已更新到 in the notice capsule, as 已拷贝, fading after
+// a few seconds, once the search panel shows its footer: as it shows, or
+// expands from its search bar alone (filter calls it). Once: it is
+// cleared from the settings as it does. A notice showing keeps it for
+// later; not in the clipboard view.
 func (l *launcher) sayUpdated() {
+	if l.updated == "" || !l.shown || l.clip.open || l.notice != "" || l.targetHeight() <= barHeight {
+		return
+	}
 	v := l.updated
 	l.updated = ""
 	l.g.settings.UpdatedTo = ""
-	l.g.saveSettings()
-	l.sayAction(actionNotice{icon: "checkmark.circle", text: locales.UpdateUpdatedPill(v)})
+	// filter may run as a frame builds (the field changed): the file is
+	// written after it.
+	if l.win != nil {
+		l.win.Update(l.g.saveSettings)
+	} else {
+		l.g.saveSettings()
+	}
+	l.sayAction(actionNotice{icon: "checkmark.circle", text: locales.UpdateUpdatedPill(plainVersion(v))})
 }
 
 // --- About's status line (design.md 4.5, 关于页) ---

@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"path/filepath"
 	"slices"
 	"testing"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"gocast/internal/keepawake"
 	"gocast/internal/settings"
 )
 
@@ -426,6 +428,115 @@ func TestAutoRelaunchOff(t *testing.T) {
 	}
 }
 
+// Relaunching by itself waits, the Mac left alone, while quitting would
+// get in the way: an alert or a menu of Gocast's open, Keep Awake on
+// (which ends as Gocast quits), a note not written (whose alert would come
+// unasked) (design.md 4.5).
+func TestAutoRelaunchWaits(t *testing.T) {
+	for _, c := range []struct {
+		name       string
+		busy, free func(g *gocast, f *fakeUpdater)
+	}{
+		{"alert or menu", func(_ *gocast, f *fakeUpdater) { f.modal = true }, func(_ *gocast, f *fakeUpdater) { f.modal = false }},
+		{"keep awake", func(g *gocast, _ *fakeUpdater) {
+			old := sysAwakePost
+			t.Cleanup(func() { sysAwakePost = old })
+			sysAwakePost = func(*gocast, func()) {}
+			g.newAwake(keepawake.Options{Backend: &fakeAssertions{held: map[keepawake.Assertion]keepawake.AssertionType{}},
+				After: func(time.Duration) <-chan time.Time { return nil }})
+			t.Cleanup(g.awake.Close)
+			if err := g.awake.Start(keepawake.Request{Kind: keepawake.Forever}); err != nil || !g.awakeActive() {
+				t.Fatalf("keep awake: %v", err)
+			}
+		}, func(g *gocast, _ *fakeUpdater) { g.awake.Stop() }},
+		{"unsaved note", func(g *gocast, _ *fakeUpdater) {
+			g.notes = newNotesState(g, filepath.Join(g.dir, "Notes"))
+			g.notes.cur = &noteDoc{text: "half", ver: 2, saved: 1}
+		}, func(g *gocast, _ *fakeUpdater) { g.notes.cur.saved = g.notes.cur.ver }},
+	} {
+		g, f := updateGocast(t)
+		f.idle = time.Hour
+		c.busy(g, f)
+		f.ready("0.2.0")
+		f.advance(3 * time.Hour)
+		if f.relaunches != 0 {
+			t.Fatalf("%s: relaunched", c.name)
+		}
+		c.free(g, f)
+		f.advance(autoEvery)
+		if f.relaunches != 1 {
+			t.Errorf("%s: %d relaunches once over", c.name, f.relaunches)
+		}
+	}
+}
+
+// The Mac awake again, relaunching by itself waits a look afresh, rather
+// than going by one from before it slept, as Power.OnResume tells; a timer
+// stopped as it fired does nothing; relaunching, no check runs, and the
+// quit canceled, the checks are armed again (design.md 4.5).
+func TestAutoRelaunchTimers(t *testing.T) {
+	_, f := updateGocast(t)
+	f.idle = time.Hour
+	f.ready("0.2.0")
+
+	// A timer stopped after it fired, its run waiting on the main thread.
+	var fired func()
+	after := f.u.after
+	f.u.after = func(d time.Duration, fn func()) func() {
+		fired = fn
+		return after(d, func() {})
+	}
+	f.u.armAuto()
+	f.u.after = after
+	f.u.armAuto() // as woke, autoChanged or a canceled quit do
+	fired()
+	if f.relaunches != 0 {
+		t.Fatal("a stopped timer relaunched")
+	}
+
+	f.advance(autoEvery - 10*time.Second) // the next look in 10 seconds
+	f.u.woke()
+	f.advance(autoEvery - time.Second)
+	if f.relaunches != 0 {
+		t.Fatal("relaunched within a look of waking")
+	}
+	f.advance(time.Second)
+	if f.relaunches != 1 {
+		t.Fatalf("%d relaunches a look after waking", f.relaunches)
+	}
+
+	if !f.nextTimer().IsZero() { // the next check's too
+		t.Errorf("relaunching: a timer at %v", f.nextTimer())
+	}
+	checks := f.checks
+	f.u.check(true)
+	f.u.schedule()
+	if !f.nextTimer().IsZero() {
+		t.Errorf("relaunching: a timer at %v", f.nextTimer())
+	}
+	f.advance(48 * time.Hour)
+	if f.checks != checks || f.u.phase != updateIdle {
+		t.Errorf("relaunching: checked")
+	}
+	f.u.quitCanceled() // the check two days late, at once
+	if f.u.phase != updateChecking {
+		t.Error("canceled: no check")
+	}
+	f.settle()
+}
+
+// The Mac slept between two looks when the wall clock went on further
+// than the monotonic one; times without the monotonic reading never tell.
+func TestSleptSince(t *testing.T) {
+	now := time.Now()
+	if sleptSince(now, now.Add(time.Hour)) {
+		t.Error("monotonic: slept")
+	}
+	if sleptSince(time.Time{}, now) || sleptSince(updateNow, updateNow.Add(time.Hour)) {
+		t.Error("no reading: slept")
+	}
+}
+
 // 自动重新打开以更新 is settings.json's, and dimmed, its value kept,
 // while 自动检查更新 is off (design.md 4.4).
 func TestAutoRelaunchSwitch(t *testing.T) {
@@ -470,6 +581,10 @@ func TestUpdatedPill(t *testing.T) {
 	if v := g.takeUpdated("0.3.9"); v != "" || savedSettings(t, g).UpdatedTo != "" || g.settings.UpdatedTo != "" {
 		t.Fatalf("did not take: %q", v)
 	}
+	g.settings.UpdatedTo = "v0.4.0"
+	if v := g.takeUpdated("0.4.0+3a1f"); v != "v0.4.0" {
+		t.Fatalf("v0.4.0 is 0.4.0+3a1f: %q", v)
+	}
 	g.settings.UpdatedTo = "0.4.0"
 	g.saveSettings()
 	l.updated = g.takeUpdated("0.4.0")
@@ -489,7 +604,15 @@ func TestUpdatedPill(t *testing.T) {
 	if l.notice != "" {
 		t.Fatalf("search bar alone: %q", l.notice)
 	}
-	l.move(1) // Down: the suggestions
+	l.notice = "Shortcut removed" // a notice showing keeps it for later
+	l.move(1)                     // Down: the suggestions
+	tt.Frame()
+	if l.notice != "Shortcut removed" || l.updated == "" {
+		t.Fatalf("over a notice: %q", l.notice)
+	}
+	l.leave(clipNow)
+	l.enterSearch(clipNow.Add(time.Hour))
+	l.move(1)
 	tt.Frame()
 	if l.notice != "Updated to 0.4.0" || savedSettings(t, g).UpdatedTo != "" {
 		t.Fatalf("expanded: %q, saved %q", l.notice, savedSettings(t, g).UpdatedTo)
