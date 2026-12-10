@@ -56,19 +56,69 @@ const BULLET = /^ ?[-*+]\s+(.*)$/;
 
 const both = (html: string): Bilingual => ({ en: html, zh: html });
 
-/** Escapes HTML, then renders `code`, \-escapes, **bold** and [links](https://…). */
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const ESCAPABLE = /[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]/;
+
+/**
+ * Code spans and backslash escapes, scanned left to right the CommonMark way:
+ * a run of N backticks opens a code span that ends at the next run of exactly
+ * N backticks (so ``` can be written as `` ``` ``); without one, the run is
+ * plain text. Inside a span, backslashes are literal; line ends become spaces,
+ * and one space is dropped from each end when both ends have one.
+ * Calls `keep` with the HTML of each span or escaped character and returns the
+ * text with their placeholders.
+ */
+function codeSpans(md: string, keep: (html: string) => string): string {
+  let out = "";
+  let i = 0;
+  while (i < md.length) {
+    const c = md[i];
+    if (c === "\\" && i + 1 < md.length && ESCAPABLE.test(md[i + 1])) {
+      out += keep(esc(md[i + 1]));
+      i += 2;
+      continue;
+    }
+    if (c !== "`") {
+      out += c;
+      i++;
+      continue;
+    }
+    let n = 1;
+    while (md[i + n] === "`") n++;
+    // The closing run: exactly n backticks.
+    let j = i + n;
+    let close = -1;
+    while (j < md.length) {
+      if (md[j] !== "`") {
+        j++;
+        continue;
+      }
+      let k = 1;
+      while (md[j + k] === "`") k++;
+      if (k === n) {
+        close = j;
+        break;
+      }
+      j += k;
+    }
+    if (close < 0) {
+      out += keep(esc(md.slice(i, i + n)));
+      i += n;
+      continue;
+    }
+    let code = md.slice(i + n, close).replace(/\n/g, " ");
+    if (code.length > 2 && code.startsWith(" ") && code.endsWith(" ") && code.trim()) code = code.slice(1, -1);
+    out += keep(`<code>${esc(code)}</code>`);
+    i = close + n;
+  }
+  return out;
+}
+
+/** Escapes HTML, then renders `code` (CommonMark code spans), \-escapes, **bold** and [links](https://…). */
 export function inline(md: string): string {
   const slots: string[] = [];
   const keep = (html: string) => `\u0000${slots.push(html) - 1}\u0000`;
-  const esc = (s: string) =>
-    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-  let s = md
-    // Backslash escapes: \` \* \_ \[ etc. become the literal character.
-    .replace(/\\([\\`*_{}\[\]()#+\-.!<>|~])/g, (_, ch: string) => keep(esc(ch)))
-    // Code spans.
-    .replace(/(`+)([\s\S]*?[^`])\1(?!`)/g, (_, _ticks, code: string) => keep(`<code>${esc(code.trim())}</code>`));
-  s = esc(s)
+  const s = esc(codeSpans(md, keep))
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, text: string, href: string) => `<a href="${href}">${text}</a>`)
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   return s.replace(/\u0000(\d+)\u0000/g, (_, i: string) => slots[Number(i)]);
