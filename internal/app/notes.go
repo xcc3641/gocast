@@ -95,6 +95,10 @@ type noteDoc struct {
 	// the page sent of it (NotesPage.Edited).
 	ver uint64
 	seq int
+	// base counts the texts Gocast gave the page, from 1 as read: one
+	// more as the file is read again. The page's edits are of one; those
+	// of another, made before it was shown the new text, are dropped.
+	base uint64
 	// saved is the version written last (or read); writing the version
 	// being written, failed the write that failed.
 	saved, writing uint64
@@ -394,6 +398,7 @@ func (n *notesWindow) scan() {
 					d.text = md
 					d.ver++
 					d.saved = d.ver
+					d.base++
 					if d == n.cur {
 						n.showOnPage()
 					}
@@ -407,7 +412,7 @@ func (n *notesWindow) scan() {
 // text.
 func (n *notesWindow) newDoc(id, text string) *noteDoc {
 	n.keys++
-	d := &noteDoc{id: id, key: n.keys, text: text, ver: 1, saved: 1}
+	d := &noteDoc{id: id, key: n.keys, text: text, ver: 1, saved: 1, base: 1}
 	n.byKey[d.key] = d
 	return d
 }
@@ -652,6 +657,11 @@ func (n *notesWindow) flush() bool {
 func (n *notesWindow) quitting(e *mygo.QuitEvent) {
 	if n.shown && n.win != nil {
 		n.keepFrame()
+	}
+	// The page's text as it is: what it sent last may not have come yet,
+	// nor what an input method composes.
+	if p, ok := sysPageNow(n); ok {
+		n.pageEdited(p.Key, p.Seq, p.Base, p.Text, false)
 	}
 	if n.flush() || e.SessionEnding {
 		return

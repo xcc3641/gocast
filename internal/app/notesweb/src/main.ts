@@ -11,7 +11,7 @@ import { call, on } from './bridge.ts'
 import { noteText } from './markdown.ts'
 import { noteEditorState, formatKeys, host, placeholderText, contentLabel } from './editor.ts'
 import { placeholder } from '@codemirror/view'
-import { composing, labels, relabel, hooks } from './preview.ts'
+import { composing, labels, relabel, hooks, settle } from './preview.ts'
 import { setFound, findIn } from './find.ts'
 import { pasteSpec, pasteText } from './paste.ts'
 import { tickAt } from './commands.ts'
@@ -22,6 +22,7 @@ import { codeCopy, copyLabels } from './codecopy.ts'
 
 interface Show {
   key: number // the note's, for this run: its own undo, selection and scroll
+  base: number // the version of the text, Gocast's: one more as it reads the file again
   text: string
   focus: boolean
 }
@@ -55,7 +56,8 @@ host.ticked = checked => void call('Ticked', checked)
 
 let style: Style | null = null
 let curKey = -1
-const kept = new Map<number, { state: EditorState; scroll: number }>()
+let base = 0 // of the note showing: its edits are of it
+const kept = new Map<number, { state: EditorState; scroll: number; base: number }>()
 const sent = new Map<number, string>() // the text Gocast has, by note
 let seq = 0
 let typedSinceMove = false
@@ -132,13 +134,18 @@ hooks.tick = (v, pos) => {
 // tell sends the text once it changed and no input method composes (11.9:
 // no save while composing).
 function tell(u: ViewUpdate) {
-  if (curKey < 0 || u.state.field(composing)) return
-  const text = noteText(u.state)
+  push(u.state, u.transactions.some(tr => tr.isUserEvent('input') || tr.isUserEvent('delete')))
+}
+
+// push sends Gocast the text of the note showing, of state, if it is not
+// the one it has; typed when a key typed it.
+function push(state: EditorState, typed: boolean) {
+  if (curKey < 0 || state.field(composing)) return
+  const text = noteText(state)
   if (sent.get(curKey) === text) return
   sent.set(curKey, text)
-  const typed = u.transactions.some(tr => tr.isUserEvent('input') || tr.isUserEvent('delete'))
   if (typed) typedSinceMove = true
-  call('Edited', curKey, ++seq, text, typed)
+  call('Edited', curKey, ++seq, base, text, typed)
 }
 
 let heads: Head[] = []
@@ -204,21 +211,27 @@ function show(s: Show) {
   // measured: it may be shorter.
   copier?.reset()
   view.scrollDOM.querySelectorAll('.md-flash').forEach(f => f.remove())
-  if (curKey >= 0) kept.set(curKey, { state: view.state, scroll: view.scrollDOM.scrollTop })
+  if (curKey >= 0) kept.set(curKey, { state: view.state, scroll: view.scrollDOM.scrollTop, base })
   const was = kept.get(s.key)
   let scroll = -1
-  if (was && noteText(was.state) === s.text) {
+  // The note's state kept, unless Gocast read its file again since (the
+  // base another) and the text is not the same: of the same base, the
+  // page's text is the newer, its last edit maybe not come to Gocast yet.
+  if (was && (was.base === s.base || noteText(was.state) === s.text)) {
     view.setState(was.state)
     scroll = was.scroll
   } else {
     view.setState(newState(s.text))
   }
   curKey = s.key
+  base = s.base
   finding = null
   foundOf = null
   sent.set(s.key, s.text)
-  // A note kept loses the marks of a find in it; Gocast finds anew.
-  view.dispatch({ effects: [...looks(), setFound.of({ ranges: [], current: -1 })] })
+  // A note kept loses the marks of a find in it; Gocast finds anew. One
+  // left as an input method composed in it is composed no more.
+  view.dispatch({ effects: [...looks(), setFound.of({ ranges: [], current: -1 }), ...settle(view.state, view.composing)] })
+  push(view.state, false)
   if (scroll >= 0) {
     view.requestMeasure({ read: () => {}, write: () => (view.scrollDOM.scrollTop = scroll) })
   } else {
@@ -341,8 +354,17 @@ window.addEventListener('mousemove', () => {
 
 window.addEventListener('resize', reportSoon)
 
-// For the tests of the real window (the e2e build drives the page).
+// What Gocast evaluates in the page: now, the text of the note showing
+// as it is, as an edit, as Gocast quits (an edit may be on its way, an
+// input method composing); and for the tests of the real window (the e2e
+// build drives the page), the view.
 ;(globalThis as any).notesEditor = {
+  now() {
+    if (curKey < 0) return null
+    const text = noteText(view.state)
+    sent.set(curKey, text)
+    return { key: curKey, seq: ++seq, base, text }
+  },
   view,
   text: () => noteText(view.state),
   heads: () => headings(view.state),

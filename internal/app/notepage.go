@@ -10,7 +10,9 @@ package app
 // Gocast writes to the note's file as it is, byte for byte.
 
 import (
+	"context"
 	"embed"
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"log"
@@ -41,11 +43,48 @@ var (
 )
 
 // pageShow shows a note: its key, for the page to keep its undo, its
-// selection and its scroll while another shows, and its text.
+// selection and its scroll while another shows, and its text, as of base
+// (noteDoc.base). The page keeps the text it had of the note unless the
+// base changed: it may be newer than Gocast's, its last edits not come
+// yet.
 type pageShow struct {
 	Key   int    `json:"key"`
+	Base  uint64 `json:"base"`
 	Text  string `json:"text"`
 	Focus bool   `json:"focus"`
+}
+
+// pageNow is the text of the note showing as the page has it now, given
+// as an edit (NotesPage.Edited): Gocast asks for it as it quits.
+type pageNow struct {
+	Key  int    `json:"key"`
+	Seq  int    `json:"seq"`
+	Base uint64 `json:"base"`
+	Text string `json:"text"`
+}
+
+// sysPageNow asks the page for the text of the note showing, as Gocast
+// quits; false when there is no page, or it did not answer at once.
+// Tests set it.
+var sysPageNow = func(n *notesWindow) (pageNow, bool) {
+	if n.web == nil || !n.pageLoaded || n.cur == nil {
+		return pageNow{}, false
+	}
+	// Eval runs the main loop as it waits on the main thread: the page's
+	// answer comes in it.
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	defer cancel()
+	v, err := n.web.Page().EvalContext(ctx, "JSON.stringify(notesEditor.now())")
+	s, _ := v.(string)
+	var p pageNow
+	if err == nil {
+		err = json.Unmarshal([]byte(s), &p)
+	}
+	if err != nil {
+		log.Printf("notes: the page's text as Gocast quits: %v", err)
+		return pageNow{}, false
+	}
+	return p, p.Key > 0
 }
 
 // pageStyle is the page's look: the appearance, the zoom (1 for 100%),
@@ -109,10 +148,10 @@ type NotesPage struct {
 // Ready says the page loaded: it is told the note showing.
 func (p *NotesPage) Ready() { p.n.post(p.n.pageReady) }
 
-// Edited gives the text of the note key as it changed, the seq-th time;
-// typed when a key typed it.
-func (p *NotesPage) Edited(key, seq int, text string, typed bool) {
-	p.n.post(func() { p.n.pageEdited(key, seq, text, typed) })
+// Edited gives the text of the note key as it changed, the seq-th time,
+// from the text of base Gocast showed it; typed when a key typed it.
+func (p *NotesPage) Edited(key, seq int, base uint64, text string, typed bool) {
+	p.n.post(func() { p.n.pageEdited(key, seq, base, text, typed) })
 }
 
 // Report gives the headings, the current one and the scroll.
@@ -266,7 +305,11 @@ func toPage[T any](n *notesWindow, e *mygo.Event[T], payload T) {
 }
 
 // pageReady follows the page loaded: it learns the look and the note.
+// A page loaded again (its process gone) counts its edits from 1 again.
 func (n *notesWindow) pageReady() {
+	for _, d := range n.byKey {
+		d.seq = 0
+	}
 	n.pageLoaded = true
 	n.styled = pageStyle{}
 	n.restyle()
@@ -277,15 +320,17 @@ func (n *notesWindow) pageReady() {
 // showOnPage shows the note showing on the page.
 func (n *notesWindow) showOnPage() {
 	if d := n.cur; d != nil {
-		toPage(n, notesShowEvent, pageShow{Key: d.key, Text: d.text, Focus: n.focusText})
+		toPage(n, notesShowEvent, pageShow{Key: d.key, Base: d.base, Text: d.text, Focus: n.focusText})
 	}
 }
 
 // pageEdited takes the text of the note key, the seq-th the page sent
-// (they come on goroutines of their own: one sent before is dropped).
-func (n *notesWindow) pageEdited(key, seq int, text string, typed bool) {
+// (they come on goroutines of their own: one sent before is dropped), of
+// the text of base; one of another base was made before the page was
+// shown the note read again from its file, and is dropped.
+func (n *notesWindow) pageEdited(key, seq int, base uint64, text string, typed bool) {
 	d := n.byKey[key]
-	if d == nil || seq <= d.seq {
+	if d == nil || base != d.base || seq <= d.seq {
 		return
 	}
 	d.seq = seq

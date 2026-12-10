@@ -26,6 +26,14 @@ export const composing = StateField.define<boolean>({
   },
 })
 
+// settle ends the composition a state says goes on when no input method
+// composes in the view (viewComposing false): the state of a note left
+// while one composed, shown again. Its effects, none when there is
+// nothing to end.
+export function settle(state: EditorState, viewComposing: boolean): StateEffect<boolean>[] {
+  return !viewComposing && state.field(composing, false) ? [setComposing.of(false)] : []
+}
+
 // composingEvents follow the input method: its end waits for the editor
 // to take the composed text first.
 const composingEvents = EditorView.domEventHandlers({

@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { DecorationSet } from '@codemirror/view'
 import type { EditorState } from '@codemirror/state'
-import { build, refresh, setComposing } from '../src/preview.ts'
+import { build, refresh, setComposing, settle, composing } from '../src/preview.ts'
 import { at } from './helpers.ts'
 
 // hidden are the ranges the decorations hide (replace), as text.
@@ -65,4 +65,16 @@ test('while an input method composes, the decorations only move', () => {
     return build(end.state, 0, end.state.doc.length)
   })
   assert.equal(made, 1)
+})
+
+test('a note left as an input method composed in it composes no more as it shows again', () => {
+  // notes.show mid-composition keeps the note's state as it was: shown
+  // again with no input method composing, its composition ends (its text
+  // is told Gocast, its marks made again).
+  const kept = at('ce|').update({ effects: setComposing.of(true) }).state
+  assert.equal(kept.field(composing), true)
+  assert.deepEqual(settle(kept, true), []) // one still composes: its end ends it
+  const shown = kept.update({ effects: settle(kept, false) }).state
+  assert.equal(shown.field(composing), false)
+  assert.deepEqual(settle(at('|'), false), [])
 })

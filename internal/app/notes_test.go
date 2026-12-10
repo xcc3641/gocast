@@ -118,7 +118,7 @@ func (nt *notesTest) typ(s string) {
 // edit is the page saying the note showing's text is text now.
 func (nt *notesTest) edit(text string, typed bool) {
 	nt.seq++
-	nt.pageEdited(nt.cur.key, nt.seq, text, typed)
+	nt.pageEdited(nt.cur.key, nt.seq, nt.cur.base, text, typed)
 	nt.frame()
 }
 
@@ -492,17 +492,100 @@ func TestNotesWritesTheText(t *testing.T) {
 	}
 	// An edit the page sent before the last, come after it, is dropped.
 	key := nt.cur.key
-	nt.pageEdited(key, nt.seq-1, "stale", true)
+	nt.pageEdited(key, nt.seq-1, 1, "stale", true)
 	if nt.cur.text == "stale" {
 		t.Error("an older edit taken")
 	}
 	// An edit of a note left is its, written at once.
 	nt.key(ui.Cmd, ui.KeyN)
 	nt.seq++
-	nt.pageEdited(key, nt.seq, "late", true)
+	nt.pageEdited(key, nt.seq, 1, "late", true)
 	nt.fire()
 	if got := nt.files(t)[noteID(0)]; got != "late" {
 		t.Errorf("late edit: %q", got)
+	}
+}
+
+func TestNotesPageLoadedAgain(t *testing.T) {
+	// A page loaded again (its process gone) counts its edits from 1
+	// again: they are taken, and it is shown the note as Gocast has it.
+	nt := notesTester(t, "one")
+	nt.typ("!?")
+	nt.pageReady()
+	if s, _ := nt.last("notes.show").(pageShow); s.Text != "one!?" {
+		t.Errorf("shown %+v", s)
+	}
+	nt.seq = 0
+	nt.edit("one!?.", true)
+	nt.fire()
+	if got := nt.files(t)[noteID(0)]; nt.text() != "one!?." || got != "one!?." {
+		t.Errorf("after the page loaded again: %q, written %q", nt.text(), got)
+	}
+}
+
+func TestNotesEditsOfABase(t *testing.T) {
+	// An edit the page made before it was shown the note read again from
+	// its file (changed outside Gocast) is dropped: the text read is
+	// kept, and written as it is edited next.
+	nt := notesTester(t, "one", "two")
+	a := nt.cur.key
+	writeNote(t, nt.store.Dir(), noteID(0), "one, changed", notesNow.Add(time.Hour))
+	nt.hide()
+	nt.open(notesShow)
+	nt.frame()
+	if s, _ := nt.last("notes.show").(pageShow); s.Key != a || s.Base != 2 || s.Text != "one, changed" {
+		t.Fatalf("shown %+v", s)
+	}
+	nt.seq++
+	nt.pageEdited(a, nt.seq, 1, "one!", true) // typed before the page was shown it
+	nt.fire()
+	if got := nt.files(t)[noteID(0)]; nt.text() != "one, changed" || got != "one, changed" {
+		t.Errorf("an edit of the text before taken: %q, written %q", nt.text(), got)
+	}
+	nt.edit("one, changed!", true)
+	nt.fire()
+	if got := nt.files(t)[noteID(0)]; got != "one, changed!" {
+		t.Errorf("written %q", got)
+	}
+
+	// A note shown again before its last edit came: the page keeps its
+	// text (the base the same), and the edit is taken as it comes.
+	nt.seq++
+	late := nt.seq // "one, changed!?", on its way
+	nt.showNote(noteID(1))
+	nt.frame()
+	nt.showNote(noteID(0))
+	nt.frame()
+	if s, _ := nt.last("notes.show").(pageShow); s.Key != a || s.Base != 2 {
+		t.Errorf("shown again %+v", s)
+	}
+	nt.pageEdited(a, late, 2, "one, changed!?", true)
+	nt.fire()
+	if got := nt.files(t)[noteID(0)]; nt.text() != "one, changed!?" || got != "one, changed!?" {
+		t.Errorf("the late edit: %q, written %q", nt.text(), got)
+	}
+}
+
+func TestNotesQuitTakesThePage(t *testing.T) {
+	// Quitting asks the page for its text: an edit not come yet, or what
+	// an input method composes, is written; the edits sent before it,
+	// come after, are dropped.
+	nt := notesTester(t, "one")
+	nt.typ("!")
+	key, base, seq := nt.cur.key, nt.cur.base, nt.seq
+	old := sysPageNow
+	sysPageNow = func(*notesWindow) (pageNow, bool) {
+		return pageNow{Key: key, Seq: seq + 2, Base: base, Text: "one!?测试"}, true
+	}
+	t.Cleanup(func() { sysPageNow = old })
+	e := &mygo.QuitEvent{}
+	nt.quitting(e)
+	if got := nt.files(t)[noteID(0)]; e.DefaultPrevented() || got != "one!?测试" {
+		t.Errorf("prevented %v, written %q", e.DefaultPrevented(), got)
+	}
+	nt.pageEdited(key, seq+1, base, "one!?", true)
+	if nt.text() != "one!?测试" {
+		t.Errorf("an older edit taken: %q", nt.text())
 	}
 }
 
