@@ -7,7 +7,8 @@ package app
 // drive the editor and read it there, as mygo-automation's eval reaches
 // the pages of windows alone, not a web view in native UI. A connection
 // sends a script, closes its side, and reads back {"value", "error"} as
-// JSON.
+// JSON. GOCAST_NOTES_TRASH names a folder the notes deleted move to, in
+// place of the system's Trash, which a test's notes must stay out of.
 
 import (
 	"encoding/json"
@@ -15,9 +16,18 @@ import (
 	"log"
 	"net"
 	"os"
+	"path/filepath"
 )
 
 func notesE2E(n *notesWindow) {
+	if dir := os.Getenv("GOCAST_NOTES_TRASH"); dir != "" {
+		sysTrash = func(p string) error {
+			if err := os.MkdirAll(dir, 0o700); err != nil {
+				return err
+			}
+			return os.Rename(p, filepath.Join(dir, filepath.Base(p)))
+		}
+	}
 	path := os.Getenv("GOCAST_NOTES_EVAL")
 	if path == "" || n.web == nil {
 		return
