@@ -636,7 +636,7 @@ func (n *notesWindow) browseRow(c *ui.Context, k tokens, lr ui.ListRow) (fill fu
 		ui.Column(c).Grow(1).Shrink(1).Gap(2).Children(func() {
 			ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
 				if r.pinned { // its label says Pinned already (copy.md 16.4b)
-					sfsymbols.Symbol(c, "pin.fill").Size(10).Color(k.textOnGlass).Shrink(0).AccessHidden(true)
+					pinGlyph(c, k.textOnGlass).AccessHidden(true)
 				}
 				ui.Text(c, title).FontSize(13).TextColor(titleColor).SingleLine().Shrink(1)
 			})

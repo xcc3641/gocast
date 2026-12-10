@@ -5,6 +5,7 @@ package app
 // empty state, the notices, and the cards over them.
 
 import (
+	"math"
 	"strconv"
 
 	"github.com/egoist/mygo/plugins/sfsymbols"
@@ -142,9 +143,15 @@ func (n *notesWindow) topBar(c *ui.Context, k tokens) {
 		ui.Row(c).Absolute().Left(noteTitleInset).Right(noteTitleInset).Top(0).Bottom(0).
 			Justify(ui.Center).AlignItems(ui.Center).Gap(4).Children(func() {
 			if pinned {
-				sfsymbols.Symbol(c, "pin.fill").Size(10).Color(k.textOnGlass).Tooltip(locales.NotesPinnedTip()).Label(locales.NotesPinnedTip())
+				pinGlyph(c, k.textOnGlass).Role(ui.RoleImage).Tooltip(locales.NotesPinnedTip()).Label(locales.NotesPinnedTip())
 			}
-			ui.Text(c, n.title()).FontSize(13).FontWeight(500).TextColor(k.textOnGlass).SingleLine().Shrink(1).Role(ui.RoleHeading)
+			title := ui.Text(c, n.title()).FontSize(13).FontWeight(500).TextColor(k.textOnGlass).SingleLine().Shrink(1).Role(ui.RoleHeading)
+			if !pinned {
+				// Cut short, the title fills its box: its text in the
+				// box's middle keeps it in the window's. Pinned, it stays
+				// 4 from its pin, the two one group in the middle.
+				title.TextAlign(ui.Center)
+			}
 		})
 		if n.browse.open || n.menu.open {
 			c.Key("barBackdrop")
@@ -189,6 +196,29 @@ func (n *notesWindow) closeCardsBack() {
 	n.closeCards()
 	n.focusText = true
 	n.redraw()
+}
+
+// The pin before a pinned note's title, in the top bar and Browse Notes'
+// rows (design.md 11.3, 11.6): pin.fill at 10, its ink 8.5 high in the
+// symbol's square and 5.7 wide.
+const (
+	pinSize = 10
+	pinInkW = 6
+)
+
+// pinGlyph draws the pin in a box as wide as its ink, not the symbol's
+// square, whose empty sides doubled the 4 between pin and title and moved
+// a pinned title 14 rather than 10 (design.md 11.6).
+func pinGlyph(c *ui.Context, col ui.Color) ui.Element {
+	e := ui.Box(c).Size(pinInkW, pinSize).Shrink(0)
+	e.Draw(func(p *ui.Painter, r ui.Rect) {
+		box := ui.Rect{X: r.X + (r.W-pinSize)/2, Y: r.Y + (r.H-pinSize)/2, W: pinSize, H: pinSize}
+		px := int(math.Ceil(float64(pinSize * max(p.Scale(), 1))))
+		if src, ok := sfsymbols.Image("pin.fill", px, col, sfsymbols.Options{}); ok {
+			p.Image(src, box, ui.Contain)
+		}
+	})
+	return e
 }
 
 // noteButton is roundButton at the top bar's 28 (design.md 11.3), or the
