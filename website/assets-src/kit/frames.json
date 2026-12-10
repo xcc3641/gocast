@@ -1,0 +1,412 @@
+{
+ "_readme": "单位：px 是 PNG 里的像素（2x）；pt = px/2 = 虚拟屏幕的点。window_px = 窗口本体（含 0.5pt 描边）在 PNG 里的 [x, y, w, h]。PNG 摆放：PNG 左上角 = 窗口左上角 − window_px[0..1]/2。所有截图带阴影透明边，原样放，不裁。截图是 Display P3，转 WebP 时要么保留 ICC，要么先转 sRGB（推荐转 sRGB，和网页画的颜色同一空间）。",
+ "groups": {
+  "panel": {
+   "files": [
+    "a1",
+    "a3",
+    "a4",
+    "e1",
+    "e2",
+    "e3",
+    "f1",
+    "f2"
+   ],
+   "langs": [
+    "zh",
+    "en"
+   ],
+   "png_px": [
+    1808,
+    1238
+   ],
+   "window_px": [
+    263,
+    96,
+    1282,
+    950
+   ],
+   "window_px_a4": [
+    263,
+    96,
+    1282,
+    520
+   ],
+   "note": "这组只作 5.10 比对的标准答案，网页上不直接用（搜索面板是网页画的）"
+  },
+  "clipboard": {
+   "files": [
+    "c1",
+    "c2",
+    "c3"
+   ],
+   "langs": [
+    "zh",
+    "en"
+   ],
+   "png_px": [
+    1808,
+    1238
+   ],
+   "window_px": [
+    143,
+    96,
+    1522,
+    950
+   ]
+  },
+  "terminal": {
+   "files": [
+    "b1",
+    "b2",
+    "b3",
+    "b4",
+    "b5",
+    "b6"
+   ],
+   "langs": [
+    "shared"
+   ],
+   "png_px": [
+    1736,
+    1362
+   ],
+   "window_px": [
+    113,
+    76,
+    1510,
+    1138
+   ],
+   "size_pt": [
+    755,
+    569
+   ]
+  },
+  "notes": {
+   "files": [
+    "n0",
+    "n1",
+    "d1",
+    "d2"
+   ],
+   "langs": [
+    "zh",
+    "en"
+   ],
+   "png_px": [
+    1212,
+    972
+   ],
+   "window_px": [
+    46,
+    32,
+    1120,
+    880
+   ],
+   "note": "笔记编辑器换新后这 8 张要重截，位置大小不变"
+  }
+ },
+ "hero_screen_placement_pt": {
+  "_note": "首屏虚拟屏幕 1512×982 里，PNG 左上角放在哪（pt）",
+  "panel_web": {
+   "window": [
+    436,
+    216,
+    640,
+    475
+   ],
+   "chrome_png_left_top": [
+    304.5,
+    168
+   ]
+  },
+  "clipboard": {
+   "window": [
+    376,
+    216,
+    761,
+    475
+   ],
+   "png_left_top": [
+    304.5,
+    168
+   ]
+  },
+  "terminal": {
+   "window": [
+    378.5,
+    32,
+    755,
+    569
+   ],
+   "png_left_top": [
+    322,
+    -6
+   ]
+  },
+  "notes": {
+   "window": [
+    396,
+    440,
+    560,
+    440
+   ],
+   "png_left_top": [
+    373,
+    424
+   ]
+  }
+ },
+ "click_points": {
+  "_note": "鼠标箭头尖要落的点。png_pt = 在那张 PNG 里（pt）；screen_pt = 首屏虚拟屏幕上（pt）",
+  "server_tab": {
+   "in": "b1",
+   "png_pt": [
+    256.25,
+    64.25
+   ],
+   "screen_pt": [
+    578.25,
+    58.25
+   ]
+  },
+  "plus_button": {
+   "in": "b1",
+   "png_pt": [
+    747.25,
+    64.25
+   ],
+   "screen_pt": [
+    1069.25,
+    58.25
+   ],
+   "used_by": "功能 4.2"
+  },
+  "toc_item": {
+   "in": "d1",
+   "png_pt": [
+    569.25,
+    89.25
+   ],
+   "note": "笔记换新编辑器后 N/D 组重截（加 d1b：目录卡片展开），坐标到时重给；现在先按这个点占位"
+  }
+ },
+ "a1_recommendations": {
+  "zh": [
+   "Safari浏览器",
+   "访达",
+   "日历",
+   "备忘录",
+   "邮件",
+   "系统设置",
+   "音乐",
+   "剪贴板历史",
+   "笔记",
+   "打开悬浮终端"
+  ],
+  "en": [
+   "Safari",
+   "Finder",
+   "Calendar",
+   "Notes",
+   "Mail",
+   "System Settings",
+   "Music",
+   "Clipboard History",
+   "Notes",
+   "Open Floating Terminal"
+  ],
+  "icons": [
+   "safari",
+   "finder",
+   "calendar",
+   "notes-app",
+   "mail",
+   "system-settings",
+   "music",
+   "clipboard-history",
+   "notes",
+   "open-floating-terminal"
+  ],
+  "labels_zh": [
+   "应用",
+   "应用",
+   "应用",
+   "应用",
+   "应用",
+   "应用",
+   "应用",
+   "Gocast",
+   "Gocast",
+   "Gocast"
+  ],
+  "labels_en": [
+   "App",
+   "App",
+   "App",
+   "App",
+   "App",
+   "App",
+   "App",
+   "Gocast",
+   "Gocast",
+   "Gocast"
+  ],
+  "selected": 0
+ },
+ "e1_card": {
+  "zh": {
+   "left": "100 usd in jpy",
+   "left_chip": "美元",
+   "right": "16,094 JPY",
+   "right_chip": "日元 · 汇率更新于 今天"
+  },
+  "en": {
+   "left": "100 usd in jpy",
+   "left_chip": "US dollars",
+   "right": "16,094 JPY",
+   "right_chip": "Japanese yen · Rates from Today"
+  },
+  "note": "网页上直接用 kit 里的 calc-card-e1-{zh,en}.png，不画字"
+ },
+ "web_panel_kit": {
+  "_note": "全部 pt 相对面板窗口左上角（= window_px 原点 / 2）。图片都是 2x，从截图里抠的，摆上去和截图逐像素一致。",
+  "chrome": {
+   "panel-475.png": "整张 1808×1238，含阴影、描边、玻璃底、左上 Gocast 标志；和 a1 一样摆",
+   "panel-260.png": "无结果的矮窗口，同上"
+  },
+  "glass_fill": "#D8D8D9 纯色（截图里面板底是平的，不用 backdrop-filter）",
+  "search": {
+   "text": {
+    "left": 53,
+    "top": 24,
+    "font": "20px/20px -apple-system",
+    "color": "#1D1D1F",
+    "placeholder_color": "#6E6E73",
+    "zh_placeholder_trim": "「、」margin-right:-7.5px"
+   },
+   "caret": {
+    "w": 1,
+    "h": 24,
+    "top": 21.5,
+    "color": "#3478F6",
+    "blink_ms": 530
+   }
+  },
+  "rows": {
+   "first_top": 66.5,
+   "h": 40,
+   "left": 9,
+   "w": 623,
+   "max": 10,
+   "selected_png": "selected-row.png 放在 (9, 行顶)，623×40",
+   "icon_app": {
+    "in_row": [
+     10,
+     7
+    ],
+    "size": 26
+   },
+   "icon_gocast_system_window": {
+    "in_row": [
+     12,
+     9
+    ],
+    "size": 22
+   },
+   "name": {
+    "in_row_left": 46,
+    "top": 13,
+    "font": "14px/14px -apple-system",
+    "color": "#1D1D1F"
+   },
+   "label": {
+    "in_row_right": 11,
+    "top": 14.5,
+    "font": "12px/12px -apple-system",
+    "color": "#505054"
+   },
+   "global_css": "-webkit-font-smoothing:antialiased; text-autospace:normal",
+   "fade": "最后 44pt 渐隐，对着 a1 第 10 行调"
+  },
+  "action_capsule": {
+   "_note": "整颗用图，右下角对齐：capsule 右边离窗口右边 10，下边离窗口下边 9.5；图里已含描边阴影和窗口圆角处的透明",
+   "files": {
+    "打开/Open": "capsule-open-{zh,en}.png",
+    "执行/Run": "capsule-run-{zh,en}.png",
+    "拷贝答案/Copy Answer": "capsule-copy-{zh,en}.png",
+    "灰掉的 操作⌘K": "capsule-disabled-{zh,en}.png"
+   },
+   "placement": "每张图的左上角 px 见 capsule_png_left_top（相对 1808×1238 整张；矮窗口 260 时 y 再减 430）",
+   "capsule_png_left_top": {
+    "capsule-open-zh.png": [
+     1140,
+     945
+    ],
+    "capsule-open-en.png": [
+     1087,
+     945
+    ],
+    "capsule-run-zh.png": [
+     1140,
+     945
+    ],
+    "capsule-run-en.png": [
+     1106,
+     945
+    ],
+    "capsule-copy-zh.png": [
+     1088,
+     945
+    ],
+    "capsule-copy-en.png": [
+     993,
+     945
+    ],
+    "capsule-disabled-zh.png": [
+     1295,
+     945
+    ],
+    "capsule-disabled-en.png": [
+     1256,
+     945
+    ]
+   }
+  },
+  "calc_card": {
+   "png": "calc-card.png（1246×192 px，左上 (9, 66.5)；中间竖线和箭头已画好，两边空白）",
+   "left_center_x": 164.75,
+   "right_center_x": 476.25,
+   "left_expr": {
+    "font": "20px -apple-system",
+    "color": "#1D1D1F",
+    "baseline_y": 125
+   },
+   "right_answer": {
+    "font": "600 24px -apple-system",
+    "color": "#1D1D1F",
+    "grey_color": "#505054",
+    "baseline_y": 124.5,
+    "tabular_nums": true
+   },
+   "e1_full_png": "calc-card-e1-{zh,en}.png 汇率卡片整张"
+  },
+  "empty_state": {
+   "title": {
+    "text": "copy.md：没有找到“{输入}” / No results for “{query}”",
+    "font": "500 14px -apple-system",
+    "color": "#1D1D1F",
+    "center_x": 320,
+    "baseline_y": 157
+   },
+   "hint": {
+    "text": "试试应用的另一种叫法，比如英文名或拼音。 / Try another name for the app, like its English name or pinyin.",
+    "font": "13px -apple-system",
+    "color": "#505054",
+    "center_x": 320,
+    "baseline_y": 180.5
+   },
+   "note": "用 panel-260.png；字用 App 的两句，Camo 确认中"
+  }
+ }
+}
