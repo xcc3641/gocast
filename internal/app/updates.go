@@ -10,7 +10,8 @@ package app
 // menu's line in place of 检查更新…, and the status line of Settings ›
 // About, where 检查更新 checks on the page. With 自动重新打开以更新 on
 // too, Gocast relaunches into it by itself once it disturbs no one: none
-// of its windows showing, the Mac left alone for two minutes.
+// of its windows showing, the Mac left alone for two minutes; the search
+// panel then says 已更新到 once (updatedPill).
 
 import (
 	"context"
@@ -460,6 +461,32 @@ func (g *gocast) setAutoRelaunch(on bool) {
 // canUpdate reports whether this build updates itself: where it can't,
 // Settings dims 自动重新打开以更新 (design.md 4.4).
 func (u *updateService) canUpdate() bool { return u != nil && u.enabled }
+
+// --- 已更新到 (design.md 4.5) ---
+
+// takeUpdated is the version the search panel says 已更新到 once: the
+// one Gocast last relaunched to by itself, if it is the one running, else
+// "". One that is not (the update did not take) is cleared at once,
+// saying nothing.
+func (g *gocast) takeUpdated(running string) string {
+	v := g.settings.UpdatedTo
+	if v != "" && v != running {
+		g.settings.UpdatedTo = ""
+		g.saveSettings()
+		return ""
+	}
+	return v
+}
+
+// sayUpdated says 已更新到 in the notice capsule, as 已拷贝, fading
+// after a few seconds; once: it is cleared from the settings as it does.
+func (l *launcher) sayUpdated() {
+	v := l.updated
+	l.updated = ""
+	l.g.settings.UpdatedTo = ""
+	l.g.saveSettings()
+	l.sayAction(actionNotice{icon: "checkmark.circle", text: locales.UpdateUpdatedPill(v)})
+}
 
 // --- About's status line (design.md 4.5, 关于页) ---
 

@@ -458,3 +458,49 @@ func TestAutoRelaunchSwitch(t *testing.T) {
 		t.Error("on again: not saved")
 	}
 }
+
+// The version relaunched to by itself is said once, the first time the
+// search panel shows more than its search bar, not in the clipboard
+// view; one that did not take is cleared, saying nothing (design.md 4.5).
+func TestUpdatedPill(t *testing.T) {
+	l, tt := panelTester(t)
+	g := l.g
+	g.dir = t.TempDir()
+	g.settings.UpdatedTo = "0.4.0"
+	if v := g.takeUpdated("0.3.9"); v != "" || savedSettings(t, g).UpdatedTo != "" || g.settings.UpdatedTo != "" {
+		t.Fatalf("did not take: %q", v)
+	}
+	g.settings.UpdatedTo = "0.4.0"
+	g.saveSettings()
+	l.updated = g.takeUpdated("0.4.0")
+	if l.updated != "0.4.0" {
+		t.Fatalf("took: %q", l.updated)
+	}
+
+	l.enterClip(pasteTarget{}, false)
+	tt.Frame()
+	if l.notice != "" || l.updated == "" {
+		t.Fatalf("clipboard view: %q", l.notice)
+	}
+	l.leave(clipNow)
+	g.settings.SearchOnly = true
+	l.enterSearch(clipNow)
+	tt.Frame()
+	if l.notice != "" {
+		t.Fatalf("search bar alone: %q", l.notice)
+	}
+	l.move(1) // Down: the suggestions
+	tt.Frame()
+	if l.notice != "Updated to 0.4.0" || savedSettings(t, g).UpdatedTo != "" {
+		t.Fatalf("expanded: %q, saved %q", l.notice, savedSettings(t, g).UpdatedTo)
+	}
+	if !slices.Contains(tt.Announcements(), "Updated to 0.4.0") {
+		t.Errorf("not read out: %q", tt.Announcements())
+	}
+	l.leave(clipNow)
+	l.enterSearch(clipNow.Add(time.Hour))
+	tt.Frame()
+	if l.notice != "" {
+		t.Errorf("again: %q", l.notice)
+	}
+}
