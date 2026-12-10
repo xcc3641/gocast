@@ -288,6 +288,53 @@ type fakeLabeler struct {
 func (b fakeLabeler) labelWindow(win, label string) error  { b.labeled[win] = label; return nil }
 func (b fakeLabeler) setWindowName(win, name string) error { b.labeled[win] = name; return nil }
 
+// Settings › 悬浮终端 offers herdr where it is installed, even without
+// Rex; chosen, the row says what herdr does, or why it can't be reached,
+// and, under the row and across it, what it can't do yet (design.md 4.4,
+// copy.md 23.1).
+func TestHerdrInSettings(t *testing.T) {
+	t.Setenv(herdr.EnvAvailable, "1")
+	p, tt, _ := updatePrefs(t, "en", pagePresets)
+	p.termBackend = backendLabel(settings.BackendGocast)
+	p.checkHerdr()
+	tt.Frame()
+	sel, ok := tt.AccessByRole(ui.RolePopUpButton, locales.GeneralTermBackend())
+	if !ok || sel.Value != locales.GeneralTermBackendGocast() {
+		t.Fatalf("the row, herdr installed: %+v, %v", sel, ok)
+	}
+	if _, ok := tt.Access(locales.GeneralTermBackendHerdrLimits()); ok {
+		t.Error("the limits, Gocast chosen")
+	}
+	connect := sysHerdrTestConnect
+	t.Cleanup(func() { sysHerdrTestConnect = connect })
+	sysHerdrTestConnect = func(*gocast) error { return nil }
+	p.g.settings.SetTermBackend(settings.BackendHerdr)
+	p.termBackend = backendLabel(settings.BackendHerdr)
+	p.checkHerdr()
+	tt.Frame()
+	hint, ok1 := tt.Access(locales.GeneralTermBackendHerdrHint())
+	limits, ok2 := tt.Access(locales.GeneralTermBackendHerdrLimits())
+	sel, _ = tt.AccessByRole(ui.RolePopUpButton, locales.GeneralTermBackend())
+	if !ok1 || !ok2 || sel.Value != "herdr" {
+		t.Fatalf("herdr chosen: hint %v, limits %v, chosen %q", ok1, ok2, sel.Value)
+	}
+	if limits.Bounds.Y < sel.Bounds.Y+sel.Bounds.H || limits.Bounds.Y < hint.Bounds.Y+hint.Bounds.H || limits.Bounds.X+limits.Bounds.W <= sel.Bounds.X {
+		t.Errorf("the limits %+v, not under the row and across it (hint %+v, select %+v)", limits.Bounds, hint.Bounds, sel.Bounds)
+	}
+	sysHerdrTestConnect = func(*gocast) error { return &herdr.VersionError{Server: 23} }
+	p.checkHerdr()
+	tt.Frame()
+	if _, ok := tt.Access(locales.GeneralTermBackendHerdrUnreachable(locales.TermHerdrReasonVersion())); !ok {
+		t.Error("herdr out of reach: no warning")
+	}
+	t.Setenv(herdr.EnvAvailable, "0")
+	p.checkHerdr()
+	tt.Frame()
+	if sel, ok := tt.AccessByRole(ui.RolePopUpButton, locales.GeneralTermBackend()); !ok || sel.Value != "herdr" {
+		t.Error("herdr chosen but uninstalled since: the row gone")
+	}
+}
+
 // A tab of herdr's that can't reach it says so in place of its terminals,
 // and why, with Try Again and Open Settings; ↵ tries again.
 func TestHerdrEmpty(t *testing.T) {

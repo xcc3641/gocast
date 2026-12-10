@@ -14,6 +14,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"gocast/icon"
+	"gocast/internal/herdr"
 	"gocast/internal/presets"
 	"gocast/internal/rex"
 	"gocast/internal/settings"
@@ -94,15 +95,20 @@ type prefsWindow struct {
 	termHeight float64
 	hideBlur   bool
 	// 终端运行在 (design.md 4.4): the option chosen, its label; whether
-	// Rex is installed, and reachable, as of the last look; the note
-	// after a switch, till backendTill (zero: from the next frame).
-	termBackend  string
-	rexAvailable bool
-	rexTesting   bool           // trying to connect to it (checkRex)
-	rexFail      *rex.ConnError // why it couldn't, nil when it could
-	rexCheck     int            // counts checkRex: the answer of the last counts
-	backendNote  string
-	backendTill  time.Time
+	// Rex is installed, and reachable, as of the last look; herdr too;
+	// the note after a switch, till backendTill (zero: from the next
+	// frame).
+	termBackend    string
+	rexAvailable   bool
+	rexTesting     bool           // trying to connect to it (checkRex)
+	rexFail        *rex.ConnError // why it couldn't, nil when it could
+	rexCheck       int            // counts checkRex: the answer of the last counts
+	herdrAvailable bool
+	herdrTesting   bool  // trying to connect to it (checkHerdr)
+	herdrFail      error // why it couldn't, nil when it could
+	herdrCheck     int   // counts checkHerdr: the answer of the last counts
+	backendNote    string
+	backendTill    time.Time
 
 	// Clipboard.
 	clipKeep, clipPaste bool
@@ -144,9 +150,10 @@ func newPrefsWindow(g *gocast) *prefsWindow {
 		Vibrancy:      mygo.VibrancySidebar,
 		Content:       ui.View(p.view),
 	})
-	p.win.OnFocus(func() { // the default folder, gone or back meanwhile; Rex too
+	p.win.OnFocus(func() { // the default folder, gone or back meanwhile; Rex and herdr too
 		p.checkDefaultFolder()
 		p.checkRex()
+		p.checkHerdr()
 		p.win.Invalidate()
 	})
 	p.win.OnClose(func(e *mygo.CloseEvent) {
@@ -188,6 +195,7 @@ func (p *prefsWindow) show(page string) {
 	p.termBackend = backendLabel(p.g.settings.TermBackend())
 	p.checkDefaultFolder()
 	p.checkRex()
+	p.checkHerdr()
 	p.loadClipboard()
 	if !p.win.IsVisible() {
 		p.win.Center()
@@ -460,29 +468,55 @@ func (g *group) row(c *ui.Context, k tokens, label, desc string, descColor ui.Co
 // rowWith is a row whose label has under, as a button, under its
 // description.
 func (g *group) rowWith(c *ui.Context, k tokens, label, desc string, descColor ui.Color, under, control func()) {
+	g.rowBelow(c, k, label, desc, descColor, under, control, nil)
+}
+
+// rowBelow is rowWith's row with below, when there is one, under its
+// label and control, rowBelowGap under them, across the row's width, as
+// a paragraph too long for the label's side (design.md 4.4: herdr's
+// limits).
+func (g *group) rowBelow(c *ui.Context, k tokens, label, desc string, descColor ui.Color, under, control, below func()) {
 	if g.rows > 0 {
 		groupDivider(c, k)
 	}
 	g.rows++
-	ui.Row(c).MinHeight(48).Padding(cardPadY, cardPadX).Gap(16).AlignItems(ui.Center).Children(func() {
-		ui.Column(c).Grow(1).Shrink(1).Gap(3).Children(func() {
-			ui.Text(c, label).FontSize(13).FontWeight(500).TextColor(k.text)
-			if desc != "" && descColor == k.warning {
-				ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
-					sfsymbols.Symbol(c, "exclamationmark.triangle").Size(12).Color(k.warning)
-					ui.Text(c, desc).FontSize(12).LineHeight(1.4).TextColor(descColor).Shrink(1)
-				})
-			} else if desc != "" {
-				ui.Text(c, desc).FontSize(12).LineHeight(1.4).TextColor(descColor)
-			}
-			if under != nil {
-				under()
-			}
+	if below != nil {
+		ui.Column(c).MinHeight(48).Padding(cardPadY, cardPadX).Gap(rowBelowGap).Children(func() {
+			ui.Row(c).MinHeight(48 - 2*cardPadY).Gap(16).AlignItems(ui.Center).Children(func() {
+				rowLine(c, k, label, desc, descColor, under, control)
+			})
+			below()
 		})
-		if control != nil {
-			control()
+		return
+	}
+	ui.Row(c).MinHeight(48).Padding(cardPadY, cardPadX).Gap(16).AlignItems(ui.Center).Children(func() {
+		rowLine(c, k, label, desc, descColor, under, control)
+	})
+}
+
+// rowBelowGap is the gap over the paragraph across a row (rowBelow).
+const rowBelowGap = 6
+
+// rowLine is what a row shows side by side: its label, with its
+// description and under under it, and its control.
+func rowLine(c *ui.Context, k tokens, label, desc string, descColor ui.Color, under, control func()) {
+	ui.Column(c).Grow(1).Shrink(1).Gap(3).Children(func() {
+		ui.Text(c, label).FontSize(13).FontWeight(500).TextColor(k.text)
+		if desc != "" && descColor == k.warning {
+			ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
+				sfsymbols.Symbol(c, "exclamationmark.triangle").Size(12).Color(k.warning)
+				ui.Text(c, desc).FontSize(12).LineHeight(1.4).TextColor(descColor).Shrink(1)
+			})
+		} else if desc != "" {
+			ui.Text(c, desc).FontSize(12).LineHeight(1.4).TextColor(descColor)
+		}
+		if under != nil {
+			under()
 		}
 	})
+	if control != nil {
+		control()
+	}
 }
 
 // --- Shortcuts ---
@@ -1215,8 +1249,11 @@ const backendNoteFor = 6 * time.Second
 // backendLabel is the option of the backend b (settings.TerminalBackends)
 // in 终端运行在.
 func backendLabel(b string) string {
-	if b == settings.BackendRex {
+	switch b {
+	case settings.BackendRex:
 		return locales.GeneralTermBackendRex()
+	case settings.BackendHerdr:
+		return locales.GeneralTermBackendHerdr()
 	}
 	return locales.GeneralTermBackendGocast()
 }
@@ -1250,6 +1287,33 @@ func (p *prefsWindow) checkRex() {
 	})
 }
 
+// checkHerdr looks whether herdr is installed, and, chosen, whether it
+// can be reached, as checkRex looks at Rex: connecting for real
+// (sysHerdrTestConnect), which starts herdr where it isn't running, as a
+// tab of herdr's would (it has no app the user could open).
+func (p *prefsWindow) checkHerdr() {
+	p.herdrAvailable = herdr.Available()
+	p.herdrCheck++
+	if p.g.settings.TermBackend() != settings.BackendHerdr {
+		p.herdrTesting, p.herdrFail = false, nil
+		return
+	}
+	p.herdrTesting = true
+	gen := p.herdrCheck
+	rexTestGo(p, func() error { return sysHerdrTestConnect(p.g) }, func(err error) {
+		if gen != p.herdrCheck {
+			return
+		}
+		p.herdrTesting, p.herdrFail = false, err
+		if err != nil {
+			log.Printf("herdr: Settings: %s", firstLines(err.Error(), 2))
+		}
+		if p.win != nil {
+			p.win.Invalidate()
+		}
+	})
+}
+
 // rexTestGo runs Settings' test connection test off the main thread,
 // then done with its answer on it; at once in a test, drawn with no
 // window, unless the test holds it.
@@ -1271,11 +1335,14 @@ func (p *prefsWindow) endBackendNote() {
 }
 
 // backendRow chooses where the floating terminal's new tabs run, first
-// in the terminal's group: only where Rex is installed, or still chosen
-// (removed since: the user must be able to switch back), or switched from
-// just now. The note under it says what the option chosen does; after a
-// switch, for backendNoteFor, that open tabs stay where they are (way A
-// of copy.md 21.2); Rex chosen out of reach, a warning.
+// in the terminal's group: only where Rex or herdr is installed, or one
+// still chosen (removed since: the user must be able to switch back), or
+// switched from just now; each an option where it is, or is chosen. The
+// note under it says what the option chosen does; after a switch, for
+// backendNoteFor, that open tabs stay where they are (way A of copy.md
+// 21.2); the one chosen out of reach, a warning. herdr chosen, what it
+// can't do yet goes under the row, across it (design.md 4.4, copy.md
+// 23.1).
 func (p *prefsWindow) backendRow(c *ui.Context, k tokens, g *group) {
 	chosen := p.g.settings.TermBackend()
 	if p.backendNote != "" {
@@ -1289,7 +1356,7 @@ func (p *prefsWindow) backendRow(c *ui.Context, k tokens, g *group) {
 			p.endBackendNote()
 		}
 	}
-	if !p.rexAvailable && chosen != settings.BackendRex && p.backendNote == "" {
+	if !p.rexAvailable && !p.herdrAvailable && chosen == settings.BackendGocast && p.backendNote == "" {
 		return
 	}
 	note, noteColor := locales.GeneralTermBackendGocastHint(), k.textSecondary
@@ -1306,24 +1373,54 @@ func (p *prefsWindow) backendRow(c *ui.Context, k tokens, g *group) {
 	case chosen == settings.BackendRex && p.rexFail != nil:
 		// Can't reach Rex: and why, whatever the reason (copy.md 21.5).
 		note, noteColor = locales.GeneralTermBackendUnreachableReason(rexReason(p.rexFail)), k.warning
+	case chosen == settings.BackendHerdr && p.herdrTesting:
+		note, testing = "", func() {
+			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+				ui.Spinner(c).Size(12, 12).TextColor(k.textSecondary).AccessHidden(true)
+				ui.Text(c, locales.GeneralTermBackendHerdrConnecting()).FontSize(12).LineHeight(1.4).TextColor(k.textSecondary)
+			})
+		}
+	case chosen == settings.BackendHerdr && p.herdrFail != nil:
+		note, noteColor = locales.GeneralTermBackendHerdrUnreachable(herdrReason(p.herdrFail)), k.warning
 	case p.backendNote != "":
 		note = p.backendNote
 	case chosen == settings.BackendRex:
 		note = locales.GeneralTermBackendRexHint()
+	case chosen == settings.BackendHerdr:
+		note = locales.GeneralTermBackendHerdrHint()
 	}
-	g.rowWith(c, k, locales.GeneralTermBackend(), note, noteColor, testing, func() {
-		// ui.Select's options are text alone, so neither has its app's
-		// icon (design.md 4.4: both or neither, the control kept).
-		labels := []string{backendLabel(settings.BackendGocast), backendLabel(settings.BackendRex)}
+	var limits func()
+	if chosen == settings.BackendHerdr {
+		limits = func() {
+			ui.Text(c, locales.GeneralTermBackendHerdrLimits()).FontSize(12).LineHeight(1.4).TextColor(k.textSecondary)
+		}
+	}
+	g.rowBelow(c, k, locales.GeneralTermBackend(), note, noteColor, testing, func() {
+		// ui.Select's options are text alone, so none has its app's icon
+		// (design.md 4.4: all or none, the control kept; herdr has none).
+		backends := []string{settings.BackendGocast}
+		if p.rexAvailable || chosen == settings.BackendRex {
+			backends = append(backends, settings.BackendRex)
+		}
+		if p.herdrAvailable || chosen == settings.BackendHerdr {
+			backends = append(backends, settings.BackendHerdr)
+		}
+		labels := make([]string, len(backends))
+		for i, b := range backends {
+			labels[i] = backendLabel(b)
+		}
 		sel := ui.Select(c, &p.termBackend, labels).Width(160).Label(locales.GeneralTermBackend())
 		if !sel.Changed() {
 			return
 		}
-		b := settings.BackendGocast
-		p.backendNote = locales.GeneralTermBackendToGocast()
-		if p.termBackend == labels[1] {
-			b = settings.BackendRex
+		b := backends[max(slices.Index(labels, p.termBackend), 0)]
+		switch b {
+		case settings.BackendRex:
 			p.backendNote = locales.GeneralTermBackendToRex()
+		case settings.BackendHerdr:
+			p.backendNote = locales.GeneralTermBackendToHerdr()
+		default:
+			p.backendNote = locales.GeneralTermBackendToGocast()
 		}
 		if b == chosen {
 			p.endBackendNote()
@@ -1333,6 +1430,7 @@ func (p *prefsWindow) backendRow(c *ui.Context, k tokens, g *group) {
 		p.g.settings.SetTermBackend(b)
 		p.g.saveSettings()
 		p.checkRex()
+		p.checkHerdr()
 		c.Invalidate()
-	})
+	}, limits)
 }
