@@ -21,7 +21,6 @@ import (
 	"fmt"
 	"log"
 	"maps"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -60,177 +59,20 @@ const (
 
 // --- What Gocast keeps of Rex's blocks ---
 
-// rexStore is the meta Gocast keeps of its blocks in Rex, by block, as
-// the terminal host keeps its terminals' (tabMeta), in a file: safe for
-// the host's goroutine and the main thread.
-type rexStore struct {
-	path string
-
-	mu sync.Mutex
-	st rexState
-}
-
-type rexState struct {
-	Meta map[string]json.RawMessage `json:"meta,omitempty"`
-	// Labels are the labels Gocast gave its windows, by window: one Rex
-	// shows otherwise is the user's, which the tab shows.
-	Labels map[string]string `json:"labels,omitempty"`
-	// Active is the block the user last had, "" when the tab last shown
-	// was one of the terminal host's.
-	Active string `json:"active,omitempty"`
-	// Closing are the blocks the user closed that the session's view
-	// still had when last read: the close may not have reached Rex (out
-	// of reach then), and is made again as Gocast connects; till a view
-	// no longer has them, they make no tabs.
-	Closing map[string]bool `json:"closing,omitempty"`
-}
+// rexStore is the meta Gocast keeps of its blocks in Rex (blockStore),
+// which follows the session's view.
+type rexStore struct{ *blockStore }
 
 // loadRexStore reads the store of the file path, empty when there is
 // none or it can't be read.
-func loadRexStore(path string) *rexStore {
-	s := &rexStore{path: path}
-	if b, err := os.ReadFile(path); err == nil {
-		if err := json.Unmarshal(b, &s.st); err != nil {
-			log.Printf("rex: %s: %v", path, err)
-		}
-	}
-	return s
-}
-
-// save writes the store, its lock held.
-func (s *rexStore) save() {
-	if s.path == "" {
-		return
-	}
-	b, err := json.Marshal(s.st)
-	if err == nil {
-		tmp := s.path + ".tmp"
-		if err = os.WriteFile(tmp, b, 0o600); err == nil {
-			err = os.Rename(tmp, s.path)
-		}
-	}
-	if err != nil {
-		log.Printf("rex: saving %s: %v", filepath.Base(s.path), err)
-	}
-}
-
-// used reports whether the store keeps a block: Gocast had tabs in Rex.
-func (s *rexStore) used() bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return len(s.st.Meta) > 0
-}
-
-func (s *rexStore) meta(id string) json.RawMessage {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.st.Meta[id]
-}
-
-func (s *rexStore) setMeta(id string, meta json.RawMessage) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.st.Meta == nil {
-		s.st.Meta = map[string]json.RawMessage{}
-	}
-	s.st.Meta[id] = meta
-	s.save()
-}
-
-func (s *rexStore) active() string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.st.Active
-}
-
-// activeBlock is the block the user last had, if the store still keeps
-// it: "" when the tab last shown was one of the terminal host's.
-func (s *rexStore) activeBlock() string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if _, ok := s.st.Meta[s.st.Active]; !ok {
-		return ""
-	}
-	return s.st.Active
-}
-
-func (s *rexStore) setActive(id string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.st.Active != id {
-		s.st.Active = id
-		s.save()
-	}
-}
-
-func (s *rexStore) label(win string) string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.st.Labels[win]
-}
-
-func (s *rexStore) setLabel(win, label string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.st.Labels == nil {
-		s.st.Labels = map[string]string{}
-	}
-	s.st.Labels[win] = label
-	s.save()
-}
-
-// drop forgets the block id.
-func (s *rexStore) drop(id string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if _, ok := s.st.Meta[id]; ok {
-		delete(s.st.Meta, id)
-		s.save()
-	}
-}
-
-// closing forgets the block id, which the user closed, and notes it
-// closing till a view no longer has it (settle).
-func (s *rexStore) closing(id string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.st.Closing == nil {
-		s.st.Closing = map[string]bool{}
-	}
-	delete(s.st.Meta, id)
-	s.st.Closing[id] = true
-	s.save()
-}
-
-// isClosing reports whether the block id is closing.
-func (s *rexStore) isClosing(id string) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.st.Closing[id]
-}
-
-// closingIDs are the blocks closing, to close again.
-func (s *rexStore) closingIDs() []string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return slices.Sorted(maps.Keys(s.st.Closing))
-}
+func loadRexStore(path string) *rexStore { return &rexStore{loadBlockStore(path, "rex")} }
 
 // settle forgets the blocks closing that the view v no longer has: closed.
 func (s *rexStore) settle(v rex.View) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if len(s.st.Closing) == 0 {
-		return
-	}
-	n := len(s.st.Closing)
-	maps.DeleteFunc(s.st.Closing, func(id string, _ bool) bool {
+	s.settleWhere(func(id string) bool {
 		_, ok := v.WindowOf(id)
 		return !ok
 	})
-	if len(s.st.Closing) != n {
-		s.save()
-	}
 }
 
 // keep forgets every block but those of view, and the labels of its
@@ -244,48 +86,7 @@ func (s *rexStore) keep(v rex.View) {
 			blocks[b.ID] = true
 		}
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	n := len(s.st.Meta) + len(s.st.Labels)
-	maps.DeleteFunc(s.st.Meta, func(id string, _ json.RawMessage) bool { return !blocks[id] })
-	maps.DeleteFunc(s.st.Labels, func(id string, _ string) bool { return !wins[id] })
-	if len(s.st.Meta)+len(s.st.Labels) != n {
-		s.save()
-	}
-}
-
-// clear forgets every block, but those closing.
-func (s *rexStore) clear() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.st = rexState{Closing: s.st.Closing}
-	s.save()
-}
-
-// stored are the blocks the store keeps, as the host would list them, in
-// their tabs' order: what Gocast shows of them while Rex is out of reach.
-func (s *rexStore) stored() (list []termhost.Session, active string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	type entry struct {
-		id  string
-		seq int
-		raw json.RawMessage
-	}
-	var es []entry
-	for id, raw := range s.st.Meta {
-		es = append(es, entry{id, readMeta(raw).Seq, raw})
-	}
-	slices.SortFunc(es, func(a, b entry) int {
-		if a.seq != b.seq {
-			return a.seq - b.seq
-		}
-		return strings.Compare(a.id, b.id)
-	})
-	for _, e := range es {
-		list = append(list, termhost.Session{ID: e.id, Meta: e.raw})
-	}
-	return list, s.st.Active
+	s.keepOnly(blocks, wins)
 }
 
 // --- Rex as a backend ---
@@ -1367,10 +1168,22 @@ func (p *termPanel) rexGone(s *session) {
 }
 
 // relayRex lays the tab t out as its window w is, with the panes extra
-// new to it, where that differs from how it is laid out: the panes Rex
-// doesn't place (one the panel is making) to the right. It reports
-// whether it changed.
+// new to it (relayTab).
 func (p *termPanel) relayRex(t *tab, w rex.Window, extra []*session) bool {
+	alone := ""
+	if bs := rexTerminals(w); len(bs) == 1 {
+		alone = bs[0].ID
+	}
+	return p.relayTab(t, rexLayout(w), alone, w.FocusedBlockID, extra)
+}
+
+// relayTab lays the tab t out as its backend has it, with the panes
+// extra new to it, where that differs from how it is laid out: split as
+// split has it, or, nil, the terminal alone by itself; the panes the
+// backend doesn't place (one the panel is making) to the right; focused
+// the terminal it focuses, where the tab's focus went. It reports
+// whether it changed.
+func (p *termPanel) relayTab(t *tab, split *splitMeta, alone, focused string, extra []*session) bool {
 	all := append(t.panes(), extra...)
 	byID := map[string]*session{}
 	for _, s := range all {
@@ -1379,12 +1192,12 @@ func (p *termPanel) relayRex(t *tab, w rex.Window, extra []*session) bool {
 		}
 	}
 	var root *pane
-	if m := rexLayout(w); m != nil {
-		root = buildTree(m.Root, byID)
-	} else if bs := rexTerminals(w); len(bs) == 1 {
-		if s, ok := byID[bs[0].ID]; ok {
+	if split != nil {
+		root = buildTree(split.Root, byID)
+	} else if alone != "" {
+		if s, ok := byID[alone]; ok {
 			root = &pane{s: s}
-			delete(byID, bs[0].ID)
+			delete(byID, alone)
 		}
 	}
 	for _, s := range all {
@@ -1410,7 +1223,7 @@ func (p *termPanel) relayRex(t *tab, w rex.Window, extra []*session) bool {
 	if t.leaf(t.focus) == nil {
 		t.focus = ps[0]
 		for _, s := range ps {
-			if s.id == w.FocusedBlockID {
+			if s.id == focused {
 				t.focus = s
 			}
 		}
