@@ -168,8 +168,8 @@
       },
       {
         "icon": "eye-off",
-        "t": "Hide what you don’t need",
-        "p": "Hidden from search, shortcut still works."
+        "t": "Hide from search",
+        "p": "Its shortcut keeps working."
       },
       {
         "icon": "trash-2",
