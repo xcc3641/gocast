@@ -148,6 +148,7 @@ type notesWindow struct {
 	// pageLoaded once its page said it is ready. styled is the look it
 	// was told last; sent, set by tests, sees every event it is sent.
 	web        *mygo.WebView
+	testPage   ui.PlatformView // stands for web in tests, which have none
 	pageLoaded bool
 	styled     pageStyle
 	sent       func(name string, payload any)
@@ -205,6 +206,17 @@ func newNotesWindow(g *gocast) *notesWindow {
 			e.PreventDefault()
 			n.hide()
 		}
+	})
+	// Going to another app or window closes the cards and the contents,
+	// as it does a menu (design.md 11.6, 11.7).
+	n.win.OnBlur(func() {
+		n.post(func() {
+			if !n.win.IsFocused() && (n.browse.open || n.menu.open || n.toc.open) {
+				n.closeCards()
+				n.closeToc()
+				n.redraw()
+			}
+		})
 	})
 	mygo.App.OnBeforeQuit(n.quitting)
 	return n
@@ -754,12 +766,16 @@ func (n *notesWindow) flushOne(d *noteDoc) {
 }
 
 // remove moves the note id to the Trash (copy.md 16.5, no confirmation):
-// the note showing, if it was, is the first of the list next, or the
-// empty state.
+// the note showing, if it was, is the one after it in the list next, or
+// before it when it was the last, or the empty state (design.md 11.6,
+// 11.7); in Browse Notes, the one chosen next.
 func (n *notesWindow) remove(id string) {
-	if n.cur != nil && n.cur.id == id && n.cur.dirty() {
+	showing := n.cur != nil && n.cur.id == id
+	if showing && n.cur.dirty() {
 		n.flushOne(n.cur) // what the Trash keeps is all of it
 	}
+	list := n.store.List()
+	at := slices.IndexFunc(list, func(note *notes.Note) bool { return note.ID == id })
 	n.writeMu.Lock()
 	if d := n.docs[id]; d != nil {
 		d.disk = max(d.disk, d.ver) // a save under way does not bring it back
@@ -774,13 +790,23 @@ func (n *notesWindow) remove(id string) {
 		n.drop(d)
 	}
 	n.tell(notice{icon: "trash", text: locales.NotesTrashed()})
-	if n.cur != nil && n.cur.id == id {
-		n.cur = nil
-		if !n.browse.open {
-			n.showFirst()
-		}
-	}
 	n.browse.removed(n, id)
+	if !showing {
+		return
+	}
+	n.cur = nil
+	next := ""
+	if n.browse.open {
+		next = n.browse.chosenID()
+	}
+	if list = n.store.List(); next == "" && len(list) > 0 {
+		next = list[min(max(at, 0), len(list)-1)].ID
+	}
+	if next == "" {
+		n.afterSwitch() // the empty state
+		return
+	}
+	n.showNote(next)
 }
 
 // removeCurrent deletes the note showing, unless it has no text.
@@ -795,24 +821,6 @@ func (n *notesWindow) removeCurrent() {
 	n.remove(d.id)
 }
 
-// showFirst shows the first note of Recent, the newest not pinned (design.md
-// 11.6, 11.7), else the first pinned, else the empty state.
-func (n *notesWindow) showFirst() {
-	if list := n.store.List(); len(list) > 0 {
-		id := list[0].ID
-		for _, note := range list {
-			if !n.store.Pinned(note.ID) {
-				id = note.ID
-				break
-			}
-		}
-		n.showNote(id)
-		return
-	}
-	n.cur = nil
-	n.afterSwitch()
-}
-
 // copyMarkdown copies the note showing as Markdown, as its file has it;
 // the window stays (design.md 11.8).
 func (n *notesWindow) copyMarkdown() {
@@ -821,6 +829,24 @@ func (n *notesWindow) copyMarkdown() {
 		return
 	}
 	n.services.WriteClipboard(d.text)
+	n.tell(notice{icon: "checkmark.circle", text: locales.NotesCopied()})
+}
+
+// copyNote copies the note id as Markdown, as Browse Notes' context menu
+// does (copy.md 16.4a): its text here if it was opened, else its file's.
+func (n *notesWindow) copyNote(id string) {
+	text := ""
+	if d := n.docs[id]; d != nil {
+		text = d.text
+	} else if md, err := notesRead(n.store.Path(id)); err == nil {
+		text = md
+	} else {
+		log.Printf("notes: %v", err)
+	}
+	if text == "" {
+		return
+	}
+	n.services.WriteClipboard(text)
 	n.tell(notice{icon: "checkmark.circle", text: locales.NotesCopied()})
 }
 

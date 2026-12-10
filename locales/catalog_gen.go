@@ -314,22 +314,6 @@ func (msgs Messages) SearchNoPresetsHint() string {
 	return Catalog.Format(msgs.locale, "searchNoPresetsHint", nil)
 }
 
-// SearchHeading says "{name}, heading"
-// in the language the app shows.
-//
-// Screen reader: a section title of Browse Notes' list (copy.md 16.4). The
-// search panel's list has no titles since copy.md v1.37.
-func SearchHeading(name string) string { return In(i18n.Locale()).SearchHeading(name) }
-
-// SearchHeading says "{name}, heading"
-// in the language of msgs.
-//
-// Screen reader: a section title of Browse Notes' list (copy.md 16.4). The
-// search panel's list has no titles since copy.md v1.37.
-func (msgs Messages) SearchHeading(name string) string {
-	return Catalog.Format(msgs.locale, "searchHeading", map[string]any{"name": name})
-}
-
 // SearchOpenFailed says "Couldn’t open “{name}”. It may have been moved or deleted."
 // in the language the app shows.
 //
@@ -391,13 +375,15 @@ func (msgs Messages) FooterQuit() string {
 // FooterActions says "Actions"
 // in the language the app shows.
 //
-// Footer: opens the actions menu (Cmd-K).
+// Footer: opens the actions menu (Cmd-K). Also what screen readers read of
+// the notes top bar's Actions button (copy.md 16.5b).
 func FooterActions() string { return In(i18n.Locale()).FooterActions() }
 
 // FooterActions says "Actions"
 // in the language of msgs.
 //
-// Footer: opens the actions menu (Cmd-K).
+// Footer: opens the actions menu (Cmd-K). Also what screen readers read of
+// the notes top bar's Actions button (copy.md 16.5b).
 func (msgs Messages) FooterActions() string {
 	return Catalog.Format(msgs.locale, "footerActions", nil)
 }
@@ -9942,6 +9928,22 @@ func (msgs Messages) NotesBrowseTip() string {
 	return Catalog.Format(msgs.locale, "notesBrowseTip", nil)
 }
 
+// NotesActionsTip says "Actions ⌘K"
+// in the language the app shows.
+//
+// Notes: the tooltip of the top bar's Actions button (…), which opens the
+// actions menu; screen readers read footerActions (copy.md 16.5b).
+func NotesActionsTip() string { return In(i18n.Locale()).NotesActionsTip() }
+
+// NotesActionsTip says "Actions ⌘K"
+// in the language of msgs.
+//
+// Notes: the tooltip of the top bar's Actions button (…), which opens the
+// actions menu; screen readers read footerActions (copy.md 16.5b).
+func (msgs Messages) NotesActionsTip() string {
+	return Catalog.Format(msgs.locale, "notesActionsTip", nil)
+}
+
 // NotesBrowse says "Browse Notes"
 // in the language the app shows.
 //
@@ -10028,36 +10030,6 @@ func NotesSearchPlaceholder() string { return In(i18n.Locale()).NotesSearchPlace
 // Notes: the placeholder of Browse Notes' search field (copy.md 16.4).
 func (msgs Messages) NotesSearchPlaceholder() string {
 	return Catalog.Format(msgs.locale, "notesSearchPlaceholder", nil)
-}
-
-// NotesSectionPinned says "Pinned"
-// in the language the app shows.
-//
-// Browse Notes: the title over the notes pinned (copy.md 16.4).
-func NotesSectionPinned() string { return In(i18n.Locale()).NotesSectionPinned() }
-
-// NotesSectionPinned says "Pinned"
-// in the language of msgs.
-//
-// Browse Notes: the title over the notes pinned (copy.md 16.4).
-func (msgs Messages) NotesSectionPinned() string {
-	return Catalog.Format(msgs.locale, "notesSectionPinned", nil)
-}
-
-// NotesSectionRecent says "Recent"
-// in the language the app shows.
-//
-// Browse Notes: the title over the other notes, while some are pinned
-// (copy.md 16.4).
-func NotesSectionRecent() string { return In(i18n.Locale()).NotesSectionRecent() }
-
-// NotesSectionRecent says "Recent"
-// in the language of msgs.
-//
-// Browse Notes: the title over the other notes, while some are pinned
-// (copy.md 16.4).
-func (msgs Messages) NotesSectionRecent() string {
-	return Catalog.Format(msgs.locale, "notesSectionRecent", nil)
 }
 
 // NotesNoMatch says "No matching notes"

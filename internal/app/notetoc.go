@@ -3,10 +3,10 @@ package app
 // The note's contents (design.md 11.4a, copy.md 16.9b): at the window's
 // top right, a short dash for each heading 1 to 3, the one of the section
 // in view darker; the pointer resting on them opens a card of the
-// headings, and a click on one glides the text to it and flashes it. The
-// page finds the headings and the section in view, and glides and
-// flashes (notesweb/src/toc.ts); the dashes and the card are Gocast's,
-// over the page.
+// headings, which a press elsewhere closes, and a click on one glides the
+// text to it and flashes it. The page finds the headings and the section
+// in view, and glides and flashes (notesweb/src/toc.ts); the dashes and
+// the card are Gocast's, over the page.
 
 import (
 	"strconv"
@@ -186,6 +186,14 @@ func (n *notesWindow) contents(c *ui.Context, k tokens, w, h float32) {
 	label := locales.NotesContentsLabel(len(heads))
 	zoneW := max(tocZoneMinW, longest+tocRight+tocZonePad)
 	dashesH := float32(shown-1)*pitch + tocDashH
+	if t.open {
+		// Like a menu: a press elsewhere closes the card, and only that.
+		c.Key("tocBackdrop")
+		n.backdrop(c, notesBarHeight, func() {
+			n.closeToc()
+			n.redraw()
+		})
+	}
 	c.Key("tocDashes")
 	zone := ui.Box(c).Absolute().Right(0).Top(top-tocZonePad).Size(zoneW, dashesH+2*tocZonePad).
 		Role(ui.RoleButton).Label(label).HasPopup(ui.PopupDialog).Expanded(t.open).KeepFocus()

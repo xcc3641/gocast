@@ -1,8 +1,9 @@
 package app
 
 // The notes window's cards (design.md 11.6, 11.7): Browse Notes (⌘P) and
-// the actions menu (⌘K), drawn in the window over the note; and the keys
-// of the window, which act on them while they show.
+// the actions menu (⌘K), drawn in the window over the note, which a
+// press anywhere else closes; and the keys of the window, which act on
+// them while they show.
 
 import (
 	"slices"
@@ -23,7 +24,6 @@ import (
 const (
 	browseWidth    = 440
 	browseRowH     = 44
-	browseTitleH   = 26
 	browseNoneH    = 64
 	browsePad      = 6
 	notesBarHeight = 44
@@ -45,6 +45,12 @@ type noteBrowse struct {
 	list     ui.ListState
 	chosen   int
 	scroll   bool // show the choice in the next frame
+	// menuAt is the row a right-click opened the context menu of in this
+	// frame, -1 for none: chosen once the list is built. act is what its
+	// menu chose, run then too: deleting a note while the rows are built
+	// would change them under the list.
+	menuAt int
+	act    func()
 	// whens says when the notes listed changed, by note (a note changed
 	// is another), as of whensDay: the system's formatter is slow for
 	// rows built many times a frame.
@@ -52,11 +58,11 @@ type noteBrowse struct {
 	whensDay string
 }
 
-// browseRow is a row of Browse Notes: a section's title, or a note found.
+// browseRow is a row of Browse Notes: a note found.
 type browseRow struct {
-	title string
-	m     notes.Match
-	nth   int // its place among the notes pinned, 1 to 9, for its keys; else 0
+	m      notes.Match
+	pinned bool
+	nth    int // its place among the notes pinned, 1 to 9, for its keys; else 0
 }
 
 // openBrowse opens Browse Notes, the note showing chosen (design.md
@@ -83,16 +89,13 @@ func (n *notesWindow) curID() string {
 	return n.cur.id
 }
 
-// closeBrowse closes Browse Notes, back to the note (or the first, the
-// one showing deleted), the caret where it was.
+// closeBrowse closes Browse Notes, back to the note, the caret where it
+// was.
 func (n *notesWindow) closeBrowse() {
 	if !n.browse.open {
 		return
 	}
 	n.browse.open = false
-	if n.cur == nil {
-		n.showFirst()
-	}
 	n.focusText = true
 	n.redraw()
 }
@@ -152,9 +155,9 @@ func (b *noteBrowse) regroup(n *notesWindow) {
 	}
 }
 
-// browseRows lays out the notes found: the pinned under their title, in
-// the order the store lists them, then the others under theirs, the
-// titles only while some are pinned. Notes no longer there are left out.
+// browseRows lays out the notes found in the order the store lists them,
+// the pinned first, with no titles (design.md 11.6). Notes no longer there
+// are left out.
 func browseRows(s *notes.Store, matches []notes.Match) []browseRow {
 	order := map[string]int{}
 	for i, note := range s.List() {
@@ -168,45 +171,32 @@ func browseRows(s *notes.Store, matches []notes.Match) []browseRow {
 	}
 	slices.SortStableFunc(found, func(a, b notes.Match) int { return order[a.Note.ID] - order[b.Note.ID] })
 	pinned := s.PinnedIDs()
-	var rows []browseRow
-	titled := len(found) > 0 && s.Pinned(found[0].Note.ID) // some pinned found
-	recent := false
-	for i, m := range found {
-		on := s.Pinned(m.Note.ID)
-		if titled && i == 0 && on {
-			rows = append(rows, browseRow{title: locales.NotesSectionPinned()})
-		}
-		if titled && !on && !recent {
-			recent = true
-			rows = append(rows, browseRow{title: locales.NotesSectionRecent()})
-		}
+	rows := make([]browseRow, 0, len(found))
+	for _, m := range found {
 		r := browseRow{m: m}
-		if k := slices.Index(pinned, m.Note.ID); on && k < 9 {
-			r.nth = k + 1
+		if k := slices.Index(pinned, m.Note.ID); k >= 0 {
+			r.pinned = true
+			if k < 9 {
+				r.nth = k + 1
+			}
 		}
 		rows = append(rows, r)
 	}
 	return rows
 }
 
-// chosenID is the note of the row chosen, "".
+// chosenID is the note of the row chosen, "" for none.
 func (b *noteBrowse) chosenID() string {
-	if b.chosen >= 0 && b.chosen < len(b.rows) && b.rows[b.chosen].title == "" {
+	if b.chosen >= 0 && b.chosen < len(b.rows) {
 		return b.rows[b.chosen].m.Note.ID
 	}
 	return ""
 }
 
-// chooseNote chooses the row of the note id, else the first note.
+// chooseNote chooses the row of the note id, else the first.
 func (b *noteBrowse) chooseNote(id string) {
-	at := -1
+	at := min(0, len(b.rows)-1)
 	for i, r := range b.rows {
-		if r.title != "" {
-			continue
-		}
-		if at < 0 {
-			at = i
-		}
 		if id != "" && r.m.Note.ID == id {
 			at = i
 			break
@@ -224,52 +214,35 @@ func (b *noteBrowse) choose(i int) {
 	b.scroll = true
 }
 
-// move moves the choice by step rows, over the titles, not wrapping.
+// move moves the choice by step rows, not wrapping.
 func (b *noteBrowse) move(step int) {
-	at := b.chosen
-	for i := b.chosen + sign(step); i >= 0 && i < len(b.rows) && step != 0; i += sign(step) {
-		if b.rows[i].title == "" {
-			at = i
-			step -= sign(step)
-		}
-	}
-	if at >= 0 {
-		b.choose(at)
+	if len(b.rows) > 0 {
+		b.choose(min(max(b.chosen+step, 0), len(b.rows)-1))
 	}
 }
 
-func sign(n int) int {
-	if n < 0 {
-		return -1
-	}
-	return 1
-}
-
-// removed follows a note deleted from the card: the choice on the row
-// after it, or before it when it was the last (design.md 11.6).
+// removed follows a note deleted, from the card or not: the choice on the
+// row after it, or before it when it was the last (design.md 11.6).
 func (b *noteBrowse) removed(n *notesWindow, id string) {
 	if !b.open {
 		return
 	}
-	at := b.chosen
+	was := b.chosenID()
+	at := slices.IndexFunc(b.rows, func(r browseRow) bool { return r.m.Note.ID == id })
 	b.found = slices.DeleteFunc(b.found, func(m notes.Match) bool { return m.Note.ID == id })
 	b.rows = browseRows(n.store, b.found)
-	for at < len(b.rows) && at >= 0 && b.rows[at].title != "" {
-		at++
+	if was == id && at >= 0 {
+		b.choose(min(at, len(b.rows)-1))
+	} else {
+		b.chooseNote(was)
 	}
-	if at >= len(b.rows) {
-		at = len(b.rows) - 1
-		for at >= 0 && b.rows[at].title != "" {
-			at--
-		}
-	}
-	b.choose(at)
 	if len(b.rows) == 0 && b.query == "" {
 		n.closeBrowse() // none left: the empty state
 	}
 }
 
-// openChosen opens the note chosen, the card closed.
+// openChosen opens the note chosen, the card closed: Return, or a click
+// on its row (design.md 11.6).
 func (n *notesWindow) openChosen() {
 	id := n.browse.chosenID()
 	if id == "" {
@@ -565,62 +538,61 @@ func (n *notesWindow) browseCard(c *ui.Context, k tokens, w, h float32) {
 		// The keys move it from the field, which keeps the focus: the
 		// chosen row stays in Gocast's selection, never MyGo's gray.
 		b.list.KeepAccent = true
-		b.list.Key = func(i int) any {
-			if r := b.rows[i]; r.title != "" {
-				return "title:" + r.title
-			}
-			return b.rows[i].m.Note.ID
-		}
+		b.list.Key = func(i int) any { return b.rows[i].m.Note.ID }
 		b.list.Label = func(i int) string { return n.browseLabel(b.rows[i]) }
+		b.menuAt = -1
+		// The rows' fills, once the list is built and the choice known: a
+		// right-click may move it to a row after the one chosen before,
+		// built already.
+		var fills []func(chosen int)
 		var list ui.Element
 		ui.Themed(c, searchListTheme(c, k)).Background(ui.Transparent).Shrink(1).Children(func() {
 			// As high as its rows, up to the card's height less the field's
 			// and the borders': a list sized by its content would build
 			// every row, a thousand notes' each frame.
-			listH := min(browseRowsHeight(b.rows), maxH-menuFieldH-2)
+			listH := min(browseRowsHeight(len(b.rows)), maxH-menuFieldH-2)
 			list = ui.List(c, &b.list, len(b.rows)).Padding(browsePad).Height(listH).
-				Rows(func(r ui.ListRow) { n.browseRow(c, k, r.Index, r.Selected()) })
+				Rows(func(r ui.ListRow) { fills = append(fills, n.browseRow(c, k, r)) })
 		})
+		if b.menuAt >= 0 {
+			b.choose(b.menuAt) // right-clicked: chosen, not opened
+			b.scroll = false
+		}
+		for _, fill := range fills {
+			fill(b.chosen)
+		}
 		if b.scroll && b.chosen >= 0 {
 			b.scroll = false
 			b.list.ScrollIntoView(b.chosen)
 		}
 		if list.Changed() { // a click chose a row: the keys stay in the field
-			if b.chosen >= 0 && b.chosen < len(b.rows) && b.rows[b.chosen].title != "" {
-				b.move(1)
-			}
 			b.input.Focus()
 		}
-		if list.Submitted() {
-			n.openChosen() // a double click
+		if act := b.act; act != nil {
+			b.act = nil
+			act()
+			if b.open {
+				b.input.Focus() // the menu closed: back to the field
+			}
+			n.redraw()
 		}
 	})
 }
 
-// browseRowsHeight is the height of the rows, padded as the list pads them.
-func browseRowsHeight(rows []browseRow) float32 {
-	h := float32(2 * browsePad)
-	for _, r := range rows {
-		if r.title != "" {
-			h += browseTitleH
-		} else {
-			h += browseRowH
-		}
-	}
-	return h
+// browseRowsHeight is the height of n rows, padded as the list pads them.
+func browseRowsHeight(n int) float32 {
+	return float32(2*browsePad + n*browseRowH)
 }
 
-// browseRow draws a row of Browse Notes: a section's title, or a note's
-// title over when it changed (or the line found), its keys at the right
-// (design.md 11.6).
-func (n *notesWindow) browseRow(c *ui.Context, k tokens, i int, chosen bool) {
-	r := n.browse.rows[i]
-	if r.title != "" {
-		ui.Column(c).Height(browseTitleH).Shrink(0).Justify(ui.End).Padding(0, 0, 4, 8).Label(locales.SearchHeading(r.title)).Children(func() {
-			ui.Text(c, r.title).FontSize(12).FontWeight(500).TextColor(k.textOnGlass).SingleLine().AccessHidden(true)
-		})
-		return
-	}
+// browseRow draws a row of Browse Notes: a note's title, its pin before
+// it when pinned, over when it changed (or the line found), its keys at
+// the right (design.md 11.6). A click opens it; a right-click chooses it
+// and opens its menu (11.6, copy.md 16.4a). fill gives it its fill, once
+// the choice is known.
+func (n *notesWindow) browseRow(c *ui.Context, k tokens, lr ui.ListRow) (fill func(chosen int)) {
+	b := &n.browse
+	i := lr.Index
+	r := b.rows[i]
 	note := r.m.Note
 	title, titleColor := note.Title(), k.text
 	if title == "" {
@@ -632,23 +604,67 @@ func (n *notesWindow) browseRow(c *ui.Context, k tokens, i int, chosen bool) {
 		sub = r.m.Snippet
 	}
 	row := ui.Row(c).Height(browseRowH).Label(n.browseLabel(r)).Shrink(0).Padding(0, 6, 0, 8).Gap(8).AlignItems(ui.Center).Radius(8)
-	if chosen {
-		row.Background(k.selection)
+	hovered, pressed := lr.Hovered(), lr.Pressed()
+	fill = func(chosen int) { // chosen or pressed, else hovered (design.md 11.6)
+		switch {
+		case i == chosen || pressed:
+			row.Background(k.selection)
+		case hovered:
+			row.Background(k.hover)
+		}
 	}
+	if row.RowClicked() {
+		b.act = func() {
+			b.choose(i)
+			n.openChosen()
+		}
+	}
+	row.ContextMenu(n.rowMenu(i, note.ID))
 	row.Children(func() {
 		ui.Column(c).Grow(1).Shrink(1).Gap(2).Children(func() {
-			ui.Text(c, title).FontSize(13).TextColor(titleColor).SingleLine()
+			ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
+				if r.pinned { // its label says Pinned already (copy.md 16.4b)
+					sfsymbols.Symbol(c, "pin.fill").Size(10).Color(k.textOnGlass).Shrink(0).AccessHidden(true)
+				}
+				ui.Text(c, title).FontSize(13).TextColor(titleColor).SingleLine().Shrink(1)
+			})
 			ui.Text(c, sub).FontSize(12).TextColor(k.textOnGlass).SingleLine()
 		})
 		switch {
 		case r.m.Snippet != "":
 			ui.Text(c, when).FontSize(12).TextColor(k.textOnGlass).SingleLine().Shrink(0)
-		case r.nth > 0 && n.browse.query == "":
+		case r.nth > 0 && b.query == "":
 			ui.Row(c).Shrink(0).AccessHidden(true).Children(func() { // design.md 11.10
 				keycaps(c, k, []string{"⌘", strconv.Itoa(r.nth)}, 12)
 			})
 		}
 	})
+	return fill
+}
+
+// rowMenu is the context menu of row i, the note id's (copy.md 16.4a):
+// Pin or Unpin, Copy as Markdown, then Delete Note, the keys the same as
+// the actions menu's. Opening it chooses the row; what it chose runs once
+// the list is built, the card staying.
+func (n *notesWindow) rowMenu(i int, id string) func(m *ui.Menu) {
+	b := &n.browse
+	return func(m *ui.Menu) {
+		b.menuAt = i
+		pin := locales.NotesPin()
+		if n.store.Pinned(id) {
+			pin = locales.NotesUnpin()
+		}
+		if m.Item(pin).ID("pin").Shortcut(ui.Cmd|ui.Shift, ui.KeyP).Chosen() {
+			b.act = func() { n.togglePin(id) }
+		}
+		if m.Item(locales.NotesCopyMarkdown()).ID("copy").Shortcut(ui.Cmd|ui.Shift, ui.KeyC).Chosen() {
+			b.act = func() { n.copyNote(id) }
+		}
+		m.Separator()
+		if m.Item(locales.NotesDelete()).ID("delete").Shortcut(ui.Ctrl, ui.KeyX).Chosen() {
+			b.act = func() { n.remove(id) }
+		}
+	}
 }
 
 // noteWhen says when note changed, as Browse Notes lists it: "Today
@@ -670,15 +686,12 @@ func (n *notesWindow) noteWhen(note *notes.Note) string {
 // browseLabel is what assistive technology reads of a row (copy.md 16.9):
 // "Groceries, Pinned, Today 14:05".
 func (n *notesWindow) browseLabel(r browseRow) string {
-	if r.title != "" {
-		return locales.SearchHeading(r.title)
-	}
 	title := r.m.Note.Title()
 	if title == "" {
 		title = locales.NotesUntitled()
 	}
 	when := n.noteWhen(r.m.Note)
-	if n.store.Pinned(r.m.Note.ID) {
+	if r.pinned {
 		return locales.NotesRowLabelPinned(title, when)
 	}
 	return locales.NotesRowLabel(title, when)

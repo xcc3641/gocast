@@ -8,6 +8,22 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
+## [Unreleased]
+
+- 浏览笔记（⌘P）里单击一行就打开，不用再双击；鼠标停在哪一行，哪一行浅浅地亮起来。
+- 置顶的笔记在标题左边带个小图钉；列表不再分「已置顶」「最近」两段，置顶的照样排在最前面。
+- 在浏览笔记里右键一行，可以置顶 / 取消置顶、拷贝为 Markdown、删除笔记，作用在右键的那一篇。
+- 笔记顶栏右边多了「⋯」按钮，点开就是 ⌘K 的操作菜单。
+- 浏览笔记、操作菜单和右上角的目录开着时，点它外面只会把它关上，不会顺手在笔记里放下光标、选中文字或拖动窗口；切到别的 App 或窗口时也会关上。
+- 删掉正在看的笔记后，换成列表里它下面那一篇（它是最后一篇就换成上面那篇），不再跳到最近的第一篇。
+
+- In Browse Notes (⌘P), one click opens a note instead of two, and the row under the pointer lights up.
+- Pinned notes show a small pin before their title. The list no longer splits into Pinned and Recent; pinned notes still come first.
+- Right-click a note in Browse Notes to pin or unpin it, copy it as Markdown, or delete it.
+- The notes window’s top bar has a new ⋯ button that opens the actions menu (⌘K).
+- With Browse Notes, the actions menu or the contents open, clicking outside only closes them; it no longer puts the caret in the note, selects text or moves the window. Switching to another app or window closes them too.
+- Deleting the note you’re viewing now shows the one below it in the list (or the one above, if it was last) instead of the newest note.
+
 ## [0.3.9] - 2026-12-10
 
 - 悬浮终端也可以跑在 herdr 里：在设置 › 悬浮终端 › 终端运行在里选 herdr，标签和分屏放进 herdr 里一个叫“Gocast”的地方，在任何终端里打开 herdr 都能接着用。Gocast 会自己在后台起 herdr，不用另外打开。

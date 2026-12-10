@@ -273,6 +273,10 @@ Automation can't cover these:
 - **English UI** (system language en).
 - **System actions** that can't be run on the dev Mac: lock, sleep, displays off, screen saver, restart, shut down, log out, quit all, empty trash, eject, toggle appearance, hidden files (Finder relaunches). Also the Automation prompt with its text in both languages, and the refusal notice after 不允许.
 - **Window actions** on real apps: apps with a minimum size (pinned to the target's top-left), apps that snap sizes (Terminal), full-screen windows, and two displays (next/previous, a window larger than the other screen).
+- **Notes window cards (design.md 11.6, 11.7):**
+  - with Browse Notes, the actions menu or the contents open, a click on the text only closes the card: no caret, no selection. A box under the cards covers the web view; the tests check where the page takes the pointer (`ui.Tester.WebViewAt`), not a real click into WKWebView;
+  - going to another app or window closes them (`OnBlur`);
+  - Browse Notes' right-click menu: automation can't choose an item of a system menu (`TestNotesBrowseRowMenu` chooses them through the tester).
 
 ## Updates (design.md 4.4, 4.5; copy.md 12)
 
