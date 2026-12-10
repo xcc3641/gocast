@@ -321,18 +321,24 @@ func (p *termPanel) view(c *ui.Context) {
 	root := ui.Column(c).Fill().Background(p.look.fill(c, k)).ObserveInput(p.hints.input)
 	panelOutline(root, k).Children(func() {
 		p.tabBar(c, k, hints)
+		t := p.currentTab()
+		// Rex, or herdr, out of reach, its tab says so in place of its
+		// terminals (design.md 4.4); the tab bar stays.
+		inHerdr := p.herdrCovers(t, c.Now())
+		covered := inHerdr || p.rexCovers(t, c.Now())
 		bottom := p.look.padBottom
 		if s != nil && p.hasCapsules(s) {
 			bottom = p.look.padCapsules // the last line and the cursor above the capsules
 		}
 		top, right, left := p.look.padTop, p.look.padRight, p.look.padLeft
+		if covered {
+			// What says so is centered in the whole room under the tab
+			// bar: no capsules show, and the terminal's padding is
+			// not its own.
+			top, bottom = 0, 0
+		}
 		area := ui.Column(c).Grow(1).Padding(top, right, bottom, left)
-		t := p.currentTab()
 		divider, overlay := p.look.splitColors(c, k)
-		// Rex, or herdr, out of reach, its tab says so in place of its
-		// terminals (design.md 4.4); the tab bar stays.
-		inHerdr := p.herdrCovers(t, c.Now())
-		covered := inHerdr || p.rexCovers(t, c.Now())
 		p.rexWake(c, t, c.Now())
 		p.herdrWake(c, t, c.Now())
 		if !covered {

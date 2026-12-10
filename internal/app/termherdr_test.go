@@ -368,3 +368,38 @@ func TestHerdrEmpty(t *testing.T) {
 		t.Errorf("↵: %d tries, still covered %v", tries, p.herdrCovers(p.tabs[0], time.Now()))
 	}
 }
+
+// What says herdr can't be reached is centered under the tab bar, the
+// plain terminal's tip, hidden under it, leaving it where it is
+// (design.md 4.4).
+func TestHerdrEmptyCentered(t *testing.T) {
+	inLocale(t, "en")
+	const w, h = 720, 400
+	for _, dismissed := range []bool{false, true} {
+		p, _, herdrH, _ := herdrPanel(t)
+		p.g.settings.PlainTipDismissed = dismissed
+		p.shown = true
+		p.keys++
+		s := &session{key: p.keys, host: herdrH, id: "w1:p1/t1", herdrOff: true}
+		p.tabs, p.active = []*tab{newTabOf(p.keys, s)}, 0
+		if p.hasCapsules(s) == dismissed {
+			t.Fatalf("dismissed %v: the tip shows %v", dismissed, p.hasCapsules(s))
+		}
+		tt := ui.NewTester(p.view, w, h)
+		tt.Frame()
+		text, ok := tt.Access(locales.TermHerdrUnreachable())
+		retry, ok2 := tt.AccessByRole(ui.RoleButton, locales.TermRexRetry())
+		if !ok || !ok2 {
+			t.Fatalf("dismissed %v: the block isn't shown", dismissed)
+		}
+		// The block runs from its 28 icon, 12 above the sentence, to the
+		// bottom of its buttons.
+		top := text.Bounds.Y - 12 - 28
+		bottom := retry.Bounds.Y + retry.Bounds.H
+		got := (top + bottom) / 2
+		want := float32(panelBorderWidth+tabBarH+h-panelBorderWidth) / 2
+		if d := got - want; d < -1 || d > 1 {
+			t.Errorf("dismissed %v: the block's middle at %.1f, want %.1f", dismissed, got, float64(want))
+		}
+	}
+}
