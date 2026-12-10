@@ -292,3 +292,16 @@ func TestCodeFenceInCode(t *testing.T) {
 		}
 	}
 }
+
+func TestPlainTitle(t *testing.T) {
+	// The title of a file as another editor may write it: CRLF, a byte
+	// order mark.
+	for md, want := range map[string]string{
+		"\uFEFF# BOM note\n\ntext": "BOM note",
+		"# CRLF\r\n\r\nbody\r\n":   "CRLF",
+	} {
+		if got := Plain(md); len(got) == 0 || got[0] != want {
+			t.Errorf("Plain(%q) = %q, want %q first", md, got, want)
+		}
+	}
+}

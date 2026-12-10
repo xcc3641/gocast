@@ -3,8 +3,9 @@ package app
 // The notes window (design.md 11): a floating window, one note at a time,
 // styled as it is written, saved as it pauses. notes.go is its state: the
 // notes, which shows, saving them, showing and hiding the window; the
-// view is in noteview.go, the editor's keys and find in noteedit.go, the
-// cards (Browse Notes, Cmd-K) in notecards.go.
+// view is in noteview.go, the editing area (a web page) in notepage.go,
+// find in notefind.go, the contents in notetoc.go, the cards (Browse
+// Notes, Cmd-K) in notecards.go.
 
 import (
 	"log"
@@ -12,11 +13,11 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/richtext"
 
 	"gocast/internal/notes"
 	"gocast/internal/settings"
@@ -81,17 +82,26 @@ var (
 	}
 )
 
-// noteDoc is a note as the window edits it: one Document a note, which
-// keeps its undo while another shows (design.md 11.4).
+// noteDoc is a note as the window edits it: its Markdown, as its file has
+// it, byte for byte (design.md 11.13). The page edits it, and keeps its
+// undo, selection and scroll while another shows, by its key.
 type noteDoc struct {
 	// id is its file's name, "" for a new note not written yet: one with
 	// no text is never written (design.md 11.1).
-	id  string
-	doc *richtext.Document
-	// place is where it was left, nil until it was shown in this run.
-	place *notePlace
-	// saved is the version of doc written last (or read); writing the
-	// version being written, failed the write that failed.
+	id string
+	// key is the note's on the page, for this run.
+	key  int
+	text string
+	// ver counts the changes of text, from 1 as read; seq is the last
+	// the page sent of it (NotesPage.Edited).
+	ver uint64
+	seq int
+	// base counts the texts Gocast gave the page, from 1 as read: one
+	// more as the file is read again. The page's edits are of one; those
+	// of another, made before it was shown the new text, are dropped.
+	base uint64
+	// saved is the version written last (or read); writing the version
+	// being written, failed the write that failed.
 	saved, writing uint64
 	failed         bool
 	// again: edited while being written, to write again once written.
@@ -99,20 +109,14 @@ type noteDoc struct {
 	// stamp is when its file changed as last read or written: changed
 	// since outside Gocast, it is read again.
 	stamp time.Time
-}
-
-// notePlace is where a note was left: its selection, and the paragraph
-// at the top of the view with how far below the view's top its lines
-// start.
-type notePlace struct {
-	anchor, caret int
-	para          int
-	top           float32
+	// disk is the version written last, or removed (its file gone): an
+	// older one is not written after it. Guarded by writeMu.
+	disk uint64
 }
 
 // dirty reports whether the note has text not written.
 func (d *noteDoc) dirty() bool {
-	return d.doc.Version() != d.saved && !(d.id == "" && d.doc.Text().Len() == 0)
+	return d.ver != d.saved && !(d.id == "" && d.text == "")
 }
 
 // notesWindow is the notes window.
@@ -121,6 +125,10 @@ type notesWindow struct {
 	win   *mygo.Window // nil in tests
 	store *notes.Store
 	docs  map[string]*noteDoc // the notes opened in this run, by ID
+	// byKey are those and the new notes, by their key on the page; keys
+	// the last key given.
+	byKey map[int]*noteDoc
+	keys  int
 	// cur is the note showing, nil for the empty state (no notes, the
 	// last deleted: design.md 11.8).
 	cur *noteDoc
@@ -136,31 +144,28 @@ type notesWindow struct {
 	// saveStop stops the save waiting.
 	saveStop func()
 
-	editor    ui.Handle
-	focusText bool // focus the editor in the next frame
-	composing bool // the input method composes in the editor
-	cmdDown   bool // Command held as the pointer went down: a link opens
-	typed     string
-	// What Spans and Space read of the text, as of version textVer.
-	text    richtext.Text
-	textVer uint64
-	textDoc *richtext.Document
-	styles  []richtext.ParagraphStyle
-	rules   []bool
-	paraAt  []int
-	design  noteDesign
-	// spansVer changes as the spans do (find, appearance, zoom), for the
-	// editor to lay the text out again.
-	spansVer int
-	scrolled bool         // the text is scrolled: the top bar's hairline shows
-	codeCopy noteCodeCopy // the copy button of a block of code
-	toc      noteToc      // the contents at the top right
+	// web is the editing area's web view (notepage.go), nil in tests;
+	// pageLoaded once its page said it is ready. styled is the look it
+	// was told last; sent, set by tests, sees every event it is sent.
+	web        *mygo.WebView
+	pageLoaded bool
+	styled     pageStyle
+	sent       func(name string, payload any)
+	focusText  bool // focus the editor in the next frame
+	design     noteLook
+	scrolled   bool    // the text is scrolled: the top bar's hairline shows
+	selected   string  // the text selected, on one line, as the page said
+	toc        noteToc // the contents at the top right
 	// pointerX and pointerY are where the pointer is in the window, as of
 	// this frame.
 	pointerX, pointerY float32
 	// The note and its version the view saw last: a change is an edit.
 	seenDoc *noteDoc
 	seenVer uint64
+
+	// writeMu orders the writes of the notes' files, on the main thread
+	// and off it, and their removals (notesWindow.write).
+	writeMu sync.Mutex
 
 	find    noteFind
 	browse  noteBrowse
@@ -191,6 +196,8 @@ func newNotesWindow(g *gocast) *notesWindow {
 		MinHeight:    notesMinHeight,
 		Content:      ui.View(n.view),
 	})
+	// The page loads now, to be painted as the window first shows.
+	n.newNotesPage()
 	// Closing hides it, as Esc and Cmd-W do; it stays as Gocast goes
 	// elsewhere (design.md 11.2).
 	n.win.OnClose(func(e *mygo.CloseEvent) {
@@ -206,7 +213,7 @@ func newNotesWindow(g *gocast) *notesWindow {
 // newNotesState is the notes window's state over the notes in dir,
 // without its window: newNotesWindow's, and the tests'.
 func newNotesState(g *gocast, dir string) *notesWindow {
-	n := &notesWindow{g: g, docs: map[string]*noteDoc{}, now: time.Now}
+	n := &notesWindow{g: g, docs: map[string]*noteDoc{}, byKey: map[int]*noteDoc{}, now: time.Now}
 	n.store = notes.Open(dir)
 	n.store.Trash = func(path string) error { return sysTrash(path) }
 	n.after = func(time.Duration, func()) func() { return func() {} }
@@ -312,7 +319,7 @@ func (n *notesWindow) hide() {
 	}
 	n.leave()
 	n.closeCards()
-	n.find.open = false
+	n.clearFind()
 	n.shown = false
 	if n.win == nil {
 		return
@@ -390,15 +397,41 @@ func (n *notesWindow) scan() {
 		note := n.store.Note(id)
 		switch {
 		case note == nil && d != n.cur:
-			delete(n.docs, id) // gone: opened again from its file, if it comes back
+			n.drop(d) // gone: opened again from its file, if it comes back
 		case note != nil && !d.dirty() && d.writing == 0 && note.Modified.After(d.stamp):
 			// Changed outside Gocast, not here: read again.
 			if md, err := notesRead(n.store.Path(id)); err == nil {
-				d.doc.SetText(notes.Decode(md, n.ruleInk))
-				d.saved, d.place = d.doc.Version(), nil
+				d.stamp = note.Modified
+				if md != d.text {
+					d.text = md
+					d.ver++
+					d.saved = d.ver
+					d.base++
+					if d == n.cur {
+						n.showOnPage()
+					}
+				}
 			}
 		}
 	}
+}
+
+// newDoc is a note to edit, of the file id ("" for a new note) with
+// text.
+func (n *notesWindow) newDoc(id, text string) *noteDoc {
+	n.keys++
+	d := &noteDoc{id: id, key: n.keys, text: text, ver: 1, saved: 1, base: 1}
+	n.byKey[d.key] = d
+	return d
+}
+
+// drop forgets a note opened, its file gone: the page too.
+func (n *notesWindow) drop(d *noteDoc) {
+	if n.docs[d.id] == d {
+		delete(n.docs, d.id)
+	}
+	delete(n.byKey, d.key)
+	toPage(n, notesForgetEvent, pageKey{Key: d.key})
 }
 
 // showLast shows the note shown last, else the first of the list; with
@@ -420,21 +453,22 @@ func (n *notesWindow) showLast() {
 // newNote shows a new note, the caret on its first line; the note
 // showing, if it has no text, is it (design.md 11.1).
 func (n *notesWindow) newNote() {
-	if d := n.cur; d != nil && d.doc.Text().Len() == 0 {
+	if d := n.cur; d != nil && d.text == "" {
 		if d.id != "" {
 			n.forget(d) // emptied: new again, its file gone
 		}
 		n.focusText = true
+		toPage(n, notesFocusEvent, pageKey{Key: d.key})
+		n.redraw()
 		return
 	}
 	n.leave()
-	n.cur = &noteDoc{doc: richtext.NewDocument(richtext.Text{})}
-	n.cur.saved = n.cur.doc.Version()
+	n.cur = n.newDoc("", "")
 	n.afterSwitch()
 }
 
 // showNote shows the note id, where it was left in this run, else the
-// caret at its end (design.md 11.4).
+// caret at its end (design.md 11.4): the page keeps where.
 func (n *notesWindow) showNote(id string) {
 	if n.cur != nil && n.cur.id == id {
 		return
@@ -446,8 +480,7 @@ func (n *notesWindow) showNote(id string) {
 			log.Printf("notes: %v", err)
 			return
 		}
-		d = &noteDoc{id: id, doc: richtext.NewDocument(notes.Decode(md, n.ruleInk))}
-		d.saved = d.doc.Version()
+		d = n.newDoc(id, md)
 		if note := n.store.Note(id); note != nil {
 			d.stamp = note.Modified
 		}
@@ -455,44 +488,33 @@ func (n *notesWindow) showNote(id string) {
 	}
 	n.leave()
 	n.cur = d
-	if d.place != nil {
-		p := d.place
-		d.doc.SetSelection(p.anchor, p.caret)
-		d.doc.ScrollToParagraph(p.para, ui.ScrollStart)
-		d.doc.ScrollBy(-p.top)
-	} else {
-		end := d.doc.Text().Len()
-		d.doc.SetSelection(end, end)
-	}
 	if err := n.store.SetLast(id); err != nil {
 		log.Printf("notes: %v", err)
 	}
 	n.afterSwitch()
 }
 
-// afterSwitch follows another note shown: the find bar finds in it, the
-// editor takes the focus.
+// afterSwitch follows another note shown: the page shows it, the find
+// bar finds in it, the editor takes the focus.
 func (n *notesWindow) afterSwitch() {
-	n.find.matches, n.find.match = nil, 0
-	n.spansVer++
+	n.find.match, n.find.count, n.find.counted, n.find.sent = 0, 0, false, nil
+	n.toc.heads, n.toc.cur, n.toc.typed = nil, -1, false
+	n.closeToc()
+	n.scrolled, n.selected = false, ""
 	n.focusText = true
+	n.showOnPage()
 	n.redraw()
 }
 
-// leave leaves the note showing: where it is left kept, written now;
-// a note with no text forgotten, its file gone (design.md 11.1).
+// leave leaves the note showing, written now (the page keeps where it
+// was left); a note with no text forgotten, its file gone (design.md
+// 11.1).
 func (n *notesWindow) leave() {
 	d := n.cur
 	if d == nil {
 		return
 	}
-	a, c := d.doc.Selection()
-	p := &notePlace{anchor: a, caret: c}
-	if vis := d.doc.VisibleParagraphs(); len(vis) > 0 {
-		p.para, p.top = vis[0].Index, vis[0].Top-notePadTop // from the text's top
-	}
-	d.place = p
-	if d.doc.Text().Len() == 0 {
+	if d.text == "" {
 		if d.id != "" {
 			n.forget(d)
 		}
@@ -503,12 +525,16 @@ func (n *notesWindow) leave() {
 
 // forget drops a note emptied: its file and its place in the list.
 func (n *notesWindow) forget(d *noteDoc) {
-	if err := n.store.Remove(d.id); err != nil {
+	n.writeMu.Lock()
+	d.disk = max(d.disk, d.ver) // a write of its text before is not to come after
+	err := n.store.Remove(d.id)
+	n.writeMu.Unlock()
+	if err != nil {
 		log.Printf("notes: %v", err)
 	}
 	delete(n.docs, d.id)
 	d.id = ""
-	d.saved = d.doc.Version()
+	d.saved = d.ver
 }
 
 // --- Saving ---
@@ -526,9 +552,8 @@ func (n *notesWindow) edited() {
 	})
 }
 
-// save writes the note as it is now, off the main thread (a long note
-// takes tens of milliseconds to encode), unless written already or being
-// written, when it is written again after.
+// save writes the note as it is now, off the main thread, unless
+// written already or being written, when it is written again after.
 func (n *notesWindow) save(d *noteDoc) {
 	if d == nil || !d.dirty() {
 		return
@@ -541,19 +566,37 @@ func (n *notesWindow) save(d *noteDoc) {
 		d.id = n.store.NewID(n.now())
 		n.docs[d.id] = d
 	}
-	text, ver, id, dir := d.doc.Text(), d.doc.Version(), d.id, n.store.Dir()
+	md, ver, id, dir := d.text, d.ver, d.id, n.store.Dir()
 	d.writing = ver
 	sysNotesBackground(n, func() func() {
-		md := notes.Encode(text)
-		err := notes.Write(dir, id, md)
-		return func() { n.written(d, ver, md, err) }
+		wrote, err := n.write(d, dir, id, ver, md)
+		return func() { n.written(d, ver, md, wrote, err) }
 	})
+}
+
+// write writes version ver of the note d to the file id, as md, unless a
+// newer one was written since, or the note removed: a save off the main
+// thread that ends after the main thread wrote the note (flush, flushOne)
+// does not write an older text over it. It reports whether it wrote.
+func (n *notesWindow) write(d *noteDoc, dir, id string, ver uint64, md string) (bool, error) {
+	n.writeMu.Lock()
+	defer n.writeMu.Unlock()
+	if ver <= d.disk {
+		return false, nil
+	}
+	if err := notes.Write(dir, id, md); err != nil {
+		return false, err
+	}
+	d.disk = ver
+	return true, nil
 }
 
 // written follows the write of version ver of the note, as md: the list
 // knows it; a write that failed shows the banner (design.md 11.5), the
-// first that succeeds after one says Saved.
-func (n *notesWindow) written(d *noteDoc, ver uint64, md string, err error) {
+// first that succeeds after one says Saved. Not wrote, a newer version
+// was written meanwhile on the main thread (flush, flushOne), which the
+// list knows, or the note removed.
+func (n *notesWindow) written(d *noteDoc, ver uint64, md string, wrote bool, err error) {
 	d.writing = 0
 	if err != nil {
 		log.Printf("notes: writing %s: %v", d.id, err)
@@ -564,14 +607,16 @@ func (n *notesWindow) written(d *noteDoc, ver uint64, md string, err error) {
 		n.redraw()
 		return
 	}
-	d.saved = ver
-	n.store.Written(d.id, md)
-	if note := n.store.Note(d.id); note != nil {
-		d.stamp = note.Modified
-	}
-	if d == n.cur {
-		if err := n.store.SetLast(d.id); err != nil {
-			log.Printf("notes: %v", err)
+	if wrote {
+		d.saved = max(d.saved, ver)
+		n.store.Written(d.id, md)
+		if note := n.store.Note(d.id); note != nil {
+			d.stamp = note.Modified
+		}
+		if d == n.cur {
+			if err := n.store.SetLast(d.id); err != nil {
+				log.Printf("notes: %v", err)
+			}
 		}
 	}
 	if d.failed {
@@ -629,14 +674,13 @@ func (n *notesWindow) flush() bool {
 			d.id = n.store.NewID(n.now())
 			n.docs[d.id] = d
 		}
-		md := notes.Encode(d.doc.Text())
-		if err := notes.Write(n.store.Dir(), d.id, md); err != nil {
+		if _, err := n.write(d, n.store.Dir(), d.id, d.ver, d.text); err != nil {
 			log.Printf("notes: writing %s: %v", d.id, err)
 			d.failed, ok = true, false
 			continue
 		}
-		d.saved = d.doc.Version()
-		n.store.Written(d.id, md)
+		d.saved = d.ver
+		n.store.Written(d.id, d.text)
 	}
 	return ok
 }
@@ -646,6 +690,11 @@ func (n *notesWindow) flush() bool {
 func (n *notesWindow) quitting(e *mygo.QuitEvent) {
 	if n.shown && n.win != nil {
 		n.keepFrame()
+	}
+	// The page's text as it is: what it sent last may not have come yet,
+	// nor what an input method composes.
+	if p, ok := sysPageNow(n); ok {
+		n.pageEdited(p.Key, p.Seq, p.Base, p.Text, false)
 	}
 	if n.flush() || e.SessionEnding {
 		return
@@ -679,7 +728,7 @@ func (n *notesWindow) togglePin(id string) {
 // pinCurrent pins or unpins the note showing, written first if new.
 func (n *notesWindow) pinCurrent() {
 	d := n.cur
-	if d == nil || d.doc.Text().Len() == 0 {
+	if d == nil || d.text == "" {
 		return
 	}
 	if d.id == "" || n.store.Note(d.id) == nil {
@@ -695,14 +744,13 @@ func (n *notesWindow) flushOne(d *noteDoc) {
 		d.id = n.store.NewID(n.now())
 		n.docs[d.id] = d
 	}
-	md := notes.Encode(d.doc.Text())
-	if err := notes.Write(n.store.Dir(), d.id, md); err != nil {
+	if _, err := n.write(d, n.store.Dir(), d.id, d.ver, d.text); err != nil {
 		log.Printf("notes: writing %s: %v", d.id, err)
 		d.failed = true
 		return
 	}
-	d.saved = d.doc.Version()
-	n.store.Written(d.id, md)
+	d.saved = d.ver
+	n.store.Written(d.id, d.text)
 }
 
 // remove moves the note id to the Trash (copy.md 16.5, no confirmation):
@@ -712,11 +760,19 @@ func (n *notesWindow) remove(id string) {
 	if n.cur != nil && n.cur.id == id && n.cur.dirty() {
 		n.flushOne(n.cur) // what the Trash keeps is all of it
 	}
-	if err := n.store.Delete(id); err != nil {
+	n.writeMu.Lock()
+	if d := n.docs[id]; d != nil {
+		d.disk = max(d.disk, d.ver) // a save under way does not bring it back
+	}
+	err := n.store.Delete(id)
+	n.writeMu.Unlock()
+	if err != nil {
 		log.Printf("notes: trashing %s: %v", id, err)
 		return
 	}
-	delete(n.docs, id)
+	if d := n.docs[id]; d != nil {
+		n.drop(d)
+	}
 	n.tell(notice{icon: "trash", text: locales.NotesTrashed()})
 	if n.cur != nil && n.cur.id == id {
 		n.cur = nil
@@ -730,7 +786,7 @@ func (n *notesWindow) remove(id string) {
 // removeCurrent deletes the note showing, unless it has no text.
 func (n *notesWindow) removeCurrent() {
 	d := n.cur
-	if d == nil || d.doc.Text().Len() == 0 {
+	if d == nil || d.text == "" {
 		return
 	}
 	if d.id == "" || n.store.Note(d.id) == nil {
@@ -757,14 +813,14 @@ func (n *notesWindow) showFirst() {
 	n.afterSwitch()
 }
 
-// copyMarkdown copies the note showing as Markdown; the window stays
-// (design.md 11.8).
+// copyMarkdown copies the note showing as Markdown, as its file has it;
+// the window stays (design.md 11.8).
 func (n *notesWindow) copyMarkdown() {
 	d := n.cur
-	if d == nil || d.doc.Text().Len() == 0 {
+	if d == nil || d.text == "" {
 		return
 	}
-	n.services.WriteClipboard(notes.Encode(d.doc.Text()))
+	n.services.WriteClipboard(d.text)
 	n.tell(notice{icon: "checkmark.circle", text: locales.NotesCopied()})
 }
 
@@ -792,7 +848,7 @@ func (n *notesWindow) zoom(step int) {
 	if pct != n.g.settings.Zoom() {
 		n.g.settings.SetZoom(pct)
 		n.g.saveSettings()
-		n.spansVer++
+		n.redraw() // the page follows (restyle)
 	}
 	n.tell(notice{icon: "textformat.size", text: locales.NotesZoom(strconv.Itoa(pct))})
 }
@@ -815,7 +871,3 @@ func (n *notesWindow) tell(nt notice) {
 	})
 	n.redraw()
 }
-
-// ruleInk is the color of the rules: the hairline of the appearance
-// shown.
-func (n *notesWindow) ruleInk() ui.Color { return n.design.k.hairline }

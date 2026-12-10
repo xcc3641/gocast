@@ -24,10 +24,17 @@
 //     and texts in scripts/notices/ are checked again.
 //   - The fonts embedded in internal/termfonts, for the terminal's Ghostty
 //     look: their license texts are kept beside them (termFonts below).
+//   - The notes editor's page, which internal/app embeds: the npm packages
+//     its build bundled, as internal/app/notesweb/bundled.json lists them
+//     (npm run build writes it), with their license texts kept in
+//     scripts/notices/notesweb/; and Liubai, which parts of the page are
+//     adapted from. A package bundled without a text there stops the
+//     program.
 //   - Go's own license, for the standard library and runtime.
 //
-// The output depends only on go.mod, go.sum, scripts/notices/ and the
-// license texts in internal/termfonts, so it is the same on every machine.
+// The output depends only on go.mod, go.sum, scripts/notices/, the
+// license texts in internal/termfonts and notesweb's bundled.json, so it
+// is the same on every machine.
 package main
 
 import (
@@ -244,6 +251,15 @@ func generate() ([]byte, error) {
 		}
 	}
 
+	// The notes editor's page, embedded by internal/app.
+	if _, ok := byPath[notesWebPkg]; ok {
+		rows, err := notesWebNotices(&body)
+		if err != nil {
+			return nil, err
+		}
+		summary = append(summary, rows...)
+	}
+
 	// Unicode data, used by CLDR and by uucode.
 	if unicode {
 		text, err := readText(filepath.Join(noticesDir, "unicode.LICENSE"))
@@ -338,6 +354,51 @@ var termFonts = []struct {
 			"Powerline Symbols (free license), Weather Icons (SIL OFL 1.1).",
 		"internal/termfonts/SymbolsNerdFont-LICENSE",
 	},
+}
+
+// notesWebPkg embeds the notes editor's page, built in notesWebDir.
+const (
+	notesWebPkg = "gocast/internal/app"
+	notesWebDir = "internal/app/notesweb"
+)
+
+// notesWebNotices writes the notices of the notes editor's page: the npm
+// packages bundled into its script, then Liubai.
+func notesWebNotices(body *strings.Builder) ([]row, error) {
+	data, err := os.ReadFile(filepath.Join(notesWebDir, "bundled.json"))
+	if err != nil {
+		return nil, err
+	}
+	var bundled []struct{ Name, Version, License string }
+	if err := json.Unmarshal(data, &bundled); err != nil {
+		return nil, fmt.Errorf("%s/bundled.json: %w", notesWebDir, err)
+	}
+	var rows []row
+	body.WriteString("## Notes editor\n\n")
+	body.WriteString("The notes window's editor, a page embedded in the Gocast executable (`internal/app/notesweb/dist`): CodeMirror 6 and the packages below, bundled into its script.\n\n")
+	for _, p := range bundled {
+		file := filepath.Join(noticesDir, "notesweb", strings.ReplaceAll(strings.TrimPrefix(p.Name, "@"), "/", "-")+".LICENSE")
+		text, err := readText(file)
+		if err != nil {
+			return nil, fmt.Errorf("the notes editor bundles %s %s: keep its license text in %s (%w)", p.Name, p.Version, file, err)
+		}
+		if id := classify(text); id != p.License {
+			return nil, fmt.Errorf("%s: %s says %s, its text is %s: check it", file, p.Name, p.License, id)
+		}
+		fmt.Fprintf(body, "### %s %s\n\n", p.Name, p.Version)
+		fmt.Fprintf(body, "https://www.npmjs.com/package/%s\n\n", p.Name)
+		writeText(body, text)
+		rows = append(rows, row{p.Name + " (in the notes editor)", p.Version, p.License})
+	}
+	text, err := readText(filepath.Join(noticesDir, "notesweb", "liubai.LICENSE"))
+	if err != nil {
+		return nil, err
+	}
+	body.WriteString("### Liubai\n\n")
+	body.WriteString("Parts of the notes editor (its Markdown commands, paste, keymap and build) are adapted from Liubai, https://github.com/echoVic/liubai.\n\n")
+	writeText(body, text)
+	rows = append(rows, row{"Liubai (adapted in the notes editor)", "", "MIT"})
+	return rows, nil
 }
 
 // deps lists the packages compiled into the app for darwin/arm64.

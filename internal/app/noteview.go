@@ -1,16 +1,14 @@
 package app
 
 // The notes window's view (design.md 11.2 to 11.8): the top bar, the find
-// bar, the banner of a note not saved, the editor or the empty state, the
-// notices, and the cards over them.
+// bar, the banner of a note not saved, the editor (a web page) or the
+// empty state, the notices, and the cards over them.
 
 import (
 	"strconv"
-	"strings"
 
 	"github.com/egoist/mygo/plugins/sfsymbols"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/richtext"
 
 	"gocast/locales"
 )
@@ -19,8 +17,8 @@ import (
 const (
 	noteButtonSize = 28
 	noteTitleInset = 76 // the title's room from either side: the buttons'
-	noteTextMax    = 680
-	notePadX       = 24
+	// The text's room above and below: 4 in the page (notesweb's
+	// editor.css), the rest below it, where the text scrolled is cut.
 	notePadTop     = 4
 	notePadBottom  = 20
 	findBarHeight  = 40
@@ -36,12 +34,9 @@ func (n *notesWindow) view(c *ui.Context) {
 	n.services = c.Services()
 	n.follow(c, k)
 	n.shortcuts(c)
-	if d := n.cur; d != nil {
-		n.snapshot(d.doc)
-		n.findAll()
-	}
+	n.findAll()
 	w, h := c.Size()
-	root := ui.Column(c).Fill().Background(glassFill(c, k, terminalTint)).ObserveInput(n.observe)
+	root := ui.Column(c).Fill().Background(glassFill(c, k, terminalTint))
 	n.pointerX, n.pointerY, _ = root.PointerPosition()
 	panelOutline(root, k).Children(func() {
 		n.topBar(c, k)
@@ -75,23 +70,33 @@ func (n *notesWindow) view(c *ui.Context) {
 	}
 }
 
+// noteLook is what the page's look follows: the zoom (1 for 100%), the
+// appearance and its tokens, the accent, and the window's glass tint,
+// which the page paints itself.
+type noteLook struct {
+	zoom   float32
+	k      tokens
+	dark   bool
+	accent ui.Color
+	glass  ui.Color
+}
+
 // follow follows what the text is styled by: the appearance, the accent
-// and the zoom; the text is laid out again as they change.
+// and the zoom, which the page is told as they change, live.
 func (n *notesWindow) follow(c *ui.Context, k tokens) {
 	dark := c.Theme().Dark
 	base := ui.LightTheme()
 	if dark {
 		base = ui.DarkTheme()
 	}
-	d := noteDesign{zoom: float32(n.g.settings.Zoom()) / 100, k: k, dark: dark, accent: base.WithPreferences(c.Preferences()).Accent}
-	if d != n.design {
-		n.design = d
-		n.spansVer++
-	}
+	n.design = noteLook{zoom: float32(n.g.settings.Zoom()) / 100, k: k, dark: dark, accent: base.WithPreferences(c.Preferences()).Accent,
+		glass: glassFill(c, k, terminalTint)}
+	n.restyle()
 }
 
-// shortcuts are the window's keys where the editor has not the focus (it
-// takes them itself, in onKey), Esc, and Return in the empty state.
+// shortcuts are the window's keys, Esc, and Return in the empty state:
+// the page leaves the window's keys, which come here with the native
+// UI's.
 func (n *notesWindow) shortcuts(c *ui.Context) {
 	for _, wk := range windowKeys {
 		if c.Shortcut(wk.mods, wk.key) {
@@ -106,21 +111,13 @@ func (n *notesWindow) shortcuts(c *ui.Context) {
 	}
 }
 
-// noteTitle is a note's title as the top bar shows it: its first line,
-// without a rule, trimmed (copy.md 16.2: its marks are not in the text).
-func noteTitle(t richtext.Text) string {
-	_, end := t.ParagraphRange(0)
-	s := strings.ReplaceAll(t.Slice(0, end).String(), string(richtext.ObjectReplacement), "")
-	return strings.TrimSpace(s)
-}
-
 // title is the top bar's: the note's, Untitled for none, nothing in the
 // empty state.
 func (n *notesWindow) title() string {
 	if n.cur == nil {
 		return ""
 	}
-	if t := noteTitle(n.cur.doc.Text()); t != "" {
+	if t := noteTitle(n.cur.text); t != "" {
 		return t
 	}
 	return locales.NotesUntitled()
@@ -128,14 +125,13 @@ func (n *notesWindow) title() string {
 
 // topBar draws the top bar (design.md 11.3): the title in the middle of
 // the window, Browse and New at the right; a handle that moves the
-// window, which takes the tint and a hairline while the text is scrolled
-// under it.
+// window, with a hairline at its bottom while the text is scrolled. The
+// text stops at the bar's bottom (the page starts there), so the bar
+// takes no tint of its own: on the window's one, it is the glass the
+// page lays under the text (editor.css), not a lighter band.
 func (n *notesWindow) topBar(c *ui.Context, k tokens) {
 	c.Key("topBar")
 	bar := ui.Box(c).Height(notesBarHeight).Shrink(0).DragWindow()
-	if n.scrolled {
-		bar.Background(glassFill(c, k, terminalTint))
-	}
 	bar.Children(func() {
 		pinned := n.cur != nil && n.cur.id != "" && n.store.Pinned(n.cur.id)
 		ui.Row(c).Absolute().Left(noteTitleInset).Right(noteTitleInset).Top(0).Bottom(0).
@@ -177,82 +173,36 @@ func roundButtonSized(c *ui.Context, k tokens, symbol, tip string, on bool, size
 	return b
 }
 
-// editorArea draws the note's text (design.md 11.4): 24 from the sides,
-// at most 680 wide in the middle. The editor goes from edge to edge, the
-// room around the text inside it (its theme's Padding), for the text to
-// scroll under the top bar and the scroll bar to be at the window's
-// edge; only the bottom's room is outside it, as Padding's is the same
-// above and below. The column around it clips it at the top bar's bottom
-// edge (design.md 11.3): the editor paints a line partly scrolled out
-// whole, its own Clip holding only children, and the text would show
-// over the bar.
+// editorArea draws the note's text (design.md 11.4, 11.13): the page,
+// from the window's sides to the room below the text, where the text
+// scrolled is cut as the top bar cuts it above (11.3); the page lays the
+// text out 24 from the sides, at most 680 wide in the middle, 4 from its
+// top. With no web view (tests), an empty box in its place.
+//
+// The room below is 16, not 16 less the outline's 0.5 as the other
+// rooms are: the page's box must be whole points tall (the window's
+// height, less the outline's 0.5 twice, the top bar's 44 and this), or
+// the web view, rounded down, leaves a line of the bare material, which
+// nothing paints, under the text.
 func (n *notesWindow) editorArea(c *ui.Context, k tokens) {
-	d := n.cur
-	// The window's outline insets what is in it by its width: the text is
-	// 24 from the window's edge, not the outline's.
-	w, _ := c.Size()
-	th := n.design.theme()
-	th.Padding = [2]float32{max(notePadX-panelBorderWidth, (w-2*panelBorderWidth-noteTextMax)/2), notePadTop}
-	ui.Column(c).Grow(1).Shrink(1).Clip().Padding(0, 0, notePadBottom-notePadTop-panelBorderWidth, 0).Children(func() {
-		opts := richtext.EditorOptions{
-			Label:        locales.NotesEditorLabel(n.title()),
-			Placeholder:  locales.NotesPlaceholder(),
-			Font:         n.design.font(),
-			Theme:        th,
-			OnKey:        n.onKey,
-			OnCommand:    n.onCommand,
-			OnLink:       n.openLink,
-			Spans:        n.spans,
-			SpansVersion: n.spansVer,
-			Space:        n.space,
+	ui.Column(c).Grow(1).Shrink(1).AlignItems(ui.Stretch).Padding(0, 0, notePadBottom-notePadTop, 0).Children(func() {
+		var e ui.Element
+		if n.web != nil {
+			e = ui.WebView(c, n.web).Grow(1).Shrink(1).MinHeight(0)
+		} else {
+			e = ui.Box(c).Grow(1).Shrink(1).MinHeight(0)
 		}
-		n.tocBefore(c, d, th.Padding[0])
-		c.Key(d) // a view a note: each keeps its scroll
-		// Editor, for Padding, without its field's look.
-		e := richtext.Editor(c, d.doc, opts).Bind(&n.editor).Grow(1).
-			Background(ui.Transparent).Border(0, ui.Transparent).Radius(0).MinHeight(0)
+		n.toc.ed = e.Bounds()
 		if n.focusText && !n.browse.open && !n.menu.open && !n.find.focus {
 			n.focusText = false
-			e.Focus(ui.FocusOptions{PreventScroll: true})
-		}
-		if v := d.doc.Version(); v != n.seenVer || d != n.seenDoc {
-			if d == n.seenDoc {
-				if e.Changed() {
-					n.afterEdit(d.doc) // typed: its shortcuts, then saved soon
-				} else {
-					n.edited() // a format's key, undo: saved soon
-				}
+			if n.web != nil {
+				n.web.Focus()
 			}
-			n.seenDoc, n.seenVer = d, d.doc.Version()
+			if d := n.cur; d != nil {
+				toPage(n, notesFocusEvent, pageKey{Key: d.key})
+			}
 		}
-		n.codeCopyButton(c, k, e, d, th.Padding[0])
-		n.tocAfter(e, d, th.Padding[0])
-		vis := d.doc.VisibleParagraphs()
-		n.scrolled = len(vis) > 0 && (vis[0].Index > 0 || vis[0].Top < notePadTop-0.5)
 	})
-}
-
-// onCommand takes the menus' Paste as ⌘V and Paste and Match Style as
-// ⇧⌘V, as the keys do where the menu bar does not take them: a URL over
-// a selection links it (design.md 11.9), another app's copy keeps the
-// note's formats, and in a block of code the text pastes as code.
-func (n *notesWindow) onCommand(name string) bool {
-	if n.cur == nil {
-		return false
-	}
-	mods := ui.Cmd
-	switch name {
-	case "paste":
-	case "pasteAndMatchStyle":
-		mods |= ui.Shift
-	default:
-		return false
-	}
-	if fn := n.formatKey(n.cur.doc, ui.KeyV, mods); fn != nil {
-		fn()
-		return true
-	}
-	return false
 }
 
 // findBar draws the find bar (design.md 11.4): the field, the count, the
@@ -271,18 +221,17 @@ func (n *notesWindow) findBar(c *ui.Context, k tokens) {
 			if in.Changed() {
 				f.match = 0
 				n.findAll()
-				n.showMatch()
 			}
 			if f.focus {
 				f.focus = false
 				in.Focus()
 			}
 		})
-		if f.query != "" {
-			if len(f.matches) == 0 {
+		if f.query != "" && f.counted {
+			if f.count == 0 {
 				ui.Text(c, locales.NotesFindNone()).FontSize(12).TextColor(k.danger).SingleLine().Shrink(0).Role(ui.RoleStatus)
 			} else {
-				i, all := strconv.Itoa(f.match+1), strconv.Itoa(len(f.matches))
+				i, all := strconv.Itoa(f.match+1), strconv.Itoa(f.count)
 				ui.Text(c, locales.NotesFindCount(i, all)).FontSize(12).TextColor(k.textOnGlass).FontFeatures("tnum").
 					SingleLine().Shrink(0).Label(locales.NotesFindCountSpoken(i, all))
 			}

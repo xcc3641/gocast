@@ -19,11 +19,20 @@ import (
 var notesNow = time.Date(2026, 11, 13, 15, 0, 0, 0, time.Local)
 
 // notesTest is the notes window without its window, over a folder of the
-// test's, its timers held until fire runs them.
+// test's, its timers held until fire runs them. Its page is the test: it
+// keeps what the page is sent, and edits as the page would.
 type notesTest struct {
 	*notesWindow
 	tt     *ui.Tester
 	timers []*func()
+	events []pageEvent
+	seq    int
+}
+
+// pageEvent is an event sent to the page.
+type pageEvent struct {
+	name    string
+	payload any
 }
 
 // notesTester opens the notes window over the notes md (by ID, written
@@ -44,6 +53,7 @@ func notesTesterIn(t *testing.T, locale string, md ...string) *notesTest {
 	n := newNotesState(g, dir)
 	n.now = func() time.Time { return notesNow }
 	nt := &notesTest{notesWindow: n}
+	n.sent = func(name string, payload any) { nt.events = append(nt.events, pageEvent{name, payload}) }
 	n.after = func(_ time.Duration, fn func()) func() {
 		f := &fn
 		nt.timers = append(nt.timers, f)
@@ -97,13 +107,29 @@ func (nt *notesTest) key(mods ui.Modifiers, key ui.Key) {
 	nt.frame()
 }
 
-// typ types s a rune at a time, as a keyboard does: richtext's Markdown
-// and the window's shortcuts follow what each key typed.
+// typ types s at the end of the note showing, a rune at a time, as the
+// page tells each key's text.
 func (nt *notesTest) typ(s string) {
 	for _, r := range s {
-		nt.tt.Type(string(r))
-		nt.frame()
+		nt.edit(nt.cur.text+string(r), true)
 	}
+}
+
+// edit is the page saying the note showing's text is text now.
+func (nt *notesTest) edit(text string, typed bool) {
+	nt.seq++
+	nt.pageEdited(nt.cur.key, nt.seq, nt.cur.base, text, typed)
+	nt.frame()
+}
+
+// last is the last event named name sent to the page, nil for none.
+func (nt *notesTest) last(name string) any {
+	for i := len(nt.events) - 1; i >= 0; i-- {
+		if nt.events[i].name == name {
+			return nt.events[i].payload
+		}
+	}
+	return nil
 }
 
 // files are the notes' files in the folder, as they are, by ID.
@@ -128,7 +154,7 @@ func (nt *notesTest) text() string {
 	if nt.cur == nil {
 		return "<none>"
 	}
-	return nt.cur.doc.Text().String()
+	return nt.cur.text
 }
 
 // useFakeTrash moves the notes deleted to a folder of the test's, and
@@ -143,19 +169,17 @@ func useFakeTrash(t *testing.T) string {
 }
 
 func TestNotesTypingSaves(t *testing.T) {
-	// What is typed is written once the typing pauses, as Markdown; the
-	// top bar's title follows the first line, without its marks
-	// (design.md 11.3, copy.md 16.2).
+	// What is typed is written once the typing pauses, the page's text as
+	// it is; the top bar's title follows the first line, without its
+	// marks (design.md 11.3, 11.13, copy.md 16.2).
 	nt := notesTester(t)
-	nt.typ("# Groceries")
-	nt.key(0, ui.KeyEnter)
-	nt.typ("- milk")
+	nt.typ("# Groceries\n- milk")
 	if got := nt.files(t); len(got) != 0 {
 		t.Fatalf("written before the pause: %q", got)
 	}
 	nt.fire()
 	got := nt.files(t)
-	if len(got) != 1 || got[nt.cur.id] != "# Groceries\n- milk\n" {
+	if len(got) != 1 || got[nt.cur.id] != "# Groceries\n- milk" {
 		t.Fatalf("written: %q", got)
 	}
 	if h, ok := nt.tt.AccessByRole(ui.RoleHeading, "Groceries"); !ok {
@@ -170,7 +194,7 @@ func TestNotesTypingSaves(t *testing.T) {
 	nt.typ(" and eggs")
 	nt.typ("!")
 	nt.fire()
-	if got := nt.files(t)[nt.cur.id]; got != "# Groceries\n- milk and eggs!\n" {
+	if got := nt.files(t)[nt.cur.id]; got != "# Groceries\n- milk and eggs!" {
 		t.Errorf("again: %q", got)
 	}
 	// No notice for a save (copy.md 16: normal saves show no text).
@@ -191,7 +215,7 @@ func TestNotesEmptiedForgotten(t *testing.T) {
 	if _, ok := nt.files(t)[id]; !ok {
 		t.Fatal("not written")
 	}
-	nt.key(0, ui.KeyBackspace)
+	nt.edit("", false)
 	nt.key(ui.Cmd, ui.KeyN) // left for a new note
 	nt.fire()
 	if _, ok := nt.files(t)[id]; ok || nt.store.Note(id) != nil {
@@ -313,7 +337,7 @@ func TestNotesSaveFailed(t *testing.T) {
 	if tt.HasText(locales.NotesSaveFailed()) || nt.notice == nil || nt.notice.text != locales.NotesSaved() {
 		t.Errorf("after Try Again: %q, notice %+v", tt.Texts(), nt.notice)
 	}
-	if got := nt.files(t)[nt.cur.id]; got != "hello\n" {
+	if got := nt.files(t)[nt.cur.id]; got != "hello" {
 		t.Errorf("written %q", got)
 	}
 	e = &mygo.QuitEvent{}
@@ -329,7 +353,7 @@ func TestNotesQuitWrites(t *testing.T) {
 	nt.typ("not yet")
 	e := &mygo.QuitEvent{}
 	nt.quitting(e)
-	if e.DefaultPrevented() || nt.files(t)[nt.cur.id] != "not yet\n" {
+	if e.DefaultPrevented() || nt.files(t)[nt.cur.id] != "not yet" {
 		t.Errorf("prevented %v, files %q", e.DefaultPrevented(), nt.files(t))
 	}
 }
@@ -357,7 +381,7 @@ func TestNotesQuitKey(t *testing.T) {
 	if nt.shown || quits != 0 {
 		t.Fatalf("⌘Q in the notes window: shown %v, quit %d times", nt.shown, quits)
 	}
-	if got := nt.files(t)[noteID(0)]; got != "Groceriesx\n" {
+	if got := nt.files(t)[noteID(0)]; got != "Groceries\nx" {
 		t.Errorf("not written as it hid: %q", got)
 	}
 	// Another window has the keyboard, the notes showing behind it.
@@ -413,20 +437,364 @@ func TestPanelQuitKey(t *testing.T) {
 	}
 }
 
-func TestNotesIME(t *testing.T) {
-	// While the input method composes, the keys are its, find's
-	// highlights wait, and what it commits is written.
-	nt := notesTester(t)
-	nt.tt.Compose("bei", 3)
-	nt.frame()
-	if !nt.composing {
-		t.Fatal("not composing")
+func TestNotesOpenWritesNothing(t *testing.T) {
+	// A note opened and left as it was is not written: its file keeps
+	// its bytes and its time, CRLF, a BOM, no final newline and all; the
+	// page gets the file's text as it is (design.md 11.13).
+	files := []string{
+		"# Plan\r\n\r\n- [ ] one\r\n- [x] two\r\n",
+		"\uFEFF# BOM\n\ntext",
+		"no final newline\n***\nSetext\n===\n\ttab  \n",
 	}
-	nt.key(ui.Cmd, ui.KeyN) // still a key of the window's: the editor took no text
-	nt.tt.Compose("", 0)
-	nt.typ("备忘")
+	nt := notesTester(t, files...)
+	before := map[string]time.Time{}
+	for i := range files {
+		info, err := os.Stat(nt.store.Path(noteID(i)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		before[noteID(i)] = info.ModTime()
+	}
+	for i := range files {
+		nt.showNote(noteID(i))
+		nt.frame()
+		show, _ := nt.last("notes.show").(pageShow)
+		if show.Text != files[i] || show.Key != nt.cur.key {
+			t.Errorf("shown %q (key %d), want %q (key %d)", show.Text, show.Key, files[i], nt.cur.key)
+		}
+		// The page says the text it has, as it does once composing ends.
+		nt.edit(files[i], false)
+	}
+	nt.hide()
 	nt.fire()
-	if got := nt.files(t)[nt.cur.id]; got != "备忘\n" {
+	e := &mygo.QuitEvent{}
+	nt.quitting(e)
+	for i, want := range files {
+		id := noteID(i)
+		if got := nt.files(t)[id]; got != want {
+			t.Errorf("%s: %q, want %q", id, got, want)
+		}
+		info, _ := os.Stat(nt.store.Path(id))
+		if !info.ModTime().Equal(before[id]) {
+			t.Errorf("%s written: mtime %v, was %v", id, info.ModTime(), before[id])
+		}
+	}
+}
+
+func TestNotesWritesTheText(t *testing.T) {
+	// An edit writes the page's text byte for byte: its line breaks, its
+	// BOM, its spaces.
+	nt := notesTester(t, "\uFEFFa\r\nb\r\n")
+	nt.edit("\uFEFFa\r\nb\r\nc  \r\n", true)
+	nt.fire()
+	if got := nt.files(t)[noteID(0)]; got != "\uFEFFa\r\nb\r\nc  \r\n" {
 		t.Errorf("written %q", got)
+	}
+	// An edit the page sent before the last, come after it, is dropped.
+	key := nt.cur.key
+	nt.pageEdited(key, nt.seq-1, 1, "stale", true)
+	if nt.cur.text == "stale" {
+		t.Error("an older edit taken")
+	}
+	// An edit of a note left is its, written at once.
+	nt.key(ui.Cmd, ui.KeyN)
+	nt.seq++
+	nt.pageEdited(key, nt.seq, 1, "late", true)
+	nt.fire()
+	if got := nt.files(t)[noteID(0)]; got != "late" {
+		t.Errorf("late edit: %q", got)
+	}
+}
+
+func TestNotesPageLoadedAgain(t *testing.T) {
+	// A page loaded again (its process gone) counts its edits from 1
+	// again: they are taken, and it is shown the note as Gocast has it.
+	nt := notesTester(t, "one")
+	nt.typ("!?")
+	nt.pageReady()
+	if s, _ := nt.last("notes.show").(pageShow); s.Text != "one!?" {
+		t.Errorf("shown %+v", s)
+	}
+	nt.seq = 0
+	nt.edit("one!?.", true)
+	nt.fire()
+	if got := nt.files(t)[noteID(0)]; nt.text() != "one!?." || got != "one!?." {
+		t.Errorf("after the page loaded again: %q, written %q", nt.text(), got)
+	}
+}
+
+func TestNotesEditsOfABase(t *testing.T) {
+	// An edit the page made before it was shown the note read again from
+	// its file (changed outside Gocast) is dropped: the text read is
+	// kept, and written as it is edited next.
+	nt := notesTester(t, "one", "two")
+	a := nt.cur.key
+	writeNote(t, nt.store.Dir(), noteID(0), "one, changed", notesNow.Add(time.Hour))
+	nt.hide()
+	nt.open(notesShow)
+	nt.frame()
+	if s, _ := nt.last("notes.show").(pageShow); s.Key != a || s.Base != 2 || s.Text != "one, changed" {
+		t.Fatalf("shown %+v", s)
+	}
+	nt.seq++
+	nt.pageEdited(a, nt.seq, 1, "one!", true) // typed before the page was shown it
+	nt.fire()
+	if got := nt.files(t)[noteID(0)]; nt.text() != "one, changed" || got != "one, changed" {
+		t.Errorf("an edit of the text before taken: %q, written %q", nt.text(), got)
+	}
+	nt.edit("one, changed!", true)
+	nt.fire()
+	if got := nt.files(t)[noteID(0)]; got != "one, changed!" {
+		t.Errorf("written %q", got)
+	}
+
+	// A note shown again before its last edit came: the page keeps its
+	// text (the base the same), and the edit is taken as it comes.
+	nt.seq++
+	late := nt.seq // "one, changed!?", on its way
+	nt.showNote(noteID(1))
+	nt.frame()
+	nt.showNote(noteID(0))
+	nt.frame()
+	if s, _ := nt.last("notes.show").(pageShow); s.Key != a || s.Base != 2 {
+		t.Errorf("shown again %+v", s)
+	}
+	nt.pageEdited(a, late, 2, "one, changed!?", true)
+	nt.fire()
+	if got := nt.files(t)[noteID(0)]; nt.text() != "one, changed!?" || got != "one, changed!?" {
+		t.Errorf("the late edit: %q, written %q", nt.text(), got)
+	}
+}
+
+func TestNotesQuitTakesThePage(t *testing.T) {
+	// Quitting asks the page for its text: an edit not come yet, or what
+	// an input method composes, is written; the edits sent before it,
+	// come after, are dropped.
+	nt := notesTester(t, "one")
+	nt.typ("!")
+	key, base, seq := nt.cur.key, nt.cur.base, nt.seq
+	old := sysPageNow
+	sysPageNow = func(*notesWindow) (pageNow, bool) {
+		return pageNow{Key: key, Seq: seq + 2, Base: base, Text: "one!?测试"}, true
+	}
+	t.Cleanup(func() { sysPageNow = old })
+	e := &mygo.QuitEvent{}
+	nt.quitting(e)
+	if got := nt.files(t)[noteID(0)]; e.DefaultPrevented() || got != "one!?测试" {
+		t.Errorf("prevented %v, written %q", e.DefaultPrevented(), got)
+	}
+	nt.pageEdited(key, seq+1, base, "one!?", true)
+	if nt.text() != "one!?测试" {
+		t.Errorf("an older edit taken: %q", nt.text())
+	}
+}
+
+func TestNotesSaveUnderWay(t *testing.T) {
+	// A save under way off the main thread as the note is written on it
+	// (quitting, deleting) does not write its older text after, nor
+	// bring back a note deleted.
+	trash := useFakeTrash(t)
+	nt := notesTester(t, "one", "two")
+	var works []func() func()
+	old := sysNotesBackground
+	sysNotesBackground = func(_ *notesWindow, work func() func()) { works = append(works, work) }
+	t.Cleanup(func() { sysNotesBackground = old })
+	nt.typ("!")
+	nt.fire() // the save of "one!" under way
+	nt.typ("?")
+	nt.quitting(&mygo.QuitEvent{})
+	if len(works) != 1 {
+		t.Fatalf("%d saves under way", len(works))
+	}
+	works[0]()()
+	if got := nt.files(t)[noteID(0)]; got != "one!?" || nt.cur.dirty() {
+		t.Errorf("written %q, dirty %v", got, nt.cur.dirty())
+	}
+	if note := nt.store.Note(noteID(0)); note == nil || note.Title() != "one!?" {
+		t.Errorf("listed %+v", note)
+	}
+
+	works = nil
+	nt.typ(".")
+	nt.fire() // the save of "one!?." under way
+	nt.key(ui.Ctrl, ui.KeyX)
+	for _, w := range works {
+		w()()
+	}
+	if got, ok := nt.files(t)[noteID(0)]; ok {
+		t.Errorf("deleted, then written: %q", got)
+	}
+	if data, err := os.ReadFile(filepath.Join(trash, noteID(0)+notes.Ext)); err != nil || string(data) != "one!?." {
+		t.Errorf("in the Trash: %q, %v", data, err)
+	}
+}
+
+func TestNotesPageShows(t *testing.T) {
+	// The page is shown each note by its key, which keeps its undo and
+	// place there; a note deleted is forgotten there too.
+	useFakeTrash(t)
+	nt := notesTester(t, "one", "two")
+	first := nt.cur.key
+	nt.showNote(noteID(1))
+	nt.frame()
+	if s := nt.last("notes.show").(pageShow); s.Text != "two" || s.Key == first || !s.Focus {
+		t.Errorf("shown %+v", s)
+	}
+	nt.showNote(noteID(0))
+	nt.frame()
+	if s := nt.last("notes.show").(pageShow); s.Key != first {
+		t.Errorf("shown again with key %d, want %d", s.Key, first)
+	}
+	nt.key(ui.Ctrl, ui.KeyX)
+	if f, _ := nt.last("notes.forget").(pageKey); f.Key != first {
+		t.Errorf("forget: %+v", nt.last("notes.forget"))
+	}
+	// A note changed outside Gocast is shown anew as the window opens.
+	writeNote(t, nt.store.Dir(), noteID(1), "two, changed", notesNow.Add(time.Hour))
+	nt.hide()
+	nt.open(notesShow)
+	nt.frame()
+	if s := nt.last("notes.show").(pageShow); s.Text != "two, changed" {
+		t.Errorf("after an outside change: %+v", s)
+	}
+}
+
+func TestNotesPageStyle(t *testing.T) {
+	// The page is told the look: the zoom, the colors, the names; again
+	// as the zoom changes.
+	nt := notesTester(t, "one")
+	nt.pageLoaded = true // as if the page said Ready
+	nt.styled = pageStyle{}
+	nt.frame()
+	s, ok := nt.last("notes.style").(pageStyle)
+	if !ok || s.Zoom != 1 || s.Vars["accent"] == "" || s.Vars["text"] != "#1d1d1f" || s.Placeholder != locales.NotesPlaceholder() {
+		t.Fatalf("style: %+v", s)
+	}
+	if s.Editor != locales.NotesEditorLabel("one") || s.TodoDone != locales.NotesTodoDone() {
+		t.Errorf("names: %+v", s)
+	}
+	nt.key(ui.Cmd, ui.KeyEqual)
+	if s := nt.last("notes.style").(pageStyle); s.Zoom <= 1 {
+		t.Errorf("zoom: %v", s.Zoom)
+	}
+}
+
+func TestNotesFind(t *testing.T) {
+	// ⌘F asks the page to find; its count shows; Return steps, wrapping;
+	// Esc closes the bar, the match shown selected (design.md 11.4).
+	nt := notesTester(t, "milk, more milk")
+	nt.pageReport(NotesReport{Key: nt.cur.key, Current: -1, Selected: "milk"})
+	nt.key(ui.Cmd, ui.KeyF)
+	f, _ := nt.last("notes.find").(pageFind)
+	if !nt.find.open || f.Query != "milk" || f.Key != nt.cur.key || !f.Scroll {
+		t.Fatalf("find: open %v, sent %+v", nt.find.open, f)
+	}
+	nt.pageFound(nt.cur.key, "milk", 2, 0)
+	nt.frame()
+	if !slices.Contains(nt.tt.Texts(), locales.NotesFindCountSpoken("1", "2")) {
+		t.Errorf("count: %q", nt.tt.Texts())
+	}
+	nt.stepFind(1)
+	nt.stepFind(1)
+	if f := nt.last("notes.find").(pageFind); f.Current != 0 || nt.find.match != 0 {
+		t.Errorf("wrapped to %d (%d)", f.Current, nt.find.match)
+	}
+	// What the page found of another query is not this one's.
+	nt.pageFound(nt.cur.key, "mil", 5, 0)
+	if nt.find.count != 2 {
+		t.Errorf("count of another query: %d", nt.find.count)
+	}
+	nt.stepFind(-1)
+	nt.closeFind()
+	if f := nt.last("notes.find").(pageFind); !f.Select || f.Query != "milk" || f.Current != 1 || nt.find.open {
+		t.Errorf("close: %+v", f)
+	}
+}
+
+func TestNotesContents(t *testing.T) {
+	// The dashes show the page's headings; a click on a row asks the
+	// page to glide; typing hides them until the pointer moves (11.4a).
+	nt := notesTester(t, "# A\n## B\n")
+	heads := []NotesHead{{Level: 1, Text: "A"}, {Level: 2, Text: "B"}}
+	nt.pageReport(NotesReport{Key: nt.cur.key, Heads: heads, Current: 1, Scrolled: true})
+	nt.frame()
+	label := locales.NotesContentsLabel(2)
+	if _, ok := nt.tt.Access(label); !ok {
+		t.Fatalf("no contents: %q", nt.tt.Texts())
+	}
+	if !nt.scrolled {
+		t.Error("not scrolled")
+	}
+	nt.jumpTo(0)
+	if j, _ := nt.last("notes.jump").(pageJump); j.Index != 0 || nt.last("notes.jump") == nil {
+		t.Errorf("jump: %+v", nt.last("notes.jump"))
+	}
+	nt.typ("x")
+	if _, ok := nt.tt.Access(label); ok {
+		t.Error("contents shown while typing")
+	}
+	(&NotesPage{n: nt.notesWindow}).PointerMoved()
+	nt.frame()
+	if _, ok := nt.tt.Access(label); !ok {
+		t.Error("contents not back as the pointer moved")
+	}
+	// A report of a note not showing is not this one's.
+	nt.pageReport(NotesReport{Key: nt.cur.key + 1, Heads: nil})
+	if len(nt.toc.heads) != 2 {
+		t.Error("another note's report taken")
+	}
+}
+
+func TestNoteTitle(t *testing.T) {
+	for in, want := range map[string]string{
+		"# Groceries\r\n- milk": "Groceries",
+		"\uFEFF## Plan\n":       "Plan",
+		"- [ ] call mom":        "call mom",
+		"> **quoted** words":    "quoted words",
+		"":                      "",
+		"\nsecond":              "",
+	} {
+		if got := noteTitle(in); got != want {
+			t.Errorf("noteTitle(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestTrimPageMenu(t *testing.T) {
+	// The page's context menu keeps the system's Cut, Copy, Paste, Look
+	// Up and Translate alone, a separator between groups (11.13).
+	items := []*mygo.MenuItem{
+		{ID: mygo.ContextMenuLookUp}, {ID: "WKMenuItemIdentifierTranslateMenu"}, {ID: mygo.ContextMenuSearchWeb},
+		mygo.Separator(),
+		{ID: mygo.ContextMenuCut}, {ID: mygo.ContextMenuCopy}, {ID: mygo.ContextMenuPaste},
+		mygo.Separator(),
+		{ID: mygo.ContextMenuReload}, {ID: mygo.ContextMenuInspect}, {Label: "Services"},
+		mygo.Separator(),
+	}
+	trimPageMenu(items)
+	var shown []string
+	for _, it := range items {
+		if !it.Hidden {
+			if it.Type == mygo.MenuItemSeparator {
+				shown = append(shown, "-")
+			} else {
+				shown = append(shown, it.ID)
+			}
+		}
+	}
+	want := []string{mygo.ContextMenuLookUp, "WKMenuItemIdentifierTranslateMenu", "-", mygo.ContextMenuCut, mygo.ContextMenuCopy, mygo.ContextMenuPaste}
+	if !slices.Equal(shown, want) {
+		t.Errorf("shown %q, want %q", shown, want)
+	}
+}
+
+func TestPageLink(t *testing.T) {
+	for href, ok := range map[string]bool{
+		"https://go.dev": true, "http://x.y": true, "mailto:a@b.c": true,
+		"javascript:alert(1)": false, "file:///etc/passwd": false, "https://": false, "/relative": false,
+	} {
+		if got := pageLink(href) != ""; got != ok {
+			t.Errorf("pageLink(%q): %v, want %v", href, got, ok)
+		}
 	}
 }

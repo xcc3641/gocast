@@ -344,7 +344,7 @@ type noteAction struct {
 // copied or deleted.
 func (n *notesWindow) menuActions() []noteAction {
 	none := n.cur == nil
-	empty := none || n.cur.doc.Text().Len() == 0
+	empty := none || n.cur.text == ""
 	pin, pinIcon := locales.NotesPin(), "pin"
 	if !none && n.store.Pinned(n.cur.id) {
 		pin, pinIcon = locales.NotesUnpin(), "pin.slash"
@@ -513,12 +513,11 @@ func (n *notesWindow) command(key ui.Key, mods ui.Modifiers) bool {
 	return true
 }
 
-// escape is Esc's (design.md 11.2): the input method's while it
-// composes, else it closes the card (the contents' too, 11.4a), else
-// the find bar, else the window.
+// escape is Esc's (design.md 11.2): it closes the card (the contents' too,
+// 11.4a), else the find bar, else the window. While an input method
+// composes in the page, the page keeps Esc: it never comes here.
 func (n *notesWindow) escape() {
 	switch {
-	case n.composing:
 	case n.toc.open:
 		n.closeToc()
 		n.redraw()
