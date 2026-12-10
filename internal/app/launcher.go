@@ -263,9 +263,6 @@ func (l *launcher) view(c *ui.Context) {
 
 	target := l.targetHeight()
 	l.setRegion(panelWidth, target)
-	if l.updated != "" && target > barHeight { // the footer shows
-		l.sayUpdated()
-	}
 	// What the panel lays out below its bar: the rows, the "no results"
 	// message, or, while it shrinks to its bar, what it showed.
 	body := target
@@ -1204,6 +1201,7 @@ func (l *launcher) rebuild() {
 // The search bar alone keeps the rows it had, which the panel shrinks
 // with.
 func (l *launcher) filter() {
+	defer l.sayUpdated() // once the footer shows, 已更新到 (design.md 4.5)
 	if !l.empty() {
 		l.expanded = false // cleared again, the search bar alone
 	}
