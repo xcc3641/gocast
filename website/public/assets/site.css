@@ -563,9 +563,8 @@ html.panel-debug body > #panel-debug { display: block !important; position: abso
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
   .hero { padding-top: 88px; }
   .hero-icon-w { width: 54px; height: 54px; margin-bottom: 16px; }
-  /* v1.4: one sentence per line. */
+  /* v1.4: one sentence per line (from 390 up; below that the longer sentence can't fit at 26px and wraps). */
   :lang(en) .hero h1 { font-size: clamp(26px, 6.8vw, 38px); }
-  :lang(en) .hero h1 .ln { white-space: nowrap; }
   :lang(zh) .hero h1 { font-size: clamp(28px, 7.8vw, 34px); }
   .hero-sub { font-size: 15.5px; line-height: 1.5; }
   .hero-btns { flex-direction: column; gap: 18px; width: 100%; }
@@ -579,6 +578,9 @@ html.panel-debug body > #panel-debug { display: block !important; position: abso
   .chap-tabs { gap: 12px; }
   .chap-t { font-size: 13px; }
   .steps { width: 100%; grid-template-columns: 1fr; gap: 28px; margin-top: 56px; padding: 0 16px; }
+}
+@media (min-width: 390px) and (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  :lang(en) .hero h1 .ln { white-space: nowrap; }
 }
 
 /* ---------- §7 features ---------- */
