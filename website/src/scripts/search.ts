@@ -59,6 +59,43 @@ export const SUGGESTED: Item[] = [
   ITEMS[16], // Open Floating Terminal
 ];
 
+/**
+ * Rows that only appear in the three pinned results below (design v1.4, 5.8):
+ * the app's fuzzy match finds them, the 12.3 table doesn't. Names are the
+ * app's own (macOS app names, Gocast's locales).
+ */
+const X = {
+  voiceover: { zh: "旁白实用工具", en: "VoiceOver Utility", kind: "app", icon: "voiceover-utility" },
+  colorsync: { zh: "色彩同步实用工具", en: "ColorSync Utility", kind: "app", icon: "colorsync-utility" },
+  airport: { zh: "AirPort实用工具", en: "AirPort Utility", kind: "app", icon: "airport-utility" },
+  midi: { zh: "音频 MIDI 设置", en: "Audio MIDI Setup", kind: "app", icon: "audio-midi-setup" },
+  sleepDisplays: { zh: "关闭显示器", en: "Sleep Displays", kind: "system", icon: "sleep-displays" },
+  shutDown: { zh: "关机", en: "Shut Down", kind: "system", icon: "shut-down" },
+  showDesktop: { zh: "显示桌面", en: "Show Desktop", kind: "system", icon: "show-desktop" },
+  reasonable: { zh: "合适大小", en: "Reasonable Size", kind: "window", icon: "reasonable-size" },
+  passwords: { zh: "密码", en: "Passwords", kind: "app", icon: "passwords" },
+  scriptEditor: { zh: "脚本编辑器", en: "Script Editor", kind: "app", icon: "script-editor" },
+  leftThird: { zh: "左三分之一", en: "Left Third", kind: "window", icon: "left-third" },
+  leftTwoThirds: { zh: "左三分之二", en: "Left Two Thirds", kind: "window", icon: "left-two-thirds" },
+  topLeft: { zh: "左上四分之一", en: "Top Left Quarter", kind: "window", icon: "top-left" },
+  bottomLeft: { zh: "左下四分之一", en: "Bottom Left Quarter", kind: "window", icon: "bottom-left" },
+} satisfies Record<string, Item>;
+
+/**
+ * The three words the scripts type in full, pinned to what the app's
+ * screenshots show (a3-zh, f2-zh, f1-en). Only the whole word: while it is
+ * still being typed, search() ranks the table as usual.
+ */
+export const PINNED: Record<Lang, Record<string, Item[]>> = {
+  zh: {
+    rili: [ITEMS[0], X.voiceover, X.colorsync, X.airport],
+    sd: [ITEMS[20], ITEMS[4], X.midi, X.sleepDisplays, X.shutDown, X.showDesktop, X.reasonable, ITEMS[17], X.passwords, X.scriptEditor],
+  },
+  en: {
+    left: [ITEMS[23], X.leftThird, X.leftTwoThirds, X.topLeft, X.bottomLeft],
+  },
+};
+
 export const KIND_LABEL: Record<Lang, Record<Kind, string>> = {
   zh: { app: "应用", gocast: "Gocast", system: "系统", window: "窗口" },
   en: { app: "App", gocast: "Gocast", system: "System", window: "Window" },
@@ -74,6 +111,8 @@ const norm = (s: string) => s.trim().toLowerCase();
 export function search(query: string, lang: Lang): Item[] {
   const q = norm(query);
   if (!q) return SUGGESTED.slice();
+  const pinned = PINNED[lang][q];
+  if (pinned) return pinned.slice();
   const tiers: Item[][] = [[], [], [], []];
   for (const it of ITEMS) {
     const shown = norm(it[lang]);
