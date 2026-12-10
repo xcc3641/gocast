@@ -1,4 +1,6 @@
-# Gocast 界面文案 v1.48（搜索面板 · 悬浮终端 · 笔记 · 设置）
+# Gocast 界面文案 v1.49（搜索面板 · 悬浮终端 · 笔记 · 设置）
+
+v1.49 改动：新增第 23 节「终端运行在 herdr」，草稿，等实现时对一遍。
 
 v1.48 改动：21.3 / 21.5 设置里连不上统一成「连不上 Rex：{原因}」，删掉「请先打开 Rex」；重新连上的胶囊 4 秒。
 
@@ -1592,3 +1594,46 @@ Time: {ISO time}
 - 「重命名」不带省略号：点了是就地改，不弹窗口（访达里也是这样）。
 - 改名后不出提示胶囊；清空名字回到自动标题也不出，标签上看得到。
 - 叫「重命名」，不叫「改名」「编辑标题」：Mac 上右键菜单都是「重命名」。
+
+## 23. 终端运行在 herdr（v1.49；跟第 21 节 Rex 并列，样子以 design.md 为准）
+
+### 23.1 设置 › 悬浮终端 ›「终端运行在」
+
+选项变成三个：Gocast / Rex / herdr。没装的不出现；只剩 Gocast 一个时整行不出现（同 21.1）。herdr 照它自己的写法，全小写。
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 选项 3 | herdr | herdr |
+| 选 herdr 时的说明 | 标签和分屏放在 herdr 里一个叫“Gocast”的地方，在终端里打开 herdr 也能接着用。 | Tabs and panes live in a “Gocast” space in herdr, so you can pick them up from herdr in any terminal. |
+| 选 herdr 时说明下面第二行（灰字，一直显示） | 暂时还不行的：程序自己往剪贴板拷贝（用鼠标选中拷贝照常）、在旧输出里查找、命令出错时显示退出码。 | Not yet supported: programs copying to the clipboard themselves (selecting with the mouse works), finding in past output, and showing exit codes when a command fails. |
+| 切换后那句（6 秒，同 21.2） | 新开的终端会在 herdr 里运行，开着的标签照旧。 | New terminals run in herdr. Open tabs stay as they are. |
+| 正在试连 | 正在连接 herdr… | Connecting to herdr… |
+| 没连上（警告样式） | 连不上 herdr：{原因} | Can’t reach herdr: {reason} |
+
+herdr 没有 App 可开，Gocast 用到时自己在后台把它起起来，所以界面上不叫用户「打开 herdr」。
+
+### 23.2 连不上 herdr（终端里的空状态，同 21.5 的样子）
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 主句 | 连不上 herdr。再试一次，或者在设置里换回 Gocast。 | Can’t reach herdr. Try again, or switch back to Gocast in Settings. |
+| 自动重试时 | 正在重新连接 herdr… | Reconnecting to herdr… |
+| 原因 · 起不来 | herdr 没能启动。 | herdr didn’t start. |
+| 原因 · 找不到 | 没找到 herdr，可能已经卸载了。 | Couldn’t find herdr. It may have been uninstalled. |
+| 原因 · 版本对不上 | 这个版本的 herdr 跟 Gocast 对不上，更新 herdr 或 Gocast 后再试。 | This version of herdr doesn’t work with Gocast. Update herdr or Gocast and try again. |
+| 原因 · 超时 / 断开 / 其他 | 同 21.5，把 Rex 换成 herdr | Same as 21.5 with herdr |
+| 按钮 | 现在重试 / 打开设置 / 拷贝诊断信息 | Retry Now / Open Settings / Copy Diagnostics |
+| 连上后胶囊 | 已重新连上 herdr | Reconnected to herdr |
+
+### 23.3 标签上的标记、读屏
+
+- 右下角标记写「herdr」，没有图标（herdr 没有应用图标可取），样子同 21.4 去掉图标那一档。
+- 读屏：「{标签名}，在 herdr 里运行 / {tab name}, running in herdr」。
+
+### 23.4 herdr 里做不到的，界面怎么说
+
+做不到的三样写在设置里 herdr 那项说明的第二行（23.1），让人知道是还没做，不是坏了。用的时候：
+- 预设命令失败拿不到退出码：拿得到失败就写「{预设名} 已结束」（不带退出码）；分不出成败就不留字。
+- 程序自己往剪贴板写：不出提示。
+- ⌘F：herdr 标签里不出查找条，也不出「不支持」提示（说明里已经写了）。
+- 这三条做好一条，就从说明第二行删一条；全做好整行去掉。
