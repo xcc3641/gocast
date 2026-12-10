@@ -26,11 +26,14 @@ const (
 	startPoll    = 50 * time.Millisecond
 )
 
-// Server is the server of herdr's session "Gocast" (SessionName): its
-// folder, sockets, and how Ensure starts it.
+// Server is the server of herdr's session "Gocast" (SessionName), or
+// another of Gocast's: its folder, sockets, and how Ensure starts it.
 type Server struct {
 	// Bin is the herdr binary (Find).
 	Bin string
+	// Session is the session's name, SessionName when "": ASCII letters,
+	// digits, '.', '_' and '-', as herdr takes.
+	Session string
 	// ConfigHome is the XDG_CONFIG_HOME the server is started with and
 	// found in: the environment's when "".
 	ConfigHome string
@@ -64,6 +67,14 @@ func (s *Server) env() []string {
 	return serverEnv(env, s.ConfigHome)
 }
 
+// session is the session's name.
+func (s *Server) session() string {
+	if s.Session == "" {
+		return SessionName
+	}
+	return s.Session
+}
+
 // Dir is the session's folder, where herdr keeps its sockets, log and
 // state: sessions/Gocast in herdr's configuration folder.
 func (s *Server) Dir() string {
@@ -79,7 +90,7 @@ func (s *Server) Dir() string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(home, "sessions", SessionName)
+	return filepath.Join(home, "sessions", s.session())
 }
 
 // APISocket is the socket of the server's API (Client).
@@ -159,7 +170,7 @@ func (s *Server) start() (<-chan struct{}, error) {
 		return nil, err
 	}
 	defer out.Close()
-	argv := []string{s.Bin, "--session", SessionName, "server"}
+	argv := []string{s.Bin, "--session", s.session(), "server"}
 	p, err := sysStart(argv, s.env(), out)
 	if err != nil {
 		return nil, err

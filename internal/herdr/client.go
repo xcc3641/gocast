@@ -146,9 +146,11 @@ type Event struct {
 }
 
 // SyncEvents are the subscriptions Gocast keeps the terminal in step
-// with: tabs and panes made, closed, renamed and moved, programs exiting,
-// titles changing (pane.updated), and splits (layout.updated).
+// with: workspaces made and closed, tabs and panes made, closed, renamed
+// and moved, programs exiting, titles changing (pane.updated), and splits
+// (layout.updated).
 var SyncEvents = []string{
+	"workspace.created", "workspace.closed",
 	"tab.created", "tab.closed", "tab.renamed", "tab.moved",
 	"pane.created", "pane.closed", "pane.updated", "pane.moved", "pane.exited",
 	"layout.updated",

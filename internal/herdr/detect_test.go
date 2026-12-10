@@ -95,19 +95,20 @@ func TestSupported(t *testing.T) {
 }
 
 // The session's folder is where herdr looks for it: in EnvConfigHome's
-// folder, else XDG_CONFIG_HOME's, else ~/.config.
+// folder, else XDG_CONFIG_HOME's, else ~/.config, named after the session.
 func TestDir(t *testing.T) {
 	useFakeSystem(t, nil, "", nil)
 	for _, c := range []struct {
-		home string
-		env  []string
-		want string
+		home, session string
+		env           []string
+		want          string
 	}{
-		{"", []string{"HOME=/Users/u"}, "/Users/u/.config/herdr/sessions/Gocast"},
-		{"", []string{"HOME=/Users/u", "XDG_CONFIG_HOME=/x"}, "/x/herdr/sessions/Gocast"},
-		{"/tmp/t", []string{"HOME=/Users/u", "XDG_CONFIG_HOME=/x"}, "/tmp/t/herdr/sessions/Gocast"},
+		{"", "", []string{"HOME=/Users/u"}, "/Users/u/.config/herdr/sessions/Gocast"},
+		{"", "", []string{"HOME=/Users/u", "XDG_CONFIG_HOME=/x"}, "/x/herdr/sessions/Gocast"},
+		{"/tmp/t", "", []string{"HOME=/Users/u", "XDG_CONFIG_HOME=/x"}, "/tmp/t/herdr/sessions/Gocast"},
+		{"/tmp/t", "Gocast-dev", nil, "/tmp/t/herdr/sessions/Gocast-dev"},
 	} {
-		s := &Server{ConfigHome: c.home, Env: c.env}
+		s := &Server{ConfigHome: c.home, Env: c.env, Session: c.session}
 		if got := s.Dir(); got != c.want {
 			t.Errorf("%q %q: %s", c.home, c.env, got)
 		}

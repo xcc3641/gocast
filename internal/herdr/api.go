@@ -111,6 +111,11 @@ func (c *Client) CreateWorkspace(ctx context.Context, label string, p NewPane) (
 	return r.Workspace, r.Tab, r.Pane, err
 }
 
+// CloseWorkspace closes the workspace, hanging up its panes' programs.
+func (c *Client) CloseWorkspace(ctx context.Context, workspace string) error {
+	return c.Call(ctx, "workspace.close", map[string]any{"workspace_id": workspace}, nil)
+}
+
 // Tabs lists the workspace's tabs, in their order.
 func (c *Client) Tabs(ctx context.Context, workspace string) ([]Tab, error) {
 	var r struct {
@@ -208,6 +213,30 @@ func (c *Client) ApplyLayout(ctx context.Context, workspace, label string, root 
 		"workspace_id": workspace, "tab_label": label, "root": root, "focus": false,
 	}), &r)
 	return r.Layout, err
+}
+
+// ReplaceLayout makes a tab laid out as root, with the label, in place
+// of the tab, which it closes: the one a new workspace comes with, say.
+func (c *Client) ReplaceLayout(ctx context.Context, tab, label string, root LayoutNode) (Layout, error) {
+	var r struct {
+		Layout Layout `json:"layout"`
+	}
+	err := c.Call(ctx, "layout.apply", compact(map[string]any{
+		"tab_id": tab, "tab_label": label, "root": root, "focus": false,
+	}), &r)
+	return r.Layout, err
+}
+
+// FirstPane is the first pane of the layout under n, in its order: the
+// one a layout.apply runs its Command in.
+func (n *LayoutNode) FirstPane() string {
+	for n != nil && n.Type == "split" {
+		n = n.First
+	}
+	if n == nil {
+		return ""
+	}
+	return n.PaneID
 }
 
 // StopServer stops the server: every pane's program is hung up.

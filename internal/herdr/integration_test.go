@@ -256,3 +256,91 @@ func TestIntegration(t *testing.T) {
 		t.Fatal("subscription goes on")
 	}
 }
+
+// A session of another name keeps a folder of its own; a preset's tab is
+// a layout run in place of the tab a new workspace comes with, its
+// command with its environment, the title it sets read back from the
+// pane; the frames draw on the main screen, a full-screen program's too,
+// for the wheel to scroll herdr's scrollback; closing the workspace says
+// so.
+func TestIntegrationLayouts(t *testing.T) {
+	s := testServer(t)
+	s.Session = "Gocast-test"
+	if filepath.Base(s.Dir()) != "Gocast-test" {
+		t.Fatalf("dir %s", s.Dir())
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	if _, err := s.Ensure(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(s.APISocket()); err != nil {
+		t.Fatal(err)
+	}
+	c := s.Client()
+	events := make(chan Event, 256)
+	sub, err := c.Subscribe(ctx, SyncEvents, func(ev Event) { events <- ev })
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sub.Close()
+
+	ws, tab, _, err := c.CreateWorkspace(ctx, "Gocast", NewPane{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	l, err := c.ReplaceLayout(ctx, tab.ID, "Agent", LayoutNode{
+		Type: "pane", Cwd: "/private/tmp", Env: map[string]string{"GOCAST_X": "forty two"},
+		Command: []string{"/bin/sh", "-c", `printf '\033]2;gocast:x\007'; echo "X=$GOCAST_X"; exec /bin/sh`},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := l.Root.FirstPane()
+	tabs, err := c.Tabs(ctx, ws.ID)
+	if err != nil || len(tabs) != 1 || tabs[0].ID != l.TabID || tabs[0].Label != "Agent" || id == "" {
+		t.Fatalf("tabs %+v (%v), layout %+v", tabs, err, l)
+	}
+	st, err := s.Attach(ctx, id, StreamOptions{Cols: 80, Rows: 24})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	r := readStream(st)
+	r.waitFor(t, "X=forty two")
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		p, err := c.Pane(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.TerminalTitle == "gocast:x" {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("title %q", p.TerminalTitle)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	st.Write([]byte("printf '\\033[?1049h'; echo FULL; sleep 1; printf '\\033[?1049l'; echo BACK\r"))
+	out := r.waitFor(t, "BACK")
+	for _, mode := range []string{"\x1b[?47h", "\x1b[?1047h", "\x1b[?1049h"} {
+		if strings.Contains(out, mode) {
+			t.Errorf("frames switch screens (%q): %q", mode, out)
+		}
+	}
+
+	if err := c.CloseWorkspace(ctx, ws.ID); err != nil {
+		t.Fatal(err)
+	}
+	for {
+		select {
+		case ev := <-events:
+			if ev.Type == "workspace_closed" {
+				return
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("no workspace_closed")
+		}
+	}
+}
