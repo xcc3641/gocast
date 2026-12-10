@@ -125,14 +125,13 @@ func (n *notesWindow) title() string {
 
 // topBar draws the top bar (design.md 11.3): the title in the middle of
 // the window, Browse and New at the right; a handle that moves the
-// window, which takes the tint and a hairline while the text is scrolled
-// under it.
+// window, with a hairline at its bottom while the text is scrolled. The
+// text stops at the bar's bottom (the page starts there), so the bar
+// takes no tint of its own: on the window's one, it is the glass the
+// page lays under the text (editor.css), not a lighter band.
 func (n *notesWindow) topBar(c *ui.Context, k tokens) {
 	c.Key("topBar")
 	bar := ui.Box(c).Height(notesBarHeight).Shrink(0).DragWindow()
-	if n.scrolled {
-		bar.Background(glassFill(c, k, terminalTint))
-	}
 	bar.Children(func() {
 		pinned := n.cur != nil && n.cur.id != "" && n.store.Pinned(n.cur.id)
 		ui.Row(c).Absolute().Left(noteTitleInset).Right(noteTitleInset).Top(0).Bottom(0).
