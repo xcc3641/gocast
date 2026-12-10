@@ -1895,13 +1895,29 @@ func (p *termPanel) toggle() {
 func (p *termPanel) focused() bool { return p.shown && p.win.IsFocused() }
 
 // paste focuses the panel and pastes text into its tab, as the paste keys
-// paste the clipboard: false when it has no tab running.
+// paste the clipboard (pasteInto): false when it has no tab running.
 func (p *termPanel) paste(text string) bool {
 	s := p.current()
 	if s == nil || s.term == nil {
 		return false
 	}
 	p.show()
+	return p.pasteInto(s, text)
+}
+
+// pasteInto pastes text into the pane s as the paste keys do: in herdr,
+// through its stream (OnPaste), which herdr pastes bracketed, without the
+// text's controls, as the program asked; Gocast's terminal, which
+// doesn't know what the program asked of herdr's, would paste it as
+// typed, a line at a time. A pane of herdr's not attached yet takes none.
+func (p *termPanel) pasteInto(s *session, text string) bool {
+	if p.isHerdr(s.host) {
+		var st termStream
+		if s.conn != nil {
+			st = s.conn.stream()
+		}
+		return st != nil && st.Paste(transfer.TextData(text))
+	}
 	s.term.Paste(text)
 	return true
 }

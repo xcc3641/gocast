@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/herdr"
@@ -609,6 +610,33 @@ func TestHerdrEventsLost(t *testing.T) {
 	}
 	if _, ok := tt.AccessByRole(ui.RoleButton, locales.TermRexRetry()); !ok {
 		t.Errorf("no %q", locales.TermRexRetry())
+	}
+}
+
+// pasteStream is a pane's stream that keeps the text pasted into it.
+type pasteStream struct {
+	termStream
+	pasted *[]string
+}
+
+func (st pasteStream) Paste(d transfer.Data) bool {
+	b, err := d.Read(transfer.Text)
+	*st.pasted = append(*st.pasted, string(b))
+	return err == nil
+}
+
+// The clipboard history pastes into a pane of herdr's as the paste keys
+// do, through its stream, which herdr pastes bracketed and clean, never
+// as Gocast's terminal types it; a pane not attached yet takes nothing.
+func TestHerdrHistoryPaste(t *testing.T) {
+	p, _, herdrH, _ := herdrPanel(t)
+	var pasted []string
+	s := &session{host: herdrH, id: "w1:p1/t1", conn: &hostConn{st: pasteStream{pasted: &pasted}}}
+	if !p.pasteInto(s, "echo a\necho b\n") || !slices.Equal(pasted, []string{"echo a\necho b\n"}) {
+		t.Fatalf("pasted %q", pasted)
+	}
+	if p.pasteInto(&session{host: herdrH, id: "w1:p2/t2", conn: newHostConn()}, "x") {
+		t.Error("pasted into a pane not attached")
 	}
 }
 
