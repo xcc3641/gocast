@@ -7,10 +7,13 @@ import type { EditorView } from '@codemirror/view'
 import type { SyntaxNode } from '@lezer/common'
 import { fullTree, ancestor } from './markdown.ts'
 
+// The icons fill the button as the system's doc.on.doc at 12 does
+// (design.md 11.13): two sheets 11 × 13, a line of 1.2; the check 11 × 9,
+// a line of 1.8; each centered in the 24 × 24 button.
 const copySVG =
-  '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="3.6" y="3.6" width="6.6" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M2.4 8.2V2.8c0-.8.6-1.4 1.4-1.4h4.4" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>'
+  '<svg width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><rect x="3.6" y="3.6" width="6.8" height="8.8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M0.6 9.4V2.4c0-1 .8-1.8 1.8-1.8h5.4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>'
 const checkSVG =
-  '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.6 6.4l2.3 2.3 4.6-5.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  '<svg width="11" height="9" viewBox="0 0 11 9" aria-hidden="true"><path d="M0.9 4.7l3.1 3.4 6.1-7.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
 export const copyLabels = { copy: 'Copy Code', copied: 'Copied' }
 

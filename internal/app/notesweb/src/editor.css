@@ -82,15 +82,16 @@ html {
 }
 
 /* The caret and the selection: the accent; the selection stays as the
-   editor loses focus. */
+   editor loses focus, the same. CodeMirror's base theme paints a focused
+   editor's selection lilac (#d7d4f0) by a stronger selector: important
+   keeps the accent, focused or not, light or dark. */
 .cm-editor .cm-cursorLayer .cm-cursor {
   border-left: 2px solid var(--accent);
   margin-left: -1px;
 }
 
-.cm-editor .cm-selectionLayer .cm-selectionBackground,
-.cm-editor.cm-focused .cm-selectionLayer .cm-selectionBackground {
-  background: var(--accent-select);
+.cm-editor .cm-selectionLayer .cm-selectionBackground {
+  background: var(--accent-select) !important;
 }
 
 .cm-editor .cm-content ::selection {
@@ -195,8 +196,8 @@ html {
 }
 
 .md-copy svg {
-  width: 12px;
-  height: 12px;
+  display: block;
+  flex: none;
 }
 
 .md-copy.md-show,
