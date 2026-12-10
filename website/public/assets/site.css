@@ -564,7 +564,7 @@ html.panel-debug body > #panel-debug { display: block !important; position: abso
   .hero { padding-top: 88px; }
   .hero-icon-w { width: 54px; height: 54px; margin-bottom: 16px; }
   /* v1.4: one sentence per line (from 390 up; below that the longer sentence can't fit at 26px and wraps). */
-  :lang(en) .hero h1 { font-size: clamp(26px, 6.8vw, 38px); }
+  :lang(en) .hero h1 { font-size: clamp(24px, 6.6vw, 38px); }
   :lang(zh) .hero h1 { font-size: clamp(28px, 7.8vw, 34px); }
   .hero-sub { font-size: 15.5px; line-height: 1.5; }
   .hero-btns { flex-direction: column; gap: 18px; width: 100%; }
