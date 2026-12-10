@@ -52,6 +52,14 @@ curl -fsSL https://github.com/xcc3641/gocast/releases/latest/download/install.sh
 
 Your presets, settings and clipboard history stay.
 
+**Homebrew.** If you use Homebrew:
+
+```sh
+brew install xcc3641/tap/gocast
+```
+
+Gocast still updates itself after that. To uninstall, run `brew uninstall gocast`; it quits Gocast and stops the floating terminal first. Add `--zap` to delete your presets, settings and history too.
+
 **Disk image.** Prefer to drag it yourself: download the latest `.dmg` from [Releases](https://github.com/xcc3641/gocast/releases/latest), open it, and drag Gocast to Applications. It is notarized by Apple, so it opens with a double-click.
 
 Requires macOS 13 or later on Apple silicon. Spotlight uses ⌘Space by default, so Gocast starts on ⌥⇧Space until you turn Spotlight's shortcut off; [here's how](https://gocast.yichenlab.com/support/).

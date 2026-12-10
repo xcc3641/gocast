@@ -52,6 +52,14 @@ curl -fsSL https://github.com/xcc3641/gocast/releases/latest/download/install.sh
 
 预设、设置和剪贴板历史会留着。
 
+**Homebrew。** 用 Homebrew 的话：
+
+```sh
+brew install xcc3641/tap/gocast
+```
+
+装好以后 Gocast 照样自己更新。卸载用 `brew uninstall gocast`，会先退出 Gocast、结束悬浮终端；加上 `--zap` 连预设、设置和历史一起删。
+
 **磁盘映像。** 想自己拖：到 [Releases](https://github.com/xcc3641/gocast/releases/latest) 下载最新的 `.dmg`，打开后把 Gocast 拖进“应用程序”文件夹。安装包经过 Apple 公证，双击就能打开。
 
 需要 macOS 13 或更高版本，Apple 芯片。系统默认把 ⌘Space 给了聚焦搜索，所以在你关掉聚焦的快捷键之前，Gocast 先用 ⌥⇧Space；[怎么关](https://gocast.yichenlab.com/zh/support/)。
