@@ -172,6 +172,9 @@ export function noteExtensions(text: string, keys: KeyBinding[] = formatKeys(() 
   return [
     ...extra,
     EditorState.lineSeparator.of(lineBreak(text)),
+    // Text dropped takes the note's line break, as text pasted does
+    // (paste.ts): another would be a character of the line.
+    EditorView.clipboardInputFilter.of((text, state) => text.replace(/\r\n?|\n/g, state.lineBreak)),
     markdownLanguage.extension,
     history(),
     drawSelection(),

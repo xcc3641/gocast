@@ -6,6 +6,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import domino from '@mixmark-io/domino'
 import { undo } from '@codemirror/commands'
+import { EditorView } from '@codemirror/view'
+import type { EditorState } from '@codemirror/state'
 import { htmlToMarkdown, pasteSpec } from '../src/paste.ts'
 import { at, show, apply, runCmd, noteText } from './helpers.ts'
 
@@ -79,4 +81,19 @@ test('a paste is one undo step', () => {
   assert.equal(show(state), 'ax\ny|')
   state = runCmd(state, undo)
   assert.equal(show(state), 'a|')
+})
+
+test('text dropped takes the note\'s line break', () => {
+  // As CodeMirror drops text (dropText): through the clipboard's input
+  // filters, then inserted as the note's lines.
+  const drop = (state: EditorState, text: string) => {
+    const filtered = state.facet(EditorView.clipboardInputFilter).reduce((t, f) => f(t, state), text)
+    return state.update({ changes: { from: state.doc.length, insert: filtered }, userEvent: 'input.drop' }).state
+  }
+  const lf = drop(at('a\n|'), 'x\r\ny\rz')
+  assert.equal(noteText(lf), 'a\nx\ny\nz')
+  assert.equal(lf.doc.lines, 4)
+  const crlf = drop(at('a\r\n|'), 'x\ny\r\nz')
+  assert.equal(noteText(crlf), 'a\r\nx\r\ny\r\nz')
+  assert.equal(crlf.doc.lines, 4)
 })
