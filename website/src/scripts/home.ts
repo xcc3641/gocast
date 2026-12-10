@@ -67,7 +67,7 @@ function panelPage(d: Data, state: string) {
   for (let i = 1; i <= q.length; i++) p.setQuery(q.slice(0, i));
   p.typing(true); // a steady caret for the capture
   const imgs = [...host.querySelectorAll("img")];
-  Promise.all(imgs.map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; })))).then(() =>
+  Promise.all(imgs.map((i) => i.decode().catch(() => undefined))).then(() =>
     document.documentElement.classList.add("panel-ready"),
   );
 }

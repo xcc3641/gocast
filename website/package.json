@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "images": "node scripts/images.mjs",
     "build": "node scripts/check-i18n.mjs && astro build",
     "preview": "astro preview",
     "deploy": "wrangler deploy"
