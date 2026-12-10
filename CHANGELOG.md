@@ -8,7 +8,7 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
-## [Unreleased]
+## [0.3.10] - 2026-12-10
 
 - 新版本下好后，Gocast 会在你一会儿没用电脑、它的窗口也都没开着时自己重新打开换上；之后第一次打开搜索面板会告诉你已更新到哪个版本。不想这样的话，在设置 › 通用里关掉「自动重新打开以更新」，就还是等你自己点“重新打开”。
 - 浏览笔记（⌘P）里单击一行就打开，不用再双击；鼠标停在哪一行，哪一行浅浅地亮起来。
