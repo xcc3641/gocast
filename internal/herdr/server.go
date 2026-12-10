@@ -49,6 +49,24 @@ type Server struct {
 	started int // the process ID of the server Ensure last started
 }
 
+// starting holds, by session folder (Server.Dir), the turn to start its
+// server: the Servers of a session, made each time Gocast connects, or
+// for Settings, don't start two at once.
+var starting sync.Map // string → chan struct{}
+
+// lockSession waits for the turn to start the server of the session
+// folder dir, till ctx is done; unlock gives it back.
+func lockSession(ctx context.Context, dir string) (unlock func(), err error) {
+	v, _ := starting.LoadOrStore(dir, make(chan struct{}, 1))
+	turn := v.(chan struct{})
+	select {
+	case turn <- struct{}{}:
+		return func() { <-turn }, nil
+	case <-ctx.Done():
+		return nil, fmt.Errorf("herdr: waiting to start its server: %w", ctx.Err())
+	}
+}
+
 // DefaultServer is the user's herdr's session "Gocast": with the herdr
 // Find finds, and EnvConfigHome's configuration folder, when set.
 func DefaultServer() (*Server, error) {
@@ -107,9 +125,18 @@ func (s *Server) Client() *Client { return NewClient(s.APISocket()) }
 // runs another client protocol, or a herdr older than MinVersion, is a
 // *VersionError; one that won't start a *StartError.
 func (s *Server) Ensure(ctx context.Context) (Pong, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	p, err := s.Ping(ctx)
+	if err == nil || Classify(err) != KindLost {
+		return p, err
+	}
+	// None answers: start it, one at a time, unless one started
+	// meanwhile.
+	unlock, err := lockSession(ctx, filepath.Clean(s.Dir()))
+	if err != nil {
+		return Pong{}, err
+	}
+	defer unlock()
+	p, err = s.Ping(ctx)
 	if err == nil || Classify(err) != KindLost {
 		return p, err
 	}
@@ -177,7 +204,9 @@ func (s *Server) start() (<-chan struct{}, error) {
 	if err != nil {
 		return nil, err
 	}
+	s.mu.Lock()
 	s.started = p.Pid
+	s.mu.Unlock()
 	exited := make(chan struct{})
 	go func() {
 		_, _ = p.Wait() // no zombie while Gocast runs

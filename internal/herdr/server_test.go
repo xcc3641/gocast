@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // useFakeStart replaces what starts the server: start runs in its place,
@@ -126,5 +127,35 @@ func TestEnsureFails(t *testing.T) {
 	s.Bin = f.home + "/gone/herdr"
 	if _, err := s.Ensure(ctxT(t)); Classify(err) != KindNotInstalled {
 		t.Fatalf("uninstalled: %v", err)
+	}
+}
+
+// Two Servers of a session ensuring it at once, as Gocast connecting and
+// Settings trying herdr, start one server, the other waiting for it.
+func TestEnsureOnce(t *testing.T) {
+	f := newFakeHerdr(t)
+	var mu sync.Mutex
+	started := 0
+	useFakeStart(t, "0.9.5", func([]string, []string, *os.File) (*os.Process, error) {
+		mu.Lock()
+		started++
+		mu.Unlock()
+		time.Sleep(100 * time.Millisecond) // the server starting
+		f.listen(t)
+		return sleeper(t), nil
+	})
+	var wg sync.WaitGroup
+	errs := make([]error, 4)
+	for i := range errs {
+		wg.Go(func() { _, errs[i] = f.server().Ensure(ctxT(t)) })
+	}
+	wg.Wait()
+	for i, err := range errs {
+		if err != nil {
+			t.Errorf("%d: %v", i, err)
+		}
+	}
+	if started != 1 {
+		t.Errorf("%d servers started", started)
 	}
 }
