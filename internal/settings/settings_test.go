@@ -114,6 +114,34 @@ func TestCalculatorSetting(t *testing.T) {
 	}
 }
 
+// 自动重新打开以更新 survives a restart off; on, the default, it is
+// left out of settings.json, as is the version relaunched to once
+// cleared (design.md 4.5).
+func TestAutoRelaunchSetting(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	var s Settings
+	s.SetAutoRelaunches(false)
+	s.UpdatedTo = "0.4.0"
+	if err := s.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(path)
+	if err != nil || got.AutoRelaunches() || got.UpdatedTo != "0.4.0" {
+		t.Fatalf("read back: %v, %q, %v", got.AutoRelaunches(), got.UpdatedTo, err)
+	}
+	got.SetAutoRelaunches(true)
+	got.UpdatedTo = ""
+	if err := got.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(path); strings.Contains(string(data), "autoRelaunch") || strings.Contains(string(data), "updatedTo") {
+		t.Errorf("on, cleared: %s", data)
+	}
+	if got, _ := Load(path); !got.AutoRelaunches() {
+		t.Error("on, read back off")
+	}
+}
+
 // MigrateUpdater takes 自动检查更新 from the updater plugin's
 // updater.json once (design.md 4.5): its automaticChecks, on when the
 // file or the field is missing or the file is damaged, and the last
