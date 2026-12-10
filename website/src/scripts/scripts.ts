@@ -29,7 +29,9 @@ export const TOC_IN_D1: [number, number] = [569.25, 89.25];
 export const TOC_ROW_FROM_DASH: [number, number] = [-120, 0];
 
 /** Segment lengths (5.3). */
-export const SEG_MS = [5000, 7600, 7000];
+// No moment of the hero shows an empty desktop for more than a second
+// (counting the 100 ms between segments and the 600 ms camera move).
+export const SEG_MS = [3800, 6900, 7000];
 
 const typedFor = (lang: Lang) => ({
   apps: lang === "zh" ? ["rili", "fd"] : ["cal", "sys"],
@@ -43,23 +45,25 @@ export async function seg1(c: Ctx, stopBeforeEnter = false) {
   const { s, scr, hud } = c;
   const p = scr.panel!;
   await s.need(p.images);
-  await s.at(500);
+  p.toast(null);
+  await s.at(100);
   hud.press(s, ["⌘", "Space"]);
   s.log("HUD ⌘ Space");
-  await s.at(600);
+  await s.at(200);
   p.setQuery("");
   scr.panelWin!.show(s);
   s.log("panel shows a1");
-  await s.at(1500);
+  await s.at(1100);
   await scr.type(s, c.typed);
   if (stopBeforeEnter) return;
-  await s.at(2900);
+  await s.at(2500);
   hud.press(s, ["↵"]);
   s.log("HUD ↵");
-  await s.at(3000);
-  scr.panelWin!.hide(s);
+  await s.at(2600);
+  p.toastOpened(c.menuApp);
   scr.setApp(c.menuApp);
-  s.log("panel hides, menu bar shows the app");
+  s.log("toast: Opened the app, menu bar shows it");
+  // The panel stays up with the capsule for ~1.2 s; the loop then hides it.
   await s.at(SEG_MS[0]);
 }
 
@@ -68,10 +72,10 @@ export async function seg2(c: Ctx) {
   const { s, scr, hud } = c;
   const t = scr.term!;
   await s.need(["b1", "b2", "b5", "b6"].map((f) => t.img(f)));
-  await s.at(500);
+  await s.at(0);
   hud.press(s, ["⌃", "`"]);
   s.log("HUD ⌃ `");
-  await s.at(600);
+  await s.at(100);
   t.show(s, "b1");
   s.log("terminal drops, b1");
   await s.at(1400);
@@ -95,10 +99,10 @@ export async function seg2(c: Ctx) {
   await s.at(4300);
   t.hide(s);
   s.log("terminal hides");
-  await s.at(5600);
+  await s.at(4900);
   hud.press(s, ["⌃", "`"]);
   s.log("HUD ⌃ `");
-  await s.at(5700);
+  await s.at(5000);
   t.show(s, "b6");
   s.log("terminal drops, b6");
   await s.at(SEG_MS[1]);

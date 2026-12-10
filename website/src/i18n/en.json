@@ -48,16 +48,16 @@
   },
   "steps": [
     [
-      "Call it up with one shortcut.",
-      "Type, press ↵, and it’s gone."
+      "Call it up with one shortcut",
+      "Type, press ↵, and it’s gone"
     ],
     [
-      "Put it away when you’re done.",
-      "Commands in the terminal keep running."
+      "Put it away when you’re done",
+      "Commands in the terminal keep running"
     ],
     [
-      "Everything stays on this Mac.",
-      "No account, nothing uploaded."
+      "Everything stays on this Mac",
+      "No account, nothing uploaded"
     ]
   ],
   "features": [
@@ -66,8 +66,8 @@
       "icon": "search",
       "label": "Open apps",
       "h3": [
-        "Type a few letters.",
-        "The app opens."
+        "Type a few letters",
+        "The app opens"
       ],
       "text": "Search by English name, Chinese name or pinyin: <code>rili</code> finds Calendar. What you use most comes first, often before you type anything.",
       "alt": "The search panel with cal typed and Calendar first"
@@ -77,10 +77,10 @@
       "icon": "square-terminal",
       "label": "Floating terminal",
       "h3": [
-        "A terminal drops down from the top.",
-        "Hide it, and commands keep running."
+        "A terminal drops down from the top",
+        "Hide it, and commands keep running"
       ],
-      "text": "It floats above every app, with tabs and split panes. Quit or update Gocast and running commands keep going. Presets remember which command to run in which folder, like starting <code>pi</code> in my-app. It looks like Ghostty out of the box and reads your Ghostty config.",
+      "text": "It floats above every app, with tabs and split panes. Quit or update Gocast and running commands keep going. Presets remember which command to run in which folder, like starting <code>pi</code> in my-app. It looks like Ghostty out of the box and reads your Ghostty config. It can also run in Rex, so you can pick it up in the Rex app and on iPhone.",
       "alt": "The floating terminal dropped down from the top, with several tabs"
     },
     {
@@ -88,8 +88,8 @@
       "icon": "clipboard-list",
       "label": "Clipboard history",
       "h3": [
-        "Everything you copied.",
-        "Still here."
+        "Everything you copied",
+        "Still here"
       ],
       "text": "Text, links, images and files, with thumbnails for screenshots. Press ↵ to paste into the app you were in, and pin what you use often. Passwords from password managers are never kept.",
       "alt": "Clipboard history with text, links and images, and a preview"
@@ -99,8 +99,8 @@
       "icon": "notebook-pen",
       "label": "Notes",
       "h3": [
-        "Write it down.",
-        "The first line is the title."
+        "Write it down",
+        "The first line is the title"
       ],
       "text": "A notes window that floats on your desktop. Markdown formats as you type, and pasting from the web keeps formatting. ⌘P searches every note, and long notes get a table of contents. One file per note, kept on this Mac.",
       "alt": "A notes window with a table of contents"
@@ -110,8 +110,8 @@
       "icon": "calculator",
       "label": "Calculator",
       "h3": [
-        "Do math in the search field.",
-        "The answer is first."
+        "Do math in the search field",
+        "The answer is first"
       ],
       "text": "Type <code>(12+8)*3</code>, <code>10 ft in m</code> or <code>100 usd in jpy</code> and press ↵ to copy the answer. Exchange rates update daily.",
       "alt": "100 usd in jpy typed in search, with the answer first"
@@ -121,15 +121,15 @@
       "icon": "app-window",
       "label": "System & window",
       "h3": [
-        "Lock, mute, arrange windows.",
-        "Right here too."
+        "Lock, mute, arrange windows",
+        "Right here too"
       ],
       "text": "Type <code>lock</code> to lock the screen, or <code>left</code> to snap the window you were in to the left half. 46 system and window actions, each can have a shortcut; Restart and Shut Down ask first.",
       "alt": "lock typed in search, with Lock Screen first, marked System"
     }
   ],
   "more": {
-    "h": "And there’s more.",
+    "h": "And there’s more",
     "items": [
       {
         "icon": "coffee",
@@ -184,7 +184,7 @@
     ]
   },
   "install": {
-    "h": "Three ways to install.",
+    "h": "Three ways to install",
     "dl_t": "Download",
     "dl_p": "Open the .dmg and drag Gocast to Applications. Notarized by Apple, so it opens with a double-click.",
     "dl_btn": "Download .dmg",
@@ -198,7 +198,7 @@
   "faq_label": "FAQ",
   "faq_h": [
     "Before you",
-    "get started."
+    "get started"
   ],
   "faq": [
     {
@@ -255,7 +255,7 @@
     }
   ],
   "close": {
-    "h": "One shortcut away.",
+    "h": "One shortcut away",
     "download": "Download for Mac",
     "or": "or",
     "copy_aria": "Copy Homebrew command"

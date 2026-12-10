@@ -290,13 +290,14 @@ function hero(d: Data) {
         }
         segRunning = false;
         setBar(i, 1);
-        // The last window goes away its own way, then 300 ms of desktop.
+        // The last window goes away its own way, then 100 ms of desktop.
         let end = sc.cursor;
         for (const w of scr.wins) if (w.shown) end = Math.max(end, w.hide(sc));
         if (scr.panelWin!.shown) end = Math.max(end, scr.panelWin!.hide(sc));
         await sc.at(end);
+        scr.panel?.toast(null);
         scr.setApp("");
-        await sc.wait(300);
+        await sc.wait(100);
         i = (i + 1) % 3;
       }
     });

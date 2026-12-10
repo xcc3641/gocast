@@ -220,6 +220,11 @@ export class WebPanel {
     return row ? this.rows.findIndex((r) => r.el === row) : -1;
   }
 
+  /** The "Opened …" capsule, as ↵ on an app shows it. */
+  toastOpened(name: string) {
+    this.toast(this.text.opened.replace("{name}", name));
+  }
+
   toast(msg: string | null) {
     if (msg !== null) this.toastText.textContent = msg;
     this.toastEl.classList.toggle("on", msg !== null);
