@@ -283,7 +283,7 @@ func TestRenameRex(t *testing.T) {
 		t.Errorf("kept as Gocast's label: %q", l)
 	}
 	p.syncRex(win("build"))
-	p.labelRex(tb)
+	p.labelTab(tb)
 	if tb.title() != "build" {
 		t.Errorf("after a view with the name: %q", tb.title())
 	}

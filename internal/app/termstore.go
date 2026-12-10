@@ -235,3 +235,15 @@ func (s *blockStore) stored() (list []termhost.Session, active string) {
 	}
 	return list, s.st.Active
 }
+
+// storeOf is the store of the backend h, Rex's or herdr's, which keep no
+// meta of Gocast's; nil for the terminal host, which keeps it itself.
+func (p *termPanel) storeOf(h *termHost) *blockStore {
+	switch {
+	case p.isRex(h) && p.g.rexStore != nil:
+		return p.g.rexStore.blockStore
+	case p.isHerdr(h) && p.g.herdrStore != nil:
+		return p.g.herdrStore.blockStore
+	}
+	return nil
+}

@@ -120,10 +120,13 @@ type tab struct {
 	// back: restored, from before Gocast started (addRestored).
 	back bool
 	// A tab of Rex's: its window, and the window's label in Rex, "" for
-	// Rex's own; the label Gocast gave it (termrex.go).
+	// Rex's own; the label Gocast gave it (termrex.go). A tab of herdr's:
+	// its tab there, and that tab's label, the same way
+	// (termherdrpanel.go).
 	rexWindow, rexLabel, rexLabelSet string
 	// name is the name the user gave the tab, "" for none: the automatic
-	// title (termrename.go). A tab of Rex's has its window's label instead.
+	// title (termrename.go). A tab of Rex's has its window's label
+	// instead; of herdr's, its tab's there.
 	name string
 }
 

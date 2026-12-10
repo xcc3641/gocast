@@ -20,6 +20,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/ghosttyconf"
+	"gocast/internal/herdr"
 	"gocast/internal/presets"
 	"gocast/internal/rex"
 	"gocast/internal/settings"
@@ -102,9 +103,14 @@ type session struct {
 	rexReq *termhost.CreateRequest
 	// rexLostAt is when its stream last ended without its block, the
 	// rexLosses-th time in a row, each soon after the one before: joined
-	// again so often, it waits for Try Again (rexLost).
+	// again so often, it waits for Try Again (rexLost); without its pane
+	// in herdr, the same (herdrLost).
 	rexLostAt time.Time
 	rexLosses int
+	// herdrOff and herdrReq: as rexOff and rexReq, in herdr
+	// (termherdrpanel.go).
+	herdrOff bool
+	herdrReq *termhost.CreateRequest
 }
 
 func (s *session) plain() bool { return s.presetID == "" }
@@ -158,8 +164,8 @@ type termPanel struct {
 	themed  bool                // the appearance the terminals' themes are of (termLook.termThemes)
 	hints   cmdHints            // the shortcut hints while Command is held (cmdhints.go)
 	icons   *iconCache          // Rex's icon for the badge (rexBadgeIcon); nil till asked for
-	// badgeFaded: the 「Rex」 badge faded away, or fading, in the last
-	// frame, over text or near the pointer (termbadge.go).
+	// badgeFaded: the 「Rex」 or 「herdr」 badge faded away, or fading, in
+	// the last frame, over text or near the pointer (termbadge.go).
 	badgeFaded bool
 	// ren is the tab being renamed, nil for none; tabAct what a tab's
 	// context menu chose, once the tabs are built (termrename.go).
@@ -193,6 +199,25 @@ type termPanel struct {
 	rexCopiedSay bool
 	rexAuto      rexRetry
 	rexTimer     func() bool
+
+	// herdr (termherdrpanel.go), as Rex: out of reach since
+	// herdrDownAt, which its tabs say after rexGrace; said so, and read
+	// out; the pill that says it is back, till herdrPill; Try Again in
+	// progress; the panes seen in its workspace's view; the panes being
+	// made; the tabs Gocast had in herdr back (restoreHerdr), till which
+	// its view makes no tabs, kept in herdrView; the last failure to
+	// reach it, which the panel says.
+	herdrDown      bool
+	herdrDownAt    time.Time
+	herdrSaid      bool
+	herdrAnnounced bool
+	herdrPill      time.Time
+	herdrTrying    bool
+	herdrSeen      map[string]bool
+	herdrPending   int
+	herdrReady     bool
+	herdrView      *herdrView
+	herdrErr       error
 }
 
 func newTermPanel(g *gocast) *termPanel {
@@ -304,15 +329,19 @@ func (p *termPanel) view(c *ui.Context) {
 		area := ui.Column(c).Grow(1).Padding(top, right, bottom, left)
 		t := p.currentTab()
 		divider, overlay := p.look.splitColors(c, k)
-		// Rex out of reach, its tab says so in place of its terminals
-		// (design.md 4.4); the tab bar stays.
-		covered := p.rexCovers(t, c.Now())
+		// Rex, or herdr, out of reach, its tab says so in place of its
+		// terminals (design.md 4.4); the tab bar stays.
+		inHerdr := p.herdrCovers(t, c.Now())
+		covered := inHerdr || p.rexCovers(t, c.Now())
 		p.rexWake(c, t, c.Now())
+		p.herdrWake(c, t, c.Now())
 		if !covered {
-			p.rexAnnounced = false
+			p.rexAnnounced, p.herdrAnnounced = false, false
 		}
 		area.Children(func() {
 			switch {
+			case inHerdr:
+				p.herdrEmpty(c, k)
 			case covered:
 				p.rexEmpty(c, k)
 			case t != nil:
@@ -338,24 +367,29 @@ func (p *termPanel) view(c *ui.Context) {
 		if hints {
 			card = p.hintCardSize(c)
 		}
-		// The 「Rex」 badge of a tab of Rex's, where the hint card would
-		// be (design.md 4.4); a capsule leaves it its room, as the card.
-		badge := p.rexBadgeShown(t, hints, covered)
+		// The 「Rex」 badge of a tab of Rex's, or 「herdr」 of herdr's,
+		// where the hint card would be (design.md 4.4); a capsule leaves
+		// it its room, as the card.
+		badge := p.badgeShown(t, hints, covered)
 		corner := card.w
 		var rexIcon *ui.Bitmap
-		if badge {
-			rexIcon = p.rexBadgeIcon()
-			corner = rexBadgeWidth(c, rexIcon != nil)
+		if badge != "" {
+			if badge == rexBadgeText {
+				rexIcon = p.rexBadgeIcon()
+			}
+			corner = badgeWidth(c, badge, rexIcon != nil)
 		}
 		switch {
 		case covered:
 		case p.rexPillShown(t, c.Now()):
 			p.rexPillCapsule(c, k, corner)
+		case p.herdrPillShown(t, c.Now()):
+			p.herdrPillCapsule(c, k, corner)
 		case s != nil:
 			p.capsules(c, k, s, corner)
 		}
-		if badge {
-			p.rexBadge(c, k, t, corner, rexIcon)
+		if badge != "" {
+			p.badge(c, k, t, badge, corner, rexIcon)
 		} else {
 			p.badgeFaded = false
 		}
@@ -1050,10 +1084,18 @@ func (p *termPanel) newTab(pr *presets.Preset) {
 // whatever Settings has later: its splits run there too.
 //
 // Rex chosen but no longer offered (Rex.app removed, or macOS before 15:
-// rex.Available), a new tab runs in Gocast.
+// rex.Available), a new tab runs in Gocast; herdr's likewise (herdr
+// uninstalled: herdr.Available).
 func (p *termPanel) newTabHost() *termHost {
-	if p.g.rexHost != nil && p.g.settings.TermBackend() == settings.BackendRex && rex.Available() {
-		return p.g.rexHost
+	switch p.g.settings.TermBackend() {
+	case settings.BackendRex:
+		if p.g.rexHost != nil && rex.Available() {
+			return p.g.rexHost
+		}
+	case settings.BackendHerdr:
+		if p.g.herdrHost != nil && herdr.Available() {
+			return p.g.herdrHost
+		}
 	}
 	return p.g.host
 }
@@ -1088,12 +1130,19 @@ func (p *termPanel) tellActive(s *session) {
 		return
 	}
 	id := s.id
-	if p.isRex(s.host) {
+	switch {
+	case p.isRex(s.host):
 		p.tellRexActive(id)
+		p.tellHerdrActive("")
+		return
+	case p.isHerdr(s.host):
+		p.tellHerdrActive(id)
+		p.tellRexActive("")
 		return
 	}
 	p.request(s.host, "set active", "active", func(c termBackend) error { return c.SetActive(id) })
 	p.tellRexActive("")
+	p.tellHerdrActive("")
 }
 
 // syncVisible tells the host which terminals show: the active tab's
@@ -1178,12 +1227,10 @@ func (p *termPanel) saveMeta(s *session) {
 		return
 	}
 	id, meta := s.id, s.meta()
-	if p.isRex(s.host) {
-		// Gocast keeps it, not Rex: without connecting to it.
-		if store := p.g.rexStore; store != nil {
-			s.host.run("meta "+id, func() { store.setMeta(id, meta) })
-		}
-		p.labelRex(s.tab)
+	if store := p.storeOf(s.host); store != nil {
+		// Gocast keeps it, not Rex, nor herdr: without connecting to it.
+		s.host.run("meta "+id, func() { store.setMeta(id, meta) })
+		p.labelTab(s.tab)
 		return
 	}
 	p.request(s.host, "set meta", "meta "+id, func(c termBackend) error { return c.SetMeta(id, meta) })
@@ -1253,6 +1300,7 @@ func (p *termPanel) endPane(s *session) {
 	if s.id != "" {
 		id := s.id
 		p.rexClosing(s.host, id)
+		p.herdrClosing(s.host, id)
 		p.request(s.host, "close", "", func(c termBackend) error { return c.CloseTerminal(id) })
 	}
 }
@@ -1286,7 +1334,7 @@ func (p *termPanel) removeTab(t *tab) {
 		return
 	}
 	if p.renaming(t) {
-		p.ren = nil // its program ended, or Rex closed its window
+		p.ren = nil // its program ended, or Rex closed its window, or herdr its tab
 	}
 	p.tabs = slices.Delete(p.tabs, i, i+1)
 	switch {
@@ -1314,6 +1362,7 @@ func (p *termPanel) closeAll() {
 	for _, s := range p.sessions() {
 		if s.id != "" {
 			p.rexClosing(s.host, s.id)
+			p.herdrClosing(s.host, s.id)
 		}
 		if s.term != nil {
 			t := s.term
@@ -1359,8 +1408,12 @@ func (p *termPanel) start(s *session) {
 	}
 	s.done = false
 	s.dir = dir
+	after := afterCommand(pr)
+	if p.isHerdr(s.host) {
+		after = herdrAfterCommand(pr) // which tells no exit code
+	}
 	p.run(s, termhost.CreateRequest{
-		Argv:      pr.Argv(presets.UserShell(), afterCommand(pr)),
+		Argv:      pr.Argv(presets.UserShell(), after),
 		Dir:       dir,
 		Env:       pr.Environ(),
 		DoneTitle: presets.AfterTitle,
@@ -1432,6 +1485,16 @@ func (p *termPanel) run(s *session, req termhost.CreateRequest, id string, inHos
 			st := conn.stream()
 			return st != nil && st.Clear()
 		}
+		// The wheel scrolls the scrollback of a backend that keeps it
+		// itself (herdr), whose frames show the screen alone.
+		opts.OnScroll = func(rows int) bool {
+			st, ok := conn.stream().(scrollStream)
+			if !ok || rows == 0 {
+				return false
+			}
+			st.Scroll(rows < 0, max(rows, -rows))
+			return true
+		}
 	} else {
 		opts.Command, opts.Dir, opts.Env = req.Argv, req.Dir, req.Env
 	}
@@ -1480,15 +1543,21 @@ func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn,
 	restored := id != ""
 	req.Meta = s.meta()
 	at := p.placeOf(s)
-	inRex := p.isRex(h)
+	inRex, inHerdr := p.isRex(h), p.isHerdr(h)
 	if inRex && !restored {
 		p.rexPending++
+	}
+	if inHerdr && !restored {
+		p.herdrPending++
 	}
 	h.run("", func() {
 		st, created, err := h.open(req, at, id)
 		p.win.Update(func() {
 			if inRex && !restored {
 				p.rexPending--
+			}
+			if inHerdr && !restored {
+				p.herdrPending--
 			}
 			switch {
 			case s.term != term: // closed meanwhile
@@ -1497,10 +1566,13 @@ func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn,
 				}
 				if created != "" {
 					p.rexClosing(h, created)
+					p.herdrClosing(h, created)
 					p.request(h, "close", "", func(c termBackend) error { return c.CloseTerminal(created) })
 				}
 			case err != nil && inRex && !(restored && rex.IsNotFound(err)):
 				p.rexFailed(s, term, conn, req, restored, err)
+			case err != nil && inHerdr && !(restored && herdr.IsNotFound(err)):
+				p.herdrFailed(s, term, conn, req, restored, err)
 			case err != nil && restored:
 				log.Printf("terminal host: attach: %v", err)
 				s.term, s.conn, s.id = nil, nil, ""
@@ -1539,9 +1611,18 @@ func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn,
 					}
 					p.rexUp()
 				}
+				if inHerdr {
+					if restored {
+						p.herdrSeenID(s.id) // as Rex's
+					}
+					p.herdrUp()
+				}
 			}
 			if inRex && !restored && p.rexPending == 0 {
 				p.rexReplay() // the windows made in Rex.app meanwhile; this block, if a view had it before its id
+			}
+			if inHerdr && !restored && p.herdrPending == 0 {
+				p.herdrReplay() // the tabs made in herdr meanwhile; this pane, if a view had it before its id
 			}
 		})
 	})
@@ -1555,6 +1636,10 @@ func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn,
 func (p *termPanel) lost(s *session) {
 	if p.isRex(s.host) {
 		p.rexLost(s)
+		return
+	}
+	if p.isHerdr(s.host) {
+		p.herdrLost(s)
 		return
 	}
 	old := s.term
@@ -1618,9 +1703,11 @@ func (p *termPanel) restore() {
 // shown), and in Settings' font size unless a pane had its own. A
 // terminal of before splits is a tab of its own, as it was.
 func (p *termPanel) addRestored(h *termHost, list []termhost.Session, active string) {
-	if !p.isRex(h) && p.g.rexStore != nil && p.g.rexStore.activeBlock() != "" {
-		// The tab last shown was one of Rex's (tellRexActive): the host's
-		// active is of before, whichever backend answers first.
+	if !p.isRex(h) && p.g.rexStore != nil && p.g.rexStore.activeBlock() != "" ||
+		!p.isHerdr(h) && p.g.herdrStore != nil && p.g.herdrStore.activeBlock() != "" {
+		// The tab last shown was one of Rex's, or herdr's (tellRexActive,
+		// tellHerdrActive): the host's active is of before, whichever
+		// backend answers first.
 		active = ""
 	}
 	have := p.sessions()

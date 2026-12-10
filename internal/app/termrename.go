@@ -131,7 +131,7 @@ func (t *tab) autoTitle() string { return t.focus.title() }
 
 // applyName names the tab t name, "" or its automatic title for none: in
 // the host's meta of its panes, or, for a tab of Rex's, as its window's
-// label in Rex.
+// label in Rex; of herdr's, as its tab's label there.
 func (p *termPanel) applyName(t *tab, name string) {
 	if t.focus == nil || !slices.Contains(p.tabs, t) {
 		return
@@ -139,7 +139,7 @@ func (p *termPanel) applyName(t *tab, name string) {
 	if name == t.autoTitle() {
 		name = ""
 	}
-	if p.isRexTab(t) {
+	if p.isRexTab(t) || p.isHerdrTab(t) {
 		p.nameRex(t, name)
 		return
 	}
@@ -155,8 +155,9 @@ func (p *termPanel) applyName(t *tab, name string) {
 
 // nameRex labels the window of the tab t of Rex's name, shown at once,
 // which Rex then keeps; Gocast's own label, the automatic title, for ""
-// (labelRex). Here wins over a label Rex.app gave meanwhile. A window
-// Rex has not shown yet keeps its label.
+// (labelTab). Here wins over a label Rex.app gave meanwhile. A window
+// Rex has not shown yet keeps its label. A tab of herdr's the same, its
+// tab there in place of a window.
 func (p *termPanel) nameRex(t *tab, name string) {
 	win := t.rexWindow
 	if win == "" {
@@ -167,14 +168,14 @@ func (p *termPanel) nameRex(t *tab, name string) {
 			return
 		}
 		t.rexLabel, t.rexLabelSet = "", ""
-		p.labelRex(t)
+		p.labelTab(t)
 		return
 	}
 	if name == t.rexTitle() {
 		return
 	}
 	t.rexLabel = name // not Gocast's label: the user's (rexTitle)
-	p.request(p.g.rexHost, "label", "label "+win, func(c termBackend) error {
+	p.request(t.focus.host, "label", "label "+win, func(c termBackend) error {
 		if b, ok := c.(windowNamer); ok {
 			return b.setWindowName(win, name)
 		}
@@ -183,7 +184,7 @@ func (p *termPanel) nameRex(t *tab, name string) {
 }
 
 // windowNamer is a backend that labels a window as the user names its
-// tab: Rex's.
+// tab: Rex's, herdr's.
 type windowNamer interface {
 	setWindowName(win, name string) error
 }

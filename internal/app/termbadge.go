@@ -1,9 +1,10 @@
 package app
 
-// termbadge.go is the 「Rex」 badge (design.md 4.4, copy.md 21.4): over
-// a tab whose terminals run in Rex, a small capsule at the bottom right
-// of the terminal area says so. It takes no pointer, and makes way for
-// the text under it, and for the pointer near it.
+// termbadge.go is the 「Rex」 badge (design.md 4.4, copy.md 21.4), and
+// herdr's (copy.md 23.3): over a tab whose terminals run in Rex, or
+// herdr, a small capsule at the bottom right of the terminal area says
+// so. It takes no pointer, and makes way for the text under it, and for
+// the pointer near it.
 
 import (
 	"math"
@@ -28,22 +29,32 @@ const (
 	badgeNear                                     = 8
 	badgeOpacity                                  = 0.7
 	badgeFade                                     = 150 * time.Millisecond
-	// badgeText is not translated (copy.md 21.4).
-	badgeText = "Rex"
+	// The badges' text, not translated (copy.md 21.4, 23.3).
+	rexBadgeText   = "Rex"
+	herdrBadgeText = "herdr"
 )
 
-// rexBadgeShown reports whether the tab t shows the badge: one of Rex's,
-// unless the hint card is in its corner, or the tab says Rex can't be
-// reached (covered) in place of its terminals.
-func (p *termPanel) rexBadgeShown(t *tab, hints, covered bool) bool {
-	return p.isRexTab(t) && !hints && !covered
+// badgeShown is the badge the tab t shows, "" for none: Rex's, or
+// herdr's, for one of theirs, unless the hint card is in its corner, or
+// the tab says its backend can't be reached (covered) in place of its
+// terminals.
+func (p *termPanel) badgeShown(t *tab, hints, covered bool) string {
+	switch {
+	case hints || covered:
+		return ""
+	case p.isRexTab(t):
+		return rexBadgeText
+	case p.isHerdrTab(t):
+		return herdrBadgeText
+	}
+	return ""
 }
 
-// rexBadgeWidth is the badge's width: its text's and its padding, and,
-// with icon, Rex's icon's and the gap after it in place of the padding
-// left.
-func rexBadgeWidth(c *ui.Context, icon bool) float32 {
-	w, _ := c.MeasureText(0, ui.Span{Text: badgeText, Size: badgeTextSize, Weight: 500})
+// badgeWidth is the width of the badge that says text: its text's and its
+// padding, and, with icon, Rex's icon's and the gap after it in place of
+// the padding left.
+func badgeWidth(c *ui.Context, text string, icon bool) float32 {
+	w, _ := c.MeasureText(0, ui.Span{Text: text, Size: badgeTextSize, Weight: 500})
 	w = float32(math.Ceil(float64(w))) + 2*badgePadX
 	if icon {
 		w += badgeIconPad + badgeIcon + badgeIconGap - badgePadX
@@ -70,23 +81,27 @@ func (p *termPanel) rexBadgeIcon() *ui.Bitmap {
 }
 
 // tabLabel is what assistive technology calls the tab t, titled title:
-// its title, and, for a tab of Rex's, that it runs there, which the
-// badge does not say itself (copy.md 21.4).
+// its title, and, for a tab of Rex's or herdr's, that it runs there,
+// which the badge does not say itself (copy.md 21.4, 23.3).
 func (p *termPanel) tabLabel(t *tab, title string) string {
-	if p.isRexTab(t) {
+	switch {
+	case p.isRexTab(t):
 		return locales.TermTabInRex(title)
+	case p.isHerdrTab(t):
+		return locales.TermTabInHerdr(title)
 	}
 	return title
 }
 
-// rexBadge is the badge over the tab t, w wide, at the bottom right of the
-// terminal area, termInset from its edges, as the hint card; Rex's icon
-// before its text, in its colors, when there is one. Not read by
+// badge is the badge that says text over the tab t, w wide, at the bottom
+// right of the terminal area, termInset from its edges, as the hint card;
+// Rex's icon before its text, in its colors, when there is one (herdr has
+// none). Not read by
 // assistive technology, it takes no pointer, a click going through to the
 // terminal under it. It fades away as its bottom right pane shows text
 // or the cursor under it, or the pointer comes within badgeNear of it,
 // and back as they go; it comes and goes with its tab, without fading.
-func (p *termPanel) rexBadge(c *ui.Context, k tokens, t *tab, w float32, icon *ui.Bitmap) {
+func (p *termPanel) badge(c *ui.Context, k tokens, t *tab, text string, w float32, icon *ui.Bitmap) {
 	c.Key("rex-badge-" + strconv.Itoa(t.key))
 	// Round the badge, badgeNear wider each side: where the pointer fades it.
 	near := ui.Box(c).Absolute().Right(termInset - badgeNear).Bottom(termInset - badgeNear).Padding(badgeNear).
@@ -107,11 +122,11 @@ func (p *termPanel) rexBadge(c *ui.Context, k tokens, t *tab, w float32, icon *u
 		}
 		pill := ui.Row(c).Width(w).Height(badgeH).Radius(badgeH/2).Padding(0, badgePadX-badgeStroke, 0, left-badgeStroke).
 			Gap(badgeIconGap).Center()
-		text := k.textOnGlass
+		color := k.textOnGlass
 		if k.overlay.A > 0 {
 			// The Ghostty look's: its surface, outlined, the gray text.
 			pill.Background(k.surface).Border(badgeStroke, k.capsuleBorder)
-			text = k.textSecondary
+			color = k.textSecondary
 		} else {
 			// The capsules' glass and outline, without their shadow. Its
 			// tint alone, over the panel's glass: the system's glass, a
@@ -123,7 +138,7 @@ func (p *termPanel) rexBadge(c *ui.Context, k tokens, t *tab, w float32, icon *u
 			if icon != nil {
 				ui.Image(c, icon).Size(badgeIcon, badgeIcon).Shrink(0).AccessHidden(true)
 			}
-			ui.Text(c, badgeText).FontSize(badgeTextSize).FontWeight(500).TextColor(text).SingleLine()
+			ui.Text(c, text).FontSize(badgeTextSize).FontWeight(500).TextColor(color).SingleLine()
 		})
 	})
 }
@@ -190,7 +205,7 @@ func (t *tab) bottomRight() *session {
 type cornerScreen interface{ Corner(n int) bool }
 
 // cornerStream is a termStream that keeps a copy of its terminal's screen
-// (rexStream): corner reports whether the last n columns of its last row
+// (rexStream, herdrStream): corner reports whether the last n columns of its last row
 // show text or the cursor, wake called whenever that changes as the
 // stream goes on.
 type cornerStream interface {

@@ -1250,11 +1250,11 @@ func paneSig(n *pane) string {
 	return fmt.Sprintf("(%d %s %s)", n.dir, paneSig(n.a), paneSig(n.b))
 }
 
-// labelRex names the window of the tab t in Rex as the tab bar names it,
-// as that changes (a preset's command ended), unless the user named it
-// otherwise there.
-func (p *termPanel) labelRex(t *tab) {
-	if t == nil || t.rexWindow == "" || !p.isRexTab(t) {
+// labelTab names the window of the tab t in Rex, or its tab in herdr, as
+// the tab bar names it, as that changes (a preset's command ended),
+// unless the user named it otherwise there.
+func (p *termPanel) labelTab(t *tab) {
+	if t == nil || t.rexWindow == "" || !p.isRexTab(t) && !p.isHerdrTab(t) {
 		return
 	}
 	want := t.focus.title()
@@ -1263,12 +1263,18 @@ func (p *termPanel) labelRex(t *tab) {
 	}
 	t.rexLabelSet, t.rexLabel = want, want
 	win := t.rexWindow
-	p.request(p.g.rexHost, "label", "label "+win, func(c termBackend) error {
-		if b, ok := c.(*rexBackend); ok {
+	p.request(t.focus.host, "label", "label "+win, func(c termBackend) error {
+		if b, ok := c.(windowLabeler); ok {
 			return b.labelWindow(win, want)
 		}
 		return nil
 	})
+}
+
+// windowLabeler is a backend that labels a window as Gocast names its
+// tab, keeping the label as Gocast's: Rex's, herdr's (a tab there).
+type windowLabeler interface {
+	labelWindow(win, label string) error
 }
 
 // rexTitle is what the tab bar calls a tab of Rex's: its window's label,

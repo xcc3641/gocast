@@ -14,6 +14,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/ghosttyconf"
+	"gocast/internal/herdr"
 	"gocast/internal/keepawake"
 	"gocast/internal/presets"
 	"gocast/internal/running"
@@ -74,6 +75,11 @@ func TestMain(m *testing.M) {
 	sysCopyTransient = func(*gocast, string) error { return errors.New("no pasteboard in tests") }
 	sysAfterFunc = func(time.Duration, func()) func() bool { return func() bool { return true } }
 	sysMacOSVersion = func() string { return "15.1" }
+	// Nor of herdr: no test finds the user's, starts its server or
+	// connects to it (herdrForTest starts one of its own).
+	os.Setenv(herdr.EnvAvailable, "0")
+	sysHerdrServer = func(string, string) (*herdr.Server, error) { return nil, errors.New("no herdr in tests") }
+	sysHerdrTestConnect = func(*gocast) error { return errors.New("no herdr in tests") }
 	// Nor of the actions: no test locks, sleeps or restarts the Mac, sets
 	// its volume or moves a window (useFakeActions); none asks, and what
 	// they wait for runs at once.

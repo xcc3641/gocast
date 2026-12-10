@@ -48,12 +48,15 @@ type gocast struct {
 	// with what Gocast keeps of its tabs there.
 	rexHost  *termHost
 	rexStore *rexStore
-	prefs    *prefsWindow
-	notes    *notesWindow
-	tray     *mygo.Tray
-	clip     *clipService
-	calc     *calcService
-	updates  *updateService
+	// herdrHost is herdr, likewise (termherdr.go).
+	herdrHost  *termHost
+	herdrStore *herdrStore
+	prefs      *prefsWindow
+	notes      *notesWindow
+	tray       *mygo.Tray
+	clip       *clipService
+	calc       *calcService
+	updates    *updateService
 	// termCloseAt is the last ⌘W the floating terminal took (closeKey),
 	// which hiding it keeps: a ⌘W soon after, in whatever window has the
 	// keyboard then, is the same gesture (pressed twice, held).
@@ -358,10 +361,14 @@ func (g *gocast) ready() {
 	g.host = newTermHost(hostDir)
 	g.rexStore = loadRexStore(filepath.Join(hostDir, rexStoreName))
 	g.rexHost = newRexHost(g.rexStore, rexSessionFor(hostDir, g.dir))
+	g.herdrStore = loadHerdrStore(filepath.Join(hostDir, herdrStoreName))
+	g.herdrHost = newHerdrHost(g.herdrStore, herdrSessionFor(hostDir, g.dir), filepath.Join(hostDir, herdrLogName))
 	g.term = newTermPanel(g)
 	g.rexHost.connected = g.term.watchRex
-	g.term.restore()    // the tabs of the terminals that went on as Gocast quit
-	g.term.restoreRex() // and those in Rex
+	g.herdrHost.connected = g.term.watchHerdr
+	g.term.restore()      // the tabs of the terminals that went on as Gocast quit
+	g.term.restoreRex()   // and those in Rex
+	g.term.restoreHerdr() // and in herdr
 	g.prefs = newPrefsWindow(g)
 	g.notes = newNotesWindow(g)
 	g.updates = newUpdateService(g, time.Now())

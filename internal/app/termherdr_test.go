@@ -1,0 +1,323 @@
+package app
+
+import (
+	"encoding/json"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"gocast/internal/herdr"
+	"gocast/internal/presets"
+	"gocast/internal/settings"
+	"gocast/internal/termhost"
+	"gocast/locales"
+)
+
+// Only the Gocast installed runs its tabs in herdr's session "Gocast"; a
+// dev or unbundled build has a session of its own, named as herdr takes.
+func TestHerdrSessionFor(t *testing.T) {
+	dir := t.TempDir()
+	if got := herdrSessionFor(termHostDir(dir, "com.hugo.gocast", false), dir); got != herdr.SessionName {
+		t.Fatalf("installed: %q", got)
+	}
+	seen := map[string]bool{}
+	for _, c := range []struct {
+		id  string
+		dev bool
+	}{{"com.hugo.gocast", true}, {"com.hugo.gocast.dev", false}, {"", false}} {
+		got := herdrSessionFor(termHostDir(dir, c.id, c.dev), dir)
+		if got == herdr.SessionName || !strings.HasPrefix(got, herdr.SessionName+"-") || seen[got] {
+			t.Errorf("%+v: %q", c, got)
+		}
+		if strings.ContainsFunc(got, func(r rune) bool {
+			return !(r == '.' || r == '_' || r == '-' || r >= '0' && r <= '9' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z')
+		}) {
+			t.Errorf("%+v: %q has what herdr refuses", c, got)
+		}
+		seen[got] = true
+	}
+}
+
+// herdrSplitView is a workspace of a tab split in two, down, the second
+// focused, then a tab alone made in herdr.
+func herdrSplitView() herdrView {
+	split := herdrLayout(herdr.Layout{FocusedPaneID: "w1:p2", Root: herdr.LayoutNode{
+		Type: "split", Direction: "down", Ratio: 0.25,
+		First:  &herdr.LayoutNode{Type: "pane", PaneID: "w1:p1"},
+		Second: &herdr.LayoutNode{Type: "pane", PaneID: "w1:p2"},
+	}}, map[string]string{"w1:p1": "w1:p1/t1", "w1:p2": "w1:p2/t2"})
+	return herdrView{Workspace: "w1", Tabs: []herdrTab{
+		{ID: "w1:t1", Label: "Agent", Panes: []string{"w1:p1/t1", "w1:p2/t2"}, Split: split, Focused: "w1:p2/t2", Ended: map[string]bool{"w1:p1/t1": true}},
+		{ID: "w1:t2", Panes: []string{"w1:p3/t3"}, Focused: "w1:p3/t3", Ended: map[string]bool{}},
+	}}
+}
+
+// herdr's layout is a split tree of Gocast's ids; the workspace's panes
+// list as the host lists its terminals: a tab of two a split tab in its
+// place, with what Gocast keeps of each pane; a tab made in herdr after
+// them; a preset's pane done once its command ended; a pane closing not
+// at all.
+func TestHerdrSessions(t *testing.T) {
+	v := herdrSplitView()
+	if s := v.Tabs[0].Split; s == nil || s.Root.Dir != "down" || s.Root.Ratio != 0.25 || s.Root.A.ID != "w1:p1/t1" || s.Root.B.ID != "w1:p2/t2" || s.Focus != "w1:p2/t2" {
+		t.Fatalf("the split: %+v", s)
+	}
+	if herdrLayout(herdr.Layout{Root: herdr.LayoutNode{Type: "pane", PaneID: "w1:p1"}}, nil) != nil {
+		t.Error("a pane alone is split")
+	}
+	store := loadHerdrStore(filepath.Join(t.TempDir(), herdrStoreName))
+	meta, _ := json.Marshal(tabMeta{PresetID: "p1", Preset: &presets.Preset{ID: "p1", Command: "pi"}, Seq: 3, Dir: "/tmp/a"})
+	store.setMeta("w1:p1/t1", meta)
+	list := herdrSessions(v, store)
+	if len(list) != 3 || list[0].ID != "w1:p1/t1" || list[1].ID != "w1:p2/t2" || list[2].ID != "w1:p3/t3" {
+		t.Fatalf("listed %+v", list)
+	}
+	a, b, c := readMeta(list[0].Meta), readMeta(list[1].Meta), readMeta(list[2].Meta)
+	if a.Seq != 3 || b.Seq != 3 || a.Tab != "w1:t1" || b.Tab != "w1:t1" || a.Split == nil || a.Dir != "/tmp/a" || a.PresetID != "p1" {
+		t.Errorf("the split tab's panes: %+v, %+v", a, b)
+	}
+	if !list[0].Done || list[1].Done {
+		t.Errorf("done: %v %v, want the preset's ended only", list[0].Done, list[1].Done)
+	}
+	if c.Seq <= a.Seq || c.Tab != "" || c.Split != nil {
+		t.Errorf("herdr's tab: %+v, want after the others, a tab alone", c)
+	}
+	store.closing("w1:p2/t2")
+	if list := herdrSessions(v, store); len(list) != 2 || readMeta(list[0].Meta).Split != nil {
+		t.Errorf("one closing: %+v, want the other alone, unsplit", list)
+	}
+	if herdrTabLabel(herdr.Tab{Number: 2, Label: "2"}) != "" || herdrTabLabel(herdr.Tab{Number: 2, Label: "Mine"}) != "Mine" {
+		t.Error("a tab's own label from herdr, or the user's")
+	}
+	if herdrPane("w1:p2/t2") != "w1:p2" || herdrID(herdr.Pane{ID: "w1:p2", TerminalID: "t2"}) != "w1:p2/t2" {
+		t.Error("ids")
+	}
+}
+
+// What Gocast keeps of its panes in herdr lasts from one Gocast to the
+// next; panes and tabs gone from the workspace go from it, and a pane
+// closing is forgotten once a view no longer has it.
+func TestHerdrStore(t *testing.T) {
+	path := filepath.Join(t.TempDir(), herdrStoreName)
+	s := loadHerdrStore(path)
+	m := func(seq int) json.RawMessage { b, _ := json.Marshal(tabMeta{Seq: seq}); return b }
+	s.setMeta("w1:p1/t1", m(1))
+	s.setMeta("w1:p9/t9", m(2))
+	s.setLabel("w1:t1", "Agent")
+	s.setLabel("w1:t9", "Gone")
+	s.closing("w1:p3/t3")
+	s.closing("w1:p8/t8")
+	s = loadHerdrStore(path)
+	s.keep(herdrSplitView())
+	s = loadHerdrStore(path)
+	if list, _ := s.stored(); len(list) != 1 || list[0].ID != "w1:p1/t1" || s.label("w1:t9") != "" || s.label("w1:t1") != "Agent" {
+		t.Errorf("after keep: %+v, labels %+v", list, s.st.Labels)
+	}
+	if s.isClosing("w1:p8/t8") || !s.isClosing("w1:p3/t3") {
+		t.Error("a pane closing that the view no longer has still closing, or one it has not")
+	}
+}
+
+// A preset's command ending in herdr says so without its exit code, which
+// herdr tells none of (copy.md 23.4).
+func TestHerdrAfterCommand(t *testing.T) {
+	pr := presets.Preset{Name: "Agent", Command: "pi"}
+	a := herdrAfterCommand(pr)
+	if !a.NoCode || a.Failed[0] != locales.TermEnded("Agent") || a.Failed[1] != "" || a.Ended != presets.AfterTitle {
+		t.Errorf("after: %+v", a)
+	}
+}
+
+// herdrPanel is a panel whose new tabs open in herdr, a fake one, beside
+// a fake terminal host.
+func herdrPanel(t *testing.T) (p *termPanel, host, herdrH *termHost, sent *[]string) {
+	t.Helper()
+	t.Setenv(herdr.EnvAvailable, "1")
+	sent = new([]string)
+	host, herdrH = fakeHost("host", sent), fakeHost("herdr", sent)
+	g := &gocast{host: host, herdrHost: herdrH, herdrStore: loadHerdrStore(filepath.Join(t.TempDir(), herdrStoreName))}
+	g.settings.SetTermBackend(settings.BackendHerdr)
+	p = &termPanel{g: g, active: -1}
+	g.term = p
+	return p, host, herdrH, sent
+}
+
+// Settings choosing herdr, a new tab opens there, its splits too, and
+// says so to assistive technology; herdr uninstalled since, the next
+// opens in the terminal host.
+func TestNewTabInHerdr(t *testing.T) {
+	p, host, herdrH, _ := herdrPanel(t)
+	p.newTab(nil)
+	if s := p.tabs[0].focus; s.host != herdrH || !p.isHerdrTab(p.tabs[0]) || p.isRexTab(p.tabs[0]) {
+		t.Fatalf("the new tab runs in %p, want herdr's %p", s.host, herdrH)
+	}
+	if got := p.tabLabel(p.tabs[0], "Terminal"); got != locales.TermTabInHerdr("Terminal") {
+		t.Errorf("label %q", got)
+	}
+	if p.badgeShown(p.tabs[0], false, false) != herdrBadgeText || p.badgeShown(p.tabs[0], true, false) != "" {
+		t.Error("the badge: not herdr's, or over the hint card")
+	}
+	p.split(splitDown)
+	if s := p.tabs[0].focus; s.host != herdrH || s.splitFrom == nil || !s.splitDown {
+		t.Errorf("its split: %+v", s)
+	}
+	t.Setenv(herdr.EnvAvailable, "0")
+	p.newTab(nil)
+	if s := p.tabs[1].focus; s.host != host || p.badgeShown(p.tabs[1], false, false) != "" {
+		t.Errorf("herdr chosen but gone, the new tab runs in %p, want Gocast's %p", s.host, host)
+	}
+}
+
+// herdr out of reach, its tabs keep their terminals for the grace, then
+// say so in their place; a pane that could not start says so at once;
+// the terminal host's tabs never do; herdr back, the pill says so for
+// its time.
+func TestHerdrCovers(t *testing.T) {
+	p, host, herdrH, _ := herdrPanel(t)
+	ht := newTabOf(1, &session{key: 1, host: herdrH, id: "w1:p1/t1"})
+	ot := newTabOf(2, &session{key: 2, host: host, id: "h"})
+	now := time.Now()
+	p.herdrDropped(false)
+	if p.herdrCovers(ht, now) {
+		t.Error("covered at once")
+	}
+	if !p.herdrCovers(ht, now.Add(rexGrace+time.Millisecond)) || p.herdrCovers(ot, now.Add(time.Hour)) {
+		t.Error("after the grace: herdr's tab not covered, or the host's covered")
+	}
+	p.herdrUp()
+	if p.herdrCovers(ht, now.Add(time.Hour)) || p.herdrPillShown(ht, time.Now()) {
+		t.Error("back before it was said: still covered, or the pill shown")
+	}
+	ht.focus.herdrOff = true
+	if !p.herdrCovers(ht, now) {
+		t.Error("a pane that could not start not covered")
+	}
+	p.herdrDropped(true)
+	p.herdrSaid = true // shown
+	p.herdrUp()
+	if !p.herdrPillShown(ht, time.Now()) || p.herdrPillShown(ht, time.Now().Add(rexPillFor)) || p.herdrPillShown(ot, time.Now()) {
+		t.Error("the pill: not for its time over herdr's tab alone")
+	}
+	if herdrReason(nil) != "" || herdrReason(herdr.ErrNotInstalled) != locales.TermHerdrReasonNotFound() {
+		t.Error("reasons")
+	}
+}
+
+// The workspace's view coming before the tabs Gocast had in herdr are
+// back makes no tabs; once back, a tab made in herdr meanwhile is a tab
+// at the end, split as herdr splits it and called by its label there; a
+// preset's pane whose command ended is a plain terminal; a pane closed
+// in herdr leaves its tab; a pane the user closed never comes back.
+func TestHerdrSync(t *testing.T) {
+	p, _, herdrH, _ := herdrPanel(t)
+	v := herdrSplitView()
+	p.syncHerdr(v)
+	if len(p.tabs) != 0 {
+		t.Fatalf("before the restore: %d tabs", len(p.tabs))
+	}
+	m, _ := json.Marshal(tabMeta{PresetID: "p1", Preset: &presets.Preset{ID: "p1", Name: "Agent", Command: "pi"}, Seq: 1})
+	p.addRestored(herdrH, []termhost.Session{{ID: "w1:p1/t1", Meta: m}}, "")
+	p.herdrReady = true
+	p.syncHerdr(v)
+	if len(p.tabs) != 2 {
+		t.Fatalf("tabs: %d, want the split one and herdr's", len(p.tabs))
+	}
+	first := p.tabs[0]
+	if ps := first.panes(); !first.isSplit() || len(ps) != 2 || ps[0].id != "w1:p1/t1" || ps[1].id != "w1:p2/t2" || first.root.dir != splitDown {
+		t.Errorf("the first tab, not split as herdr has it: %+v", ps)
+	}
+	if first.rexWindow != "w1:t1" || first.title() != "Agent" {
+		t.Errorf("the first tab: herdr's %q, titled %q", first.rexWindow, first.title())
+	}
+	if s := first.panes()[0]; !s.done {
+		t.Error("the preset's command ended in herdr, its pane not done")
+	}
+	if p.tabs[1].focus.id != "w1:p3/t3" || !p.isHerdrTab(p.tabs[1]) {
+		t.Errorf("herdr's tab: %+v", p.tabs[1].focus)
+	}
+	// The user closes herdr's tab here; then herdr closes the split's
+	// second pane.
+	p.closeTab(p.tabs[1])
+	v.Tabs[0].Panes, v.Tabs[0].Split = v.Tabs[0].Panes[:1], nil
+	p.syncHerdr(v)
+	if len(p.tabs) != 1 || p.tabs[0].isSplit() {
+		t.Fatalf("after the closes: %d tabs, the first split %v", len(p.tabs), len(p.tabs) > 0 && p.tabs[0].isSplit())
+	}
+	if !p.g.herdrStore.isClosing("w1:p3/t3") {
+		t.Error("the tab closed here: its pane not closing")
+	}
+	v.Tabs = append(v.Tabs, herdrTab{ID: "w1:t2", Panes: []string{"w1:p3/t3"}, Ended: map[string]bool{}})
+	p.syncHerdr(v)
+	if len(p.tabs) != 1 {
+		t.Errorf("the pane closed here came back, from a view of before its close: %d tabs", len(p.tabs))
+	}
+}
+
+// A tab of herdr's renamed in Gocast is renamed in herdr; its own label,
+// given in herdr, names it in Gocast.
+func TestHerdrRename(t *testing.T) {
+	p, _, herdrH, _ := herdrPanel(t)
+	p.herdrReady = true
+	labeled := map[string]string{}
+	herdrH.backend = func(string, bool) (termBackend, error) {
+		return fakeLabeler{fakeBackend: fakeBackend{name: "herdr", sent: new([]string)}, labeled: labeled}, nil
+	}
+	v := herdrView{Workspace: "w1", Tabs: []herdrTab{{ID: "w1:t1", Panes: []string{"w1:p1/t1"}, Ended: map[string]bool{}}}}
+	p.syncHerdr(v)
+	tb := p.tabs[0]
+	p.applyName(tb, "Build")
+	if labeled["w1:t1"] != "Build" || tb.title() != "Build" {
+		t.Errorf("renamed: herdr has %q, the tab %q", labeled["w1:t1"], tb.title())
+	}
+	v.Tabs[0].Label = "Theirs"
+	p.syncHerdr(v)
+	if tb.title() != "Theirs" {
+		t.Errorf("renamed in herdr: %q", tb.title())
+	}
+}
+
+// fakeLabeler is a fake backend that labels its tabs.
+type fakeLabeler struct {
+	fakeBackend
+	labeled map[string]string
+}
+
+func (b fakeLabeler) labelWindow(win, label string) error  { b.labeled[win] = label; return nil }
+func (b fakeLabeler) setWindowName(win, name string) error { b.labeled[win] = name; return nil }
+
+// A tab of herdr's that can't reach it says so in place of its terminals,
+// and why, with Try Again and Open Settings; ↵ tries again.
+func TestHerdrEmpty(t *testing.T) {
+	inLocale(t, "en")
+	p, _, herdrH, _ := herdrPanel(t)
+	p.shown = true
+	p.keys++
+	s := &session{key: p.keys, host: herdrH, id: "w1:p1/t1", herdrOff: true}
+	p.tabs, p.active = []*tab{newTabOf(p.keys, s)}, 0
+	p.herdrErr = herdr.ErrNotInstalled
+	tt := ui.NewTester(p.view, 720, 400)
+	tt.Frame()
+	for _, name := range []string{locales.TermHerdrUnreachable(), locales.TermHerdrReasonNotFound()} {
+		if _, ok := tt.Access(name); !ok {
+			t.Errorf("%q not shown", name)
+		}
+	}
+	for _, name := range []string{locales.TermRexRetry(), locales.TermRexOpenSettings()} {
+		if _, ok := tt.AccessByRole(ui.RoleButton, name); !ok {
+			t.Errorf("no button %q", name)
+		}
+	}
+	if _, ok := tt.Access(herdrBadgeText); ok {
+		t.Error("the badge over the empty state")
+	}
+	tries := 0
+	herdrH.backend = func(string, bool) (termBackend, error) { tries++; return nil, herdr.ErrNotInstalled }
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if tries == 0 || !p.herdrCovers(p.tabs[0], time.Now()) {
+		t.Errorf("↵: %d tries, still covered %v", tries, p.herdrCovers(p.tabs[0], time.Now()))
+	}
+}
