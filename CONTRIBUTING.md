@@ -61,6 +61,24 @@ go run scripts/gen-third-party-notices.go -check
 Changes that touch the UI also need a run of the app in light and dark
 appearance, in English and Simplified Chinese.
 
+## The notes editor
+
+The notes window's editor is a web page, CodeMirror 6 over the note's
+Markdown (design.md 11.13), in `internal/app/notesweb` (TypeScript). Go
+embeds its build, `notesweb/dist`, which is committed: `go build` needs no
+Node. After changing anything under `notesweb/src` or its packages:
+
+```sh
+cd internal/app/notesweb
+npm install         # once, and after package.json changes
+npm run build       # rewrites dist/ and bundled.json
+npm test            # node --test: the editor's logic without a browser
+npm run typecheck
+```
+
+and commit `dist/` and `bundled.json` with the change; when the bundled
+packages change, run the third-party notices script too (below).
+
 ## Project layout
 
 | Path | What |
@@ -73,6 +91,7 @@ appearance, in English and Simplified Chinese.
 | `internal/app/prefs.go` | The Settings window |
 | `internal/app/tray.go`, `updates.go` | The menu-bar icon and menu; updates without a window (checks, the new version pill, About's status line) |
 | `internal/app/kit.go`, `theme.go` | Shared components and the color tokens they draw with |
+| `internal/app/notes.go`, `note*.go` | The notes window; `notepage.go` hosts the editor page, `notesweb/` is its source |
 | `internal/app/helpers_test.go` | `TestMain` and the fakes the tests share |
 | `internal/` | Also: app scanning, search and pinyin matching, usage ranking, presets, settings, shortcuts, running apps, clipboard, calculator |
 | `locales/` | The UI text: `en.json` (source) and `zh-Hans.json`; `catalog_gen.go` is generated |
@@ -117,7 +136,8 @@ See [AGENTS.md](AGENTS.md) for how the tests are written.
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) holds the licenses of
 everything compiled into or bundled with the app, and `mygo build` copies it
 into `Gocast.app/Contents/Resources`. It is generated; do not edit it by
-hand. After any change to go.mod or go.sum, run:
+hand. After any change to go.mod or go.sum, or to the packages the notes
+editor bundles (`internal/app/notesweb/bundled.json`), run:
 
 ```sh
 go run scripts/gen-third-party-notices.go
@@ -127,7 +147,10 @@ and commit the result. The script reads the module cache, so it works
 offline once the modules are downloaded. The texts of libghostty-vt's
 components, which are not in the module cache, are kept in
 `scripts/notices/`; when MyGo moves to another Ghostty commit the script
-stops and asks for them to be checked and updated.
+stops and asks for them to be checked and updated. So are the texts of the
+notes editor's npm packages, in `scripts/notices/notesweb/` (copied from
+their `LICENSE` in `node_modules`): a package bundled without one stops the
+script.
 
 ## Releasing
 

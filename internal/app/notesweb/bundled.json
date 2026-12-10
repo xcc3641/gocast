@@ -1,0 +1,67 @@
+[
+  {
+    "name": "@codemirror/commands",
+    "version": "6.11.2",
+    "license": "MIT"
+  },
+  {
+    "name": "@codemirror/lang-markdown",
+    "version": "6.5.3",
+    "license": "MIT"
+  },
+  {
+    "name": "@codemirror/language",
+    "version": "6.13.1",
+    "license": "MIT"
+  },
+  {
+    "name": "@codemirror/state",
+    "version": "6.7.6",
+    "license": "MIT"
+  },
+  {
+    "name": "@codemirror/view",
+    "version": "6.44.2",
+    "license": "MIT"
+  },
+  {
+    "name": "@lezer/common",
+    "version": "1.5.7",
+    "license": "MIT"
+  },
+  {
+    "name": "@lezer/highlight",
+    "version": "1.2.5",
+    "license": "MIT"
+  },
+  {
+    "name": "@lezer/markdown",
+    "version": "1.8.3",
+    "license": "MIT"
+  },
+  {
+    "name": "@marijn/find-cluster-break",
+    "version": "1.0.4",
+    "license": "MIT"
+  },
+  {
+    "name": "style-mod",
+    "version": "4.1.5",
+    "license": "MIT"
+  },
+  {
+    "name": "turndown",
+    "version": "7.2.5",
+    "license": "MIT"
+  },
+  {
+    "name": "turndown-plugin-gfm",
+    "version": "1.0.2",
+    "license": "MIT"
+  },
+  {
+    "name": "w3c-keyname",
+    "version": "2.2.8",
+    "license": "MIT"
+  }
+]
