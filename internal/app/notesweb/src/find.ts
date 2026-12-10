@@ -1,6 +1,6 @@
-// Find (design.md 11.4): Gocast's own bar looks for the text; the page
-// only shows where: every match on yellow, the current one brighter. The
-// ranges are the editor's positions, from Go.
+// Find (design.md 11.4): Gocast's own bar says what to look for; the page
+// finds it in the note, ignoring case, and shows where: every match
+// marked, the current one brighter.
 
 import { StateEffect, StateField, type Extension } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView } from '@codemirror/view'
@@ -11,6 +11,17 @@ export interface Found {
 }
 
 export const setFound = StateEffect.define<Found>()
+
+// findIn is where query is in text, ignoring case, the matches apart, as
+// the editor's positions (text is the editor's, its line breaks one).
+export function findIn(text: string, query: string): [number, number][] {
+  if (!query) return []
+  const esc = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const re = new RegExp(esc, 'giu')
+  const out: [number, number][] = []
+  for (const m of text.matchAll(re)) out.push([m.index!, m.index! + m[0].length])
+  return out
+}
 
 const all = Decoration.mark({ class: 'md-find' })
 const current = Decoration.mark({ class: 'md-find-current' })

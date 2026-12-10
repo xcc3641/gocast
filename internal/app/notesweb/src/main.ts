@@ -1,6 +1,6 @@
 // The notes window's editing area (design.md 11.13): CodeMirror 6 over a
 // note's Markdown, the page in a web view of Gocast's notes window. Gocast
-// tells the page which note shows, its look and what find found; the page
+// tells the page which note shows, its look and what to find; the page
 // tells Gocast the text as it changes, the headings and where the text is
 // scrolled. The text Gocast writes to the file is the editor's, byte for
 // byte.
@@ -12,7 +12,7 @@ import { noteText } from './markdown.ts'
 import { noteEditorState, formatKeys, host, placeholderText, contentLabel } from './editor.ts'
 import { placeholder } from '@codemirror/view'
 import { composing, labels, relabel, hooks } from './preview.ts'
-import { setFound } from './find.ts'
+import { setFound, findIn } from './find.ts'
 import { pasteSpec, pasteText } from './paste.ts'
 import { tickAt } from './commands.ts'
 import { headings, current, jump, type Head } from './toc.ts'
@@ -40,9 +40,10 @@ interface Style {
 
 interface Find {
   key: number
-  ranges: [number, number][]
-  current: number
-  scroll: boolean
+  query: string // "" for none: the marks go
+  current: number // the match shown
+  scroll: boolean // scrolled to it
+  select: boolean // find ends: the match shown selected, the caret in the text
 }
 
 // --- The editor ---
@@ -75,7 +76,8 @@ const extra = [
   EditorView.updateListener.of(u => {
     if (u.docChanged || (u.startState.field(composing) && !u.state.field(composing))) tell(u)
     if (u.docChanged) copier?.update()
-    if (u.docChanged || u.geometryChanged || u.viewportChanged || u.heightChanged) reportSoon()
+    if (u.docChanged && finding && !u.state.field(composing)) refindSoon()
+    if (u.docChanged || u.selectionSet || u.geometryChanged || u.viewportChanged || u.heightChanged) reportSoon()
   }),
   EditorView.domEventHandlers({
     paste(e, v) {
@@ -156,11 +158,21 @@ function report() {
     heads: heads.map(h => ({ level: h.level, text: h.text })),
     current: current(view, heads),
     scrolled: view.scrollDOM.scrollTop > 0.5,
+    selected: selectedLine(view.state),
   }
   const s = JSON.stringify(r)
   if (s === reported) return
   reported = s
   call('Report', r)
+}
+
+// selectedLine is the text selected when it is on one line, for ⌘F to
+// look for; "" else.
+function selectedLine(state: EditorState): string {
+  const { from, to } = state.selection.main
+  if (from === to || to - from > 1000) return ''
+  const s = state.sliceDoc(from, to)
+  return s.includes('\n') ? '' : s
 }
 
 let reportWait = 0
@@ -176,6 +188,15 @@ copier = codeCopy(view, text => void call('Copy', text))
 
 view.scrollDOM.addEventListener('scroll', reportSoon, { passive: true })
 
+let refindWait = 0
+function refindSoon() {
+  if (refindWait) return
+  refindWait = requestAnimationFrame(() => {
+    refindWait = 0
+    if (finding) find({ ...finding, scroll: false })
+  })
+}
+
 // --- Showing a note ---
 
 function show(s: Show) {
@@ -189,8 +210,11 @@ function show(s: Show) {
     view.setState(newState(s.text))
   }
   curKey = s.key
+  finding = null
+  foundOf = null
   sent.set(s.key, s.text)
-  view.dispatch({ effects: looks() })
+  // A note kept loses the marks of a find in it; Gocast finds anew.
+  view.dispatch({ effects: [...looks(), setFound.of({ ranges: [], current: -1 })] })
   if (scroll >= 0) {
     view.requestMeasure({ read: () => {}, write: () => (view.scrollDOM.scrollTop = scroll) })
   } else {
@@ -220,21 +244,48 @@ function applyStyle(s: Style) {
 
 on<Show>('notes.show', show)
 on<Style>('notes.style', applyStyle)
-on<Find>('notes.find', f => {
+// find finds what Gocast's bar looks for, marks it, and says how often.
+// The matches are found again as the text changes while the bar is open.
+let finding: Find | null = null
+let foundOf: { doc: EditorState['doc']; query: string; ranges: [number, number][] } | null = null
+
+function find(f: Find) {
   if (f.key !== curKey) return
-  const len = view.state.doc.length
-  const ranges = f.ranges.filter(([a, b]) => a >= 0 && b <= len && b > a)
-  const effects: any[] = [setFound.of({ ranges, current: f.current })]
-  const cur = f.ranges[f.current]
+  if (!f.query) {
+    finding = null
+    foundOf = null
+    view.dispatch({ effects: setFound.of({ ranges: [], current: -1 }) })
+    return
+  }
+  if (f.select) {
+    const r = matches(f.query)[f.current]
+    finding = null
+    foundOf = null
+    view.dispatch({
+      effects: setFound.of({ ranges: [], current: -1 }),
+      ...(r ? { selection: EditorSelection.single(r[0], r[1]), scrollIntoView: true } : {}),
+    })
+    view.focus()
+    return
+  }
+  finding = f
+  const ranges = matches(f.query)
+  const current = ranges.length ? Math.min(Math.max(f.current, 0), ranges.length - 1) : -1
+  const effects: any[] = [setFound.of({ ranges, current })]
+  const cur = ranges[current]
   if (f.scroll && cur && !view.state.field(composing)) effects.push(EditorView.scrollIntoView(cur[0], { y: 'center' }))
   view.dispatch({ effects })
-})
-on<{ key: number; anchor: number; head: number }>('notes.select', s => {
-  if (s.key !== curKey) return
-  const len = view.state.doc.length
-  view.dispatch({ selection: EditorSelection.single(Math.min(s.anchor, len), Math.min(s.head, len)), scrollIntoView: true })
-  view.focus()
-})
+  call('Found', f.key, f.query, ranges.length, current)
+}
+
+function matches(query: string): [number, number][] {
+  if (!foundOf || foundOf.doc !== view.state.doc || foundOf.query !== query) {
+    foundOf = { doc: view.state.doc, query, ranges: findIn(view.state.doc.toString(), query) }
+  }
+  return foundOf.ranges
+}
+
+on<Find>('notes.find', find)
 on<{ index: number }>('notes.jump', j => {
   if (headsOf !== view.state.doc) {
     heads = headings(view.state)
@@ -243,7 +294,9 @@ on<{ index: number }>('notes.jump', j => {
   const h = heads[j.index]
   if (h) jump(view, h)
 })
-on<null>('notes.focus', () => view.focus())
+on<{ key: number }>('notes.focus', f => {
+  if (f.key === curKey) view.focus()
+})
 on<{ key: number }>('notes.forget', f => {
   kept.delete(f.key)
   sent.delete(f.key)
