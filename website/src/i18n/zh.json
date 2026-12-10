@@ -80,7 +80,7 @@
         "终端从上面落下来",
         "收起来，命令照跑"
       ],
-      "text": "浮在所有应用上面，分屏、多个标签都有。退出或更新 Gocast，正在跑的命令都不会停。预设记住在哪个文件夹跑什么命令，比如在 my-app 里直接启动 <code>pi</code>。默认就是 Ghostty 的样子，也会读你的 Ghostty 配置。也可以让它跑在 Rex 里，在 Rex App 和 iPhone 上接着用。",
+      "text": "浮在所有应用上面，分屏、多个标签都有。退出或更新 Gocast，正在跑的命令都不会停。预设记住在哪个文件夹跑什么命令，比如在 my-app 里直接启动 <code>pi</code>。默认就是 Ghostty 的样子，也会读你的 Ghostty 配置。也可以让它跑在 Rex 或 herdr 里：用 Rex，在 Rex App 和 iPhone 上接着用；用 herdr，在任何终端里接着用。",
       "alt": "悬浮终端从屏幕上方落下，开着几个标签"
     },
     {
@@ -153,8 +153,8 @@
       },
       {
         "icon": "smartphone",
-        "t": "跑在 Rex 里",
-        "p": "标签可以放进 Rex，iPhone 上也能接着用。"
+        "t": "跑在 Rex 或 herdr 里",
+        "p": "标签可以放进 Rex 或 herdr，换个地方接着用。"
       },
       {
         "icon": "palette",

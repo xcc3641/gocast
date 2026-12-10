@@ -80,7 +80,7 @@
         "A terminal drops down from the top",
         "Hide it, and commands keep running"
       ],
-      "text": "It floats above every app, with tabs and split panes. Quit or update Gocast and running commands keep going. Presets remember which command to run in which folder, like starting <code>pi</code> in my-app. It looks like Ghostty out of the box and reads your Ghostty config. It can also run in Rex, so you can pick it up in the Rex app and on iPhone.",
+      "text": "It floats above every app, with tabs and split panes. Quit or update Gocast and running commands keep going. Presets remember which command to run in which folder, like starting <code>pi</code> in my-app. It looks like Ghostty out of the box and reads your Ghostty config. It can also run in Rex or herdr: pick it up in the Rex app and on iPhone, or from herdr in any terminal.",
       "alt": "The floating terminal dropped down from the top, with several tabs"
     },
     {
@@ -153,8 +153,8 @@
       },
       {
         "icon": "smartphone",
-        "t": "Runs in Rex",
-        "p": "Put tabs in Rex and pick them up on iPhone."
+        "t": "Runs in Rex or herdr",
+        "p": "Put tabs in Rex or herdr and pick them up elsewhere."
       },
       {
         "icon": "palette",
