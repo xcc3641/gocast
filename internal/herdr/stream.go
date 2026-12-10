@@ -159,10 +159,15 @@ func (st *Stream) hello(opts StreamOptions) error {
 		return fmt.Errorf("herdr: %w", err)
 	case m.kind != smWelcome:
 		return fmt.Errorf("herdr: message %d before the welcome", m.kind)
-	case m.err != nil:
-		return &VersionError{Server: int(m.version), Message: *m.err}
 	case m.version != ProtocolVersion:
-		return &VersionError{Server: int(m.version)}
+		ve := &VersionError{Server: int(m.version)}
+		if m.err != nil {
+			ve.Message = *m.err
+		}
+		return ve
+	case m.err != nil:
+		// At Gocast's protocol, a refusal for another reason.
+		return fmt.Errorf("herdr: welcome: %s", *m.err)
 	case m.encoding != encodingTerminalAnsi:
 		return fmt.Errorf("herdr: encoding %d, not ANSI", m.encoding)
 	}

@@ -200,8 +200,9 @@ func TestStreamEnds(t *testing.T) {
 	}
 }
 
-// herdr turning a stream down says why: another protocol, a pane gone,
-// another client controlling the terminal, which taking over takes.
+// herdr turning a stream down says why: another protocol, a refusal at
+// Gocast's (not a matter of versions), a pane gone, another client
+// controlling the terminal, which taking over takes.
 func TestStreamRefused(t *testing.T) {
 	f := newFakeHerdr(t)
 	f.listen(t)
@@ -217,7 +218,15 @@ func TestStreamRefused(t *testing.T) {
 	}
 
 	f.mu.Lock()
-	f.welcomeErr, f.version = "", ProtocolVersion
+	f.welcomeErr, f.version = "too many clients", ProtocolVersion
+	f.mu.Unlock()
+	_, err = s.Attach(ctxT(t), "w1:p2", StreamOptions{})
+	if err == nil || errors.As(err, &ve) || Classify(err) == KindVersion || !strings.Contains(err.Error(), "too many clients") {
+		t.Fatalf("refused at Gocast's protocol: %v", err)
+	}
+
+	f.mu.Lock()
+	f.welcomeErr = ""
 	f.attach = func(pane string, takeover bool) string {
 		switch {
 		case pane != "w1:p2":
