@@ -145,6 +145,16 @@ func TestHerdrBackend(t *testing.T) {
 	if err := b.watch(func(v herdrView) { views <- v }, func(error) {}); err != nil {
 		t.Fatal(err)
 	}
+	// A connection closed before it subscribed, a newer one in its place,
+	// follows nothing.
+	c, err = connectHerdr(store, "GocastTest", filepath.Join(dir, herdrLogName), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Close()
+	if err := c.(*herdrBackend).watch(func(herdrView) { t.Error("a closed connection followed") }, func(error) {}); err != nil || c.(*herdrBackend).sub != nil {
+		t.Errorf("following a closed connection: %v", err)
+	}
 
 	home := t.TempDir()
 	first, err := b.Create(termhost.CreateRequest{Dir: home, Meta: []byte(`{"seq":1}`)}, newPlace{Key: 1, Label: "Mine"})

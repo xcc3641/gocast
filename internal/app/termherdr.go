@@ -437,10 +437,11 @@ type herdrBackend struct {
 	store *herdrStore
 	gone  atomic.Bool // herdr went away: the next request connects anew
 
-	mu    sync.Mutex
-	keys  map[int]string  // the panes' keys (newPlace.Key) and their terminals
-	ended map[string]bool // the panes an event said ended (herdrTab.Ended)
-	sub   *herdr.Subscription
+	mu     sync.Mutex
+	keys   map[int]string  // the panes' keys (newPlace.Key) and their terminals
+	ended  map[string]bool // the panes an event said ended (herdrTab.Ended)
+	sub    *herdr.Subscription
+	closed bool // Close: a subscription made since ends at once
 }
 
 // connectHerdr connects to herdr's session session, its server started
@@ -771,7 +772,7 @@ func (b *herdrBackend) Lost() bool { return b.gone.Load() }
 func (b *herdrBackend) Close() error {
 	b.mu.Lock()
 	sub := b.sub
-	b.sub = nil
+	b.sub, b.closed = nil, true
 	b.mu.Unlock()
 	if sub != nil {
 		return sub.Close()
@@ -798,7 +799,8 @@ func (b *herdrBackend) setWindowName(tab, name string) error {
 // watch follows herdr's events: changed gets the workspace's view, read
 // once at once and again as events come, herdrSyncDelay after the first
 // of those that come together; lost, why the events stopped coming,
-// herdr gone. Both on a goroutine of their own.
+// herdr gone. Both on a goroutine of their own. The backend closed
+// meanwhile, it follows none.
 func (b *herdrBackend) watch(changed func(herdrView), lost func(error)) error {
 	ctx, cancel := herdrCtx()
 	defer cancel()
@@ -814,6 +816,10 @@ func (b *herdrBackend) watch(changed func(herdrView), lost func(error)) error {
 		return b.check(err)
 	}
 	b.mu.Lock()
+	if b.closed {
+		b.mu.Unlock()
+		return sub.Close()
+	}
 	b.sub = sub
 	b.mu.Unlock()
 	read := func() {

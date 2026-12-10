@@ -209,7 +209,8 @@ type termPanel struct {
 	// progress; the panes seen in its workspace's view; the panes being
 	// made; the tabs Gocast had in herdr back (restoreHerdr), till which
 	// its view makes no tabs, kept in herdrView; the last failure to
-	// reach it, which the panel says.
+	// reach it, which the panel says; the connection followed last
+	// (followHerdr), by count.
 	herdrDown      bool
 	herdrDownAt    time.Time
 	herdrSaid      bool
@@ -221,6 +222,7 @@ type termPanel struct {
 	herdrReady     bool
 	herdrView      *herdrView
 	herdrErr       error
+	herdrGen       atomic.Uint64
 }
 
 func newTermPanel(g *gocast) *termPanel {

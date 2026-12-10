@@ -512,6 +512,67 @@ func TestHerdrEmpty(t *testing.T) {
 	}
 }
 
+// A connection to herdr is followed off the host's goroutine, herdr
+// answering as slowly as it may; what a connection before the last one
+// says, a view or its end, changes nothing.
+func TestHerdrFollow(t *testing.T) {
+	p, _, _, _ := herdrPanel(t)
+	updates := make(chan func(), 16)
+	update := func(fn func()) { updates <- fn }
+	run := func() {
+		for {
+			select {
+			case fn := <-updates:
+				fn()
+			default:
+				return
+			}
+		}
+	}
+	type watcher struct {
+		changed func(herdrView)
+		lost    func(error)
+		done    chan struct{}
+	}
+	answer := make(chan struct{}) // herdr answers the subscriptions
+	watchOf := func(w *watcher) func(func(herdrView), func(error)) error {
+		w.done = make(chan struct{})
+		return func(changed func(herdrView), lost func(error)) error {
+			<-answer
+			w.changed, w.lost = changed, lost
+			close(w.done)
+			return nil
+		}
+	}
+	var old, cur watcher
+	followed := make(chan struct{})
+	go func() {
+		p.followHerdr(watchOf(&old), update)
+		p.followHerdr(watchOf(&cur), update)
+		close(followed)
+	}()
+	select {
+	case <-followed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("following waits for herdr to answer")
+	}
+	close(answer)
+	<-old.done
+	<-cur.done
+	old.changed(herdrView{Workspace: "w1"})
+	old.lost(errors.New("old"))
+	run()
+	if p.herdrView != nil || p.herdrErr != nil {
+		t.Fatalf("the connection before: view %+v, error %v", p.herdrView, p.herdrErr)
+	}
+	cur.changed(herdrView{Workspace: "w2"})
+	cur.lost(errors.New("cur"))
+	run()
+	if p.herdrView == nil || p.herdrView.Workspace != "w2" || p.herdrErr == nil || p.herdrErr.Error() != "cur" {
+		t.Fatalf("the last connection: view %+v, error %v", p.herdrView, p.herdrErr)
+	}
+}
+
 // takenStream is a pane's stream another client took over.
 type takenStream struct{ termStream }
 

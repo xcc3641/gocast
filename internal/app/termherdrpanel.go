@@ -30,24 +30,43 @@ func (p *termPanel) isHerdrTab(t *tab) bool {
 	return t != nil && t.focus != nil && p.isHerdr(t.focus.host)
 }
 
-// watchHerdr follows a new connection to herdr: its workspace's changes
-// (syncHerdr), and why its events stopped coming, which the next request
-// connects anew after; the panes then say whether herdr went away. On
-// the host's goroutine, its lock held.
+// watchHerdr follows a new connection to herdr (followHerdr). On the
+// host's goroutine, its lock held.
 func (p *termPanel) watchHerdr(c termBackend) {
 	b, ok := c.(*herdrBackend)
 	if !ok || p.win == nil {
 		return
 	}
-	err := b.watch(func(v herdrView) {
-		p.win.Update(func() { p.syncHerdr(v) })
-	}, func(err error) {
-		p.win.Update(func() { p.herdrErr = err })
-	})
-	if err != nil {
-		log.Printf("herdr: following its events: %v", err)
+	p.followHerdr(b.watch, p.win.Update)
+}
+
+// followHerdr follows a new connection to herdr, which watch watches:
+// its workspace's changes (syncHerdr), and why its events stopped
+// coming, which the next request connects anew after; the panes then say
+// whether herdr went away. It subscribes on a goroutine of its own,
+// herdr taking as long as it takes to answer while the host's requests
+// go on; on the main thread (update), what a connection before the last
+// one says is let be.
+func (p *termPanel) followHerdr(watch func(changed func(herdrView), lost func(error)) error, update func(func())) {
+	gen := p.herdrGen.Add(1)
+	current := func(fn func()) {
+		update(func() {
+			if p.herdrGen.Load() == gen {
+				fn()
+			}
+		})
 	}
-	p.win.Update(p.closeHerdrAgain) // what herdr out of reach left open
+	go func() {
+		err := watch(func(v herdrView) {
+			current(func() { p.syncHerdr(v) })
+		}, func(err error) {
+			current(func() { p.herdrErr = err })
+		})
+		if err != nil {
+			log.Printf("herdr: following its events: %v", err)
+		}
+		update(p.closeHerdrAgain) // what herdr out of reach left open
+	}()
 }
 
 // herdrClosing notes the pane id of the host h closing, if h is herdr
