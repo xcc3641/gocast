@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -389,4 +390,95 @@ func TestNotesBarGapsCloseCards(t *testing.T) {
 			nt.key(0, ui.KeyEscape)
 		}
 	}
+}
+
+// inkX gives the left and right ends, in DIPs, of the runs of ink in r
+// of the image tt drew last at scale: the columns where a pixel differs
+// from the one at r's left edge, its background.
+func inkX(tt *ui.Tester, r ui.Rect, scale float32) [][2]float32 {
+	img := tt.Image()
+	x0, x1 := int(r.X*scale), int((r.X+r.W)*scale)
+	y0, y1 := int(r.Y*scale), int((r.Y+r.H)*scale)
+	differs := func(x, y int) bool {
+		a, b := img.RGBAAt(x, y), img.RGBAAt(x0, y)
+		d := func(p, q uint8) int { return max(int(p)-int(q), int(q)-int(p)) }
+		return d(a.R, b.R)+d(a.G, b.G)+d(a.B, b.B) > 60
+	}
+	var runs [][2]float32
+	in := false
+	for x := x0; x < x1; x++ {
+		ink := false
+		for y := y0; y < y1 && !ink; y++ {
+			ink = differs(x, y)
+		}
+		switch {
+		case ink && !in:
+			runs = append(runs, [2]float32{float32(x) / scale, 0})
+		case !ink && in:
+			runs[len(runs)-1][1] = float32(x) / scale
+		}
+		in = ink
+	}
+	if in {
+		runs[len(runs)-1][1] = float32(x1) / scale
+	}
+	return runs
+}
+
+func TestNotesTitleCutCentered(t *testing.T) {
+	// A title cut short in the narrowest window stays in its middle
+	// (design.md 11.3); its text sat at the left of its box, 5 off it.
+	nt := notesTester(t, "读书笔记：《设计中的设计》和别的几本书\n")
+	nt.tt.SetScale(2)
+	nt.tt.SetSize(notesMinWidth, notesHeight)
+	nt.frame()
+	runs := inkX(nt.tt, ui.Rect{X: noteTitleInset - 4, Y: 8, W: notesMinWidth - 2*noteTitleInset + 8, H: 28}, 2)
+	if len(runs) == 0 {
+		t.Fatal("no title drawn")
+	}
+	left, right := runs[0][0], runs[len(runs)-1][1]
+	if mid := (left + right) / 2; mid < notesMinWidth/2-1.5 || mid > notesMinWidth/2+1.5 {
+		t.Errorf("title's ink %v to %v, its middle %v, want %v ± 1.5", left, right, mid, notesMinWidth/2)
+	}
+}
+
+func TestNotesPinGap(t *testing.T) {
+	// The pin before a pinned title, in Browse Notes' rows and the top
+	// bar, is 4 from it (design.md 11.3, 11.6), the title moved by no
+	// more: the pin's square box left 8 of empty between their inks, and
+	// moved the title 14.
+	nt := notesTester(t, "Hello\n", "Hold\n")
+	nt.tt.SetScale(2)
+	nt.togglePin(noteID(0))
+	nt.key(ui.Cmd, ui.KeyP)
+	nt.tt.Advance(time.Second) // the card's fade in
+	nt.frame()
+	gap := func(where string, r ui.Rect) (pinLeft, titleLeft float32) {
+		t.Helper()
+		runs := inkX(nt.tt, r, 2)
+		if len(runs) < 2 {
+			t.Fatalf("%s: inks %v", where, runs)
+		}
+		if g := runs[1][0] - runs[0][1]; g < 4 || g > 6 {
+			t.Errorf("%s: %v of empty between the pin and the title, want 4 to 6", where, g)
+		}
+		return runs[0][0], runs[1][0]
+	}
+	pinned, _ := nt.tt.Access(nt.rowLabel(t, noteID(0)))
+	plain, _ := nt.tt.Access(nt.rowLabel(t, noteID(1)))
+	b := pinned.Bounds
+	pinLeft, titleLeft := gap("row", ui.Rect{X: b.X + 1, Y: b.Y + 4, W: b.W / 2, H: b.H/2 - 4})
+	if pinLeft < b.X+8-0.5 {
+		t.Errorf("the pin at %v, want at the row's padding, %v", pinLeft, b.X+8)
+	}
+	b = plain.Bounds
+	runs := inkX(nt.tt, ui.Rect{X: b.X + 1, Y: b.Y + 4, W: b.W / 2, H: b.H/2 - 4}, 2)
+	if len(runs) == 0 {
+		t.Fatal("no title in the row not pinned")
+	}
+	if d := titleLeft - runs[0][0]; d < 9 || d > 11 {
+		t.Errorf("the pinned title %v right of the other, want the pin's 6 and 4", d)
+	}
+	nt.key(0, ui.KeyEscape)
+	gap("bar", ui.Rect{X: noteTitleInset, Y: 8, W: notesWidth - 2*noteTitleInset, H: 28})
 }
