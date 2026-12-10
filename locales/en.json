@@ -3702,6 +3702,10 @@
   "@termHerdrReasonLost": {
     "description": "Why herdr can't be reached: the connection dropped (copy.md 23.2)."
   },
+  "termHerdrReasonTakenOver": "This terminal is open somewhere else. Try again to bring it back here.",
+  "@termHerdrReasonTakenOver": {
+    "description": "Why a tab of herdr's shows no terminal: another client (herdr's own attach, another Gocast) took its pane over, and Gocast gave it up till Try Again (copy.md 23.2)."
+  },
   "termHerdrReconnected": "Reconnected to herdr",
   "@termHerdrReconnected": {
     "description": "Floating terminal: the pill that shows for a moment once herdr can be reached again, after its tab said it couldn't (copy.md 23.2)."

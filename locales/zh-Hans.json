@@ -762,5 +762,6 @@
   "termHerdrReasonVersion": "这个版本的 herdr 跟 Gocast 对不上，更新 herdr 或 Gocast 后再试。",
   "termHerdrReasonTimeout": "herdr 太久没回应。",
   "termHerdrReasonLost": "和 herdr 的连接断了。",
+  "termHerdrReasonTakenOver": "这个终端正在别处打开，按“重试”就回到这里。",
   "termHerdrReconnected": "已重新连上 herdr"
 }

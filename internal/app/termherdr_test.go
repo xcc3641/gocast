@@ -647,8 +647,7 @@ func (takenStream) takenOver() bool { return true }
 
 // A pane whose terminal another client took over does not take it back by
 // itself, which would take it from the other, back and forth: its tab
-// says so, with the lost connection's words (copy.md has none of its
-// own), herdr in reach still; Try Again takes it back.
+// says so (copy.md 23.2), herdr in reach still; Try Again takes it back.
 func TestHerdrTakenOver(t *testing.T) {
 	inLocale(t, "en")
 	p, _, herdrH, _ := herdrPanel(t)
@@ -667,7 +666,7 @@ func TestHerdrTakenOver(t *testing.T) {
 	}
 	tt := ui.NewTester(p.view, 720, 400)
 	tt.Frame()
-	for _, name := range []string{locales.TermHerdrUnreachable(), locales.TermHerdrReasonLost()} {
+	for _, name := range []string{locales.TermHerdrUnreachable(), locales.TermHerdrReasonTakenOver()} {
 		if _, ok := tt.Access(name); !ok {
 			t.Errorf("%q not shown", name)
 		}

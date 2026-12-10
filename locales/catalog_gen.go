@@ -11732,6 +11732,24 @@ func (msgs Messages) TermHerdrReasonLost() string {
 	return Catalog.Format(msgs.locale, "termHerdrReasonLost", nil)
 }
 
+// TermHerdrReasonTakenOver says "This terminal is open somewhere else. Try again to bring it back here."
+// in the language the app shows.
+//
+// Why a tab of herdr's shows no terminal: another client (herdr's own
+// attach, another Gocast) took its pane over, and Gocast gave it up till
+// Try Again (copy.md 23.2).
+func TermHerdrReasonTakenOver() string { return In(i18n.Locale()).TermHerdrReasonTakenOver() }
+
+// TermHerdrReasonTakenOver says "This terminal is open somewhere else. Try again to bring it back here."
+// in the language of msgs.
+//
+// Why a tab of herdr's shows no terminal: another client (herdr's own
+// attach, another Gocast) took its pane over, and Gocast gave it up till
+// Try Again (copy.md 23.2).
+func (msgs Messages) TermHerdrReasonTakenOver() string {
+	return Catalog.Format(msgs.locale, "termHerdrReasonTakenOver", nil)
+}
+
 // TermHerdrReconnected says "Reconnected to herdr"
 // in the language the app shows.
 //

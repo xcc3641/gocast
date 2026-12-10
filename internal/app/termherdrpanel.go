@@ -402,14 +402,13 @@ func (p *termPanel) herdrBack() {
 // reached, and why, with Try Again (↵) and Open Settings (design.md 4.4,
 // copy.md 23.2): as Rex's, but that Gocast doesn't try again by itself,
 // nor copies diagnostics, yet. A tab whose pane another client took
-// over, herdr in reach, says so in the same words, for want of its own
-// (copy.md has none yet), the connection lost: Try Again takes it back.
+// over, herdr in reach, says so as its reason: Try Again takes it back.
 func (p *termPanel) herdrEmpty(c *ui.Context, k tokens) {
 	p.herdrSaid = true
 	text := locales.TermHerdrUnreachable()
 	reason := herdrReason(p.herdrErr)
 	if !p.herdrDown && p.herdrTakenTab(p.currentTab()) {
-		reason = locales.TermHerdrReasonLost()
+		reason = locales.TermHerdrReasonTakenOver()
 	}
 	if !p.herdrAnnounced {
 		p.herdrAnnounced = true
