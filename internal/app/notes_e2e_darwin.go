@@ -9,7 +9,8 @@ package app
 // text, its caret at sel (setMarkedText:selectedRange:replacementRange:);
 // "insert" commits text (insertText:replacementRange:); "unmark" commits
 // the marked text as it is (unmarkText); "marked" tells whether there is
-// marked text (hasMarkedText).
+// marked text (hasMarkedText); "responder" names the class of the
+// window's first responder, which has the keyboard.
 
 import (
 	"encoding/json"
@@ -109,6 +110,13 @@ func notesIME(n *notesWindow, cmd string) (any, error) {
 		case "unmark":
 			wk.Send(objc.RegisterName("unmarkText"))
 		case "marked":
+		case "responder":
+			first := objc.ID(n.win.NativeHandle()).Send(objc.RegisterName("firstResponder"))
+			out = objc.Send[string](first.Send(objc.RegisterName("className")), objc.RegisterName("UTF8String"))
+			if first == wk {
+				out = "WKWebView: " + out.(string)
+			}
+			return
 		default:
 			err = errors.New("unknown op " + c.Op)
 			return
