@@ -252,17 +252,19 @@ func (st *Stream) message(m *serverMsg) {
 	}
 }
 
-// push queues it for Read, waiting while too much waits already.
+// push queues it for Read, waiting while too much waits already. The
+// stream ended meanwhile (its writer lost the connection, or Close), it
+// drops it: what Read gives ends where the stream did.
 func (st *Stream) push(it item) {
 	if !it.resize && len(it.data) == 0 {
 		return
 	}
 	st.mu.Lock()
 	defer st.mu.Unlock()
-	for st.queued > maxQueued && !st.closed {
+	for st.queued > maxQueued && !st.closed && !st.done {
 		st.cond.Wait()
 	}
-	if st.closed {
+	if st.closed || st.done {
 		return
 	}
 	st.items = append(st.items, it)

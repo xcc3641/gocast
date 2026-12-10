@@ -3,6 +3,7 @@ package herdr
 import (
 	"bytes"
 	"errors"
+	"net"
 	"strconv"
 	"strings"
 	"sync"
@@ -238,6 +239,32 @@ func TestStreamRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	st.Close()
+}
+
+// A stream ending while too much waits for Read, its writer losing the
+// connection, drops what herdr sent meanwhile instead of waiting for a
+// Read that may never come.
+func TestPushAfterEnd(t *testing.T) {
+	conn, other := net.Pipe()
+	defer other.Close()
+	st := &Stream{conn: conn, ready: make(chan struct{})}
+	st.cond = sync.NewCond(&st.mu)
+	st.wcond = sync.NewCond(&st.wmu)
+	st.queued = maxQueued + 1
+	pushed := make(chan struct{})
+	go func() {
+		st.push(item{data: []byte("late")})
+		close(pushed)
+	}()
+	st.stop(EndLost, ErrLost)
+	select {
+	case <-pushed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("push still waits, the stream ended")
+	}
+	if len(st.items) != 0 {
+		t.Errorf("queued after the end: %+v", st.items)
+	}
 }
 
 // A frame that says the terminal is larger than 4096 cells either way
