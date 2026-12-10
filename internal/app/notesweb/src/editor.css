@@ -1,0 +1,382 @@
+/* The notes editor's look (design.md 11.4, 11.13). Every size is the
+   100% one times --z, the zoom Go gives; the colors are Gocast's, from Go
+   too (theme.go): what is here before Go says is light's. */
+
+:root {
+  --z: 1;
+  --text: #1d1d1f;
+  --secondary: #6e6e73;
+  --onglass: #505054;
+  --hairline: rgba(0, 0, 0, 0.1);
+  --keycap: rgba(0, 0, 0, 0.06);
+  --link: #0068da;
+  --quote: rgba(0, 0, 0, 0.15);
+  --accent: #007aff;
+  --accent-select: rgba(0, 122, 255, 0.28);
+  --accent-flash: rgba(0, 122, 255, 0.18);
+  --copy: rgba(255, 255, 255, 0.85);
+  color-scheme: light;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: -apple-system, system-ui, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+  -webkit-text-size-adjust: none;
+}
+
+#editor {
+  height: 100%;
+}
+
+.cm-editor {
+  height: 100%;
+  color: var(--text);
+  font-size: calc(var(--z) * 15px);
+  line-height: calc(var(--z) * 25px);
+}
+
+.cm-editor.cm-focused {
+  outline: none;
+}
+
+.cm-editor .cm-scroller {
+  font-family: inherit;
+  line-height: inherit;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* 24 from the panel's edge, its 0.5 border in it. */
+  padding: 0 23.5px;
+}
+
+.cm-editor .cm-content {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 4px 0;
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: text;
+  -webkit-user-modify: read-write-plaintext-only;
+  tab-size: 4;
+}
+
+.cm-editor .cm-line {
+  padding: 0;
+}
+
+.cm-editor .cm-placeholder {
+  color: var(--onglass);
+}
+
+/* The caret and the selection: the accent; the selection stays as the
+   editor loses focus. */
+.cm-editor .cm-cursorLayer .cm-cursor {
+  border-left: 2px solid var(--accent);
+  margin-left: -1px;
+}
+
+.cm-editor .cm-selectionLayer .cm-selectionBackground,
+.cm-editor.cm-focused .cm-selectionLayer .cm-selectionBackground {
+  background: var(--accent-select);
+}
+
+.cm-editor .cm-content ::selection {
+  background: transparent;
+}
+
+/* Marks shown where the caret is: the block's size and weight. */
+.md-mark {
+  color: var(--onglass);
+}
+
+/* Headings: 11.4's sizes, their room above (less a blank line's 12) as
+   the line's padding; none for the first line. */
+.md-h1 {
+  font-size: calc(var(--z) * 24px);
+  line-height: calc(var(--z) * 32px);
+  font-weight: 700;
+  padding-top: calc(var(--z) * 16px) !important;
+}
+
+.md-h2 {
+  font-size: calc(var(--z) * 19px);
+  line-height: calc(var(--z) * 27px);
+  font-weight: 600;
+  padding-top: calc(var(--z) * 12px) !important;
+}
+
+.md-h3 {
+  font-size: calc(var(--z) * 16px);
+  line-height: calc(var(--z) * 24px);
+  font-weight: 600;
+  padding-top: calc(var(--z) * 8px) !important;
+}
+
+.md-h4 {
+  font-weight: 600;
+}
+
+.cm-line.md-first {
+  padding-top: 0 !important;
+}
+
+/* A setext heading's underline: gone but where the caret is. */
+.md-setext {
+  color: var(--onglass);
+}
+
+/* A blank line is 12 high. */
+.md-blank {
+  height: calc(var(--z) * 12px);
+  line-height: calc(var(--z) * 12px);
+}
+
+/* Code blocks: every line on keycap; the fences, hidden, the block's 10
+   above and below. */
+.md-code {
+  background: var(--keycap);
+  font-family: ui-monospace, monospace;
+  font-size: calc(var(--z) * 13px);
+  line-height: calc(var(--z) * 21.7px);
+  padding: 0 calc(var(--z) * 12px) !important;
+}
+
+.md-code-first {
+  border-top-left-radius: calc(var(--z) * 8px);
+  border-top-right-radius: calc(var(--z) * 8px);
+  position: relative;
+}
+
+.md-code-last {
+  border-bottom-left-radius: calc(var(--z) * 8px);
+  border-bottom-right-radius: calc(var(--z) * 8px);
+}
+
+.md-fence {
+  height: calc(var(--z) * 10px);
+  line-height: calc(var(--z) * 10px);
+}
+
+/* The button that copies a block's code: not zoomed. */
+.md-copy {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  border: 1px solid var(--hairline);
+  background: var(--copy);
+  color: var(--onglass);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms;
+  cursor: default;
+  text-indent: 0;
+  line-height: 0;
+}
+
+.md-copy svg {
+  width: 12px;
+  height: 12px;
+}
+
+.md-copy.md-show,
+.md-copy.md-copied {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.md-copy:hover {
+  color: var(--text);
+}
+
+.md-copy:active {
+  opacity: 0.7;
+}
+
+.md-copy.md-copied {
+  color: var(--accent);
+}
+
+/* Quotes: a bar 3 wide, 12 to the text; the bars of lines one after
+   another meet. */
+.md-quote {
+  color: var(--onglass);
+  position: relative;
+}
+
+.md-quote::before,
+.md-quote2::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--quote);
+}
+
+.md-quote2::after {
+  left: calc(var(--z) * 15px);
+}
+
+.md-quote-first::before,
+.md-quote-first.md-quote2::after {
+  border-top-left-radius: 1.5px;
+  border-top-right-radius: 1.5px;
+}
+
+.md-quote-last::before,
+.md-quote-last.md-quote2::after {
+  border-bottom-left-radius: 1.5px;
+  border-bottom-right-radius: 1.5px;
+}
+
+/* A rule: a line 25 high with a hairline across the text. */
+.md-hr {
+  position: relative;
+}
+
+.md-hr::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--hairline);
+}
+
+/* Lists: a cell 20 wide a level, the text hanging after it. */
+.md-gap {
+  padding-top: calc(var(--z) * 6px) !important;
+}
+
+.md-marker {
+  display: inline-block;
+  width: calc(var(--z) * 20px);
+  text-indent: 0;
+  color: var(--onglass);
+  font-style: normal;
+  font-weight: 400;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.md-marker-bullet {
+  text-align: center;
+}
+
+.md-marker-number {
+  text-align: right;
+  padding-right: calc(var(--z) * 5px);
+  box-sizing: border-box;
+}
+
+.md-marker-task {
+  text-align: center;
+  cursor: default;
+  height: calc(var(--z) * 25px);
+  margin-top: calc(var(--z) * -1.5px);
+  padding-top: calc(var(--z) * 1.5px);
+}
+
+.md-box {
+  display: inline-block;
+  vertical-align: middle;
+  width: calc(var(--z) * 14px);
+  height: calc(var(--z) * 14px);
+  box-sizing: border-box;
+  border-radius: calc(var(--z) * 4px);
+  border: calc(var(--z) * 1.25px) solid var(--onglass);
+  position: relative;
+  top: calc(var(--z) * -1px);
+}
+
+.md-checked .md-box {
+  background: var(--accent);
+  border: none;
+}
+
+.md-box svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.md-done {
+  color: var(--secondary);
+}
+
+/* Inline formats. */
+.md-strong {
+  font-weight: 700;
+}
+
+.md-em {
+  font-style: italic;
+}
+
+.md-strike {
+  color: var(--secondary);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.md-icode {
+  font-family: ui-monospace, monospace;
+  font-size: calc(1em - var(--z) * 1.5px);
+  background: var(--keycap);
+  border-radius: calc(var(--z) * 4px);
+  padding: 0 calc(var(--z) * 3px);
+  line-height: 1;
+}
+
+.md-link {
+  color: var(--link);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+/* Find: every match and the current one, as macOS's own find. */
+.md-find {
+  background: rgba(255, 214, 10, 0.35);
+}
+
+.md-find-current {
+  background: #ffd60a;
+  color: #1d1d1f;
+}
+
+/* The flash of a heading jumped to from the contents. */
+.md-flash {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 4px;
+  background: var(--accent-flash);
+  transition: opacity 600ms;
+}
+
+.md-flash.md-fade {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-copy,
+  .md-flash {
+    transition: none;
+  }
+}

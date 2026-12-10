@@ -6,3 +6,6 @@ build/
 
 # Internal research and drafts, kept local (not published)
 /research/
+
+# The notes editor's web dependencies (npm install in internal/app/notesweb)
+node_modules/
