@@ -8,6 +8,18 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
+## [0.3.8] - 2026-12-10
+
+- 笔记换了新的编辑器，还是边写边排版：光标在哪一行，那一行才露出 `**`、`#` 这类符号，其他地方显示排好的样子。
+- 代码块里按 Shift+回车，不会再把代码块断成两截。
+- 从别处粘贴进来的文字照原样保留：每一行还是一行，不会被整段当成代码块。
+- 笔记文件按你写的原文保存，编辑器不会改写你的 Markdown。
+
+- Notes have a new editor that still formats as you type: the line with the cursor shows marks like `**` and `#`, and the rest stays formatted.
+- Shift+Return inside a code block no longer splits it in two.
+- Pasted text stays as it was: each line stays a line, and it’s no longer turned into a code block.
+- Notes are saved exactly as you wrote them; the editor never rewrites your Markdown.
+
 ## [0.3.7] - 2026-12-06
 
 - 终端运行在 Rex 时更稳了：连不上会写出原因（比如没找到正在运行的 Rex、Rex 太久没回应），并且每隔几秒自己重连，Rex 重启或更新后标签自己回来，出「已重新连上 Rex」。下面有「拷贝诊断信息」，一键拷出版本和出错那一步，方便反馈。在设置里选 Rex 时会先试连一次，连不上就在那一行写原因。
