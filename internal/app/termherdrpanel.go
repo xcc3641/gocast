@@ -42,8 +42,8 @@ func (p *termPanel) watchHerdr(c termBackend) {
 
 // followHerdr follows a new connection to herdr, which watch watches:
 // its workspace's changes (syncHerdr), and why its events stopped
-// coming, which the next request connects anew after; the panes then say
-// whether herdr went away. It subscribes on a goroutine of its own,
+// coming, herdr gone, which its tabs say after rexGrace, as Rex's, the
+// next request connecting anew. It subscribes on a goroutine of its own,
 // herdr taking as long as it takes to answer while the host's requests
 // go on; on the main thread (update), what a connection before the last
 // one says is let be.
@@ -60,7 +60,11 @@ func (p *termPanel) followHerdr(watch func(changed func(herdrView), lost func(er
 		err := watch(func(v herdrView) {
 			current(func() { p.syncHerdr(v) })
 		}, func(err error) {
-			current(func() { p.herdrErr = err })
+			current(func() {
+				log.Printf("herdr: its events stopped: %v", err)
+				p.herdrErr = err
+				p.herdrDropped(false)
+			})
 		})
 		if err != nil {
 			log.Printf("herdr: following its events: %v", err)

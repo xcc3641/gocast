@@ -573,6 +573,45 @@ func TestHerdrFollow(t *testing.T) {
 	}
 }
 
+// herdr's events stopping, herdr gone, its tabs keep their terminals for
+// the grace, then say so, and why, with Try Again: herdr goes unnoticed
+// no more till a pane's stream ends.
+func TestHerdrEventsLost(t *testing.T) {
+	inLocale(t, "en")
+	p, _, herdrH, _ := herdrPanel(t)
+	p.shown = true
+	p.keys++
+	p.tabs, p.active = []*tab{newTabOf(p.keys, &session{key: p.keys, host: herdrH, id: "w1:p1/t1"})}, 0
+	updates := make(chan func(), 16)
+	var lost func(error)
+	watched := make(chan struct{})
+	p.followHerdr(func(_ func(herdrView), l func(error)) error {
+		lost = l
+		close(watched)
+		return nil
+	}, func(fn func()) { updates <- fn })
+	<-watched
+	lost(fmt.Errorf("%w: EOF", herdr.ErrLost))
+	for len(updates) > 0 {
+		(<-updates)()
+	}
+	now := time.Now()
+	if !p.herdrDown || p.herdrCovers(p.tabs[0], now) || !p.herdrCovers(p.tabs[0], now.Add(rexGrace)) {
+		t.Fatalf("down %v; covered at once %v, after the grace %v", p.herdrDown, p.herdrCovers(p.tabs[0], now), p.herdrCovers(p.tabs[0], now.Add(rexGrace)))
+	}
+	p.herdrDownAt = now.Add(-rexGrace) // the grace over
+	tt := ui.NewTester(p.view, 720, 400)
+	tt.Frame()
+	for _, name := range []string{locales.TermHerdrUnreachable(), locales.TermHerdrReasonLost()} {
+		if _, ok := tt.Access(name); !ok {
+			t.Errorf("%q not shown", name)
+		}
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, locales.TermRexRetry()); !ok {
+		t.Errorf("no %q", locales.TermRexRetry())
+	}
+}
+
 // takenStream is a pane's stream another client took over.
 type takenStream struct{ termStream }
 
