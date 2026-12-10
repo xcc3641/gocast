@@ -1,88 +1,206 @@
 ---
 import Base from "../layouts/Base.astro";
-import Search from "./windows/Search.astro";
-import Terminal from "./windows/Terminal.astro";
-import Clipboard from "./windows/Clipboard.astro";
-import Calculator from "./windows/Calculator.astro";
-import Settings from "./windows/Settings.astro";
+import Icon from "./Icon.astro";
 import { t, url, type Locale } from "../i18n";
-import { BREW, COPY_JS, DMG, INSTALL, REPO } from "../lib/site";
+import { BREW, DMG, INSTALL, REPO } from "../lib/site";
+import manifest from "../assets/gen/manifest.json";
+import trayUrl from "../assets/tray.png?url";
 
 interface Props { locale: Locale }
 const { locale } = Astro.props;
 const c = t(locale);
 
+// The generated images (scripts/images.mjs), with hashed names from Vite.
+// Only this page's language goes to the browser: "c1-zh" becomes "c1",
+// "kit-capsule-open-zh" becomes "capsule-open".
+const gen = import.meta.glob<string>("../assets/gen/*.webp", { eager: true, query: "?url", import: "default" });
+const img: Record<string, string> = { tray: trayUrl };
+for (const [path, href] of Object.entries(gen)) {
+  const file = path.split("/").pop()!.replace(/\.webp$/, "");
+  const m = /^(.*)-(zh|en)$/.exec(file);
+  if (m && m[2] !== locale) continue;
+  img[(m ? m[1] : file).replace(/^kit-/, "")] = href;
+}
+const size: Record<string, [number, number]> = {};
+for (const [k, v] of Object.entries(manifest.kit as Record<string, { w: number; h: number }>)) {
+  const m = /^(.*)-(zh|en)$/.exec(k);
+  if (m && m[2] !== locale) continue;
+  size[m ? m[1] : k] = [v.w, v.h];
+}
+const data = {
+  lang: locale,
+  img,
+  size,
+  sprite: { w: manifest.sprite.w, h: manifest.sprite.h, icons: manifest.sprite.icons },
+  panel: c.panel,
+  hero: {
+    try: c.hero.try,
+    try_typing: c.hero.try_typing,
+    pause: c.hero.pause,
+    play: c.hero.play,
+    alts: c.hero.chapters.map((ch) => ch.alt),
+    typed: c.hero.typed,
+    menu_app: c.hero.menu_app,
+    clock: c.hero.clock,
+  },
+};
+// A JSON data block is not a script the CSP has to allow; "<" is escaped so
+// nothing in it can close the tag.
+const json = JSON.stringify(data).replace(/</g, "\\u003c");
+
+/** FAQ answers carry {repo}, {privacy} and {steps} placeholders. */
+const answer = (a: string) =>
+  a.replaceAll("{repo}", REPO).replaceAll("{privacy}", url(locale, "privacy/")).replaceAll("{steps}", url(locale, "support/") + "#faq-spotlight");
+/** "Mole" in the uninstall card links to Mole, as on the old site. */
+const mole = (p: string) => p.replace("Mole", '<a href="https://github.com/tw93/Mole">Mole</a>');
+const preload = [img.icons, img["panel-475"], img["selected-row"], img["capsule-open"]];
 ---
 <Base locale={locale} title={c.title} description={c.desc} path="">
-<main class="landing">
-<div class="hero">
-<h1><span>{c.h1a}</span><span class="second">{c.h1b}</span></h1>
-<p class="hero-sub">{c.sub}</p>
-<div class="buttons">
-<a class="button" href={DMG}>{c.download}</a>
-<a class="button secondary" href={REPO}>{c.gh}</a>
-</div>
-<p class="req">{c.req}</p>
-<div class="cmd">
-<p>{c.cmd_label}</p>
-<div class="copyable"><pre><code>{INSTALL}</code></pre><button type="button" class="copy-btn" data-copied={c.copied} hidden>{c.copy}</button></div>
-<p>{c.brew_label}</p>
-<div class="copyable"><pre><code>{BREW}</code></pre><button type="button" class="copy-btn" data-copied={c.copied} hidden>{c.copy}</button></div>
-</div>
-<div class="hero-shot"><Search variant="hero" locale={locale} alt={c.hero_alt} /></div>
-</div>
+<Fragment slot="head">
+{preload.map((href) => <link rel="preload" as="image" href={href} fetchpriority="high">)}
+</Fragment>
+<main>
 
+<section class="hero" id="hero">
+<div class="hero-pin">
+<div class="wrap hero-grid">
+<div class="hero-copy">
+<div class="hero-icon-w"><img class="app-icon floaty" src="/assets/icon-256.png" width="72" height="72" alt=""></div>
+<h1><span class="ln">{c.hero.h1[0]}</span><br><span class="ln">{c.hero.h1[1]}</span></h1>
+<p class="hero-sub">{c.hero.sub}</p>
+<div class="hero-btns">
+<a class="btn" id="hero-dl" href={DMG}><Icon name="download" size={20} stroke={1.8} />{c.hero.download}</a>
+<a class="tlink" href={REPO}>{c.hero.gh}<span class="chev" aria-hidden="true">›</span></a>
+</div>
+<p class="hero-req">{c.hero.req}</p>
+</div>
+<div class="hero-right">
+<div class="hero-ph wall frame-shadow" id="stage-ph">
+<div class="mb" aria-hidden="true"><div class="mb-lid"><div class="mb-bezel"></div></div><div class="mb-base"><div class="mb-cut"></div></div><div class="mb-floor"></div></div>
+<div class="stage-shadow frame-shadow" aria-hidden="true"></div>
+<div class="stage" id="stage" role="img" aria-label={c.hero.chapters[0].alt}></div>
+<div class="mb-notch" aria-hidden="true"></div>
+<div class="stage-ring" aria-hidden="true"></div>
+<button class="try" type="button" hidden><Icon name="keyboard" size={14} /><span>{c.hero.try}</span></button>
+</div>
+<div class="chapters">
+<div class="chap-tabs" role="tablist" aria-label={c.hero.chapters_label}>
+{c.hero.chapters.map((ch, i) => (
+<button class="chap" type="button" role="tab" id={`chap-${i}`} aria-selected={i === 0 ? "true" : "false"} aria-controls="stage" tabindex={i === 0 ? 0 : -1}>
+<span class="track"><span class="bar"></span></span>
+<span class="chap-t">{ch.label}</span>
+<span class="chap-l">{ch.line}</span>
+</button>
+))}
+</div>
+<button class="pause" type="button" aria-label={c.hero.pause}><Icon name="pause" size={12} class="i-pause" /><Icon name="play" size={12} class="i-play" /></button>
+</div>
+</div>
+</div>
+<ol class="steps" id="steps">
+{c.steps.map((s, i) => (
+<li class="step">
+<span class="track"><span class="bar"></span></span>
+<span class="step-n">{`0${i + 1}`}</span>
+<span class="step-s">{s[0]}<br>{s[1]}</span>
+</li>
+))}
+</ol>
+</div>
+</section>
+
+<section class="features" id="features">
+<div class="wrap">
 {c.features.map((f) => (
-<section class="feature">
-<h2 set:html={f.title} />
-<p set:html={f.text} />
-{/* the app window each feature shows, drawn in HTML and CSS (components/windows) */}
-{f.shot === "apps" && <Search variant="apps" locale={locale} alt={f.alt} />}
-{f.shot === "terminal" && <Terminal locale={locale} alt={f.alt} />}
-{f.shot === "clipboard" && <Clipboard locale={locale} alt={f.alt} />}
-{f.shot === "calculator" && <Calculator locale={locale} alt={f.alt} />}
-{f.shot === "actions" && <Search variant="actions" locale={locale} alt={f.alt} />}
-{f.shot === "shortcuts" && <Settings locale={locale} alt={f.alt} />}
-</section>
+<article class="feat rv" id={`feature-${f.id}`}>
+<div class="feat-media">
+<div class="fstage wall frame-shadow" role="img" aria-label={f.alt} data-feature={f.id}></div>
+</div>
+<div class="feat-text">
+<p class="label"><Icon name={f.icon as any} size={20} stroke={1.75} />{f.label}</p>
+<h3><span class="ln">{f.h3[0]}</span><br><span class="ln">{f.h3[1]}</span></h3>
+<p class="prose" set:html={f.text} />
+</div>
+</article>
 ))}
-
-<section class="pv-card">
-<div class="pv-inner">
-<h2>{c.pv.h}</h2>
-<p>{c.pv.p}</p>
-<dl class="pv-list">
-{c.pv.items.map((i) => (
-<div><dt>{i.k}</dt><dd set:html={i.v} /></div>
-))}
-</dl>
-<p class="pv-note">{c.pv.note}</p>
-<a class="pv-link" href={url(locale, "privacy/")}>{c.pv.link}</a>
 </div>
 </section>
 
-<section class="faq">
-<h2>{c.faq_h}</h2>
+<section class="more">
+<div class="wrap">
+<h2 class="rv">{c.more.h}</h2>
+<div class="more-grid">
+{c.more.items.map((m) => (
+<div class="mf rv">
+<div class="mf-i"><Icon name={m.icon as any} size={18} /></div>
+<h3>{m.t}</h3>
+<p class="prose" set:html={mole(m.p)} />
+</div>
+))}
+</div>
+</div>
+</section>
+
+<section class="sec install" id="install">
+<div class="wrap">
+<h2 class="h2 rv">{c.install.h}</h2>
+<div class="cards">
+<div class="card rv">
+<span class="card-n">01</span>
+<h3>{c.install.dl_t}</h3>
+<p>{c.install.dl_p}</p>
+<div class="card-act"><a class="btn btn-sm" href={DMG}><Icon name="download" size={18} stroke={1.8} />{c.install.dl_btn}</a></div>
+</div>
+<div class="card rv">
+<span class="card-n">02</span>
+<h3>{c.install.brew_t}</h3>
+<div class="card-act">
+<div class="codebox"><code>{BREW}</code><button class="copy" type="button" data-copy={BREW} data-label={c.install.copy} data-done={c.install.copied}><Icon name="check" size={12} class="ck" /><span>{c.install.copy}</span></button></div>
+</div>
+</div>
+<div class="card rv">
+<span class="card-n">03</span>
+<h3>{c.install.curl_t}</h3>
+<p>{c.install.curl_p}</p>
+<div class="card-act">
+<div class="codebox"><code>{INSTALL}</code><button class="copy" type="button" data-copy={INSTALL} data-label={c.install.copy} data-done={c.install.copied}><Icon name="check" size={12} class="ck" /><span>{c.install.copy}</span></button></div>
+</div>
+</div>
+</div>
+<p class="req rv">{c.install.req}</p>
+</div>
+</section>
+
+<section class="sec faq" id="faq">
+<div class="wrap faq-grid">
+<div class="faq-side rv">
+<p class="label">{c.faq_label}</p>
+<h2 class="h2"><span class="ln">{c.faq_h[0]}</span><br><span class="ln">{c.faq_h[1]}</span></h2>
+</div>
 <div class="faq-list">
 {c.faq.map((f) => (
-<details>
-<summary>{f.q}</summary>
-<div set:html={f.a} />
+<details id={f.id} class="rv">
+<summary>{f.q}<Icon name="plus" size={16} /></summary>
+<div class="faq-a" set:html={answer(f.a)} />
 </details>
 ))}
 </div>
-</section>
-
-<section class="close">
-<img src="/assets/icon-256.png" width="96" height="96" alt="">
-<h2>{c.close_h}</h2>
-<a class="button" href={DMG}>{c.download}</a>
-<div class="cmd">
-<p>{c.cmd_label}</p>
-<div class="copyable"><pre><code>{INSTALL}</code></pre><button type="button" class="copy-btn" data-copied={c.copied} hidden>{c.copy}</button></div>
-<p>{c.brew_label}</p>
-<div class="copyable"><pre><code>{BREW}</code></pre><button type="button" class="copy-btn" data-copied={c.copied} hidden>{c.copy}</button></div>
 </div>
 </section>
+
+<section class="closing">
+<div class="wrap">
+<div class="icon-w rv"><img class="app-icon floaty" src="/assets/icon-256.png" width="120" height="120" alt=""></div>
+<h2 class="h2 rv">{c.close.h}</h2>
+<div class="rv"><a class="btn" href={DMG}><Icon name="download" size={20} stroke={1.8} />{c.close.download}</a></div>
+<p class="closing-or rv">{c.close.or} <code>{BREW}</code><button class="icopy" type="button" data-copy={BREW} aria-label={c.close.copy_aria}><Icon name="copy" size={13} class="i-copy" /><Icon name="check" size={13} class="i-check" /></button></p>
+</div>
+</section>
+
+<p class="sr" id="live" aria-live="polite"></p>
 </main>
-<script is:inline src={COPY_JS} defer></script>
+<script is:inline type="application/json" id="gc-data" set:html={json}></script>
+<script>
+import "../scripts/home";
+</script>
 </Base>

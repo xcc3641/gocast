@@ -1,74 +1,273 @@
 {
   "lang": "en",
-  "other_label": "简体中文",
-  "title": "Gocast — apps, terminal and clipboard on one key",
-  "desc": "Gocast is a free, open-source launcher for the Mac. Press ⌘Space to open any app, ⌃` for a drop-down terminal, ⌃⌘V for clipboard history, and do math right in search.",
-  "h1a": "One key. Apps and terminal, right there.",
-  "h1b": "Your hands stay on the keyboard.",
-  "sub": "Gocast is a free, open-source launcher for the Mac. Opening an app, dropping down a terminal, finding something you copied, doing a quick sum: each is one shortcut away.",
-  "download": "Download for Mac",
-  "gh": "View on GitHub",
-  "req": "Free · Open source · macOS 13 or later · Apple silicon",
-  "cmd_label": "Or install from Terminal:",
-  "brew_label": "Or with Homebrew:",
-  "copy": "Copy",
-  "copied": "Copied",
-  "hero_alt": "The Gocast search panel, with your usual apps and presets under the search field",
-  "features": [
-    {
-      "title": "Type a few letters. Your app is open.",
-      "text": "English names, Chinese names and pinyin all work. The apps you use most come first and are listed the moment the panel opens, so often you don’t type at all.",
-      "shot": "apps",
-      "alt": "Searching: typing chat puts WeChat first, with ChatGPT below it"
-    },
-    {
-      "title": "A terminal drops down from the top.",
-      "text": "It floats above every app. Hide it, quit Gocast or update it: your commands keep running. A preset remembers which command to run in which folder, like <code>pi</code> in my-app. When the command ends, the tab becomes a plain terminal and you keep typing.",
-      "shot": "terminal",
-      "alt": "The floating terminal dropped down from the top, with two tabs, one of them a preset"
-    },
-    {
-      "title": "Everything you copied is still here.",
-      "text": "Text, links, images and files, with thumbnails for screenshots. Press ↵ to paste into the app you were in, and pin the ones you use often. It stays on this Mac, and passwords from password managers are never kept.",
-      "shot": "clipboard",
-      "alt": "Clipboard history with text, links and images in the list and a picture previewed on the right"
-    },
-    {
-      "title": "Do the math right in search.",
-      "text": "Type <code>(12+8)*3</code>, <code>10 ft in m</code> or <code>100 usd in jpy</code> and the answer is on top. Press ↵ to copy it. Exchange rates update once a day from central bank reference rates.",
-      "shot": "calculator",
-      "alt": "Typing 100 usd in jpy in search, with the converted answer on top"
-    },
-    {
-      "title": "Lock, mute and arrange windows from here too.",
-      "text": "Type <code>lock</code> to lock the screen, or <code>left half</code> to put the window you were in on the left. Sleep, sleep displays, volume, light or dark, Empty Trash, Eject, plus halves, thirds, maximize and moving to another display: 46 in all, and each can have a shortcut. Restart, Shut Down and the like ask first.",
-      "shot": "actions",
-      "alt": "Typing half in search lists Left Half, Right Half, Top Half and Bottom Half, each marked Window"
-    },
-    {
-      "title": "Give each favorite app its own shortcut.",
-      "text": "Set a shortcut for any app, preset or action and press it anywhere: an app opens, comes forward, or hides if it’s already in front; actions like locking the screen or arranging a window just run. Find it in Settings › Shortcuts, or select it in the search panel and press ⌘K.",
-      "shot": "shortcuts",
-      "alt": "Settings › Shortcuts: Gocast’s own three shortcuts on top, then every app and preset, a few already set"
-    }
-  ],
-  "pv": {
-    "h": "It all stays on your Mac.",
-    "p": "Gocast has no account and sends none of your information anywhere. Your presets, settings, clipboard history and what you open all stay on this Mac. It goes online for only two things, and neither carries anything you typed or copied:",
-    "items": [
+  "other_label": "中文",
+  "title": "Gocast: the Mac launcher one shortcut away",
+  "desc": "A free, open-source launcher for Mac. Open apps, drop down a terminal, find what you copied, jot notes and do math, all one shortcut away.",
+  "nav": {
+    "features": "Features",
+    "changelog": "Changelog",
+    "support": "Support",
+    "download": "Download",
+    "label": "Main",
+    "footer": "Footer"
+  },
+  "hero": {
+    "h1": [
+      "One shortcut opens any app.",
+      "Another drops down a terminal."
+    ],
+    "sub": "Gocast is a free, open-source launcher for Mac. Open apps, drop down a terminal and find what you copied, without leaving the keyboard.",
+    "download": "Download for Mac",
+    "gh": "View on GitHub",
+    "req": "Free · Open source · macOS 13 or later · Apple silicon",
+    "pause": "Pause demo",
+    "play": "Play demo",
+    "try": "Click to try it",
+    "try_typing": "Try typing cal",
+    "chapters": [
       {
-        "k": "Checking for updates",
-        "v": "from GitHub, about once a day; when there’s a newer version, it downloads in the background."
+        "label": "Open apps",
+        "line": "Press ⌘Space, type cal, and Calendar is first.",
+        "alt": "The search panel with cal typed and Calendar first"
       },
       {
-        "k": "Exchange rates",
-        "v": "from Frankfurter (<code>frankfurter.dev</code>), once a day."
+        "label": "Floating terminal",
+        "line": "Press ⌃` and a terminal drops down from the top.",
+        "alt": "The floating terminal dropped down from the top, with several tabs"
+      },
+      {
+        "label": "Clipboard history",
+        "line": "Press ⌃⌘V and everything you copied is there.",
+        "alt": "Clipboard history with text, links and images, and a preview"
       }
     ],
-    "note": "Both can be turned off in Settings › General.",
-    "link": "Read the privacy policy →"
+    "typed": "cal",
+    "menu_app": "Calendar",
+    "clock": "Wed Dec 10 9:41",
+    "chapters_label": "Demo chapters"
   },
-  "close_h": "Free, open source, and ready once it’s installed.",
+  "steps": [
+    [
+      "Call it up with one shortcut.",
+      "Type, press ↵, and it’s gone."
+    ],
+    [
+      "Put it away when you’re done.",
+      "Commands in the terminal keep running."
+    ],
+    [
+      "Everything stays on this Mac.",
+      "No account, nothing uploaded."
+    ]
+  ],
+  "features": [
+    {
+      "id": "open-apps",
+      "icon": "search",
+      "label": "Open apps",
+      "h3": [
+        "Type a few letters.",
+        "The app opens."
+      ],
+      "text": "Search by English name, Chinese name or pinyin: <code>rili</code> finds Calendar. What you use most comes first, often before you type anything.",
+      "alt": "The search panel with cal typed and Calendar first"
+    },
+    {
+      "id": "terminal",
+      "icon": "square-terminal",
+      "label": "Floating terminal",
+      "h3": [
+        "A terminal drops down from the top.",
+        "Hide it, and commands keep running."
+      ],
+      "text": "It floats above every app, with tabs and split panes. Quit or update Gocast and running commands keep going. Presets remember which command to run in which folder, like starting <code>pi</code> in my-app. It looks like Ghostty out of the box and reads your Ghostty config.",
+      "alt": "The floating terminal dropped down from the top, with several tabs"
+    },
+    {
+      "id": "clipboard",
+      "icon": "clipboard-list",
+      "label": "Clipboard history",
+      "h3": [
+        "Everything you copied.",
+        "Still here."
+      ],
+      "text": "Text, links, images and files, with thumbnails for screenshots. Press ↵ to paste into the app you were in, and pin what you use often. Passwords from password managers are never kept.",
+      "alt": "Clipboard history with text, links and images, and a preview"
+    },
+    {
+      "id": "notes",
+      "icon": "notebook-pen",
+      "label": "Notes",
+      "h3": [
+        "Write it down.",
+        "The first line is the title."
+      ],
+      "text": "A notes window that floats on your desktop. Markdown formats as you type, and pasting from the web keeps formatting. ⌘P searches every note, and long notes get a table of contents. One file per note, kept on this Mac.",
+      "alt": "A notes window with a table of contents"
+    },
+    {
+      "id": "calculator",
+      "icon": "calculator",
+      "label": "Calculator",
+      "h3": [
+        "Do math in the search field.",
+        "The answer is first."
+      ],
+      "text": "Type <code>(12+8)*3</code>, <code>10 ft in m</code> or <code>100 usd in jpy</code> and press ↵ to copy the answer. Exchange rates update daily.",
+      "alt": "100 usd in jpy typed in search, with the answer first"
+    },
+    {
+      "id": "system",
+      "icon": "app-window",
+      "label": "System & window",
+      "h3": [
+        "Lock, mute, arrange windows.",
+        "Right here too."
+      ],
+      "text": "Type <code>lock</code> to lock the screen, or <code>left</code> to snap the window you were in to the left half. 46 system and window actions, each can have a shortcut; Restart and Shut Down ask first.",
+      "alt": "lock typed in search, with Lock Screen first, marked System"
+    }
+  ],
+  "more": {
+    "h": "And there’s more.",
+    "items": [
+      {
+        "icon": "coffee",
+        "t": "Keep Awake",
+        "p": "Type “awake 1h” and your Mac stays up for an hour."
+      },
+      {
+        "icon": "columns-2",
+        "t": "Split panes",
+        "p": "⌘D splits right, ⌘⇧D splits down."
+      },
+      {
+        "icon": "move",
+        "t": "Drag it anywhere",
+        "p": "Drag the terminal by its tab bar; next time it’s back in place."
+      },
+      {
+        "icon": "locate",
+        "t": "Where it appears",
+        "p": "Top, center, bottom, or right at the pointer."
+      },
+      {
+        "icon": "smartphone",
+        "t": "Runs in Rex",
+        "p": "Put tabs in Rex and pick them up on iPhone."
+      },
+      {
+        "icon": "palette",
+        "t": "Your Ghostty config",
+        "p": "Theme, font and colors, same as Ghostty."
+      },
+      {
+        "icon": "keyboard",
+        "t": "A shortcut for anything",
+        "p": "Apps, presets and actions, each with its own key."
+      },
+      {
+        "icon": "eye-off",
+        "t": "Hide what you don’t need",
+        "p": "Hidden from search, shortcut still works."
+      },
+      {
+        "icon": "trash-2",
+        "t": "Uninstall apps",
+        "p": "Choose Uninstall… in ⌘K; with Mole, leftovers go too."
+      },
+      {
+        "icon": "refresh-cw",
+        "t": "Updates itself",
+        "p": "Downloads in the background, installs on quit, terminals stay."
+      }
+    ]
+  },
+  "install": {
+    "h": "Three ways to install.",
+    "dl_t": "Download",
+    "dl_p": "Open the .dmg and drag Gocast to Applications. Notarized by Apple, so it opens with a double-click.",
+    "dl_btn": "Download .dmg",
+    "brew_t": "Homebrew",
+    "curl_t": "One line in Terminal",
+    "curl_p": "Downloads the latest release, checks it’s the official build, puts it in Applications and opens it. No admin password.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "req": "Requires macOS 13 or later on Apple silicon."
+  },
+  "faq_label": "FAQ",
+  "faq_h": [
+    "Before you",
+    "get started."
+  ],
+  "faq": [
+    {
+      "id": "faq-free",
+      "q": "Is it free?",
+      "a": "Yes. No paid tier, no ads."
+    },
+    {
+      "id": "faq-open-source",
+      "q": "Is it open source?",
+      "a": "Yes. The code is on <a href=\"{repo}\">GitHub</a>; see the repo for the license."
+    },
+    {
+      "id": "faq-data",
+      "q": "Where’s my data? Is it uploaded?",
+      "a": "Presets, settings, clipboard history and notes stay on this Mac and are never uploaded. Gocast only goes online to check for updates and fetch exchange rates once a day; both can be turned off. <a href=\"{privacy}\">Privacy →</a>"
+    },
+    {
+      "id": "faq-app-store",
+      "q": "Why not on the Mac App Store?",
+      "a": "App Store apps must run in a sandbox, where the floating terminal can’t run your commands. So Gocast comes from here and GitHub, like Raycast and Alfred."
+    },
+    {
+      "id": "faq-update",
+      "q": "How do I update?",
+      "a": "You don’t have to. Gocast downloads new versions in the background and installs them when you choose Relaunch or next quit. Open terminals keep running."
+    },
+    {
+      "id": "faq-uninstall",
+      "q": "How do I uninstall?",
+      "a": "If you used Homebrew: <code>brew uninstall gocast</code>. Otherwise quit Gocast from the menu bar and drag it to the Trash. Presets, settings and history stay in <code>~/Library/Application Support/com.hugo.gocast/</code>; delete that folder to remove them too."
+    },
+    {
+      "id": "faq-intel",
+      "q": "Does it run on Intel Macs?",
+      "a": "Not yet. Apple silicon only for now."
+    },
+    {
+      "id": "faq-spotlight",
+      "q": "⌘Space opens Spotlight?",
+      "a": "macOS gives ⌘Space to Spotlight, so Gocast starts on ⌥⇧Space. Turn Spotlight’s shortcut off in System Settings › Keyboard › Keyboard Shortcuts › Spotlight and Gocast switches to ⌘Space. <a href=\"{steps}\">Steps →</a>"
+    }
+  ],
+  "faq_support": [
+    {
+      "id": "faq-paste",
+      "q": "Return copies but doesn’t paste.",
+      "a": "To paste into another app, Gocast presses ⌘V for you, and macOS asks you to turn on Gocast in System Settings › Privacy &amp; Security › Accessibility first. Until then, Return copies and you press ⌘V yourself. Arranging windows uses the same permission, so turning it on once covers both."
+    },
+    {
+      "id": "faq-automation",
+      "q": "Why does Gocast want to control Finder or System Events?",
+      "a": "Emptying the Trash, ejecting disks, restarting, shutting down, logging out, switching appearance and showing hidden files are done by asking Finder or System Events, so macOS asks once the first time. If you say no, only those actions won’t work. To allow them later, go to System Settings › Privacy & Security › Automation."
+    }
+  ],
+  "close": {
+    "h": "One shortcut away.",
+    "download": "Download for Mac",
+    "or": "or",
+    "copy_aria": "Copy Homebrew command"
+  },
+  "panel": {
+    "placeholder": "Search apps, presets or actions",
+    "no_results": "No results for “{q}”",
+    "hint": "Try another name for the app, like its English name or pinyin.",
+    "opened": "Opened “{name}”",
+    "copied": "Copied",
+    "aria": "Search panel demo, type to try"
+  },
   "support": "Support",
   "privacy": "Privacy",
   "changelog": "Changelog",
@@ -78,29 +277,6 @@
   "s_lede": "Gocast is a free launcher for the Mac: apps, a drop-down terminal and clipboard history, each on one key.",
   "s_contact_h": "Get help",
   "s_contact": "Report a problem or ask a question in <a href=\"https://github.com/xcc3641/gocast/issues\">GitHub Issues</a>. We usually reply within a few days. For a security problem, don’t open a public issue: use “Report a vulnerability” on the repository’s Security tab.",
-  "faq": [
-    {
-      "q": "⌘Space opens Spotlight, not Gocast.",
-      "a": "Spotlight uses ⌘Space by default, so Gocast starts on ⌥⇧Space. Turn off “Show Spotlight search” in System Settings › Keyboard › Keyboard Shortcuts › Spotlight and Gocast switches to ⌘Space on its own. Or pick any shortcut in Gocast’s Settings › Shortcuts."
-    },
-    {
-      "q": "Return copies but doesn’t paste.",
-      "a": "To paste into another app, Gocast presses ⌘V for you, and macOS asks you to turn on Gocast in System Settings › Privacy &amp; Security › Accessibility first. Until then, Return copies and you press ⌘V yourself. Arranging windows uses the same permission, so turning it on once covers both."
-    },
-    {
-      "q": "Why does Gocast want to control Finder or System Events?",
-      "a": "Emptying the Trash, ejecting disks, restarting, shutting down, logging out, switching appearance and showing hidden files are done by asking Finder or System Events, so macOS asks once the first time. If you say no, only those actions won’t work. To allow them later, go to System Settings › Privacy & Security › Automation."
-    },
-    {
-      "q": "Which Macs does it run on?",
-      "a": "macOS 13 or later on Apple silicon. Intel support is planned."
-    },
-    {
-      "q": "How do I uninstall it?",
-      "a": "If you installed it with Homebrew, run <code>brew uninstall gocast</code>. Otherwise quit Gocast from its menu bar icon and move it to the Trash, or run:<pre>curl -fsSL https://github.com/xcc3641/gocast/releases/latest/download/install.sh | sh -s -- --uninstall</pre>Your presets, settings and clipboard history stay in <code>~/Library/Application Support/com.hugo.gocast/</code>; delete that folder to remove them too."
-    }
-  ],
-  "faq_h": "Common questions",
   "p_title": "Privacy Policy",
   "p_lede": "Gocast has no account and collects nothing about you. This page says exactly what it keeps and when it goes online.",
   "p_sections": [

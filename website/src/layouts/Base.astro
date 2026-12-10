@@ -1,6 +1,6 @@
 ---
 import { otherLocale, t, url, type Locale } from "../i18n";
-import { ICON_SVG, LICENSE, REPO, SITE_CSS } from "../lib/site";
+import { DMG, ICON_SVG, REPO, SITE_CSS } from "../lib/site";
 
 interface Props {
   locale: Locale;
@@ -13,8 +13,10 @@ interface Props {
 const { locale, title, description, path } = Astro.props;
 const c = t(locale);
 const other = otherLocale(locale);
-// The landing page is wider than the text pages.
-const wide = path === "";
+const home = path === "";
+// The landing page shows the nav's Download pill once the hero's button has
+// scrolled away (design §4); the other pages show it from the start.
+const features = home ? "#features" : `${url(locale)}#features`;
 ---
 <!doctype html>
 <html lang={c.lang}>
@@ -23,8 +25,8 @@ const wide = path === "";
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content={description}>
-<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#FFFFFF">
 <meta property="og:title" content={title}>
 <meta property="og:description" content={description}>
 <meta property="og:image" content="/assets/icon-256.png">
@@ -34,25 +36,36 @@ const wide = path === "";
 <link rel="alternate" hreflang={t("en").lang} href={url("en", path)}>
 <link rel="alternate" hreflang={t("zh").lang} href={url("zh", path)}>
 <link rel="stylesheet" href={SITE_CSS}>
+<slot name="head" />
 </head>
-<body class:list={[wide && "wide"]}>
-<header class="nav">
+<body>
+<header class:list={["nav", !home && "pill-on"]} id="nav">
+<div class="wrap nav-in">
 <a class="brand" href={url(locale)}><img src="/assets/icon-256.png" width="28" height="28" alt=""><span>Gocast</span></a>
-<nav class="links">
-<a class="nav-changelog" href={url(locale, "changelog/")}>{c.changelog}</a>
-<a class="nav-support" href={url(locale, "support/")}>{c.support}</a>
-<a href={REPO}>GitHub</a>
-<a href={url(other, path)} hreflang={t(other).lang}>{c.other_label}</a>
+<nav class="nav-links" aria-label={c.nav.label}>
+<a class="nl" href={features}>{c.nav.features}</a>
+<a class="nl" href={url(locale, "changelog/")} aria-current={path === "changelog/" ? "page" : undefined}>{c.nav.changelog}</a>
+<a class="nl" href={url(locale, "support/")} aria-current={path === "support/" ? "page" : undefined}>{c.nav.support}</a>
+<a class="nl" href={REPO}>GitHub</a>
+<a href={url(other, path)} hreflang={t(other).lang} lang={t(other).lang}>{c.other_label}</a>
+<div class="pill-wrap"><div><a class="pill" href={DMG}>{c.nav.download}</a></div></div>
 </nav>
+</div>
 </header>
 <slot />
-<footer>
-<span class="copy">{c.copyright}</span>
+<footer class="foot">
+<div class="wrap foot-in">
+<span class="foot-c">{c.copyright}</span>
+<nav class="foot-l" aria-label={c.nav.footer}>
+<a href={url(locale, "changelog/")}>{c.changelog}</a>
 <a href={url(locale, "support/")}>{c.support}</a>
 <a href={url(locale, "privacy/")}>{c.privacy}</a>
-<a href={url(locale, "changelog/")}>{c.changelog}</a>
 <a href={REPO}>GitHub</a>
-<a href={LICENSE}>{c.license}</a>
+</nav>
+</div>
 </footer>
+<script>
+import "../scripts/common";
+</script>
 </body>
 </html>
