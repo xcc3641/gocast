@@ -357,6 +357,7 @@ func (g *gocast) ready() {
 	g.calc = newCalcService(g)
 	g.setUpAwake() // before the search panel, which shows Keep Awake
 	g.launcher = newLauncher(g)
+	g.launcher.updated = g.takeUpdated(mygo.App.Version())
 	hostDir := termHostDir(g.dir, sysBundleID(), sysDevBuild())
 	g.host = newTermHost(hostDir)
 	g.rexStore = loadRexStore(filepath.Join(hostDir, rexStoreName))

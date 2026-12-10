@@ -3,7 +3,8 @@
 // floating terminal hides as the user clicks away, its size and position,
 // the tips dismissed, the clipboard history's and the calculator's
 // switches, the hotkeys of apps and terminal presets, what the search
-// leaves out, and 自动检查更新 with the last check.
+// leaves out, 自动检查更新 with the last check, and 自动重新打开以更新
+// with the version it relaunched to.
 package settings
 
 import (
@@ -104,6 +105,14 @@ type Settings struct {
 	// UpdatesChecked is when Gocast last checked for updates, by itself
 	// or as asked: the next automatic check is a day after it.
 	UpdatesChecked time.Time `json:"updatesCheckedAt,omitzero"`
+	// AutoRelaunch is the switch 「自动重新打开以更新」 (design.md 4.4,
+	// 4.5), on by default: nil while on. It counts only while AutoUpdate
+	// is on.
+	AutoRelaunch *bool `json:"autoRelaunch,omitempty"`
+	// UpdatedTo is the version Gocast relaunched by itself to run, written
+	// as it did: the search panel says 已更新到 it once, the next time it
+	// shows in that version, and Gocast then clears it (design.md 4.5).
+	UpdatedTo string `json:"updatedTo,omitempty"`
 
 	// The clipboard history (design.md 4.4 剪贴板). ClipboardShortcut
 	// opens it, "" for the default ⌃⌘V.
@@ -210,6 +219,19 @@ func (s Settings) AutoUpdates() bool { return s.AutoUpdate == nil || *s.AutoUpda
 
 // SetAutoUpdates turns the automatic checks on or off.
 func (s *Settings) SetAutoUpdates(on bool) { s.AutoUpdate = &on }
+
+// AutoRelaunches reports whether Gocast relaunches by itself into a
+// version ready, while automatic checks are on (design.md 4.5).
+func (s Settings) AutoRelaunches() bool { return s.AutoRelaunch == nil || *s.AutoRelaunch }
+
+// SetAutoRelaunches turns relaunching by itself on or off, nil again for
+// on, the default.
+func (s *Settings) SetAutoRelaunches(on bool) {
+	s.AutoRelaunch = nil
+	if !on {
+		s.AutoRelaunch = &on
+	}
+}
 
 // MigrateUpdater takes 「自动检查更新」 and the time of the last check
 // from updater.json at path, which MyGo's updater plugin kept before

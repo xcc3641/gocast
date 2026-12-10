@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"path/filepath"
 	"slices"
 	"testing"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"gocast/internal/keepawake"
 	"gocast/internal/settings"
 )
 
@@ -54,6 +56,7 @@ func savedSettings(t *testing.T, g *gocast) settings.Settings {
 
 func TestUpdateSchedule(t *testing.T) {
 	g, f := updateGocast(t)
+	g.settings.SetAutoRelaunches(false) // the checks' timers alone
 	u := f.u
 	u.schedule()
 	if want := updateNow.Add(firstCheckAfter); !f.nextTimer().Equal(want) {
@@ -148,6 +151,7 @@ func TestUpdateScheduleRemembers(t *testing.T) {
 // the version ready stays ready as it is switched (design.md 4.5).
 func TestUpdateAutoOff(t *testing.T) {
 	g, f := updateGocast(t)
+	g.settings.SetAutoRelaunches(false) // the checks' timers alone
 	g.setAutoUpdates(false)
 	if savedSettings(t, g).AutoUpdates() {
 		t.Fatal("off: not saved")
@@ -295,6 +299,7 @@ func updatePrefs(t *testing.T, locale, page string) (*prefsWindow, *ui.Tester, *
 	p.g.term = &termPanel{g: p.g, shown: true, wa: mygo.Rectangle{Width: 1512, Height: 944}}
 	p.page = page
 	p.autoUpdate = p.g.settings.AutoUpdates()
+	p.autoRelaunch = p.g.settings.AutoRelaunches()
 	tt.Frame()
 	return p, tt, f
 }
@@ -317,5 +322,308 @@ func TestAutoUpdateSwitch(t *testing.T) {
 	tt.Frame()
 	if !savedSettings(t, p.g).AutoUpdates() || f.nextTimer() == (time.Time{}) {
 		t.Errorf("on again: next %v", f.nextTimer())
+	}
+}
+
+// A version ready relaunches by itself, once, when no window of Gocast's
+// shows and the Mac has been left alone for two minutes, waiting as long
+// as it takes; the version is written down for 已更新到 (design.md 4.5).
+func TestAutoRelaunch(t *testing.T) {
+	g, f := updateGocast(t)
+	f.idle = time.Hour
+	f.advance(time.Hour)
+	if f.relaunches != 0 || f.nextTimer() != (time.Time{}) {
+		t.Fatalf("nothing ready: %d relaunches, next %v", f.relaunches, f.nextTimer())
+	}
+
+	f.ready("0.2.0")
+	f.showing = true
+	f.advance(3 * time.Hour)
+	if f.relaunches != 0 {
+		t.Fatal("relaunched over a window showing")
+	}
+	f.showing, f.idle = false, autoIdle-time.Second
+	f.advance(3 * time.Hour)
+	if f.relaunches != 0 {
+		t.Fatal("relaunched with the Mac in use")
+	}
+	f.idle = autoIdle
+	f.advance(autoEvery)
+	if f.relaunches != 1 || savedSettings(t, g).UpdatedTo != "0.2.0" {
+		t.Fatalf("left alone: %d relaunches, updatedTo %q", f.relaunches, savedSettings(t, g).UpdatedTo)
+	}
+	if _, relaunching := f.u.pill(); !relaunching {
+		t.Error("not relaunching")
+	}
+	f.advance(time.Hour)
+	if f.relaunches != 1 {
+		t.Errorf("relaunched again as it quits: %d", f.relaunches)
+	}
+
+	// The quit canceled (an app or an unsaved note asked): no update after
+	// all, and it waits again, ten minutes at least, rather than asking
+	// again at once.
+	f.u.quitCanceled()
+	if savedSettings(t, g).UpdatedTo != "" {
+		t.Error("canceled: updatedTo kept")
+	}
+	f.advance(autoRetry - time.Second)
+	if f.relaunches != 1 {
+		t.Fatalf("canceled: relaunched again after %v", autoRetry-time.Second)
+	}
+	f.advance(autoEvery)
+	if f.relaunches != 2 {
+		t.Errorf("canceled: %d relaunches after %v", f.relaunches, autoRetry)
+	}
+}
+
+// Relaunching by itself waits for a check or download to end, and is
+// never done with either switch off or in a build that can't update
+// itself; switched on while a version is ready, it is armed (design.md
+// 4.4, 4.5). Relaunch, chosen, writes no version down.
+func TestAutoRelaunchOff(t *testing.T) {
+	g, f := updateGocast(t)
+	f.idle = time.Hour
+	g.setAutoRelaunch(false)
+	if savedSettings(t, g).AutoRelaunches() {
+		t.Fatal("off: not saved")
+	}
+	f.ready("0.2.0")
+	f.advance(23 * time.Hour)
+	if f.relaunches != 0 {
+		t.Fatal("relaunched, switched off")
+	}
+	g.setAutoUpdates(false)
+	g.setAutoRelaunch(true)
+	f.advance(23 * time.Hour)
+	if f.relaunches != 0 || len(f.timers) != 0 {
+		t.Fatalf("relaunched, checks off: %d, %d timers", f.relaunches, len(f.timers))
+	}
+	f.u.enabled = false
+	g.setAutoUpdates(true)
+	f.advance(time.Hour)
+	if f.relaunches != 0 {
+		t.Fatal("relaunched, can't update")
+	}
+
+	f.u.enabled = true
+	f.found = "0.2.1"
+	f.u.check(false) // under way
+	f.advance(autoEvery)
+	if f.relaunches != 0 {
+		t.Fatal("relaunched, checking")
+	}
+	f.settle()
+	f.u.autoChanged() // switched on, as in Settings
+	f.advance(autoEvery)
+	if f.relaunches != 1 || savedSettings(t, g).UpdatedTo != "0.2.1" {
+		t.Errorf("on: %d relaunches, updatedTo %q", f.relaunches, savedSettings(t, g).UpdatedTo)
+	}
+
+	g, f = updateGocast(t)
+	f.ready("0.2.0")
+	f.u.relaunch()
+	if f.relaunches != 1 || savedSettings(t, g).UpdatedTo != "" {
+		t.Errorf("chosen: %d relaunches, updatedTo %q", f.relaunches, savedSettings(t, g).UpdatedTo)
+	}
+}
+
+// Relaunching by itself waits, the Mac left alone, while quitting would
+// get in the way: an alert or a menu of Gocast's open, Keep Awake on
+// (which ends as Gocast quits), a note not written (whose alert would come
+// unasked) (design.md 4.5).
+func TestAutoRelaunchWaits(t *testing.T) {
+	for _, c := range []struct {
+		name       string
+		busy, free func(g *gocast, f *fakeUpdater)
+	}{
+		{"alert or menu", func(_ *gocast, f *fakeUpdater) { f.modal = true }, func(_ *gocast, f *fakeUpdater) { f.modal = false }},
+		{"keep awake", func(g *gocast, _ *fakeUpdater) {
+			old := sysAwakePost
+			t.Cleanup(func() { sysAwakePost = old })
+			sysAwakePost = func(*gocast, func()) {}
+			g.newAwake(keepawake.Options{Backend: &fakeAssertions{held: map[keepawake.Assertion]keepawake.AssertionType{}},
+				After: func(time.Duration) <-chan time.Time { return nil }})
+			t.Cleanup(g.awake.Close)
+			if err := g.awake.Start(keepawake.Request{Kind: keepawake.Forever}); err != nil || !g.awakeActive() {
+				t.Fatalf("keep awake: %v", err)
+			}
+		}, func(g *gocast, _ *fakeUpdater) { g.awake.Stop() }},
+		{"unsaved note", func(g *gocast, _ *fakeUpdater) {
+			g.notes = newNotesState(g, filepath.Join(g.dir, "Notes"))
+			g.notes.cur = &noteDoc{text: "half", ver: 2, saved: 1}
+		}, func(g *gocast, _ *fakeUpdater) { g.notes.cur.saved = g.notes.cur.ver }},
+	} {
+		g, f := updateGocast(t)
+		f.idle = time.Hour
+		c.busy(g, f)
+		f.ready("0.2.0")
+		f.advance(3 * time.Hour)
+		if f.relaunches != 0 {
+			t.Fatalf("%s: relaunched", c.name)
+		}
+		c.free(g, f)
+		f.advance(autoEvery)
+		if f.relaunches != 1 {
+			t.Errorf("%s: %d relaunches once over", c.name, f.relaunches)
+		}
+	}
+}
+
+// The Mac awake again, relaunching by itself waits a look afresh, rather
+// than going by one from before it slept, as Power.OnResume tells; a timer
+// stopped as it fired does nothing; relaunching, no check runs, and the
+// quit canceled, the checks are armed again (design.md 4.5).
+func TestAutoRelaunchTimers(t *testing.T) {
+	_, f := updateGocast(t)
+	f.idle = time.Hour
+	f.ready("0.2.0")
+
+	// A timer stopped after it fired, its run waiting on the main thread.
+	var fired func()
+	after := f.u.after
+	f.u.after = func(d time.Duration, fn func()) func() {
+		fired = fn
+		return after(d, func() {})
+	}
+	f.u.armAuto()
+	f.u.after = after
+	f.u.armAuto() // as woke, autoChanged or a canceled quit do
+	fired()
+	if f.relaunches != 0 {
+		t.Fatal("a stopped timer relaunched")
+	}
+
+	f.advance(autoEvery - 10*time.Second) // the next look in 10 seconds
+	f.u.woke()
+	f.advance(autoEvery - time.Second)
+	if f.relaunches != 0 {
+		t.Fatal("relaunched within a look of waking")
+	}
+	f.advance(time.Second)
+	if f.relaunches != 1 {
+		t.Fatalf("%d relaunches a look after waking", f.relaunches)
+	}
+
+	if !f.nextTimer().IsZero() { // the next check's too
+		t.Errorf("relaunching: a timer at %v", f.nextTimer())
+	}
+	checks := f.checks
+	f.u.check(true)
+	f.u.schedule()
+	if !f.nextTimer().IsZero() {
+		t.Errorf("relaunching: a timer at %v", f.nextTimer())
+	}
+	f.advance(48 * time.Hour)
+	if f.checks != checks || f.u.phase != updateIdle {
+		t.Errorf("relaunching: checked")
+	}
+	f.u.quitCanceled() // the check two days late, at once
+	if f.u.phase != updateChecking {
+		t.Error("canceled: no check")
+	}
+	f.settle()
+}
+
+// The Mac slept between two looks when the wall clock went on further
+// than the monotonic one; times without the monotonic reading never tell.
+func TestSleptSince(t *testing.T) {
+	now := time.Now()
+	if sleptSince(now, now.Add(time.Hour)) {
+		t.Error("monotonic: slept")
+	}
+	if sleptSince(time.Time{}, now) || sleptSince(updateNow, updateNow.Add(time.Hour)) {
+		t.Error("no reading: slept")
+	}
+}
+
+// 自动重新打开以更新 is settings.json's, and dimmed, its value kept,
+// while 自动检查更新 is off (design.md 4.4).
+func TestAutoRelaunchSwitch(t *testing.T) {
+	p, tt, _ := updatePrefs(t, "en", pageGeneral)
+	click := func() {
+		t.Helper()
+		sw, ok := tt.AccessByRole(ui.RoleSwitch, "Relaunch automatically to update")
+		if !ok {
+			t.Fatal("no switch")
+		}
+		tt.ClickAt(sw.Bounds.X+sw.Bounds.W/2, sw.Bounds.Y+sw.Bounds.H/2)
+		tt.Frame()
+	}
+	click()
+	if p.autoRelaunch || savedSettings(t, p.g).AutoRelaunches() {
+		t.Fatal("off: not saved")
+	}
+	p.g.setAutoUpdates(false)
+	p.autoUpdate = false
+	tt.Frame()
+	click()
+	if p.autoRelaunch || p.g.settings.AutoRelaunches() {
+		t.Error("dimmed: switched")
+	}
+	p.g.setAutoUpdates(true)
+	p.autoUpdate = true
+	tt.Frame()
+	click()
+	if !p.autoRelaunch || !savedSettings(t, p.g).AutoRelaunches() {
+		t.Error("on again: not saved")
+	}
+}
+
+// The version relaunched to by itself is said once, the first time the
+// search panel shows more than its search bar, not in the clipboard
+// view; one that did not take is cleared, saying nothing (design.md 4.5).
+func TestUpdatedPill(t *testing.T) {
+	l, tt := panelTester(t)
+	g := l.g
+	g.dir = t.TempDir()
+	g.settings.UpdatedTo = "0.4.0"
+	if v := g.takeUpdated("0.3.9"); v != "" || savedSettings(t, g).UpdatedTo != "" || g.settings.UpdatedTo != "" {
+		t.Fatalf("did not take: %q", v)
+	}
+	g.settings.UpdatedTo = "v0.4.0"
+	if v := g.takeUpdated("0.4.0+3a1f"); v != "v0.4.0" {
+		t.Fatalf("v0.4.0 is 0.4.0+3a1f: %q", v)
+	}
+	g.settings.UpdatedTo = "0.4.0"
+	g.saveSettings()
+	l.updated = g.takeUpdated("0.4.0")
+	if l.updated != "0.4.0" {
+		t.Fatalf("took: %q", l.updated)
+	}
+
+	l.enterClip(pasteTarget{}, false)
+	tt.Frame()
+	if l.notice != "" || l.updated == "" {
+		t.Fatalf("clipboard view: %q", l.notice)
+	}
+	l.leave(clipNow)
+	g.settings.SearchOnly = true
+	l.enterSearch(clipNow)
+	tt.Frame()
+	if l.notice != "" {
+		t.Fatalf("search bar alone: %q", l.notice)
+	}
+	l.notice = "Shortcut removed" // a notice showing keeps it for later
+	l.move(1)                     // Down: the suggestions
+	tt.Frame()
+	if l.notice != "Shortcut removed" || l.updated == "" {
+		t.Fatalf("over a notice: %q", l.notice)
+	}
+	l.leave(clipNow)
+	l.enterSearch(clipNow.Add(time.Hour))
+	l.move(1)
+	tt.Frame()
+	if l.notice != "Updated to 0.4.0" || savedSettings(t, g).UpdatedTo != "" {
+		t.Fatalf("expanded: %q, saved %q", l.notice, savedSettings(t, g).UpdatedTo)
+	}
+	if !slices.Contains(tt.Announcements(), "Updated to 0.4.0") {
+		t.Errorf("not read out: %q", tt.Announcements())
+	}
+	l.leave(clipNow)
+	l.enterSearch(clipNow.Add(time.Hour))
+	tt.Frame()
+	if l.notice != "" {
+		t.Errorf("again: %q", l.notice)
 	}
 }

@@ -55,6 +55,10 @@ func TestMain(m *testing.M) {
 	sysDevBuild = func() bool { return true }
 	sysCheckUpdate = func(context.Context) (*foundUpdate, error) { return nil, errors.New("no checks in tests") }
 	sysRelaunch = func() { panic("relaunched in a test") }
+	// Nor asks the system how long the Mac has been left alone: someone
+	// is at it (useFakeUpdater sets how long).
+	sysIdleTime = func() time.Duration { return 0 }
+	sysModal = func() bool { return false }
 	// Nor of the system's displays, the pointer and icons, which need the
 	// main loop.
 	sysLocale = func() string { return "en" }
@@ -163,6 +167,12 @@ type fakeUpdater struct {
 	checks     int      // the checks begun
 	installs   []string // the versions installed, or begun
 	relaunches int
+
+	// What relaunching by itself waits on: how long the Mac has been left
+	// alone, whether a window of Gocast's shows, whether an alert or a
+	// menu of its is open.
+	idle           time.Duration
+	showing, modal bool
 }
 
 // fakeTimer is a timer of the fake clock: f runs at at, unless stopped.
@@ -181,13 +191,19 @@ var updateNow = time.Date(2026, 11, 13, 9, 0, 0, 0, time.Local)
 func useFakeUpdater(t *testing.T, g *gocast) *fakeUpdater {
 	t.Helper()
 	f := &fakeUpdater{t: t, now: updateNow, posted: make(chan func(), 16)}
-	old := []any{sysUpdatesEnabled, sysDevBuild, sysCheckUpdate, sysRelaunch}
+	old := []any{sysUpdatesEnabled, sysDevBuild, sysCheckUpdate, sysRelaunch, sysIdleTime, sysWindowShowing, sysModal}
 	t.Cleanup(func() {
 		sysUpdatesEnabled = old[0].(func() bool)
 		sysDevBuild = old[1].(func() bool)
 		sysCheckUpdate = old[2].(func(context.Context) (*foundUpdate, error))
 		sysRelaunch = old[3].(func())
+		sysIdleTime = old[4].(func() time.Duration)
+		sysWindowShowing = old[5].(func(*gocast) bool)
+		sysModal = old[6].(func() bool)
 	})
+	sysIdleTime = func() time.Duration { return f.idle }
+	sysWindowShowing = func(*gocast) bool { return f.showing }
+	sysModal = func() bool { return f.modal }
 	sysUpdatesEnabled = func() bool { return true }
 	sysDevBuild = func() bool { return f.dev }
 	sysCheckUpdate = func(context.Context) (*foundUpdate, error) {

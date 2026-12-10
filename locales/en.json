@@ -542,6 +542,14 @@
   "@generalAutoUpdateHint": {
     "description": "Settings › General: note under Check for updates automatically (copy.md 12.3)."
   },
+  "generalAutoRelaunch": "Relaunch automatically to update",
+  "@generalAutoRelaunch": {
+    "description": "Settings › General: switch, right under Check for updates automatically: once a new version is ready, Gocast relaunches into it by itself while the user is away and none of its windows is open (copy.md 24.1); kept in settings.json. Dimmed while automatic checks are off or Gocast can't update itself."
+  },
+  "generalAutoRelaunchHint": "When a new version is ready, Gocast relaunches to switch to it while you’re away and it isn’t open. Turn this off to relaunch when you choose.",
+  "@generalAutoRelaunchHint": {
+    "description": "Settings › General: note under Relaunch automatically to update (copy.md 24.1)."
+  },
   "generalDefaultFolder": "Default folder",
   "@generalDefaultFolder": {
     "description": "Settings › General › Floating Terminal: the folder new terminals start in."
@@ -725,6 +733,16 @@
       "version": {
         "type": "String",
         "example": "0.1.3"
+      }
+    }
+  },
+  "updateUpdatedPill": "Updated to {version}",
+  "@updateUpdatedPill": {
+    "description": "Search panel: the notice capsule at the bottom left, the first time the panel shows after Gocast relaunched by itself to update; fades after a few seconds, read out as it shows (copy.md 24.2). No period.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "0.4.0"
       }
     }
   },

@@ -158,6 +158,10 @@ type launcher struct {
 	// query (Settings › General, as it showed), until expanded (Cmd-K or
 	// Down) to the suggestions.
 	searchOnly, expanded bool
+	// updated is the version Gocast relaunched to by itself, which the
+	// panel says 已更新到 once, as it next shows more than its search bar
+	// (design.md 4.5), or "".
+	updated string
 
 	// clip is the clipboard history's view, which the panel turns into
 	// (design.md 2.8).
@@ -1197,6 +1201,7 @@ func (l *launcher) rebuild() {
 // The search bar alone keeps the rows it had, which the panel shrinks
 // with.
 func (l *launcher) filter() {
+	defer l.sayUpdated() // once the footer shows, 已更新到 (design.md 4.5)
 	if !l.empty() {
 		l.expanded = false // cleared again, the search bar alone
 	}
