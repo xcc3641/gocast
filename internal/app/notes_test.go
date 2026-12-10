@@ -589,6 +589,46 @@ func TestNotesQuitTakesThePage(t *testing.T) {
 	}
 }
 
+func TestNotesSaveUnderWay(t *testing.T) {
+	// A save under way off the main thread as the note is written on it
+	// (quitting, deleting) does not write its older text after, nor
+	// bring back a note deleted.
+	trash := useFakeTrash(t)
+	nt := notesTester(t, "one", "two")
+	var works []func() func()
+	old := sysNotesBackground
+	sysNotesBackground = func(_ *notesWindow, work func() func()) { works = append(works, work) }
+	t.Cleanup(func() { sysNotesBackground = old })
+	nt.typ("!")
+	nt.fire() // the save of "one!" under way
+	nt.typ("?")
+	nt.quitting(&mygo.QuitEvent{})
+	if len(works) != 1 {
+		t.Fatalf("%d saves under way", len(works))
+	}
+	works[0]()()
+	if got := nt.files(t)[noteID(0)]; got != "one!?" || nt.cur.dirty() {
+		t.Errorf("written %q, dirty %v", got, nt.cur.dirty())
+	}
+	if note := nt.store.Note(noteID(0)); note == nil || note.Title() != "one!?" {
+		t.Errorf("listed %+v", note)
+	}
+
+	works = nil
+	nt.typ(".")
+	nt.fire() // the save of "one!?." under way
+	nt.key(ui.Ctrl, ui.KeyX)
+	for _, w := range works {
+		w()()
+	}
+	if got, ok := nt.files(t)[noteID(0)]; ok {
+		t.Errorf("deleted, then written: %q", got)
+	}
+	if data, err := os.ReadFile(filepath.Join(trash, noteID(0)+notes.Ext)); err != nil || string(data) != "one!?." {
+		t.Errorf("in the Trash: %q, %v", data, err)
+	}
+}
+
 func TestNotesPageShows(t *testing.T) {
 	// The page is shown each note by its key, which keeps its undo and
 	// place there; a note deleted is forgotten there too.

@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -108,6 +109,9 @@ type noteDoc struct {
 	// stamp is when its file changed as last read or written: changed
 	// since outside Gocast, it is read again.
 	stamp time.Time
+	// disk is the version written last, or removed (its file gone): an
+	// older one is not written after it. Guarded by writeMu.
+	disk uint64
 }
 
 // dirty reports whether the note has text not written.
@@ -158,6 +162,10 @@ type notesWindow struct {
 	// The note and its version the view saw last: a change is an edit.
 	seenDoc *noteDoc
 	seenVer uint64
+
+	// writeMu orders the writes of the notes' files, on the main thread
+	// and off it, and their removals (notesWindow.write).
+	writeMu sync.Mutex
 
 	find    noteFind
 	browse  noteBrowse
@@ -517,7 +525,11 @@ func (n *notesWindow) leave() {
 
 // forget drops a note emptied: its file and its place in the list.
 func (n *notesWindow) forget(d *noteDoc) {
-	if err := n.store.Remove(d.id); err != nil {
+	n.writeMu.Lock()
+	d.disk = max(d.disk, d.ver) // a write of its text before is not to come after
+	err := n.store.Remove(d.id)
+	n.writeMu.Unlock()
+	if err != nil {
 		log.Printf("notes: %v", err)
 	}
 	delete(n.docs, d.id)
@@ -557,15 +569,34 @@ func (n *notesWindow) save(d *noteDoc) {
 	md, ver, id, dir := d.text, d.ver, d.id, n.store.Dir()
 	d.writing = ver
 	sysNotesBackground(n, func() func() {
-		err := notes.Write(dir, id, md)
-		return func() { n.written(d, ver, md, err) }
+		wrote, err := n.write(d, dir, id, ver, md)
+		return func() { n.written(d, ver, md, wrote, err) }
 	})
+}
+
+// write writes version ver of the note d to the file id, as md, unless a
+// newer one was written since, or the note removed: a save off the main
+// thread that ends after the main thread wrote the note (flush, flushOne)
+// does not write an older text over it. It reports whether it wrote.
+func (n *notesWindow) write(d *noteDoc, dir, id string, ver uint64, md string) (bool, error) {
+	n.writeMu.Lock()
+	defer n.writeMu.Unlock()
+	if ver <= d.disk {
+		return false, nil
+	}
+	if err := notes.Write(dir, id, md); err != nil {
+		return false, err
+	}
+	d.disk = ver
+	return true, nil
 }
 
 // written follows the write of version ver of the note, as md: the list
 // knows it; a write that failed shows the banner (design.md 11.5), the
-// first that succeeds after one says Saved.
-func (n *notesWindow) written(d *noteDoc, ver uint64, md string, err error) {
+// first that succeeds after one says Saved. Not wrote, a newer version
+// was written meanwhile on the main thread (flush, flushOne), which the
+// list knows, or the note removed.
+func (n *notesWindow) written(d *noteDoc, ver uint64, md string, wrote bool, err error) {
 	d.writing = 0
 	if err != nil {
 		log.Printf("notes: writing %s: %v", d.id, err)
@@ -576,14 +607,16 @@ func (n *notesWindow) written(d *noteDoc, ver uint64, md string, err error) {
 		n.redraw()
 		return
 	}
-	d.saved = ver
-	n.store.Written(d.id, md)
-	if note := n.store.Note(d.id); note != nil {
-		d.stamp = note.Modified
-	}
-	if d == n.cur {
-		if err := n.store.SetLast(d.id); err != nil {
-			log.Printf("notes: %v", err)
+	if wrote {
+		d.saved = max(d.saved, ver)
+		n.store.Written(d.id, md)
+		if note := n.store.Note(d.id); note != nil {
+			d.stamp = note.Modified
+		}
+		if d == n.cur {
+			if err := n.store.SetLast(d.id); err != nil {
+				log.Printf("notes: %v", err)
+			}
 		}
 	}
 	if d.failed {
@@ -641,7 +674,7 @@ func (n *notesWindow) flush() bool {
 			d.id = n.store.NewID(n.now())
 			n.docs[d.id] = d
 		}
-		if err := notes.Write(n.store.Dir(), d.id, d.text); err != nil {
+		if _, err := n.write(d, n.store.Dir(), d.id, d.ver, d.text); err != nil {
 			log.Printf("notes: writing %s: %v", d.id, err)
 			d.failed, ok = true, false
 			continue
@@ -711,7 +744,7 @@ func (n *notesWindow) flushOne(d *noteDoc) {
 		d.id = n.store.NewID(n.now())
 		n.docs[d.id] = d
 	}
-	if err := notes.Write(n.store.Dir(), d.id, d.text); err != nil {
+	if _, err := n.write(d, n.store.Dir(), d.id, d.ver, d.text); err != nil {
 		log.Printf("notes: writing %s: %v", d.id, err)
 		d.failed = true
 		return
@@ -727,7 +760,13 @@ func (n *notesWindow) remove(id string) {
 	if n.cur != nil && n.cur.id == id && n.cur.dirty() {
 		n.flushOne(n.cur) // what the Trash keeps is all of it
 	}
-	if err := n.store.Delete(id); err != nil {
+	n.writeMu.Lock()
+	if d := n.docs[id]; d != nil {
+		d.disk = max(d.disk, d.ver) // a save under way does not bring it back
+	}
+	err := n.store.Delete(id)
+	n.writeMu.Unlock()
+	if err != nil {
 		log.Printf("notes: trashing %s: %v", id, err)
 		return
 	}
