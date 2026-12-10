@@ -23,6 +23,9 @@ export default defineConfig({
   },
   devToolbar: { enabled: false },
   vite: {
+    // Never inline: the CSP (public/_headers) allows only same-origin
+    // scripts, and Astro inlines small scripts below this limit.
+    build: { assetsInlineLimit: 0 },
     define: {
       __CHANGELOG_PATH__: JSON.stringify(changelogPath),
     },

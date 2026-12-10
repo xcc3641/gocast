@@ -375,6 +375,7 @@ export interface ScreenOpts {
 export class Screen {
   el: HTMLDivElement;
   appName?: HTMLSpanElement;
+  mbarR?: HTMLDivElement;
   panelWin?: PanelWin;
   panel?: WebPanel;
   term?: Win;
@@ -388,7 +389,7 @@ export class Screen {
       const bar = h("div", "mbar", el);
       bar.setAttribute("aria-hidden", "true");
       this.appName = h("span", "mbar-app", bar);
-      const r = h("div", "mbar-r", bar);
+      const r = (this.mbarR = h("div", "mbar-r", bar));
       const tray = h("img", "", r);
       tray.alt = "";
       tray.src = o.menubar.tray;
@@ -420,6 +421,16 @@ export class Screen {
     this.panel?.typing(false);
     this.mouse.hideNow();
     this.setApp("");
+  }
+
+  /**
+   * Keeps the menu bar's app name and its right side inside the part of the
+   * screen the camera shows (x .. x + w, in points), so they stay in view.
+   */
+  menuView(x: number, w: number) {
+    if (!this.appName) return;
+    this.appName.style.transform = `translateX(${x}px)`;
+    this.mbarR!.style.transform = `translateX(${x + w - SCREEN_W}px)`;
   }
 
   setApp(name: string) {
