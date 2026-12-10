@@ -98,16 +98,6 @@
   "@searchNoPresetsHint": {
     "description": "Added under no results when there is no preset at all."
   },
-  "searchHeading": "{name}, heading",
-  "@searchHeading": {
-    "description": "Screen reader: a section title of Browse Notes' list (copy.md 16.4). The search panel's list has no titles since copy.md v1.37.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Pinned"
-      }
-    }
-  },
   "searchOpenFailed": "Couldn’t open “{name}”. It may have been moved or deleted.",
   "@searchOpenFailed": {
     "description": "Footer, when an app fails to open.",
@@ -132,7 +122,7 @@
   },
   "footerActions": "Actions",
   "@footerActions": {
-    "description": "Footer: opens the actions menu (Cmd-K)."
+    "description": "Footer: opens the actions menu (Cmd-K). Also what screen readers read of the notes top bar's Actions button (copy.md 16.5b)."
   },
   "footerPathCopied": "Path copied",
   "@footerPathCopied": {
@@ -3034,6 +3024,10 @@
   "@notesBrowseTip": {
     "description": "Notes: the tooltip of the top bar's Browse button (copy.md 16.2)."
   },
+  "notesActionsTip": "Actions ⌘K",
+  "@notesActionsTip": {
+    "description": "Notes: the tooltip of the top bar's Actions button (…), which opens the actions menu; screen readers read footerActions (copy.md 16.5b)."
+  },
   "notesBrowse": "Browse Notes",
   "@notesBrowse": {
     "description": "Notes: the Browse button's label, and the ⌘K row (copy.md 16.5, 16.9)."
@@ -3057,14 +3051,6 @@
   "notesSearchPlaceholder": "Search notes",
   "@notesSearchPlaceholder": {
     "description": "Notes: the placeholder of Browse Notes' search field (copy.md 16.4)."
-  },
-  "notesSectionPinned": "Pinned",
-  "@notesSectionPinned": {
-    "description": "Browse Notes: the title over the notes pinned (copy.md 16.4)."
-  },
-  "notesSectionRecent": "Recent",
-  "@notesSectionRecent": {
-    "description": "Browse Notes: the title over the other notes, while some are pinned (copy.md 16.4)."
   },
   "notesNoMatch": "No matching notes",
   "@notesNoMatch": {

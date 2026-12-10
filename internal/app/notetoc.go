@@ -2,11 +2,12 @@ package app
 
 // The note's contents (design.md 11.4a, copy.md 16.9b): at the window's
 // top right, a short dash for each heading 1 to 3, the one of the section
-// in view darker; the pointer resting on them opens a card of the
-// headings, and a click on one glides the text to it and flashes it. The
-// page finds the headings and the section in view, and glides and
-// flashes (notesweb/src/toc.ts); the dashes and the card are Gocast's,
-// over the page.
+// in view darker; the pointer resting on them, or a click, opens a card
+// of the headings (opened by the click, a press elsewhere closes it), and
+// a click on one glides the text to it and flashes it. The page finds
+// the headings and the section in view, and glides and flashes
+// (notesweb/src/toc.ts); the dashes and the card are Gocast's, over the
+// page.
 
 import (
 	"strconv"
@@ -68,6 +69,9 @@ type noteToc struct {
 	px, py float32
 
 	open bool
+	// byClick: the card was opened by a click on the dashes, as a menu
+	// is, not by the pointer resting on them.
+	byClick bool
 	// hot: the pointer is over the dashes or the card; wait stops the
 	// timer that opens or closes the card as it comes or goes.
 	hot      bool
@@ -87,7 +91,7 @@ func (t *noteToc) current() int {
 // closeToc closes the card.
 func (n *notesWindow) closeToc() {
 	t := &n.toc
-	t.open = false
+	t.open, t.byClick = false, false
 	if t.wait != nil {
 		t.wait()
 		t.wait = nil
@@ -127,7 +131,7 @@ func (n *notesWindow) tocWait(d time.Duration, open bool) {
 		if open {
 			n.openToc()
 		} else {
-			t.open = false
+			t.open, t.byClick = false, false
 			n.redraw()
 		}
 	})
@@ -186,6 +190,16 @@ func (n *notesWindow) contents(c *ui.Context, k tokens, w, h float32) {
 	label := locales.NotesContentsLabel(len(heads))
 	zoneW := max(tocZoneMinW, longest+tocRight+tocZonePad)
 	dashesH := float32(shown-1)*pitch + tocDashH
+	if t.open && t.byClick {
+		// Opened as a menu, by a click: a press elsewhere closes the card,
+		// and only that. Opened as the pointer rests, the page under keeps
+		// its clicks and scrolling.
+		c.Key("tocBackdrop")
+		n.backdrop(c, notesBarHeight, func() {
+			n.closeToc()
+			n.redraw()
+		})
+	}
 	c.Key("tocDashes")
 	zone := ui.Box(c).Absolute().Right(0).Top(top-tocZonePad).Size(zoneW, dashesH+2*tocZonePad).
 		Role(ui.RoleButton).Label(label).HasPopup(ui.PopupDialog).Expanded(t.open).KeepFocus()
@@ -193,7 +207,10 @@ func (n *notesWindow) contents(c *ui.Context, k tokens, w, h float32) {
 		fade := &ui.Motion{Opacity: 0}
 		zone.Transition(ui.ElementTransition{Enter: fade, Exit: fade, Duration: tocTypeFade, Colors: true})
 	}
-	zone.OnClick(n.openToc)
+	zone.OnClick(func() {
+		n.openToc()
+		t.byClick = true
+	})
 	zone.Children(func() {
 		for i, hd := range heads[:shown] {
 			color := k.textOnGlass.Alpha(0.45)

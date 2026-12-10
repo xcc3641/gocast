@@ -16,7 +16,7 @@ import (
 // The view's measures (design.md 11.3, 11.4), in DIPs.
 const (
 	noteButtonSize = 28
-	noteTitleInset = 76 // the title's room from either side: the buttons'
+	noteTitleInset = 108 // the title's room from either side: the buttons' 102, and 6
 	// The text's room above and below: 4 in the page (notesweb's
 	// editor.css), the rest below it, where the text scrolled is cut.
 	notePadTop     = 4
@@ -57,6 +57,10 @@ func (n *notesWindow) view(c *ui.Context) {
 			noticeCapsule(c, k, noteNoticeIn, noteNoticeIn, w-2*noteNoticeIn, shown)
 		}
 		n.contents(c, k, w, h)
+		if n.browse.open || n.menu.open || n.held {
+			c.Key("cardBackdrop")
+			n.backdrop(c, notesBarHeight, n.closeCardsBack)
+		}
 		if n.browse.open {
 			n.browseCard(c, k, w, h)
 		}
@@ -124,11 +128,12 @@ func (n *notesWindow) title() string {
 }
 
 // topBar draws the top bar (design.md 11.3): the title in the middle of
-// the window, Browse and New at the right; a handle that moves the
-// window, with a hairline at its bottom while the text is scrolled. The
-// text stops at the bar's bottom (the page starts there), so the bar
-// takes no tint of its own: on the window's one, it is the glass the
-// page lays under the text (editor.css), not a lighter band.
+// the window, Browse, New and Actions at the right; a handle that moves
+// the window, with a hairline at its bottom while the text is scrolled;
+// with a card open, a press on it, but on the buttons, only closes the
+// card (11.6). The text stops at the bar's bottom (the page starts
+// there), so the bar takes no tint of its own: on the window's one, it is
+// the glass the page lays under the text (editor.css), not a lighter band.
 func (n *notesWindow) topBar(c *ui.Context, k tokens) {
 	c.Key("topBar")
 	bar := ui.Box(c).Height(notesBarHeight).Shrink(0).DragWindow()
@@ -141,7 +146,13 @@ func (n *notesWindow) topBar(c *ui.Context, k tokens) {
 			}
 			ui.Text(c, n.title()).FontSize(13).FontWeight(500).TextColor(k.textOnGlass).SingleLine().Shrink(1).Role(ui.RoleHeading)
 		})
-		ui.Row(c).Absolute().Right(10).Top((notesBarHeight - noteButtonSize) / 2).Gap(4).Children(func() {
+		if n.browse.open || n.menu.open {
+			c.Key("barBackdrop")
+			n.backdrop(c, 0, n.closeCardsBack) // under the buttons, which act
+		}
+		// The buttons' row, and the hairline, let the pointer through to
+		// what is under them: the bar, or the backdrop.
+		ui.Row(c).Absolute().Right(10).Top((notesBarHeight - noteButtonSize) / 2).Gap(4).PassThrough().Children(func() {
 			browse := noteButton(c, k, "list.bullet.rectangle", locales.NotesBrowseTip(), n.browse.open).
 				HasPopup(ui.PopupDialog).Expanded(n.browse.open)
 			if n.cur == nil {
@@ -150,11 +161,34 @@ func (n *notesWindow) topBar(c *ui.Context, k tokens) {
 				browse.OnClick(func() { n.command(ui.KeyP, ui.Cmd) })
 			}
 			noteButton(c, k, "plus", locales.NotesNewTip(), false).OnClick(func() { n.command(ui.KeyN, ui.Cmd) })
+			// The actions menu, which hangs under it (11.7, copy.md 16.5b).
+			noteButton(c, k, "ellipsis", locales.NotesActionsTip(), n.menu.open).Label(locales.FooterActions()).
+				HasPopup(ui.PopupMenu).Expanded(n.menu.open).OnClick(func() { n.command(ui.KeyK, ui.Cmd) })
 		})
 		if n.scrolled {
-			ui.Box(c).Absolute().Left(0).Right(0).Bottom(0).Height(1).Background(k.hairline).AccessHidden(true)
+			ui.Box(c).Absolute().Left(0).Right(0).Bottom(0).Height(1).Background(k.hairline).AccessHidden(true).PassThrough()
 		}
 	})
+}
+
+// backdrop lays a box over the window from top down, under the cards: a
+// press there, of any button, runs close and goes no further, not to the
+// page, which would put the caret or start a selection, nor to the top
+// bar, which would move the window (design.md 11.6, 11.7). The page,
+// native under the window's UI, takes the pointer wherever nothing
+// painted over it does: the box covers it.
+func (n *notesWindow) backdrop(c *ui.Context, top float32, close func()) {
+	e := ui.Box(c).Absolute().Left(0).Right(0).Top(top).Bottom(0).AccessHidden(true)
+	if _, ok := e.PressedButton(); ok {
+		close()
+	}
+}
+
+// closeCardsBack closes the cards, the caret back in the text.
+func (n *notesWindow) closeCardsBack() {
+	n.closeCards()
+	n.focusText = true
+	n.redraw()
 }
 
 // noteButton is roundButton at the top bar's 28 (design.md 11.3), or the
@@ -177,7 +211,7 @@ func roundButtonSized(c *ui.Context, k tokens, symbol, tip string, on bool, size
 // from the window's sides to the room below the text, where the text
 // scrolled is cut as the top bar cuts it above (11.3); the page lays the
 // text out 24 from the sides, at most 680 wide in the middle, 4 from its
-// top. With no web view (tests), an empty box in its place.
+// top. With no web view (tests), testPage or an empty box in its place.
 //
 // The room below is 16, not 16 less the outline's 0.5 as the other
 // rooms are: the page's box must be whole points tall (the window's
@@ -187,9 +221,14 @@ func roundButtonSized(c *ui.Context, k tokens, symbol, tip string, on bool, size
 func (n *notesWindow) editorArea(c *ui.Context, k tokens) {
 	ui.Column(c).Grow(1).Shrink(1).AlignItems(ui.Stretch).Padding(0, 0, notePadBottom-notePadTop, 0).Children(func() {
 		var e ui.Element
-		if n.web != nil {
+		switch {
+		case n.web != nil:
 			e = ui.WebView(c, n.web).Grow(1).Shrink(1).MinHeight(0)
-		} else {
+		case n.testPage != nil:
+			// Placed as the web view is, for tests to see where it takes
+			// the pointer (ui.Tester.WebViewAt).
+			e = ui.NativeView(c, n.testPage).Grow(1).Shrink(1).MinHeight(0)
+		default:
 			e = ui.Box(c).Grow(1).Shrink(1).MinHeight(0)
 		}
 		n.toc.ed = e.Bounds()

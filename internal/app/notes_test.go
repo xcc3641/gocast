@@ -234,7 +234,7 @@ func TestNotesEmptiedForgotten(t *testing.T) {
 
 func TestNotesDelete(t *testing.T) {
 	// ⌃X moves the note to the Trash without asking, says so, and shows
-	// the first of the list; the last gone, the empty state, where ⌘P
+	// the one after it; the last gone, the empty state, where ⌘P
 	// does nothing and Return makes a note (copy.md 16.5, design.md 11.8).
 	trash := useFakeTrash(t)
 	nt := notesTester(t, "one\n", "two\n")

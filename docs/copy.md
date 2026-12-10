@@ -1,4 +1,6 @@
-# Gocast 界面文案 v1.51（搜索面板 · 悬浮终端 · 笔记 · 设置）
+# Gocast 界面文案 v1.52（搜索面板 · 悬浮终端 · 笔记 · 设置）
+
+v1.52 改动：笔记加 16.4a 浏览列表的右键菜单、16.4b 行上图钉、16.5b 顶栏「⋯」（打开 ⌘K）；删除只用 ⌃X，不加 ⌘⌫；浏览列表去掉「已置顶 / 最近」两个小标题；界面里的中文引号统一用弯引号“”（直角引号只在这份文档里用来标出界面字），改了快捷键页两句空状态和保持唤醒说明；删除和置顶沿用原有的字。
 
 v1.51 改动：加第 24 节，更新下好后自动重新打开的开关和「已更新到」胶囊。
 
@@ -755,7 +757,7 @@ English: Gocast only goes online to check for updates and to fetch exchange rate
 | 录制中 / 录制中提示 | 请按下新的快捷键 / 按 esc 取消 | Press the new shortcut / Press esc to cancel |
 | 行末 ×（读屏） | 移除“{名称}”的快捷键 | Remove shortcut for “{name}” |
 | 搜不到 | 没有匹配的应用或预设 | No matching apps or presets |
-| 「已设快捷键」下没有应用或预设（Gocast 三项照常列在上面） | 还没有给应用或预设设快捷键。在「全部」里点任意一行右边就能设。 | No app or preset shortcuts yet. In All, click the right side of any row to set one. |
+| 「已设快捷键」下没有应用或预设（Gocast 三项照常列在上面） | 还没有给应用或预设设快捷键。在“全部”里点任意一行右边就能设。 | No app or preset shortcuts yet. In All, click the right side of any row to set one. |
 | 找不到的应用（行变灰，名字下面一行） | 找不到这个应用 | Can’t find this app |
 | 找不到的应用 · 鼠标停留说明 | 应用装回来后，快捷键会自动恢复。 | The shortcut works again once the app is back. |
 
@@ -1067,7 +1069,7 @@ English:
 | 筛选（五段，最后一段同时含系统和窗口） | 全部 / 已设快捷键 / 应用 / 预设 / 系统与窗口 | All / With Shortcut / Apps / Presets / System & Window |
 | 行右边的类型小字 | 应用 / 预设 / Gocast / 系统 / 窗口 | App / Preset / Gocast / System / Window |
 | 搜不到 | 没有匹配的项 | No matches |
-| 「已设快捷键」下是空的 | 还没有给任何一项设快捷键。在「全部」里点任意一行右边就能设。 | No shortcuts yet. In All, click the right side of any row to set one. |
+| 「已设快捷键」下是空的 | 还没有给任何一项设快捷键。在“全部”里点任意一行右边就能设。 | No shortcuts yet. In All, click the right side of any row to set one. |
 
 第 5 节加一条：
 
@@ -1138,15 +1140,25 @@ English:
 | 位置 | 中文 | English |
 |---|---|---|
 | 搜索框占位 | 搜索笔记 | Search notes |
-| 分组标题 | 已置顶 / 最近 | Pinned / Recent |
 | 行：第一行 | {标题}（空的写「未命名」） | {title} (Untitled if empty) |
 | 行：小字 | {修改时间}，写法同剪贴板 6.3：今天 14:05 / 昨天 09:12 / 11月10日 | {modified}, same as 6.3 |
 | 行：置顶的快捷键（只在前 9 篇置顶上） | ⌘1 … ⌘9 | ⌘1 … ⌘9 |
 | 搜不到 | 没有匹配的笔记 | No matching notes |
 | 回车 | 打开 | Open |
 
-卡片里不放提示条，删除、置顶靠快捷键和 ⌘K。
+卡片里不放提示条，删除、置顶靠右键菜单（16.4a）、快捷键和 ⌘K。单击一行就打开（v1.52）。
 搜索按标题和正文找。命中在正文里时，小字换成命中那一句的片段（前后截断加省略号），时间挪到行的右边。
+
+### 16.4a 浏览列表的右键菜单（v1.52；样子以 design.md 为准）
+
+| 顺序 | 中文 | English | 快捷键 |
+|---|---|---|---|
+| 1 | 置顶 / 取消置顶 | Pin / Unpin | ⇧⌘P |
+| 2 | 拷贝为 Markdown | Copy as Markdown | ⇧⌘C |
+| — | 分隔线 | — | — |
+| 3 | 删除笔记 | Delete Note | ⌃X |
+
+字和快捷键跟 16.5 的 ⌘K 一模一样，不另起说法；删除放最后、隔一条线，照 Mac 的习惯。右键哪一行就作用在哪一行，不一定是正在看的那篇。删后的提示、置顶后的提示都用 16.6 那几句。
 
 ### 16.5 ⌘K 菜单（笔记窗口里）
 
@@ -1160,6 +1172,19 @@ English:
 
 菜单搜索框占位沿用 2.2 的「搜索操作…」。删除用 ⌃X，跟剪贴板历史的删除同一个键；⌘⌫ 在编辑区里是系统的「删到行首」，不能占。当前是空笔记时，置顶、拷贝、删除三行灰掉。
 删除不弹确认：进废纸篓能找回，提示里也说了去哪。
+
+### 16.5b 顶栏「⋯」按钮（v1.52）
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 鼠标停留 | 操作 ⌘K | Actions ⌘K |
+| 读屏 | 操作 | Actions |
+
+点了打开 16.5 的 ⌘K 菜单，不另做一份菜单。叫「操作」，跟搜索面板 ⌘K 那项同一个词。
+
+### 16.4b 行上的小图钉（v1.52）
+
+置顶的行在标题左边带小图钉，排在最前面；列表不再分「已置顶」「最近」两组，也不写这两个小标题（v1.52 起不用）。图钉不配字、不要鼠标停留；读屏已经读「已置顶」（16.9），不用再加。
 
 ### 16.5a 查找条（⌘F，只找当前这篇）
 
@@ -1364,7 +1389,7 @@ v1.32：下拉换成一排六张小图（点哪张选哪张，像系统设置里
 | 位置 | 中文 | English |
 |---|---|---|
 | 开关 | 保持唤醒时允许屏幕关闭 | Let the screen turn off while keeping awake |
-| 说明 | 打开后屏幕照常关闭，只是 Mac 不睡眠，下载和终端里的命令会接着跑。合上盖子、从苹果菜单选「睡眠」或电量很低时，Mac 仍会睡眠。 | The screen turns off as usual, but your Mac stays awake, so downloads and terminal commands keep going. Closing the lid, choosing Sleep from the Apple menu or a very low battery will still put it to sleep. |
+| 说明 | 打开后屏幕照常关闭，只是 Mac 不睡眠，下载和终端里的命令会接着跑。合上盖子、从苹果菜单选“睡眠”或电量很低时，Mac 仍会睡眠。 | The screen turns off as usual, but your Mac stays awake, so downloads and terminal commands keep going. Closing the lid, choosing Sleep from the Apple menu or a very low battery will still put it to sleep. |
 
 开关名带上「保持唤醒时」：通用页里单看「允许屏幕关闭」会以为是在管系统的屏幕设置。已知限制写在这句说明里，界面别处不再重复。
 

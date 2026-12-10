@@ -32,6 +32,9 @@ const (
 	// notesSaveDelay is how long after the last edit a note is written
 	// (notes brief: about 300 ms).
 	notesSaveDelay = 300 * time.Millisecond
+	// defaultDoubleClick is a double click's time where the system does
+	// not say (tests): the Mac's default.
+	defaultDoubleClick = 500 * time.Millisecond
 )
 
 // What the window opens to (design.md 11.1): the note shown last, a new
@@ -148,14 +151,22 @@ type notesWindow struct {
 	// pageLoaded once its page said it is ready. styled is the look it
 	// was told last; sent, set by tests, sees every event it is sent.
 	web        *mygo.WebView
+	testPage   ui.PlatformView // stands for web in tests, which have none
 	pageLoaded bool
 	styled     pageStyle
 	sent       func(name string, payload any)
 	focusText  bool // focus the editor in the next frame
-	design     noteLook
-	scrolled   bool    // the text is scrolled: the top bar's hairline shows
-	selected   string  // the text selected, on one line, as the page said
-	toc        noteToc // the contents at the top right
+	// held keeps the cards' backdrop a double click's time after a click
+	// opened a note from Browse Notes, unheld stopping it: the click after
+	// it, the second of a double click, is not the page's (design.md
+	// 11.6). doubleClick is the system's time for one.
+	held        bool
+	unhold      func()
+	doubleClick time.Duration
+	design      noteLook
+	scrolled    bool    // the text is scrolled: the top bar's hairline shows
+	selected    string  // the text selected, on one line, as the page said
+	toc         noteToc // the contents at the top right
 	// pointerX and pointerY are where the pointer is in the window, as of
 	// this frame.
 	pointerX, pointerY float32
@@ -206,6 +217,10 @@ func newNotesWindow(g *gocast) *notesWindow {
 			n.hide()
 		}
 	})
+	n.doubleClick = doubleClickInterval()
+	n.win.OnBlur(func() {
+		n.post(func() { n.blurred(n.win.IsFocused()) })
+	})
 	mygo.App.OnBeforeQuit(n.quitting)
 	return n
 }
@@ -213,7 +228,7 @@ func newNotesWindow(g *gocast) *notesWindow {
 // newNotesState is the notes window's state over the notes in dir,
 // without its window: newNotesWindow's, and the tests'.
 func newNotesState(g *gocast, dir string) *notesWindow {
-	n := &notesWindow{g: g, docs: map[string]*noteDoc{}, byKey: map[int]*noteDoc{}, now: time.Now}
+	n := &notesWindow{g: g, docs: map[string]*noteDoc{}, byKey: map[int]*noteDoc{}, now: time.Now, doubleClick: defaultDoubleClick}
 	n.store = notes.Open(dir)
 	n.store.Trash = func(path string) error { return sysTrash(path) }
 	n.after = func(time.Duration, func()) func() { return func() {} }
@@ -227,6 +242,30 @@ func (n *notesWindow) post(fn func()) {
 		return
 	}
 	fn()
+}
+
+// blurred closes the cards and the contents as the window loses the
+// focus to another app or window, as a menu closes (design.md 11.6,
+// 11.7), the caret back in the text for the window's return; focused
+// says the window has the focus again already.
+func (n *notesWindow) blurred(focused bool) {
+	if focused || !n.browse.open && !n.menu.open && !n.toc.open {
+		return
+	}
+	n.closeToc()
+	n.closeCardsBack()
+}
+
+// hold keeps the cards' backdrop for a double click's time (held).
+func (n *notesWindow) hold() {
+	if n.unhold != nil {
+		n.unhold()
+	}
+	n.held = true
+	n.unhold = n.after(n.doubleClick, func() {
+		n.held, n.unhold = false, nil
+		n.redraw()
+	})
 }
 
 // redraw draws the window again, for state changed outside a frame.
@@ -754,12 +793,16 @@ func (n *notesWindow) flushOne(d *noteDoc) {
 }
 
 // remove moves the note id to the Trash (copy.md 16.5, no confirmation):
-// the note showing, if it was, is the first of the list next, or the
-// empty state.
+// the note showing, if it was, is the one after it in the list next, or
+// before it when it was the last, or the empty state (design.md 11.6,
+// 11.7); in Browse Notes, the one chosen next.
 func (n *notesWindow) remove(id string) {
-	if n.cur != nil && n.cur.id == id && n.cur.dirty() {
+	showing := n.cur != nil && n.cur.id == id
+	if showing && n.cur.dirty() {
 		n.flushOne(n.cur) // what the Trash keeps is all of it
 	}
+	list := n.store.List()
+	at := slices.IndexFunc(list, func(note *notes.Note) bool { return note.ID == id })
 	n.writeMu.Lock()
 	if d := n.docs[id]; d != nil {
 		d.disk = max(d.disk, d.ver) // a save under way does not bring it back
@@ -774,13 +817,23 @@ func (n *notesWindow) remove(id string) {
 		n.drop(d)
 	}
 	n.tell(notice{icon: "trash", text: locales.NotesTrashed()})
-	if n.cur != nil && n.cur.id == id {
-		n.cur = nil
-		if !n.browse.open {
-			n.showFirst()
-		}
-	}
 	n.browse.removed(n, id)
+	if !showing {
+		return
+	}
+	n.cur = nil
+	next := ""
+	if n.browse.open {
+		next = n.browse.chosenID()
+	}
+	if list = n.store.List(); next == "" && len(list) > 0 {
+		next = list[min(max(at, 0), len(list)-1)].ID
+	}
+	if next == "" {
+		n.afterSwitch() // the empty state
+		return
+	}
+	n.showNote(next)
 }
 
 // removeCurrent deletes the note showing, unless it has no text.
@@ -795,24 +848,6 @@ func (n *notesWindow) removeCurrent() {
 	n.remove(d.id)
 }
 
-// showFirst shows the first note of Recent, the newest not pinned (design.md
-// 11.6, 11.7), else the first pinned, else the empty state.
-func (n *notesWindow) showFirst() {
-	if list := n.store.List(); len(list) > 0 {
-		id := list[0].ID
-		for _, note := range list {
-			if !n.store.Pinned(note.ID) {
-				id = note.ID
-				break
-			}
-		}
-		n.showNote(id)
-		return
-	}
-	n.cur = nil
-	n.afterSwitch()
-}
-
 // copyMarkdown copies the note showing as Markdown, as its file has it;
 // the window stays (design.md 11.8).
 func (n *notesWindow) copyMarkdown() {
@@ -821,6 +856,27 @@ func (n *notesWindow) copyMarkdown() {
 		return
 	}
 	n.services.WriteClipboard(d.text)
+	n.tell(notice{icon: "checkmark.circle", text: locales.NotesCopied()})
+}
+
+// copyNote copies the note id as Markdown, as Browse Notes' context menu
+// does (copy.md 16.4a): its text here if it was opened, else its file's.
+func (n *notesWindow) copyNote(id string) {
+	if id == "" {
+		return
+	}
+	text := ""
+	if d := n.docs[id]; d != nil {
+		text = d.text
+	} else if md, err := notesRead(n.store.Path(id)); err == nil {
+		text = md
+	} else {
+		log.Printf("notes: %v", err)
+	}
+	if text == "" {
+		return
+	}
+	n.services.WriteClipboard(text)
 	n.tell(notice{icon: "checkmark.circle", text: locales.NotesCopied()})
 }
 
