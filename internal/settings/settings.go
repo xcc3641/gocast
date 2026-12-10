@@ -396,17 +396,19 @@ func (s *Settings) SetTermLook(look string) {
 	}
 }
 
-// Where the floating terminal's tabs run (design.md 4.4, copy.md 21):
-// Gocast's own terminal host, the default, or a Rex server, offered on
-// macOS 15 or later with Rex installed (rex.Available).
+// Where the floating terminal's tabs run (design.md 4.4, copy.md 21 and
+// 23): Gocast's own terminal host, the default; a Rex server, offered on
+// macOS 15 or later with Rex installed (rex.Available); or herdr's
+// server, offered with herdr installed (herdr.Available).
 const (
 	BackendGocast = "gocast"
 	BackendRex    = "rex"
+	BackendHerdr  = "herdr"
 )
 
 // TerminalBackends are the floating terminal's backends, in the order
 // Settings lists them.
-var TerminalBackends = []string{BackendGocast, BackendRex}
+var TerminalBackends = []string{BackendGocast, BackendRex, BackendHerdr}
 
 // TermBackend is where new tabs of the floating terminal run: one of
 // TerminalBackends, BackendGocast while unset or for any other value

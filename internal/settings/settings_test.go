@@ -268,7 +268,7 @@ func TestTerminalBackend(t *testing.T) {
 			t.Errorf("%s: Load = %q, %v", backend, got.TermBackend(), err)
 		}
 	}
-	for _, raw := range []string{`{}`, `{"terminalBackend": "Rex"}`, `{"terminalBackend": "herdr"}`, `{"terminalBackend": ""}`} {
+	for _, raw := range []string{`{}`, `{"terminalBackend": "Rex"}`, `{"terminalBackend": "Herdr"}`, `{"terminalBackend": "tmux"}`, `{"terminalBackend": ""}`} {
 		if err := os.WriteFile(path, []byte(raw), 0o600); err != nil {
 			t.Fatal(err)
 		}

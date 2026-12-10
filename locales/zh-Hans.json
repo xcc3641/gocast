@@ -44,6 +44,7 @@
   "termRenameTab": "重命名标签",
   "termRenameField": "重命名“{name}”",
   "termHide": "收起（再按 {shortcut} 回来）",
+  "termEnded": "{name} 已结束",
   "termEndedCode": "{name} 已结束（退出码 {code}）",
   "termCommandMissing": "找不到命令“{command}”。检查一下这个预设里的命令，也可以直接在这里接着敲。",
   "termFolderMissing": "找不到文件夹 {folder}，已在你的默认文件夹里打开。",
@@ -747,5 +748,18 @@
   "termRexReconnecting": "正在重新连接 Rex…",
   "termRexRetryNow": "现在重试",
   "generalTermBackendConnecting": "正在连接 Rex…",
-  "generalTermBackendUnreachableReason": "连不上 Rex：{reason}"
+  "generalTermBackendUnreachableReason": "连不上 Rex：{reason}",
+  "generalTermBackendHerdr": "herdr",
+  "generalTermBackendHerdrHint": "标签和分屏放在 herdr 里一个叫“Gocast”的地方，在终端里打开 herdr 也能接着用。",
+  "generalTermBackendHerdrLimits": "暂时还不行的：程序自己往剪贴板拷贝（用鼠标选中拷贝照常）、在旧输出里查找、命令出错时显示退出码。",
+  "generalTermBackendToHerdr": "新开的终端会在 herdr 里运行，开着的标签照旧。",
+  "generalTermBackendHerdrConnecting": "正在连接 herdr…",
+  "generalTermBackendHerdrUnreachable": "连不上 herdr：{reason}",
+  "termHerdrUnreachable": "连不上 herdr。再试一次，或者在设置里换回 Gocast。",
+  "termTabInHerdr": "{tab}，在 herdr 里运行",
+  "termHerdrReasonStart": "herdr 没能启动。",
+  "termHerdrReasonNotFound": "没找到 herdr，可能已经卸载了。",
+  "termHerdrReasonVersion": "这个版本的 herdr 跟 Gocast 对不上，更新 herdr 或 Gocast 后再试。",
+  "termHerdrReasonTimeout": "herdr 太久没回应。",
+  "termHerdrReasonLost": "和 herdr 的连接断了。"
 }

@@ -674,6 +674,24 @@ func (msgs Messages) TermHide(shortcut string) string {
 	return Catalog.Format(msgs.locale, "termHide", map[string]any{"shortcut": shortcut})
 }
 
+// TermEnded says "{name} finished"
+// in the language the app shows.
+//
+// A dim line in the terminal when a preset's command running in herdr
+// failed: herdr passes on no exit code, so the line says none (copy.md
+// 23.4; termEndedCode elsewhere).
+func TermEnded(name string) string { return In(i18n.Locale()).TermEnded(name) }
+
+// TermEnded says "{name} finished"
+// in the language of msgs.
+//
+// A dim line in the terminal when a preset's command running in herdr
+// failed: herdr passes on no exit code, so the line says none (copy.md
+// 23.4; termEndedCode elsewhere).
+func (msgs Messages) TermEnded(name string) string {
+	return Catalog.Format(msgs.locale, "termEnded", map[string]any{"name": name})
+}
+
 // TermEndedCode says "{name} finished (exit code {code})"
 // in the language the app shows.
 //
@@ -11092,14 +11110,16 @@ func (msgs Messages) UninstallTrashFailed(app string) string {
 // in the language the app shows.
 //
 // Settings › Floating Terminal: the row choosing where the floating
-// terminal's tabs run (copy.md 21.1), shown only with Rex installed.
+// terminal's tabs run (copy.md 21.1, 23.1), shown only with Rex or herdr
+// installed.
 func GeneralTermBackend() string { return In(i18n.Locale()).GeneralTermBackend() }
 
 // GeneralTermBackend says "Run Terminals In"
 // in the language of msgs.
 //
 // Settings › Floating Terminal: the row choosing where the floating
-// terminal's tabs run (copy.md 21.1), shown only with Rex installed.
+// terminal's tabs run (copy.md 21.1, 23.1), shown only with Rex or herdr
+// installed.
 func (msgs Messages) GeneralTermBackend() string {
 	return Catalog.Format(msgs.locale, "generalTermBackend", nil)
 }
@@ -11219,15 +11239,17 @@ func (msgs Messages) TermRexUnreachable() string {
 // TermRexRetry says "Try Again"
 // in the language the app shows.
 //
-// Floating terminal: the main button under termRexUnreachable, which
-// connects to Rex again (copy.md 21.3).
+// Floating terminal: the main button under termRexUnreachable (and
+// termHerdrUnreachable), which connects to Rex (herdr) again (copy.md 21.3,
+// 23.2).
 func TermRexRetry() string { return In(i18n.Locale()).TermRexRetry() }
 
 // TermRexRetry says "Try Again"
 // in the language of msgs.
 //
-// Floating terminal: the main button under termRexUnreachable, which
-// connects to Rex again (copy.md 21.3).
+// Floating terminal: the main button under termRexUnreachable (and
+// termHerdrUnreachable), which connects to Rex (herdr) again (copy.md 21.3,
+// 23.2).
 func (msgs Messages) TermRexRetry() string {
 	return Catalog.Format(msgs.locale, "termRexRetry", nil)
 }
@@ -11235,15 +11257,17 @@ func (msgs Messages) TermRexRetry() string {
 // TermRexOpenSettings says "Open Settings"
 // in the language the app shows.
 //
-// Floating terminal: the second button under termRexUnreachable, which
-// opens Settings › Floating Terminal (copy.md 21.3).
+// Floating terminal: the second button under termRexUnreachable (and
+// termHerdrUnreachable), which opens Settings › Floating Terminal
+// (copy.md 21.3, 23.2).
 func TermRexOpenSettings() string { return In(i18n.Locale()).TermRexOpenSettings() }
 
 // TermRexOpenSettings says "Open Settings"
 // in the language of msgs.
 //
-// Floating terminal: the second button under termRexUnreachable, which
-// opens Settings › Floating Terminal (copy.md 21.3).
+// Floating terminal: the second button under termRexUnreachable (and
+// termHerdrUnreachable), which opens Settings › Floating Terminal
+// (copy.md 21.3, 23.2).
 func (msgs Messages) TermRexOpenSettings() string {
 	return Catalog.Format(msgs.locale, "termRexOpenSettings", nil)
 }
@@ -11375,15 +11399,15 @@ func (msgs Messages) TermRexReasonLost() string {
 // TermRexReasonOther says "Something went wrong: {error}"
 // in the language the app shows.
 //
-// Why Rex can't be reached, for any other error: its first line,
-// untranslated (copy.md 21.5).
+// Why Rex (or herdr) can't be reached, for any other error: its first line,
+// untranslated (copy.md 21.5, 23.2).
 func TermRexReasonOther(error string) string { return In(i18n.Locale()).TermRexReasonOther(error) }
 
 // TermRexReasonOther says "Something went wrong: {error}"
 // in the language of msgs.
 //
-// Why Rex can't be reached, for any other error: its first line,
-// untranslated (copy.md 21.5).
+// Why Rex (or herdr) can't be reached, for any other error: its first line,
+// untranslated (copy.md 21.5, 23.2).
 func (msgs Messages) TermRexReasonOther(error string) string {
 	return Catalog.Format(msgs.locale, "termRexReasonOther", map[string]any{"error": error})
 }
@@ -11488,4 +11512,222 @@ func GeneralTermBackendUnreachableReason(reason string) string {
 // copy.md 21.5).
 func (msgs Messages) GeneralTermBackendUnreachableReason(reason string) string {
 	return Catalog.Format(msgs.locale, "generalTermBackendUnreachableReason", map[string]any{"reason": reason})
+}
+
+// GeneralTermBackendHerdr says "herdr"
+// in the language the app shows.
+//
+// Settings › Floating Terminal › Run Terminals In: the option of herdr;
+// herdr is not translated, and is written in lower case, as herdr writes it
+// (copy.md 23.1).
+func GeneralTermBackendHerdr() string { return In(i18n.Locale()).GeneralTermBackendHerdr() }
+
+// GeneralTermBackendHerdr says "herdr"
+// in the language of msgs.
+//
+// Settings › Floating Terminal › Run Terminals In: the option of herdr;
+// herdr is not translated, and is written in lower case, as herdr writes it
+// (copy.md 23.1).
+func (msgs Messages) GeneralTermBackendHerdr() string {
+	return Catalog.Format(msgs.locale, "generalTermBackendHerdr", nil)
+}
+
+// GeneralTermBackendHerdrHint says "Tabs and panes live in a “Gocast” space in herdr, so you can pick them up from herdr in any terminal."
+// in the language the app shows.
+//
+// Settings › Floating Terminal › Run Terminals In: the note under it
+// while herdr is chosen (copy.md 23.1).
+func GeneralTermBackendHerdrHint() string { return In(i18n.Locale()).GeneralTermBackendHerdrHint() }
+
+// GeneralTermBackendHerdrHint says "Tabs and panes live in a “Gocast” space in herdr, so you can pick them up from herdr in any terminal."
+// in the language of msgs.
+//
+// Settings › Floating Terminal › Run Terminals In: the note under it
+// while herdr is chosen (copy.md 23.1).
+func (msgs Messages) GeneralTermBackendHerdrHint() string {
+	return Catalog.Format(msgs.locale, "generalTermBackendHerdrHint", nil)
+}
+
+// GeneralTermBackendHerdrLimits says "Not yet supported: programs copying to the clipboard themselves (selecting with the mouse works), finding in past out…"
+// in the language the app shows.
+//
+// Settings › Floating Terminal › Run Terminals In: a second gray
+// paragraph, across the whole row, always shown while herdr is chosen,
+// saying what doesn't work in herdr yet (copy.md 23.1).
+func GeneralTermBackendHerdrLimits() string { return In(i18n.Locale()).GeneralTermBackendHerdrLimits() }
+
+// GeneralTermBackendHerdrLimits says "Not yet supported: programs copying to the clipboard themselves (selecting with the mouse works), finding in past out…"
+// in the language of msgs.
+//
+// Settings › Floating Terminal › Run Terminals In: a second gray
+// paragraph, across the whole row, always shown while herdr is chosen,
+// saying what doesn't work in herdr yet (copy.md 23.1).
+func (msgs Messages) GeneralTermBackendHerdrLimits() string {
+	return Catalog.Format(msgs.locale, "generalTermBackendHerdrLimits", nil)
+}
+
+// GeneralTermBackendToHerdr says "New terminals run in herdr. Open tabs stay as they are."
+// in the language the app shows.
+//
+// Settings › Floating Terminal › Run Terminals In: the note for 6
+// seconds after switching to herdr (copy.md 23.1).
+func GeneralTermBackendToHerdr() string { return In(i18n.Locale()).GeneralTermBackendToHerdr() }
+
+// GeneralTermBackendToHerdr says "New terminals run in herdr. Open tabs stay as they are."
+// in the language of msgs.
+//
+// Settings › Floating Terminal › Run Terminals In: the note for 6
+// seconds after switching to herdr (copy.md 23.1).
+func (msgs Messages) GeneralTermBackendToHerdr() string {
+	return Catalog.Format(msgs.locale, "generalTermBackendToHerdr", nil)
+}
+
+// GeneralTermBackendHerdrConnecting says "Connecting to herdr…"
+// in the language the app shows.
+//
+// Settings › Floating Terminal › Run Terminals In: the note while
+// Gocast connects to herdr, starting it if need be, just chosen or Settings
+// come to the front (copy.md 23.1).
+func GeneralTermBackendHerdrConnecting() string {
+	return In(i18n.Locale()).GeneralTermBackendHerdrConnecting()
+}
+
+// GeneralTermBackendHerdrConnecting says "Connecting to herdr…"
+// in the language of msgs.
+//
+// Settings › Floating Terminal › Run Terminals In: the note while
+// Gocast connects to herdr, starting it if need be, just chosen or Settings
+// come to the front (copy.md 23.1).
+func (msgs Messages) GeneralTermBackendHerdrConnecting() string {
+	return Catalog.Format(msgs.locale, "generalTermBackendHerdrConnecting", nil)
+}
+
+// GeneralTermBackendHerdrUnreachable says "Can’t reach herdr: {reason}"
+// in the language the app shows.
+//
+// Settings › Floating Terminal › Run Terminals In: the warning while
+// herdr is chosen but can't be reached, with why (one of
+// termHerdrReason…; copy.md 23.1).
+func GeneralTermBackendHerdrUnreachable(reason string) string {
+	return In(i18n.Locale()).GeneralTermBackendHerdrUnreachable(reason)
+}
+
+// GeneralTermBackendHerdrUnreachable says "Can’t reach herdr: {reason}"
+// in the language of msgs.
+//
+// Settings › Floating Terminal › Run Terminals In: the warning while
+// herdr is chosen but can't be reached, with why (one of
+// termHerdrReason…; copy.md 23.1).
+func (msgs Messages) GeneralTermBackendHerdrUnreachable(reason string) string {
+	return Catalog.Format(msgs.locale, "generalTermBackendHerdrUnreachable", map[string]any{"reason": reason})
+}
+
+// TermHerdrUnreachable says "Can’t reach herdr. Try again, or switch back to Gocast in Settings."
+// in the language the app shows.
+//
+// Floating terminal: in place of a tab running in herdr while herdr can't
+// be reached; Gocast starts herdr itself, so it never asks the user to open
+// it (copy.md 23.2).
+func TermHerdrUnreachable() string { return In(i18n.Locale()).TermHerdrUnreachable() }
+
+// TermHerdrUnreachable says "Can’t reach herdr. Try again, or switch back to Gocast in Settings."
+// in the language of msgs.
+//
+// Floating terminal: in place of a tab running in herdr while herdr can't
+// be reached; Gocast starts herdr itself, so it never asks the user to open
+// it (copy.md 23.2).
+func (msgs Messages) TermHerdrUnreachable() string {
+	return Catalog.Format(msgs.locale, "termHerdrUnreachable", nil)
+}
+
+// TermTabInHerdr says "{tab}, running in herdr"
+// in the language the app shows.
+//
+// Floating terminal: what assistive technology calls a tab whose terminals
+// run in herdr: its name, then that it runs there; the 「herdr」 badge
+// says it on screen (copy.md 23.3).
+func TermTabInHerdr(tab string) string { return In(i18n.Locale()).TermTabInHerdr(tab) }
+
+// TermTabInHerdr says "{tab}, running in herdr"
+// in the language of msgs.
+//
+// Floating terminal: what assistive technology calls a tab whose terminals
+// run in herdr: its name, then that it runs there; the 「herdr」 badge
+// says it on screen (copy.md 23.3).
+func (msgs Messages) TermTabInHerdr(tab string) string {
+	return Catalog.Format(msgs.locale, "termTabInHerdr", map[string]any{"tab": tab})
+}
+
+// TermHerdrReasonStart says "herdr didn’t start."
+// in the language the app shows.
+//
+// Why herdr can't be reached: Gocast started its server, which didn't come
+// up (copy.md 23.2).
+func TermHerdrReasonStart() string { return In(i18n.Locale()).TermHerdrReasonStart() }
+
+// TermHerdrReasonStart says "herdr didn’t start."
+// in the language of msgs.
+//
+// Why herdr can't be reached: Gocast started its server, which didn't come
+// up (copy.md 23.2).
+func (msgs Messages) TermHerdrReasonStart() string {
+	return Catalog.Format(msgs.locale, "termHerdrReasonStart", nil)
+}
+
+// TermHerdrReasonNotFound says "Couldn’t find herdr. It may have been uninstalled."
+// in the language the app shows.
+//
+// Why herdr can't be reached: there is no herdr binary (copy.md 23.2).
+func TermHerdrReasonNotFound() string { return In(i18n.Locale()).TermHerdrReasonNotFound() }
+
+// TermHerdrReasonNotFound says "Couldn’t find herdr. It may have been uninstalled."
+// in the language of msgs.
+//
+// Why herdr can't be reached: there is no herdr binary (copy.md 23.2).
+func (msgs Messages) TermHerdrReasonNotFound() string {
+	return Catalog.Format(msgs.locale, "termHerdrReasonNotFound", nil)
+}
+
+// TermHerdrReasonVersion says "This version of herdr doesn’t work with Gocast. Update herdr or Gocast and try again."
+// in the language the app shows.
+//
+// Why herdr can't be reached: herdr speaks another client protocol, or is
+// too old (copy.md 23.2).
+func TermHerdrReasonVersion() string { return In(i18n.Locale()).TermHerdrReasonVersion() }
+
+// TermHerdrReasonVersion says "This version of herdr doesn’t work with Gocast. Update herdr or Gocast and try again."
+// in the language of msgs.
+//
+// Why herdr can't be reached: herdr speaks another client protocol, or is
+// too old (copy.md 23.2).
+func (msgs Messages) TermHerdrReasonVersion() string {
+	return Catalog.Format(msgs.locale, "termHerdrReasonVersion", nil)
+}
+
+// TermHerdrReasonTimeout says "herdr took too long to respond."
+// in the language the app shows.
+//
+// Why herdr can't be reached: it didn't answer in time (copy.md 23.2).
+func TermHerdrReasonTimeout() string { return In(i18n.Locale()).TermHerdrReasonTimeout() }
+
+// TermHerdrReasonTimeout says "herdr took too long to respond."
+// in the language of msgs.
+//
+// Why herdr can't be reached: it didn't answer in time (copy.md 23.2).
+func (msgs Messages) TermHerdrReasonTimeout() string {
+	return Catalog.Format(msgs.locale, "termHerdrReasonTimeout", nil)
+}
+
+// TermHerdrReasonLost says "The connection to herdr was lost."
+// in the language the app shows.
+//
+// Why herdr can't be reached: the connection dropped (copy.md 23.2).
+func TermHerdrReasonLost() string { return In(i18n.Locale()).TermHerdrReasonLost() }
+
+// TermHerdrReasonLost says "The connection to herdr was lost."
+// in the language of msgs.
+//
+// Why herdr can't be reached: the connection dropped (copy.md 23.2).
+func (msgs Messages) TermHerdrReasonLost() string {
+	return Catalog.Format(msgs.locale, "termHerdrReasonLost", nil)
 }
