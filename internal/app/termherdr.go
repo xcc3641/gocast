@@ -73,8 +73,12 @@ func loadHerdrStore(path string) *herdrStore { return &herdrStore{loadBlockStore
 
 // settle forgets the panes closing that the view v no longer has: closed;
 // the meta of a pane that has another terminal now kept as its new
-// terminal's (renew).
+// terminal's (renew). A view of no workspace, not found, says nothing of
+// the panes.
 func (s *herdrStore) settle(v herdrView) {
+	if v.Workspace == "" {
+		return
+	}
 	s.renew(v)
 	s.settleWhere(func(id string) bool {
 		_, ok := v.tabOf(id)
@@ -130,8 +134,14 @@ func herdrRenewMeta(raw json.RawMessage) json.RawMessage {
 }
 
 // keep forgets every pane but those of v, and the labels of its tabs
-// gone; the panes closing it no longer has (settle).
+// gone; the panes closing it no longer has (settle). A view of no
+// workspace, not found, forgets nothing: Gocast's panes are gone, or
+// herdr's workspace out of sight; once Gocast makes another, they are
+// forgotten (herdrBackend.newTab).
 func (s *herdrStore) keep(v herdrView) {
+	if v.Workspace == "" {
+		return
+	}
 	s.settle(v)
 	panes, tabs := map[string]bool{}, map[string]bool{}
 	for _, t := range v.Tabs {
@@ -190,26 +200,40 @@ func herdrPane(id string) string {
 	return pane
 }
 
-// herdrWorkspaceID is the workspace "Gocast" of the session, "" for
-// none.
-func herdrWorkspaceID(ctx context.Context, c *herdr.Client) (string, error) {
-	wss, err := c.Workspaces(ctx)
+// workspace is the workspace of Gocast's tabs in the session, which the
+// store keeps (herdrWorkspaceOf), "" for none.
+func (b *herdrBackend) workspace(ctx context.Context) (string, error) {
+	wss, err := b.c.Workspaces(ctx)
 	if err != nil {
 		return "", err
 	}
-	for _, w := range wss {
-		if w.Label == herdrWorkspace {
-			return w.ID, nil
-		}
+	ws := herdrWorkspaceOf(wss, b.store.workspace())
+	if ws != "" {
+		b.store.setWorkspace(ws)
 	}
-	return "", nil
+	return ws, nil
 }
 
-// readHerdrView reads the workspace "Gocast" of the server of c.
-func readHerdrView(ctx context.Context, c *herdr.Client) (herdrView, error) {
-	ws, err := herdrWorkspaceID(ctx, c)
-	if err != nil || ws == "" {
-		return herdrView{}, err
+// herdrWorkspaceOf is the workspace of Gocast's tabs among wss: the one
+// Gocast made, known by its ID, kept, whatever the user labels it in
+// herdr; else, a Gocast before it kept none, the one labeled "Gocast"; ""
+// for none.
+func herdrWorkspaceOf(wss []herdr.Workspace, kept string) string {
+	if kept != "" {
+		if i := slices.IndexFunc(wss, func(w herdr.Workspace) bool { return w.ID == kept }); i >= 0 {
+			return wss[i].ID
+		}
+	}
+	if i := slices.IndexFunc(wss, func(w herdr.Workspace) bool { return w.Label == herdrWorkspace }); i >= 0 {
+		return wss[i].ID
+	}
+	return ""
+}
+
+// readHerdrView reads the workspace ws of the server of c, none for "".
+func readHerdrView(ctx context.Context, c *herdr.Client, ws string) (herdrView, error) {
+	if ws == "" {
+		return herdrView{}, nil
 	}
 	tabs, err := c.Tabs(ctx, ws)
 	var panes []herdr.Pane
@@ -469,7 +493,11 @@ func (b *herdrBackend) check(err error) error {
 // said as an event told (watch): herdr may tell a title that came and
 // went only then.
 func (b *herdrBackend) view(ctx context.Context) (herdrView, error) {
-	v, err := readHerdrView(ctx, b.c)
+	ws, err := b.workspace(ctx)
+	if err != nil {
+		return herdrView{}, b.check(err)
+	}
+	v, err := readHerdrView(ctx, b.c, ws)
 	if err != nil {
 		return v, b.check(err)
 	}
@@ -550,7 +578,7 @@ func (b *herdrBackend) Create(req termhost.CreateRequest, at newPlace) (string, 
 // a command nowhere else; else herdr's shell. In req's folder, with its
 // environment.
 func (b *herdrBackend) newTab(ctx context.Context, req termhost.CreateRequest, label string) (herdr.Pane, error) {
-	ws, err := herdrWorkspaceID(ctx, b.c)
+	ws, err := b.workspace(ctx)
 	if err != nil {
 		return herdr.Pane{}, err
 	}
@@ -564,6 +592,11 @@ func (b *herdrBackend) newTab(ctx context.Context, req termhost.CreateRequest, l
 		var w herdr.Workspace
 		w, tab, p, err = b.c.CreateWorkspace(ctx, herdrWorkspace, np)
 		ws = w.ID
+		if err == nil {
+			// The panes of the workspace gone are forgotten.
+			b.store.keep(herdrView{Workspace: ws})
+			b.store.setWorkspace(ws)
+		}
 	case len(req.Argv) == 0:
 		tab, p, err = b.c.CreateTab(ctx, ws, np)
 	}
@@ -668,7 +701,7 @@ func (b *herdrBackend) CloseTerminal(id string) error {
 func (b *herdrBackend) CloseAll() error {
 	ctx, cancel := herdrCtx()
 	defer cancel()
-	ws, err := herdrWorkspaceID(ctx, b.c)
+	ws, err := b.workspace(ctx)
 	if err != nil {
 		return b.check(err)
 	}

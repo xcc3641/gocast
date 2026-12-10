@@ -39,6 +39,9 @@ type blockState struct {
 	// reach then), and is made again as Gocast connects; till a view no
 	// longer has them, they make no tabs.
 	Closing map[string]bool `json:"closing,omitempty"`
+	// Workspace is the backend's place of Gocast's tabs: herdr's
+	// workspace, by its ID.
+	Workspace string `json:"workspace,omitempty"`
 }
 
 // loadBlockStore reads the store of the file path, of the backend name,
@@ -134,6 +137,21 @@ func (s *blockStore) setLabel(win, label string) {
 	}
 	s.st.Labels[win] = label
 	s.save()
+}
+
+func (s *blockStore) workspace() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.st.Workspace
+}
+
+func (s *blockStore) setWorkspace(id string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.st.Workspace != id {
+		s.st.Workspace = id
+		s.save()
+	}
 }
 
 // drop forgets the terminal id.
@@ -241,7 +259,7 @@ func (s *blockStore) keepOnly(blocks, wins map[string]bool) {
 	}
 }
 
-// clear forgets every terminal, but those closing.
+// clear forgets every terminal, but those closing, and the workspace.
 func (s *blockStore) clear() {
 	s.mu.Lock()
 	defer s.mu.Unlock()

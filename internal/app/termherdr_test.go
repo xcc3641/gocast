@@ -124,6 +124,33 @@ func TestHerdrStore(t *testing.T) {
 	}
 }
 
+// Gocast's workspace in herdr is the one it made, by its ID, whatever
+// its label there, or, none kept, the one labeled "Gocast"; a view of
+// none, the workspace not found, forgets nothing Gocast keeps.
+func TestHerdrWorkspace(t *testing.T) {
+	wss := []herdr.Workspace{{ID: "w1", Label: "Gocast"}, {ID: "w2", Label: "Renamed"}}
+	for _, c := range []struct{ kept, want string }{{"w2", "w2"}, {"", "w1"}, {"w9", "w1"}} {
+		if got := herdrWorkspaceOf(wss, c.kept); got != c.want {
+			t.Errorf("kept %q: %q, want %q", c.kept, got, c.want)
+		}
+	}
+	if got := herdrWorkspaceOf(wss[1:], ""); got != "" {
+		t.Errorf("none kept, none labeled Gocast: %q", got)
+	}
+	path := filepath.Join(t.TempDir(), herdrStoreName)
+	s := loadHerdrStore(path)
+	s.setMeta("w1:p1/t1", json.RawMessage(`{"seq":1}`))
+	s.setLabel("w1:t1", "Agent")
+	s.closing("w1:p2/t2")
+	s.setWorkspace("w2")
+	s.keep(herdrView{})
+	s.settle(herdrView{})
+	s = loadHerdrStore(path)
+	if s.meta("w1:p1/t1") == nil || s.label("w1:t1") != "Agent" || !s.isClosing("w1:p2/t2") || s.workspace() != "w2" {
+		t.Errorf("after a view of no workspace: %+v", s.st)
+	}
+}
+
 // herdr started again, its panes come back with new terminals: what
 // Gocast keeps of each goes on as the new terminal's, its tab's place,
 // name and font size, a preset's pane done, the tab last had and a pane
