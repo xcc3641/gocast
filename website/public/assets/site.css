@@ -182,13 +182,13 @@ code {
 .hero-icon-w { width: 72px; height: 72px; margin-bottom: 30px; }
 .hero-icon-w img { width: 100%; height: 100%; }
 .hero h1 { color: var(--ink); font-weight: 700; margin-bottom: 22px; }
-/* v1.6: the left column stops growing at 1440, so the headline stops at 44.
+/* v1.6: the left column stops growing at 1440, so the headline stops at 42.
    A sentence that doesn't fit wraps inside the column (phones 390–767 keep
    their nowrap below, which is more specific). */
 .hero h1 .ln { white-space: normal; }
-:lang(en) .hero h1 { font-size: clamp(36px, 3.05vw, 44px); line-height: 1.06; letter-spacing: -.035em; }
+:lang(en) .hero h1 { font-size: clamp(36px, 3.05vw, 42px); line-height: 1.06; letter-spacing: -.035em; }
 :lang(zh) .hero h1 { font-size: clamp(34px, 3.3vw, 48px); line-height: 1.2; letter-spacing: -.01em; }
-.hero-sub { font-size: clamp(17px, 1.45vw, 20px); line-height: 1.6; color: var(--ink-2); max-width: 30em; margin-bottom: 34px; }
+.hero-sub { font-size: clamp(17px, 1.45vw, 20px); line-height: 1.6; color: var(--ink-2); max-width: 30em; margin-bottom: 34px; text-wrap: pretty; }
 .hero-btns { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
 .hero-req { margin-top: 26px; font-size: 13.5px; color: var(--ink-3); }
 .hero-right { min-width: 0; }
@@ -568,7 +568,7 @@ html.panel-debug body > #panel-debug { display: block !important; position: abso
   .hero { padding-top: 88px; }
   .hero-icon-w { width: 54px; height: 54px; margin-bottom: 16px; }
   /* v1.4: one sentence per line (from 390 up; below that the longer sentence can't fit at 26px and wraps). */
-  :lang(en) .hero h1 { font-size: clamp(24px, 6.6vw, 38px); }
+  :lang(en) .hero h1 { font-size: clamp(24px, 6.3vw, 38px); }
   :lang(zh) .hero h1 { font-size: clamp(28px, 7.8vw, 34px); }
   .hero-sub { font-size: 15.5px; line-height: 1.5; }
   .hero-btns { flex-direction: column; gap: 18px; width: 100%; }
