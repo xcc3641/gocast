@@ -49,7 +49,11 @@ func (n *notesWindow) closeFind() {
 		return
 	}
 	if d := n.cur; d != nil {
-		n.tellFind(pageFind{Key: d.key, Current: f.match, Select: f.counted && f.count > 0})
+		if f.counted && f.count > 0 {
+			n.tellFind(pageFind{Key: d.key, Query: f.query, Current: f.match, Select: true})
+		} else {
+			n.tellFind(pageFind{Key: d.key}) // the marks go
+		}
 	}
 	f.open, f.count, f.counted = false, 0, false
 	n.focusText = true

@@ -55,10 +55,20 @@ export function codeCopy(view: EditorView, copy: (text: string) => void) {
     button.style.top = line.top + view.documentTop - box.top + host.scrollTop + 6 + 'px'
     button.style.left = content.right - box.left + host.scrollLeft - 6 - 24 + 'px'
   }
+  // park puts the button hidden at the top: anywhere lower it would
+  // stretch the scroller of a shorter note.
+  let parking = 0
+  const park = () => {
+    clearTimeout(parking)
+    parking = window.setTimeout(() => {
+      if (!block) button.style.top = '0px'
+    }, 200) // after it faded out
+  }
   const hide = () => {
     if (copied) return
     button.classList.remove('md-show')
     block = null
+    park()
   }
   const show = (b: SyntaxNode) => {
     block = b
@@ -121,6 +131,17 @@ export function codeCopy(view: EditorView, copy: (text: string) => void) {
         // The text changed: the block is found again as the pointer moves.
         hide()
       }
+    },
+    // reset forgets the block, as another note shows.
+    reset() {
+      clearTimeout(copied)
+      copied = 0
+      button.innerHTML = copySVG
+      button.classList.remove('md-copied', 'md-show')
+      button.setAttribute('aria-label', copyLabels.copy)
+      button.title = copyLabels.copy
+      block = null
+      button.style.top = '0px'
     },
   }
 }

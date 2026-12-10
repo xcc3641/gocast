@@ -200,6 +200,10 @@ function refindSoon() {
 // --- Showing a note ---
 
 function show(s: Show) {
+  // What the last note had over its text goes, before the new text is
+  // measured: it may be shorter.
+  copier?.reset()
+  view.scrollDOM.querySelectorAll('.md-flash').forEach(f => f.remove())
   if (curKey >= 0) kept.set(curKey, { state: view.state, scroll: view.scrollDOM.scrollTop })
   const was = kept.get(s.key)
   let scroll = -1

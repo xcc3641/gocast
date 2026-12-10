@@ -583,7 +583,7 @@ func TestNotesFind(t *testing.T) {
 	}
 	nt.stepFind(-1)
 	nt.closeFind()
-	if f := nt.last("notes.find").(pageFind); !f.Select || f.Current != 1 || nt.find.open {
+	if f := nt.last("notes.find").(pageFind); !f.Select || f.Query != "milk" || f.Current != 1 || nt.find.open {
 		t.Errorf("close: %+v", f)
 	}
 }
