@@ -203,7 +203,8 @@ code {
 .stage.can-play { cursor: pointer; }
 .playing .stage.can-play { cursor: default; }
 .stage-shadow { position: absolute; inset: 0; border-radius: 14px; pointer-events: none; }
-.stage-ring { position: absolute; inset: 0; pointer-events: none; outline: 2px solid var(--accent); outline-offset: 2px; opacity: 0; transition: opacity .15s; }
+/* The ring follows the frame's corners: radius 14 + offset 2 = 16 on its inside edge. */
+.stage-ring { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; outline: 2px solid var(--accent); outline-offset: 2px; opacity: 0; transition: opacity .15s; }
 .playing .stage-ring { opacity: 1; }
 .held .wp-caret { animation-play-state: paused; }
 
@@ -414,7 +415,7 @@ code {
 .mbar-r { position: absolute; right: 10px; top: 0; height: 24px; display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 500; color: rgba(0, 0, 0, .78); white-space: nowrap; }
 .mbar-r img { height: 16px; width: 16px; opacity: .78; }
 .win { position: absolute; left: 0; top: 0; opacity: 0; visibility: hidden; }
-.win.on { visibility: visible; }
+.win.on, .win.keep { visibility: visible; }
 .win > img { position: absolute; left: 0; top: 0; opacity: 0; }
 .win > img.on { opacity: 1; }
 .w-term > img { width: 868px; height: 681px; }

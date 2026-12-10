@@ -482,6 +482,9 @@ function hero(d: Data) {
     panel.toast(null);
     panel.typing(false);
     scr.panelWin!.showNow();
+    // The panel window stays `visibility: visible` while it fades out after ↵,
+    // so the field keeps the focus and the visitor can type on (5.9).
+    scr.panelWin!.el.classList.add("keep");
     panel.el.classList.add("live");
     scr.panelWin!.el.removeAttribute("aria-hidden");
     stage.removeAttribute("role");
@@ -500,8 +503,10 @@ function hero(d: Data) {
   function exitPlay(restart = true) {
     if (!playing) return;
     playing = false;
+    reopening = false;
     clearTimeout(idle);
     clearTimeout(reopen);
+    scr.panelWin!.el.classList.remove("keep");
     panel.el.classList.remove("live");
     input.tabIndex = -1;
     if (document.activeElement === input) input.blur();
@@ -520,7 +525,25 @@ function hero(d: Data) {
   }
 
   let reopen = 0;
-  /** ↵: "Opened …" for 1.5 s, the panel goes, and 600 ms later ⌘ Space brings it back empty. */
+  /** Between ↵ on an item and the panel coming back: the query that was open. */
+  let reopening = false;
+  let openedQuery = "";
+  /**
+   * The visitor types while the panel is on its way out and back: drop the
+   * rest of that, show the panel now, and the new letters start a new search.
+   */
+  function cancelReopen() {
+    if (!reopening) return;
+    reopening = false;
+    s.stop();
+    hud.hideNow();
+    panel.toast(null);
+    scr.setApp("");
+    if (openedQuery && input.value.startsWith(openedQuery)) input.value = input.value.slice(openedQuery.length);
+    scr.panelWin!.showNow();
+  }
+
+  /** ↵: "Opened …" for 1.5 s, the panel goes, and 600 ms later ⌘ Space brings it back empty, the field still focused. */
   function activate() {
     const cur = panel.current();
     if (!cur) return;
@@ -534,17 +557,23 @@ function hero(d: Data) {
     panel.toast(d.panel.opened.replace("{name}", name));
     scr.setApp(name);
     clearTimeout(reopen);
+    reopening = true;
+    openedQuery = input.value;
     s.run(async (sc) => {
       await sc.at(1500);
       panel.toast(null);
-      scr.panelWin!.hide(sc);
+      await sc.at(scr.panelWin!.hide(sc));
+      // Gone: empty the field now, so letters typed from here on are a new search.
+      openedQuery = "";
+      input.value = "";
+      panel.setQuery("");
       await sc.at(2100);
       hud.press(sc, ["⌘", "Space"]);
       await sc.at(2200);
-      input.value = "";
-      panel.setQuery("");
+      reopening = false;
       scr.setApp("");
       scr.panelWin!.show(sc);
+      if (playing && document.activeElement !== input) input.focus({ preventScroll: true });
     });
   }
 
@@ -560,6 +589,7 @@ function hero(d: Data) {
     // Keep the focus in the field; a click on a row selects it.
     e.preventDefault();
     bumpIdle();
+    if (reopening) return;
     const i = panel.rowIndex(e.target);
     if (i >= 0) panel.select(i);
   });
@@ -586,7 +616,10 @@ function hero(d: Data) {
   });
 
   let composing = false;
-  input.addEventListener("compositionstart", () => (composing = true));
+  input.addEventListener("compositionstart", () => {
+    composing = true;
+    cancelReopen();
+  });
   input.addEventListener("compositionend", () => {
     composing = false;
     panel.setQuery(input.value);
@@ -594,12 +627,18 @@ function hero(d: Data) {
   });
   input.addEventListener("input", (e) => {
     bumpIdle();
+    cancelReopen();
     if (composing || (e as InputEvent).isComposing) return;
     panel.setQuery(input.value);
   });
   input.addEventListener("keydown", (e) => {
     bumpIdle();
     if (e.isComposing || composing || e.keyCode === 229) return;
+    // While the panel is away after ↵, only typing (input above) and esc count.
+    if (reopening && e.key !== "Escape") {
+      if (e.key === "Enter" || e.key === "ArrowDown" || e.key === "ArrowUp") e.preventDefault();
+      return;
+    }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       panel.move(e.key === "ArrowDown" ? 1 : -1);
@@ -608,7 +647,8 @@ function hero(d: Data) {
       activate();
     } else if (e.key === "Escape") {
       e.preventDefault();
-      if (input.value) {
+      if (reopening) exitPlay();
+      else if (input.value) {
         input.value = "";
         panel.setQuery("");
       } else exitPlay();
