@@ -8,6 +8,16 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
+## [0.3.9] - 2026-12-10
+
+- 悬浮终端也可以跑在 herdr 里：在设置 › 悬浮终端 › 终端运行在里选 herdr，标签和分屏放进 herdr 里一个叫“Gocast”的地方，在任何终端里打开 herdr 都能接着用。Gocast 会自己在后台起 herdr，不用另外打开。
+- 跑在 herdr 里时暂时还不行的：程序自己往剪贴板拷贝（用鼠标选中拷贝照常）、在旧输出里查找、命令出错时显示退出码。
+- 设置里「终端运行在」的三个选项都带上了各自的图标，跑在 herdr 里的标签右下角也有 herdr 标记。
+
+- The floating terminal can also run in herdr: choose herdr under Settings › Floating Terminal › Run Terminals In, and tabs and panes live in a “Gocast” space in herdr, so you can pick them up from herdr in any terminal. Gocast starts herdr in the background for you.
+- Not yet supported in herdr: programs copying to the clipboard themselves (selecting with the mouse works), finding in past output, and showing exit codes when a command fails.
+- The three choices under Run Terminals In now show their icons, and tabs running in herdr get a herdr badge in the corner.
+
 ## [0.3.8] - 2026-12-10
 
 - 笔记换了新的编辑器，还是边写边排版：光标在哪一行，那一行才露出 `**`、`#` 这类符号，其他地方显示排好的样子。

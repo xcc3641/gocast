@@ -5,7 +5,7 @@
 export default {
   name: "Gocast",
   identifier: "com.hugo.gocast",
-  version: "0.3.8",
+  version: "0.3.9",
   icon: "icon/icon.png",
   out: "build",
   resources: ["THIRD_PARTY_NOTICES.md", "LICENSE", "NOTICE"],
