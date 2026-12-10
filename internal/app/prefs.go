@@ -84,16 +84,19 @@ type prefsWindow struct {
 	// General.
 	login      bool
 	autoUpdate bool // 自动检查更新 (design.md 4.5)
-	searchOnly bool // the search panel opens with its search field alone
-	calculator bool // the search panel calculates (design.md 2.3a)
-	screenOff  bool // Keep Awake lets the screen turn off (design.md 2.10)
-	termLook   int  // the floating terminal's look chosen: its index in settings.TerminalLooks
-	fontSize   float64
-	folderGone bool    // the default folder is not there, as of the last look
-	termPos    string  // the floating terminal's position chosen (settings.TerminalPositions)
-	termWidth  float64 // percent of the work area
-	termHeight float64
-	hideBlur   bool
+	// autoRelaunch: 自动重新打开以更新, which counts only with autoUpdate
+	// (design.md 4.4).
+	autoRelaunch bool
+	searchOnly   bool // the search panel opens with its search field alone
+	calculator   bool // the search panel calculates (design.md 2.3a)
+	screenOff    bool // Keep Awake lets the screen turn off (design.md 2.10)
+	termLook     int  // the floating terminal's look chosen: its index in settings.TerminalLooks
+	fontSize     float64
+	folderGone   bool    // the default folder is not there, as of the last look
+	termPos      string  // the floating terminal's position chosen (settings.TerminalPositions)
+	termWidth    float64 // percent of the work area
+	termHeight   float64
+	hideBlur     bool
 	// 终端运行在 (design.md 4.4): the option chosen, its label; whether
 	// Rex is installed, and reachable, as of the last look; herdr too;
 	// the note after a switch, till backendTill (zero: from the next
@@ -184,6 +187,7 @@ func (p *prefsWindow) show(page string) {
 	}
 	p.login = mygo.App.OpenAtLogin()
 	p.autoUpdate = p.g.settings.AutoUpdates()
+	p.autoRelaunch = p.g.settings.AutoRelaunches()
 	p.searchOnly = p.g.settings.SearchOnly
 	p.calculator = p.g.settings.Calculator()
 	p.screenOff = p.g.settings.AwakeScreenOff
@@ -411,6 +415,7 @@ func (p *prefsWindow) goTo(page string) {
 	}
 	if page == pageGeneral {
 		p.autoUpdate = p.g.settings.AutoUpdates()
+		p.autoRelaunch = p.g.settings.AutoRelaunches()
 	}
 	if page == pageClipboard {
 		p.loadClipboard()
@@ -463,6 +468,18 @@ func groupDivider(c *ui.Context, k tokens) {
 // problem, after a warning sign.
 func (g *group) row(c *ui.Context, k tokens, label, desc string, descColor ui.Color, control func()) {
 	g.rowWith(c, k, label, desc, descColor, nil, control)
+}
+
+// rowOff is a row that is dimmed while off, its label, description and
+// control, which takes no clicks then (MyGo's disabled state).
+func (g *group) rowOff(c *ui.Context, k tokens, off bool, label, desc string, descColor ui.Color, control func()) {
+	if g.rows > 0 {
+		groupDivider(c, k)
+	}
+	g.rows++
+	ui.Row(c).MinHeight(48).Padding(cardPadY, cardPadX).Gap(16).AlignItems(ui.Center).Disabled(off).Children(func() {
+		rowLine(c, k, label, desc, descColor, nil, control)
+	})
 }
 
 // rowWith is a row whose label has under, as a button, under its
@@ -1055,6 +1072,13 @@ func (p *prefsWindow) generalPage(c *ui.Context, k tokens) {
 		g.row(c, k, locales.GeneralAutoUpdate(), locales.GeneralAutoUpdateHint(), k.textSecondary, func() {
 			if ui.Switch(c, &p.autoUpdate).Label(locales.GeneralAutoUpdate()).Changed() {
 				p.g.setAutoUpdates(p.autoUpdate)
+			}
+		})
+		// Right under it, dimmed while it is off or this build can't
+		// update itself: its value kept, and of no effect (design.md 4.4).
+		g.rowOff(c, k, !p.autoUpdate || !p.g.updates.canUpdate(), locales.GeneralAutoRelaunch(), locales.GeneralAutoRelaunchHint(), k.textSecondary, func() {
+			if ui.Switch(c, &p.autoRelaunch).Label(locales.GeneralAutoRelaunch()).Changed() {
+				p.g.setAutoRelaunch(p.autoRelaunch)
 			}
 		})
 		// Taken as the panel next shows (design.md 4.4).

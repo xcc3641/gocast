@@ -54,6 +54,7 @@ func savedSettings(t *testing.T, g *gocast) settings.Settings {
 
 func TestUpdateSchedule(t *testing.T) {
 	g, f := updateGocast(t)
+	g.settings.SetAutoRelaunches(false) // the checks' timers alone
 	u := f.u
 	u.schedule()
 	if want := updateNow.Add(firstCheckAfter); !f.nextTimer().Equal(want) {
@@ -148,6 +149,7 @@ func TestUpdateScheduleRemembers(t *testing.T) {
 // the version ready stays ready as it is switched (design.md 4.5).
 func TestUpdateAutoOff(t *testing.T) {
 	g, f := updateGocast(t)
+	g.settings.SetAutoRelaunches(false) // the checks' timers alone
 	g.setAutoUpdates(false)
 	if savedSettings(t, g).AutoUpdates() {
 		t.Fatal("off: not saved")
@@ -295,6 +297,7 @@ func updatePrefs(t *testing.T, locale, page string) (*prefsWindow, *ui.Tester, *
 	p.g.term = &termPanel{g: p.g, shown: true, wa: mygo.Rectangle{Width: 1512, Height: 944}}
 	p.page = page
 	p.autoUpdate = p.g.settings.AutoUpdates()
+	p.autoRelaunch = p.g.settings.AutoRelaunches()
 	tt.Frame()
 	return p, tt, f
 }
@@ -317,5 +320,141 @@ func TestAutoUpdateSwitch(t *testing.T) {
 	tt.Frame()
 	if !savedSettings(t, p.g).AutoUpdates() || f.nextTimer() == (time.Time{}) {
 		t.Errorf("on again: next %v", f.nextTimer())
+	}
+}
+
+// A version ready relaunches by itself, once, when no window of Gocast's
+// shows and the Mac has been left alone for two minutes, waiting as long
+// as it takes; the version is written down for 已更新到 (design.md 4.5).
+func TestAutoRelaunch(t *testing.T) {
+	g, f := updateGocast(t)
+	f.idle = time.Hour
+	f.advance(time.Hour)
+	if f.relaunches != 0 || f.nextTimer() != (time.Time{}) {
+		t.Fatalf("nothing ready: %d relaunches, next %v", f.relaunches, f.nextTimer())
+	}
+
+	f.ready("0.2.0")
+	f.showing = true
+	f.advance(3 * time.Hour)
+	if f.relaunches != 0 {
+		t.Fatal("relaunched over a window showing")
+	}
+	f.showing, f.idle = false, autoIdle-time.Second
+	f.advance(3 * time.Hour)
+	if f.relaunches != 0 {
+		t.Fatal("relaunched with the Mac in use")
+	}
+	f.idle = autoIdle
+	f.advance(autoEvery)
+	if f.relaunches != 1 || savedSettings(t, g).UpdatedTo != "0.2.0" {
+		t.Fatalf("left alone: %d relaunches, updatedTo %q", f.relaunches, savedSettings(t, g).UpdatedTo)
+	}
+	if _, relaunching := f.u.pill(); !relaunching {
+		t.Error("not relaunching")
+	}
+	f.advance(time.Hour)
+	if f.relaunches != 1 {
+		t.Errorf("relaunched again as it quits: %d", f.relaunches)
+	}
+
+	// The quit canceled (an app or an unsaved note asked): no update after
+	// all, and it waits again, ten minutes at least, rather than asking
+	// again at once.
+	f.u.quitCanceled()
+	if savedSettings(t, g).UpdatedTo != "" {
+		t.Error("canceled: updatedTo kept")
+	}
+	f.advance(autoRetry - time.Second)
+	if f.relaunches != 1 {
+		t.Fatalf("canceled: relaunched again after %v", autoRetry-time.Second)
+	}
+	f.advance(autoEvery)
+	if f.relaunches != 2 {
+		t.Errorf("canceled: %d relaunches after %v", f.relaunches, autoRetry)
+	}
+}
+
+// Relaunching by itself waits for a check or download to end, and is
+// never done with either switch off or in a build that can't update
+// itself; switched on while a version is ready, it is armed (design.md
+// 4.4, 4.5). Relaunch, chosen, writes no version down.
+func TestAutoRelaunchOff(t *testing.T) {
+	g, f := updateGocast(t)
+	f.idle = time.Hour
+	g.setAutoRelaunch(false)
+	if savedSettings(t, g).AutoRelaunches() {
+		t.Fatal("off: not saved")
+	}
+	f.ready("0.2.0")
+	f.advance(23 * time.Hour)
+	if f.relaunches != 0 {
+		t.Fatal("relaunched, switched off")
+	}
+	g.setAutoUpdates(false)
+	g.setAutoRelaunch(true)
+	f.advance(23 * time.Hour)
+	if f.relaunches != 0 || len(f.timers) != 0 {
+		t.Fatalf("relaunched, checks off: %d, %d timers", f.relaunches, len(f.timers))
+	}
+	f.u.enabled = false
+	g.setAutoUpdates(true)
+	f.advance(time.Hour)
+	if f.relaunches != 0 {
+		t.Fatal("relaunched, can't update")
+	}
+
+	f.u.enabled = true
+	f.found = "0.2.1"
+	f.u.check(false) // under way
+	f.advance(autoEvery)
+	if f.relaunches != 0 {
+		t.Fatal("relaunched, checking")
+	}
+	f.settle()
+	f.u.autoChanged() // switched on, as in Settings
+	f.advance(autoEvery)
+	if f.relaunches != 1 || savedSettings(t, g).UpdatedTo != "0.2.1" {
+		t.Errorf("on: %d relaunches, updatedTo %q", f.relaunches, savedSettings(t, g).UpdatedTo)
+	}
+
+	g, f = updateGocast(t)
+	f.ready("0.2.0")
+	f.u.relaunch()
+	if f.relaunches != 1 || savedSettings(t, g).UpdatedTo != "" {
+		t.Errorf("chosen: %d relaunches, updatedTo %q", f.relaunches, savedSettings(t, g).UpdatedTo)
+	}
+}
+
+// 自动重新打开以更新 is settings.json's, and dimmed, its value kept,
+// while 自动检查更新 is off (design.md 4.4).
+func TestAutoRelaunchSwitch(t *testing.T) {
+	p, tt, _ := updatePrefs(t, "en", pageGeneral)
+	click := func() {
+		t.Helper()
+		sw, ok := tt.AccessByRole(ui.RoleSwitch, "Relaunch automatically to update")
+		if !ok {
+			t.Fatal("no switch")
+		}
+		tt.ClickAt(sw.Bounds.X+sw.Bounds.W/2, sw.Bounds.Y+sw.Bounds.H/2)
+		tt.Frame()
+	}
+	click()
+	if p.autoRelaunch || savedSettings(t, p.g).AutoRelaunches() {
+		t.Fatal("off: not saved")
+	}
+	p.g.setAutoUpdates(false)
+	p.autoUpdate = false
+	tt.Frame()
+	click()
+	if p.autoRelaunch || p.g.settings.AutoRelaunches() {
+		t.Error("dimmed: switched")
+	}
+	p.g.setAutoUpdates(true)
+	p.autoUpdate = true
+	tt.Frame()
+	click()
+	if !p.autoRelaunch || !savedSettings(t, p.g).AutoRelaunches() {
+		t.Error("on again: not saved")
 	}
 }

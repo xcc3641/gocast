@@ -8,7 +8,9 @@ package app
 // ready, four places say so: the pill at the bottom left of the search
 // panel, the first of Gocast's own rows under an empty query, the tray
 // menu's line in place of 检查更新…, and the status line of Settings ›
-// About, where 检查更新 checks on the page.
+// About, where 检查更新 checks on the page. With 自动重新打开以更新 on
+// too, Gocast relaunches into it by itself once it disturbs no one: none
+// of its windows showing, the Mac left alone for two minutes.
 
 import (
 	"context"
@@ -34,6 +36,14 @@ const (
 	checkEvery      = 24 * time.Hour
 	// upToDateFor is how long About says 已是最新版本.
 	upToDateFor = 4 * time.Second
+
+	// A version ready relaunches by itself (design.md 4.5) once the
+	// keyboard and the mouse have been left alone for autoIdle, none of
+	// Gocast's windows showing; it looks again every autoEvery till then,
+	// and, the quit of one canceled, no sooner than autoRetry later.
+	autoIdle  = 2 * time.Minute
+	autoEvery = 30 * time.Second
+	autoRetry = 10 * time.Minute
 
 	// relaunchedArg tells a Gocast that relaunched to update that it did:
 	// it shows nothing as it opens, as at login (design.md 4.5).
@@ -66,6 +76,10 @@ var (
 		}}, nil
 	}
 	sysRelaunch = func() { mygo.App.Relaunch(relaunchedArg) }
+	// How long ago the keyboard or the mouse was last used, and whether
+	// any of Gocast's windows shows: what relaunching by itself waits on.
+	sysIdleTime      = systemIdle
+	sysWindowShowing = func(g *gocast) bool { return g.windowShowing() }
 )
 
 // relaunched reports whether this Gocast relaunched to update.
@@ -120,6 +134,12 @@ type updateService struct {
 	// or "".
 	ready       string
 	relaunching bool
+	// auto: the relaunch under way is one by itself (autoRelaunch);
+	// autoStop stops the timer that looks whether it may, or is nil;
+	// autoAfter is when it may again, after the quit of one canceled.
+	auto      bool
+	autoStop  func()
+	autoAfter time.Time
 	// The pill: closed with its × for this run; announced once.
 	pillClosed, pillSaid bool
 }
@@ -147,11 +167,21 @@ func (u *updateService) start() {
 
 // quitCanceled takes the quit of a relaunch canceled (an app asked, the
 // user kept it): the pill offers to relaunch again.
+// One by itself waits again, autoRetry at least, so that it does not
+// ask again and again; it is no update yet, and says nothing next launch.
 func (u *updateService) quitCanceled() {
-	if u.relaunching {
-		u.relaunching = false
-		u.changed(false)
+	if !u.relaunching {
+		return
 	}
+	if u.auto {
+		u.auto = false
+		u.autoAfter = u.now().Add(autoRetry)
+		u.g.settings.UpdatedTo = ""
+		u.g.saveSettings()
+	}
+	u.relaunching = false
+	u.changed(false)
+	u.armAuto()
 }
 
 // nextCheck is when the automatic check after the one at last is due, in
@@ -250,6 +280,7 @@ func (u *updateService) installed(version string, err error) {
 	u.ready = version
 	u.finish(resultNone)
 	u.changed(true)
+	u.armAuto()
 }
 
 // finish ends the check, About saying how if the user asked; 已是最新版本
@@ -274,9 +305,63 @@ func (u *updateService) finish(r updateResult) {
 	u.schedule()
 }
 
-// autoChanged takes 「自动检查更新」 switched in Settings: on, the next
-// check is armed; off, none is. A version ready stays ready.
-func (u *updateService) autoChanged() { u.schedule() }
+// autoChanged takes 「自动检查更新」 or 「自动重新打开以更新」 switched in
+// Settings: on, the next check is armed, and relaunching by itself; off,
+// neither is. A version ready stays ready.
+func (u *updateService) autoChanged() {
+	u.schedule()
+	u.armAuto()
+}
+
+// autoOn reports whether a version ready relaunches by itself: both
+// switches on, in a build that updates itself (design.md 4.4).
+func (u *updateService) autoOn() bool {
+	s := u.g.settings
+	return u.enabled && s.AutoUpdates() && s.AutoRelaunches()
+}
+
+// armAuto arms the timer that looks whether Gocast may relaunch by
+// itself, autoEvery from now, or when it may again; none while it can't:
+// the switches off, nothing ready, relaunching.
+func (u *updateService) armAuto() {
+	if u.autoStop != nil {
+		u.autoStop()
+		u.autoStop = nil
+	}
+	if !u.autoOn() || u.ready == "" || u.relaunching {
+		return
+	}
+	d := max(autoEvery, u.autoAfter.Sub(u.now()))
+	u.autoStop = u.after(d, func() {
+		u.autoStop = nil
+		u.tryAuto()
+	})
+}
+
+// tryAuto relaunches by itself if it disturbs no one: no check or
+// download under way (which would be lost), none of Gocast's windows
+// showing, the keyboard and the mouse left alone for autoIdle; else it
+// looks again later, with no deadline.
+func (u *updateService) tryAuto() {
+	if !u.autoOn() || u.ready == "" || u.relaunching {
+		return
+	}
+	if u.phase != updateIdle || u.now().Before(u.autoAfter) || sysWindowShowing(u.g) || sysIdleTime() < autoIdle {
+		u.armAuto()
+		return
+	}
+	u.autoRelaunch()
+}
+
+// autoRelaunch relaunches by itself: as relaunch, nothing said, but the
+// version written down for the search panel to say 已更新到 once it runs
+// (design.md 4.5).
+func (u *updateService) autoRelaunch() {
+	u.g.settings.UpdatedTo = u.ready
+	u.g.saveSettings()
+	u.auto = true
+	u.relaunch()
+}
 
 // relaunch quits Gocast and opens it again, which runs the version ready:
 // the pill, its row in the search panel, the tray and About do it alike.
@@ -284,9 +369,25 @@ func (u *updateService) relaunch() {
 	if u.ready == "" || u.relaunching {
 		return
 	}
+	if u.autoStop != nil {
+		u.autoStop()
+		u.autoStop = nil
+	}
 	u.relaunching = true
 	u.changed(false)
 	sysRelaunch()
+}
+
+// windowShowing reports whether any of Gocast's windows shows: the search
+// panel (or its clipboard view), Settings, the notes, the floating
+// terminal. Showing, or about to, or not quite gone, counts.
+func (g *gocast) windowShowing() bool {
+	visible := func(w *mygo.Window) bool { return w != nil && w.IsVisible() }
+	l, p, n, t := g.launcher, g.prefs, g.notes, g.term
+	return l != nil && (l.shown || visible(l.win)) ||
+		p != nil && visible(p.win) ||
+		n != nil && (n.shown || visible(n.win)) ||
+		t != nil && (t.shown || visible(t.win))
 }
 
 // readyVersion is the version ready, which runs once Gocast relaunches, or
@@ -346,6 +447,19 @@ func (g *gocast) setAutoUpdates(on bool) {
 		g.updates.autoChanged()
 	}
 }
+
+// setAutoRelaunch switches 「自动重新打开以更新」 and saves it.
+func (g *gocast) setAutoRelaunch(on bool) {
+	g.settings.SetAutoRelaunches(on)
+	g.saveSettings()
+	if g.updates != nil {
+		g.updates.autoChanged()
+	}
+}
+
+// canUpdate reports whether this build updates itself: where it can't,
+// Settings dims 自动重新打开以更新 (design.md 4.4).
+func (u *updateService) canUpdate() bool { return u != nil && u.enabled }
 
 // --- About's status line (design.md 4.5, 关于页) ---
 
