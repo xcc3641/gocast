@@ -11,6 +11,7 @@ import (
 
 	"gocast/internal/herdr"
 	"gocast/internal/presets"
+	"gocast/internal/rex"
 	"gocast/internal/settings"
 	"gocast/internal/termhost"
 	"gocast/locales"
@@ -401,5 +402,57 @@ func TestHerdrEmptyCentered(t *testing.T) {
 		if d := got - want; d < -1 || d > 1 {
 			t.Errorf("dismissed %v: the block's middle at %.1f, want %.1f", dismissed, got, float64(want))
 		}
+	}
+}
+
+// herdr's badge has its icon, which Gocast carries, before its text, as
+// Rex's has its own while the system gives it: about 54 wide (design.md
+// 4.4).
+func TestHerdrBadgeIcon(t *testing.T) {
+	p, _, _, _ := herdrPanel(t)
+	var herdrW, plainW float32
+	var herdrIcon, rexIcon bool
+	tt := ui.NewTester(func(c *ui.Context) {
+		herdrIcon = p.badgeIconOf(c, herdrBadgeText) != nil
+		rexIcon = p.badgeIconOf(c, rexBadgeText) != nil
+		herdrW = badgeWidth(c, herdrBadgeText, herdrIcon)
+		plainW = badgeWidth(c, herdrBadgeText, false)
+	}, 200, 100)
+	tt.Frame()
+	if !herdrIcon || rexIcon {
+		t.Fatalf("icons: herdr %v, Rex (none in tests) %v", herdrIcon, rexIcon)
+	}
+	if herdrW < 50 || herdrW > 58 {
+		t.Errorf("herdr's badge %.1f wide, want about 54", herdrW)
+	}
+	if d := herdrW - plainW; d != badgeIconPad+badgeIcon+badgeIconGap-badgePadX {
+		t.Errorf("the icon takes %.1f, want its frame and gap less the padding", d)
+	}
+}
+
+// Settings' drop-down 终端运行在 shows each option's icon, herdr's too,
+// or none of them while Rex's, listed, can't be had (design.md 4.4).
+func TestBackendIcons(t *testing.T) {
+	p, tt, _ := updatePrefs(t, "en", pagePresets)
+	if got := p.backendIcons(nil, []string{settings.BackendGocast, settings.BackendHerdr}); len(got) != 2 {
+		t.Errorf("Gocast and herdr: %d icons, want 2", len(got))
+	}
+	fakeAppPaths[strings.ToLower(rex.BundleID)] = "/Applications/Rex.app"
+	t.Cleanup(func() { delete(fakeAppPaths, strings.ToLower(rex.BundleID)) })
+	all := []string{settings.BackendGocast, settings.BackendRex, settings.BackendHerdr}
+	if got := p.backendIcons(nil, all); got != nil {
+		t.Errorf("Rex's icon not had: %d icons, want none", len(got))
+	}
+	p.g.launcher.clip.icons.put(fileIconKey("/Applications/Rex.app", backendIcon), "/Applications/Rex.app", appIcon())
+	if got := p.backendIcons(nil, all); len(got) != 3 {
+		t.Errorf("Rex's icon had: %d icons, want 3", len(got))
+	}
+	t.Setenv(herdr.EnvAvailable, "1")
+	p.termBackend = backendLabel(settings.BackendGocast)
+	p.checkHerdr()
+	tt.Frame()
+	sel, ok := tt.AccessByRole(ui.RolePopUpButton, locales.GeneralTermBackend())
+	if !ok || sel.Value != locales.GeneralTermBackendGocast() || sel.Bounds.W != 160 {
+		t.Errorf("the drop-down: %+v, %v", sel, ok)
 	}
 }

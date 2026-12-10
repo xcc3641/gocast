@@ -1152,6 +1152,102 @@ func appVersion() string {
 	return "dev"
 }
 
+// backendSelect is the drop-down of Settings › Terminal's row 终端运行在,
+// choosing among labels, those of backends, into p.termBackend; whether
+// the user chose another. ui.Select's look, as it can't show icons: each
+// option has its app's (backendIcon), 16 DIPs, 6 from its name, or, if
+// one can't be had, none has (design.md 4.4).
+func (p *prefsWindow) backendSelect(c *ui.Context, backends, labels []string) bool {
+	t := c.Theme()
+	icons := p.backendIcons(c, backends)
+	// option shows the option i: its icon and its name.
+	option := func(i int) {
+		ui.Row(c).Gap(backendIconGap).AlignItems(ui.Center).Shrink(1).Children(func() {
+			if icons != nil {
+				icons[i]()
+			}
+			ui.Text(c, labels[i]).SingleLine().Shrink(1)
+		})
+	}
+	sel := ui.SelectBase(c, &p.termBackend)
+	b := sel.Trigger
+	b.Padding(t.Space(1.5), t.Space(3.5)).Gap(t.Space(1.5)).Radius(t.Radius).Border(1, t.Border).TextColor(t.Text)
+	switch {
+	case b.Pressed():
+		b.Background(t.SurfacePressed)
+	case b.Hovered():
+		b.Background(t.SurfaceHover)
+	default:
+		b.Background(t.Surface)
+	}
+	b.Justify(ui.SpaceBetween).AlignItems(ui.Center).Width(160).Label(locales.GeneralTermBackend())
+	b.Children(func() {
+		option(max(slices.Index(labels, p.termBackend), 0))
+		ui.Box(c).Size(t.Space(2.5), t.Space(2.5)).Shrink(0).Draw(func(pt *ui.Painter, r ui.Rect) {
+			var path ui.Path
+			path.MoveTo(r.X+r.W*0.1, r.Y+r.H*0.3).LineTo(r.X+r.W*0.5, r.Y+r.H*0.7).LineTo(r.X+r.W*0.9, r.Y+r.H*0.3)
+			pt.StrokePath(&path, 1.5, t.TextMuted)
+		})
+	})
+	sel.Popup(func(panel ui.Element) {
+		panel.Margin(t.Space(1), 0, 0, 0).Padding(t.Space(1)).Radius(t.Radius+2).Background(t.Background).Border(1, t.Border)
+		panel.Shadow(0, 6, 20, 0, ui.RGBA(0, 0, 0, 0.18))
+		for i, l := range labels {
+			item := sel.Item(l).Padding(t.Space(1.5), t.Space(2.5)).Radius(t.Radius)
+			switch {
+			case item.Highlighted():
+				item.Background(t.Accent).TextColor(t.AccentText)
+			case l == p.termBackend:
+				item.Background(t.Surface)
+			}
+			item.Children(func() { option(i) })
+		}
+	})
+	return b.Changed()
+}
+
+// backendIcons draws the icons of backendSelect's options, those of
+// backends (backendIcon): all of them, or, if one can't be had (Rex's,
+// which the system gives), none, nil (design.md 4.4).
+func (p *prefsWindow) backendIcons(c *ui.Context, backends []string) []func() {
+	icons := make([]func(), len(backends))
+	for i, b := range backends {
+		if icons[i] = p.backendIcon(c, b); icons[i] == nil {
+			return nil
+		}
+	}
+	return icons
+}
+
+// The icons of backendSelect's options, in DIPs: their frame, the gap
+// to their names, and herdr's square in the frame, its corners (design.md
+// 4.4).
+const (
+	backendIcon, backendIconGap          = 16, 6
+	backendHerdrMark, backendHerdrRadius = 13, 3
+)
+
+// backendIcon draws the icon of the option of backend in Settings ›
+// Terminal's drop-down: Gocast's own, Rex's from its app, while the system
+// has it, herdr's mark, which Gocast carries, outlined; nil for none.
+func (p *prefsWindow) backendIcon(c *ui.Context, backend string) func() {
+	var b *ui.Bitmap
+	switch backend {
+	case settings.BackendGocast:
+		b = appIcon()
+	case settings.BackendRex:
+		if path := sysAppPath(rex.BundleID); path != "" {
+			b = p.g.launcher.clip.fileIcon(path, backendIcon)
+		}
+	case settings.BackendHerdr:
+		return func() { herdrMark(c, backendIcon, backendHerdrMark, backendHerdrRadius, true) }
+	}
+	if b == nil {
+		return nil
+	}
+	return func() { ui.Image(c, b).Size(backendIcon, backendIcon).Shrink(0).AccessHidden(true) }
+}
+
 // --- Opening Settings ---
 
 // sysShowSettings shows the Settings window on a page, making Gocast the
@@ -1396,8 +1492,6 @@ func (p *prefsWindow) backendRow(c *ui.Context, k tokens, g *group) {
 		}
 	}
 	g.rowBelow(c, k, locales.GeneralTermBackend(), note, noteColor, testing, func() {
-		// ui.Select's options are text alone, so none has its app's icon
-		// (design.md 4.4: all or none, the control kept; herdr has none).
 		backends := []string{settings.BackendGocast}
 		if p.rexAvailable || chosen == settings.BackendRex {
 			backends = append(backends, settings.BackendRex)
@@ -1409,8 +1503,7 @@ func (p *prefsWindow) backendRow(c *ui.Context, k tokens, g *group) {
 		for i, b := range backends {
 			labels[i] = backendLabel(b)
 		}
-		sel := ui.Select(c, &p.termBackend, labels).Width(160).Label(locales.GeneralTermBackend())
-		if !sel.Changed() {
+		if !p.backendSelect(c, backends, labels) {
 			return
 		}
 		b := backends[max(slices.Index(labels, p.termBackend), 0)]

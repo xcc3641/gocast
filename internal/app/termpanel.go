@@ -378,12 +378,10 @@ func (p *termPanel) view(c *ui.Context) {
 		// it its room, as the card.
 		badge := p.badgeShown(t, hints, covered)
 		corner := card.w
-		var rexIcon *ui.Bitmap
+		var icon func()
 		if badge != "" {
-			if badge == rexBadgeText {
-				rexIcon = p.rexBadgeIcon()
-			}
-			corner = badgeWidth(c, badge, rexIcon != nil)
+			icon = p.badgeIconOf(c, badge)
+			corner = badgeWidth(c, badge, icon != nil)
 		}
 		switch {
 		case covered:
@@ -395,7 +393,7 @@ func (p *termPanel) view(c *ui.Context) {
 			p.capsules(c, k, s, corner)
 		}
 		if badge != "" {
-			p.badge(c, k, t, badge, corner, rexIcon)
+			p.badge(c, k, t, badge, corner, icon)
 		} else {
 			p.badgeFaded = false
 		}

@@ -30,6 +30,8 @@
 //     scripts/notices/notesweb/; and Liubai, which parts of the page are
 //     adapted from. A package bundled without a text there stops the
 //     program.
+//   - herdr's logo, which internal/app embeds (herdrLogo below): its
+//     project's license text is kept in scripts/notices/.
 //   - Go's own license, for the standard library and runtime.
 //
 // The output depends only on go.mod, go.sum, scripts/notices/, the
@@ -260,6 +262,18 @@ func generate() ([]byte, error) {
 		summary = append(summary, rows...)
 	}
 
+	// herdr's logo, embedded by internal/app.
+	if _, ok := byPath[herdrLogo.pkg]; ok {
+		text, err := readText(filepath.Join(noticesDir, herdrLogo.license))
+		if err != nil {
+			return nil, err
+		}
+		body.WriteString("## herdr logo\n\n")
+		fmt.Fprintf(&body, "%s\n\n", herdrLogo.about)
+		writeText(&body, text)
+		summary = append(summary, row{"herdr logo (herdrdev/herdr `assets/logo.svg`)", herdrLogo.version, "Apache-2.0"})
+	}
+
 	// Unicode data, used by CLDR and by uucode.
 	if unicode {
 		text, err := readText(filepath.Join(noticesDir, "unicode.LICENSE"))
@@ -354,6 +368,18 @@ var termFonts = []struct {
 			"Powerline Symbols (free license), Weather Icons (SIL OFL 1.1).",
 		"internal/termfonts/SymbolsNerdFont-LICENSE",
 	},
+}
+
+// herdrLogo is herdr's logo, which pkg embeds, from its project at
+// version, under the Apache License 2.0 whose text is license in
+// scripts/notices/.
+var herdrLogo = struct{ pkg, version, about, license string }{
+	"gocast/internal/app", "0.9.5",
+	"herdr's mark, from https://github.com/herdrdev/herdr (`assets/logo.svg`), embedded unchanged as " +
+		"`internal/app/herdrlogo/logo.svg`. Gocast uses it only to label herdr where it names it: its option " +
+		"in Settings › Terminal and the badge of the tabs that run in herdr. herdr is licensed under the " +
+		"Apache License, Version 2.0:",
+	"herdr.LICENSE",
 }
 
 // notesWebPkg embeds the notes editor's page, built in notesWebDir.

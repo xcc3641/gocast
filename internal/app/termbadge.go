@@ -19,13 +19,14 @@ import (
 )
 
 // The badge's measures (design.md 4.4), in DIPs: its height, its padding
-// across, from its outer edge, its outline, its text's size; Rex's icon's
-// size, the padding left of it and the gap to the text; how near the
-// pointer comes before it fades; its opacity at rest, and how long it
-// fades.
+// across, from its outer edge, its outline, its text's size; its icon's
+// frame, the padding left of it and the gap to the text; herdr's square
+// in that frame, and its corners; how near the pointer comes before it
+// fades; its opacity at rest, and how long it fades.
 const (
 	badgeH, badgePadX, badgeStroke, badgeTextSize = 18, 7, 1, 11
 	badgeIcon, badgeIconPad, badgeIconGap         = 14, 3, 3
+	badgeHerdrMark, badgeHerdrRadius              = 11, 2.5
 	badgeNear                                     = 8
 	badgeOpacity                                  = 0.7
 	badgeFade                                     = 150 * time.Millisecond
@@ -51,7 +52,7 @@ func (p *termPanel) badgeShown(t *tab, hints, covered bool) string {
 }
 
 // badgeWidth is the width of the badge that says text: its text's and its
-// padding, and, with icon, Rex's icon's and the gap after it in place of
+// padding, and, with icon, its icon's and the gap after it in place of
 // the padding left.
 func badgeWidth(c *ui.Context, text string, icon bool) float32 {
 	w, _ := c.MeasureText(0, ui.Span{Text: text, Size: badgeTextSize, Weight: 500})
@@ -93,15 +94,31 @@ func (p *termPanel) tabLabel(t *tab, title string) string {
 	return title
 }
 
+// badgeIconOf draws the icon of the badge that says text, in its frame:
+// Rex's app icon, while the system has it, or herdr's mark, which Gocast
+// carries, original, without an outline (design.md 4.4); nil for none,
+// the badge then its text alone.
+func (p *termPanel) badgeIconOf(c *ui.Context, text string) func() {
+	switch text {
+	case rexBadgeText:
+		if b := p.rexBadgeIcon(); b != nil {
+			return func() { ui.Image(c, b).Size(badgeIcon, badgeIcon).Shrink(0).AccessHidden(true) }
+		}
+	case herdrBadgeText:
+		return func() { herdrMark(c, badgeIcon, badgeHerdrMark, badgeHerdrRadius, false) }
+	}
+	return nil
+}
+
 // badge is the badge that says text over the tab t, w wide, at the bottom
 // right of the terminal area, termInset from its edges, as the hint card;
-// Rex's icon before its text, in its colors, when there is one (herdr has
-// none). Not read by
+// icon, its icon before its text, in its colors (badgeIconOf), when it
+// has one. Not read by
 // assistive technology, it takes no pointer, a click going through to the
 // terminal under it. It fades away as its bottom right pane shows text
 // or the cursor under it, or the pointer comes within badgeNear of it,
 // and back as they go; it comes and goes with its tab, without fading.
-func (p *termPanel) badge(c *ui.Context, k tokens, t *tab, text string, w float32, icon *ui.Bitmap) {
+func (p *termPanel) badge(c *ui.Context, k tokens, t *tab, text string, w float32, icon func()) {
 	c.Key("rex-badge-" + strconv.Itoa(t.key))
 	// Round the badge, badgeNear wider each side: where the pointer fades it.
 	near := ui.Box(c).Absolute().Right(termInset - badgeNear).Bottom(termInset - badgeNear).Padding(badgeNear).
@@ -136,7 +153,7 @@ func (p *termPanel) badge(c *ui.Context, k tokens, t *tab, text string, w float3
 		// The icon fades with the rest, all of it at once.
 		pill.Opacity(pill.Animate("fade", target, badgeFade)).Children(func() {
 			if icon != nil {
-				ui.Image(c, icon).Size(badgeIcon, badgeIcon).Shrink(0).AccessHidden(true)
+				icon()
 			}
 			ui.Text(c, text).FontSize(badgeTextSize).FontWeight(500).TextColor(color).SingleLine()
 		})
