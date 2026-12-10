@@ -1,4 +1,6 @@
-# Gocast 界面文案 v1.49（搜索面板 · 悬浮终端 · 笔记 · 设置）
+# Gocast 界面文案 v1.50（搜索面板 · 悬浮终端 · 笔记 · 设置）
+
+v1.50 改动：23.2 加「被别处接走」那句原因。
 
 v1.49 改动：新增第 23 节「终端运行在 herdr」，草稿，等实现时对一遍。
 
@@ -1622,6 +1624,7 @@ herdr 没有 App 可开，Gocast 用到时自己在后台把它起起来，所�
 | 原因 · 找不到 | 没找到 herdr，可能已经卸载了。 | Couldn’t find herdr. It may have been uninstalled. |
 | 原因 · 版本对不上 | 这个版本的 herdr 跟 Gocast 对不上，更新 herdr 或 Gocast 后再试。 | This version of herdr doesn’t work with Gocast. Update herdr or Gocast and try again. |
 | 原因 · 超时 / 断开 / 其他 | 同 21.5，把 Rex 换成 herdr | Same as 21.5 with herdr |
+| 原因 · 被别处接走（在 herdr 里 attach 了同一个窗格，或另一台 Gocast 打开了它；Gocast 让出来，不自动抢回） | 这个终端正在别处打开，按“重试”就回到这里。 | This terminal is open somewhere else. Try again to bring it back here. |
 | 按钮 | 现在重试 / 打开设置 / 拷贝诊断信息 | Retry Now / Open Settings / Copy Diagnostics |
 | 连上后胶囊 | 已重新连上 herdr | Reconnected to herdr |
 
