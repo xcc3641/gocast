@@ -426,13 +426,14 @@ code {
 .mouse { position: absolute; left: 0; top: 0; opacity: 0; z-index: 8; transform-origin: 1.5px 1.5px; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .35)); overflow: visible; }
 
 /* ---------- §5.8 the web-drawn search panel ---------- */
-.wp { position: absolute; left: 0; top: 0; width: 904px; height: 619px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; text-autospace: normal; }
+/* v1.4: the panel's text uses the system smoothing (antialiased draws it ~15% lighter than the app). */
+.wp { position: absolute; left: 0; top: 0; width: 904px; height: 619px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: auto; -moz-osx-font-smoothing: auto; text-autospace: normal; }
 .wp-chrome { position: absolute; left: 0; top: 0; width: 904px; height: 619px; }
 .wp-win { position: absolute; left: 131.5px; top: 48px; width: 641px; height: 475px; overflow: hidden; }
 .wp.short .wp-win { height: 260px; }
 .wp-ph, .wp-q { position: absolute; left: 53px; top: 24px; font-size: 20px; line-height: 20px; white-space: pre; }
-.wp-ph { color: #6E6E73; text-spacing-trim: trim-all; }
-.wp-ph .trim { margin-right: -7.5px; }
+.wp-ph { color: #6E6E73; }
+.wp.zh .wp-ph { letter-spacing: -0.6px; }
 .wp-q { color: #1D1D1F; }
 .wp-qt { position: relative; display: inline-block; vertical-align: top; min-height: 20px; }
 .wp-caret { position: absolute; left: 100%; top: -2.5px; width: 1px; height: 24px; background: #3478F6; animation: caret 1.06s steps(1) infinite; }
@@ -454,12 +455,12 @@ code {
   font: 20px/20px -apple-system, BlinkMacSystemFont, sans-serif;
   color: #1D1D1F;
   caret-color: #007AFF;
-  -webkit-font-smoothing: antialiased;
+  -webkit-font-smoothing: auto;
 }
 .wp-in:focus-visible { outline: 0; }
 .wp.live .wp-in { display: block; }
 .wp-row[hidden], .wp-ph[hidden], .wp-cl[hidden], .wp-cr[hidden] { display: none; }
-.wp-list { position: absolute; left: 0; top: 0; width: 641px; height: 100%; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 44px), transparent); }
+.wp-list { position: absolute; left: 0; top: 0; width: 641px; height: 100%; }
 .wp-row { position: absolute; left: 9px; width: 623px; height: 40px; }
 .wp-row.sel { background: var(--wp-sel) 0 0 / 623px 40px no-repeat; }
 .wp-ic { position: absolute; left: 10px; top: 7px; width: 26px; height: 26px; background-image: var(--wp-sprite); background-size: var(--wp-sprite-size); background-repeat: no-repeat; }
@@ -470,14 +471,16 @@ code {
 .wp-calc.on { display: block; }
 .wp-calc > img { position: absolute; left: 0; top: 0; width: 623px; height: 96px; }
 .wp-cl, .wp-cr { position: absolute; width: 300px; text-align: center; white-space: pre; color: #1D1D1F; }
-.wp-cl { left: 5.75px; top: 41.4px; font-size: 20px; line-height: 20px; }
-.wp-cr { left: 317.25px; top: 37.5px; font-size: 24px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wp-cl { left: 5.75px; top: 38.4px; font-size: 20px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.wp-cr { left: 317.25px; top: 36.5px; font-size: 24px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .wp-cr.grey { color: #505054; }
 .wp-empty { position: absolute; left: 0; top: 0; width: 640px; display: none; text-align: center; }
 .wp-empty.on { display: block; }
 .wp-et, .wp-eh { position: absolute; left: 0; width: 640px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wp-et { top: 145px; font-size: 14px; line-height: 14px; font-weight: 500; color: #1D1D1F; }
 .wp-eh { top: 169.4px; font-size: 13px; line-height: 13px; color: #505054; }
+.wp.zh .wp-et .oq { margin-left: 3.5px; }
+.wp-eh .fs { margin-right: -7px; }
 .wp-cap { position: absolute; }
 .wp-toast {
   position: absolute;

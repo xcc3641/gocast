@@ -81,13 +81,9 @@ export class WebPanel {
     this.chrome.src = kit.img["panel-475"];
     const win = h("div", "wp-win", el);
 
+    el.classList.add(lang);
     this.ph = h("div", "wp-ph", win);
-    if (lang === "zh" && text.placeholder.includes("、")) {
-      const [a, b] = text.placeholder.split("、");
-      this.ph.append(a);
-      h("span", "trim", this.ph).textContent = "、";
-      this.ph.append(b);
-    } else this.ph.textContent = text.placeholder;
+    this.ph.textContent = text.placeholder;
 
     this.qWrap = h("div", "wp-q", win);
     const qt = h("span", "wp-qt", this.qWrap);
@@ -131,7 +127,11 @@ export class WebPanel {
     this.empty = h("div", "wp-empty", win);
     this.et = h("div", "wp-et", this.empty);
     this.eh = h("div", "wp-eh", this.empty);
-    this.eh.textContent = text.hint;
+    // The app centres the hint without the full stop's empty half (5.8).
+    if (text.hint.endsWith("。")) {
+      this.eh.append(text.hint.slice(0, -1));
+      h("span", "fs", this.eh).textContent = "。";
+    } else this.eh.textContent = text.hint;
 
     this.toastEl = h("div", "wp-toast", win);
     this.toastEl.setAttribute("role", "status");
@@ -282,7 +282,17 @@ export class WebPanel {
     }
 
     this.empty.classList.toggle("on", short);
-    if (short) this.et.textContent = this.text.no_results.replace("{q}", this.q.trim());
+    if (short) {
+      // The opening quote gets its own span: the app leaves a gap before it (5.8).
+      const t = this.text.no_results.replace("{q}", this.q.trim());
+      const i = t.indexOf("“");
+      if (i < 0) this.et.textContent = t;
+      else {
+        this.et.replaceChildren(t.slice(0, i));
+        h("span", "oq", this.et).textContent = "“";
+        this.et.append(t.slice(i + 1));
+      }
+    }
 
     let cap: CapKind = "disabled";
     if (state === "list" && this.results[this.sel]) cap = this.results[this.sel].kind === "system" || this.results[this.sel].kind === "window" ? "run" : "open";
