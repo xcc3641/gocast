@@ -31,6 +31,11 @@ const ProtocolVersion = 22
 // graphics message, 2 MiB for the others.
 const maxFrame = 32 << 20
 
+// maxCells is the most columns or rows a frame may say the terminal has:
+// more, a terminal the view would size to millions of cells, is taken
+// for this many.
+const maxCells = 4096
+
 // maxInput is the most a single Input carries: herdr closes a client
 // that sends more, or turns down a bracketed paste (MAX_INPUT_PAYLOAD).
 const maxInput = 1 << 20
@@ -279,8 +284,8 @@ func decodeMsg(b []byte) (*serverMsg, error) {
 		m.err = d.optString()
 	case smTerminal:
 		m.seq = d.uint()
-		m.width = int(d.uint())
-		m.height = int(d.uint())
+		m.width = int(min(d.uint(), maxCells))
+		m.height = int(min(d.uint(), maxCells))
 		m.full = d.bool()
 		m.data = d.bytes()
 	case smServerShutdown:

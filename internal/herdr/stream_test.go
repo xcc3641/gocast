@@ -239,3 +239,25 @@ func TestStreamRefused(t *testing.T) {
 	}
 	st.Close()
 }
+
+// A frame that says the terminal is larger than 4096 cells either way
+// resizes it to 4096 at most.
+func TestFrameSizeCapped(t *testing.T) {
+	for _, c := range []struct{ w, h, wantW, wantH int }{{65535, 40, 4096, 40}, {120, 5000, 120, 4096}, {4096, 4096, 4096, 4096}} {
+		b := frameMsg(1, c.w, c.h, true, []byte("x"))
+		m, err := readMsg(bytes.NewReader(b))
+		if err != nil || m.width != c.wantW || m.height != c.wantH {
+			t.Errorf("%dx%d: %dx%d, %v", c.w, c.h, m.width, m.height, err)
+		}
+	}
+	var e encoder
+	e.uint(smTerminal)
+	e.uint(1)
+	e.uint(1 << 40) // a u64 width
+	e.uint(1 << 40)
+	e.bool(true)
+	e.bytes(nil)
+	if m, err := decodeMsg(e.b); err != nil || m.width != maxCells || m.height != maxCells {
+		t.Errorf("a u64 size: %+v, %v", m, err)
+	}
+}
