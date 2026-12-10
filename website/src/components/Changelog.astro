@@ -17,8 +17,7 @@ const releases = parseChangelog(readFileSync(__CHANGELOG_PATH__, "utf8"));
 <p class="lede">{c.c_lede}</p>
 {releases.map((r) => (
 <section class="release" id={`v${r.version}`}>
-<h2>{r.version}</h2>
-{r.date && <p class="released"><time datetime={r.date}>{formatDate(r.date, locale)}</time></p>}
+<div class="rel-h"><h2>{r.version}</h2>{r.date && <time datetime={r.date}>{formatDate(r.date, locale)}</time>}</div>
 {r.intro.filter((p) => p[locale]).map((p) => <p set:html={p[locale]} />)}
 {r.groups.map((g) => (
 <Fragment>

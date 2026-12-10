@@ -155,6 +155,7 @@ code {
   opacity: 0;
   transition: opacity .18s ease 0s, background-color .2s;
 }
+.nav-links .pill, .nav-links .pill:hover { color: var(--btn-ink); }
 .pill:hover { background: var(--accent-hover); }
 .pill-on .pill-wrap { grid-template-columns: 1fr; margin-left: 0; transition-delay: 0s, 0s; }
 .pill-on .pill { opacity: 1; transition-delay: .3s, 0s; }
@@ -163,7 +164,7 @@ code {
   .nav-links .nl { display: none; }
   .nav-in { gap: 16px; }
   .pill-wrap { grid-template-columns: 1fr; margin-left: 0; }
-  .pill-wrap .pill { opacity: 1; visibility: visible; }
+  .nav .pill-wrap .pill { opacity: 1; visibility: visible; }
 }
 
 /* ---------- §5 hero ---------- */
@@ -208,7 +209,7 @@ code {
 
 /* Chapters (§5.1) */
 .chapters { display: grid; grid-template-columns: minmax(0, 1fr) 28px; gap: 22px; margin-top: 22px; }
-.chap-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.chap-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; align-items: start; }
 .chap {
   appearance: none;
   background: none;
@@ -546,7 +547,7 @@ html.panel-debug body > #panel-debug { display: block !important; position: abso
   .hero-ph > .stage-shadow { display: none; }
   .chap-l { display: none; }
   .chapters { margin-top: calc(var(--sw) * .056 + 26px); }
-  .steps { width: min(920px, 92vw); margin: 72px auto 0; position: relative; left: 50%; transform: translateX(-50%); }
+  .steps { width: min(920px, 92vw); margin: 72px auto 0; position: relative; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-copy > *, .floaty { animation: none; }
@@ -571,7 +572,7 @@ html.panel-debug body > #panel-debug { display: block !important; position: abso
   .chapters { margin-top: 22px; grid-template-columns: minmax(0, 1fr); }
   .chap-tabs { gap: 12px; }
   .chap-t { font-size: 13px; }
-  .steps { width: 100%; grid-template-columns: 1fr; gap: 28px; margin-top: 56px; left: 0; transform: none; }
+  .steps { width: 100%; grid-template-columns: 1fr; gap: 28px; margin-top: 56px; }
 }
 
 /* ---------- §7 features ---------- */

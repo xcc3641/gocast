@@ -1,10 +1,21 @@
 ---
 import Base from "../layouts/Base.astro";
+import Icon from "./Icon.astro";
 import { t, url, type Locale } from "../i18n";
+import { REPO } from "../lib/site";
 
 interface Props { locale: Locale }
 const { locale } = Astro.props;
 const c = t(locale);
+// Design §13 / copy §10: the support page's questions are the home page's
+// (which win where both had one) plus the two only this page had.
+// Here the Spotlight answer's "Steps →" would point at itself, so it goes.
+const answer = (a: string) =>
+  a
+    .replace(/\s*<a href="\{steps\}">[^<]*<\/a>/, "")
+    .replaceAll("{repo}", REPO)
+    .replaceAll("{privacy}", url(locale, "privacy/"));
+const faq = [...c.faq, ...c.faq_support];
 ---
 <Base locale={locale} title={c.s_title} description={c.s_lede} path="support/">
 <main class="page">
@@ -13,9 +24,14 @@ const c = t(locale);
 <p class="lede">{c.s_lede}</p>
 <h2>{c.s_contact_h}</h2>
 <p set:html={c.s_contact} />
-<h2 class="faq-h">{c.faq_h}</h2>
-{c.faq.map((f) => (
-<Fragment><h3 set:html={f.q} /><div set:html={f.a} /></Fragment>
+<h2 class="faq-h">{c.faq_label}</h2>
+<div class="faq-list">
+{faq.map((f) => (
+<details id={f.id}>
+<summary>{f.q}<Icon name="plus" size={16} /></summary>
+<div class="faq-a" set:html={answer(f.a)} />
+</details>
 ))}
+</div>
 </main>
 </Base>
