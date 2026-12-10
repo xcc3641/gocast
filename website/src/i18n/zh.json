@@ -10,6 +10,9 @@
   "gh": "在 GitHub 上看",
   "req": "免费 · 开源 · macOS 13 或更高版本 · Apple 芯片",
   "cmd_label": "也可以在终端里一行装好：",
+  "brew_label": "或者用 Homebrew：",
+  "copy": "拷贝",
+  "copied": "已拷贝",
   "hero_alt": "Gocast 的搜索面板：输入框下面是常用的应用和预设",
   "features": [
     {
@@ -95,7 +98,7 @@
     },
     {
       "q": "怎么卸载？",
-      "a": "在菜单栏图标里退出 Gocast，把它拖进废纸篓；或者在终端运行：<pre>curl -fsSL https://github.com/xcc3641/gocast/releases/latest/download/install.sh | sh -s -- --uninstall</pre>预设、设置和剪贴板历史会留在 <code>~/Library/Application Support/com.hugo.gocast/</code>，想一起删掉就删这个文件夹。"
+      "a": "用 Homebrew 装的，运行 <code>brew uninstall gocast</code>。其他方式：在菜单栏图标里退出 Gocast，把它拖进废纸篓；或者在终端运行：<pre>curl -fsSL https://github.com/xcc3641/gocast/releases/latest/download/install.sh | sh -s -- --uninstall</pre>预设、设置和剪贴板历史会留在 <code>~/Library/Application Support/com.hugo.gocast/</code>，想一起删掉就删这个文件夹。"
     }
   ],
   "p_title": "隐私政策",

@@ -6,7 +6,7 @@ import Clipboard from "./windows/Clipboard.astro";
 import Calculator from "./windows/Calculator.astro";
 import Settings from "./windows/Settings.astro";
 import { t, url, type Locale } from "../i18n";
-import { DMG, INSTALL, REPO } from "../lib/site";
+import { BREW, COPY_JS, DMG, INSTALL, REPO } from "../lib/site";
 
 interface Props { locale: Locale }
 const { locale } = Astro.props;
@@ -25,7 +25,9 @@ const c = t(locale);
 <p class="req">{c.req}</p>
 <div class="cmd">
 <p>{c.cmd_label}</p>
-<pre><code>{INSTALL}</code></pre>
+<div class="copyable"><pre><code>{INSTALL}</code></pre><button type="button" class="copy-btn" data-copied={c.copied} hidden>{c.copy}</button></div>
+<p>{c.brew_label}</p>
+<div class="copyable"><pre><code>{BREW}</code></pre><button type="button" class="copy-btn" data-copied={c.copied} hidden>{c.copy}</button></div>
 </div>
 <div class="hero-shot"><Search variant="hero" locale={locale} alt={c.hero_alt} /></div>
 </div>
@@ -76,8 +78,11 @@ const c = t(locale);
 <a class="button" href={DMG}>{c.download}</a>
 <div class="cmd">
 <p>{c.cmd_label}</p>
-<pre><code>{INSTALL}</code></pre>
+<div class="copyable"><pre><code>{INSTALL}</code></pre><button type="button" class="copy-btn" data-copied={c.copied} hidden>{c.copy}</button></div>
+<p>{c.brew_label}</p>
+<div class="copyable"><pre><code>{BREW}</code></pre><button type="button" class="copy-btn" data-copied={c.copied} hidden>{c.copy}</button></div>
 </div>
 </section>
 </main>
+<script is:inline src={COPY_JS} defer></script>
 </Base>

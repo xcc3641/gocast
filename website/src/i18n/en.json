@@ -10,6 +10,9 @@
   "gh": "View on GitHub",
   "req": "Free · Open source · macOS 13 or later · Apple silicon",
   "cmd_label": "Or install from Terminal:",
+  "brew_label": "Or with Homebrew:",
+  "copy": "Copy",
+  "copied": "Copied",
   "hero_alt": "The Gocast search panel, with your usual apps and presets under the search field",
   "features": [
     {
@@ -94,7 +97,7 @@
     },
     {
       "q": "How do I uninstall it?",
-      "a": "Quit Gocast from its menu bar icon and move it to the Trash, or run:<pre>curl -fsSL https://github.com/xcc3641/gocast/releases/latest/download/install.sh | sh -s -- --uninstall</pre>Your presets, settings and clipboard history stay in <code>~/Library/Application Support/com.hugo.gocast/</code>; delete that folder to remove them too."
+      "a": "If you installed it with Homebrew, run <code>brew uninstall gocast</code>. Otherwise quit Gocast from its menu bar icon and move it to the Trash, or run:<pre>curl -fsSL https://github.com/xcc3641/gocast/releases/latest/download/install.sh | sh -s -- --uninstall</pre>Your presets, settings and clipboard history stay in <code>~/Library/Application Support/com.hugo.gocast/</code>; delete that folder to remove them too."
     }
   ],
   "faq_h": "Common questions",
