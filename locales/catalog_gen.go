@@ -1628,6 +1628,44 @@ func (msgs Messages) GeneralAutoUpdateHint() string {
 	return Catalog.Format(msgs.locale, "generalAutoUpdateHint", nil)
 }
 
+// GeneralAutoRelaunch says "Relaunch automatically to update"
+// in the language the app shows.
+//
+// Settings › General: switch, right under Check for updates
+// automatically: once a new version is ready, Gocast relaunches into it by
+// itself while the user is away and none of its windows is open (copy.md
+// 24.1); kept in settings.json. Dimmed while automatic checks are off or
+// Gocast can't update itself.
+func GeneralAutoRelaunch() string { return In(i18n.Locale()).GeneralAutoRelaunch() }
+
+// GeneralAutoRelaunch says "Relaunch automatically to update"
+// in the language of msgs.
+//
+// Settings › General: switch, right under Check for updates
+// automatically: once a new version is ready, Gocast relaunches into it by
+// itself while the user is away and none of its windows is open (copy.md
+// 24.1); kept in settings.json. Dimmed while automatic checks are off or
+// Gocast can't update itself.
+func (msgs Messages) GeneralAutoRelaunch() string {
+	return Catalog.Format(msgs.locale, "generalAutoRelaunch", nil)
+}
+
+// GeneralAutoRelaunchHint says "When a new version is ready, Gocast relaunches to switch to it while you’re away and it isn’t open. Turn this off…"
+// in the language the app shows.
+//
+// Settings › General: note under Relaunch automatically to update
+// (copy.md 24.1).
+func GeneralAutoRelaunchHint() string { return In(i18n.Locale()).GeneralAutoRelaunchHint() }
+
+// GeneralAutoRelaunchHint says "When a new version is ready, Gocast relaunches to switch to it while you’re away and it isn’t open. Turn this off…"
+// in the language of msgs.
+//
+// Settings › General: note under Relaunch automatically to update
+// (copy.md 24.1).
+func (msgs Messages) GeneralAutoRelaunchHint() string {
+	return Catalog.Format(msgs.locale, "generalAutoRelaunchHint", nil)
+}
+
 // GeneralDefaultFolder says "Default folder"
 // in the language the app shows.
 //
@@ -2276,6 +2314,24 @@ func UpdateReadyPill(version string) string { return In(i18n.Locale()).UpdateRea
 // background sets it apart.
 func (msgs Messages) UpdateReadyPill(version string) string {
 	return Catalog.Format(msgs.locale, "updateReadyPill", map[string]any{"version": version})
+}
+
+// UpdateUpdatedPill says "Updated to {version}"
+// in the language the app shows.
+//
+// Search panel: the notice capsule at the bottom left, the first time the
+// panel shows after Gocast relaunched by itself to update; fades after a
+// few seconds, read out as it shows (copy.md 24.2). No period.
+func UpdateUpdatedPill(version string) string { return In(i18n.Locale()).UpdateUpdatedPill(version) }
+
+// UpdateUpdatedPill says "Updated to {version}"
+// in the language of msgs.
+//
+// Search panel: the notice capsule at the bottom left, the first time the
+// panel shows after Gocast relaunched by itself to update; fades after a
+// few seconds, read out as it shows (copy.md 24.2). No period.
+func (msgs Messages) UpdateUpdatedPill(version string) string {
+	return Catalog.Format(msgs.locale, "updateUpdatedPill", map[string]any{"version": version})
 }
 
 // UpdateRelaunch says "Relaunch"
