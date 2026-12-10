@@ -342,12 +342,31 @@ func (st *Stream) Write(p []byte) (int, error) {
 }
 
 // Paste pastes text, after what was typed before: bracketed, if the
-// program asked.
+// program asked, its controls left out (pasteText).
 func (st *Stream) Paste(text string) error {
+	text = pasteText(text)
 	if len(pasteStart)+len(text)+len(pasteEnd) > maxInput {
 		return ErrTooLarge
 	}
 	return st.send(inputMsg([]byte(pasteStart + text + pasteEnd)))
+}
+
+// pasteText is text as a paste may give it to the program: valid UTF-8,
+// without the controls but tab, newline and carriage return. A paste is
+// text, and its controls, ESC above all, would be the program's input:
+// "\x1b[201~" in it would end the bracketed paste early, and what
+// follows would run as typed.
+func pasteText(text string) string {
+	text = strings.ToValidUTF8(text, "\uFFFD")
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '\t' || r == '\n' || r == '\r':
+			return r
+		case r < 0x20 || r == 0x7f || r >= 0x80 && r <= 0x9f: // C0, DEL, C1
+			return -1
+		}
+		return r
+	}, text)
 }
 
 // Resize asks for the terminal's size, with its cell's in pixels: the

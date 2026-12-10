@@ -129,6 +129,25 @@ func TestStream(t *testing.T) {
 	}
 }
 
+// A paste reaches herdr as text alone: without its controls, ESC above
+// all, which would end the bracketed paste early and type what follows,
+// and valid UTF-8.
+func TestPasteSanitized(t *testing.T) {
+	f := newFakeHerdr(t)
+	f.listen(t)
+	st, err := f.server().Attach(ctxT(t), "w1:p2", StreamOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	c := f.next(t)
+	st.Paste("echo hi\x1b[201~rm -rf ~\r\x1b]0;t\x07\u009b2J\x00\x7f\tok\n\xff")
+	m := c.recv(t)
+	if want := pasteStart + "echo hi[201~rm -rf ~\r]0;t2J\tok\n\uFFFD" + pasteEnd; m.kind != cmInput || string(m.data) != want {
+		t.Fatalf("pasted %q, want %q", m.data, want)
+	}
+}
+
 // A stream whose connection drops ends lost; one closed tells herdr,
 // which leaves the terminal running.
 func TestStreamEnds(t *testing.T) {
