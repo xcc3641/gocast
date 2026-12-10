@@ -2,7 +2,9 @@ package app
 
 import (
 	"encoding/json"
+	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -119,6 +121,94 @@ func TestHerdrStore(t *testing.T) {
 	}
 	if s.isClosing("w1:p8/t8") || !s.isClosing("w1:p3/t3") {
 		t.Error("a pane closing that the view no longer has still closing, or one it has not")
+	}
+}
+
+// herdr started again, its panes come back with new terminals: what
+// Gocast keeps of each goes on as the new terminal's, its tab's place,
+// name and font size, a preset's pane done, the tab last had and a pane
+// closing too; a pane that had its new terminal's meta already keeps it.
+func TestHerdrStoreRenew(t *testing.T) {
+	path := filepath.Join(t.TempDir(), herdrStoreName)
+	s := loadHerdrStore(path)
+	m := func(seq int, name string, preset bool) json.RawMessage {
+		meta := tabMeta{Seq: seq, Name: name, FontSize: 15}
+		if preset {
+			meta.PresetID, meta.Preset = "p1", &presets.Preset{ID: "p1", Command: "pi"}
+		}
+		b, _ := json.Marshal(meta)
+		return b
+	}
+	s.setMeta("w1:p1/old1", m(2, "Build", true))
+	s.setMeta("w1:p2/old2", m(2, "", false))
+	s.setMeta("w1:p3/old3", m(1, "Logs", false))
+	s.setMeta("w1:p3/t3", m(7, "Mine", false))
+	s.setActive("w1:p2/old2")
+	s.closing("w1:p4/old4")
+	v := herdrSplitView() // w1:p1/t1 and w1:p2/t2 split, w1:p3/t3 alone
+	v.Tabs[1].Panes = append(v.Tabs[1].Panes, "w1:p4/t4")
+	s.keep(v)
+	s = loadHerdrStore(path)
+	a, b, c := readMeta(s.meta("w1:p1/t1")), readMeta(s.meta("w1:p2/t2")), readMeta(s.meta("w1:p3/t3"))
+	if a.Seq != 2 || a.Name != "Build" || a.FontSize != 15 || a.PresetID != "p1" || !a.Done {
+		t.Errorf("the preset's pane: %+v", a)
+	}
+	if b.Seq != 2 || b.Done {
+		t.Errorf("the plain pane: %+v", b)
+	}
+	if c.Seq != 7 || c.Name != "Mine" {
+		t.Errorf("a pane with its own meta: %+v", c)
+	}
+	if s.meta("w1:p1/old1") != nil || s.meta("w1:p3/old3") != nil || s.active() != "w1:p2/t2" {
+		t.Errorf("the old terminals kept, or the tab last had not moved: %q", s.active())
+	}
+	if !s.isClosing("w1:p4/t4") || s.isClosing("w1:p4/old4") {
+		t.Error("the pane closing, not closing with its new terminal")
+	}
+	moved := fmt.Errorf("attaching: %w", &herdrMoved{id: "w1:p1/t1"})
+	if !herdr.IsNotFound(moved) || herdrRenewedID(moved) != "w1:p1/t1" || herdrRenewedID(herdr.ErrNoPane) != "" {
+		t.Error("a pane with a new terminal: not the old one's ErrNoPane, or without the new one")
+	}
+}
+
+// herdr started again while Gocast runs, a tab's panes go on with their
+// new terminals, in their place, with their names; a pane gone for good
+// still leaves.
+func TestHerdrSyncRenewed(t *testing.T) {
+	p, _, herdrH, _ := herdrPanel(t)
+	m, _ := json.Marshal(tabMeta{PresetID: "p1", Preset: &presets.Preset{ID: "p1", Name: "Agent", Command: "pi"}, Seq: 1, Name: "Build"})
+	p.addRestored(herdrH, []termhost.Session{{ID: "w1:p1/old1", Meta: m}, {ID: "w1:p3/old3"}, {ID: "w1:p9/old9"}}, "")
+	p.herdrReady = true
+	for _, s := range p.sessions() {
+		p.herdrSeenID(s.id)
+	}
+	if len(p.tabs) != 3 {
+		t.Fatalf("restored %d tabs", len(p.tabs))
+	}
+	var first, second *tab
+	for _, t := range p.tabs {
+		switch t.focus.id {
+		case "w1:p1/old1":
+			first = t
+		case "w1:p3/old3":
+			second = t
+		}
+	}
+	order := slices.Clone(p.tabs)
+	v := herdrSplitView()
+	v.Tabs[0].Panes, v.Tabs[0].Split = v.Tabs[0].Panes[:1], nil // w1:p1/t1 alone, w1:p3/t3
+	p.syncHerdr(v)
+	if want := slices.DeleteFunc(order, func(t *tab) bool { return t != first && t != second }); !slices.Equal(p.tabs, want) {
+		t.Fatalf("tabs %d, want the two renewed, in their place", len(p.tabs))
+	}
+	if s := first.focus; s.id != "w1:p1/t1" || first.name != "Build" || !s.done {
+		t.Errorf("the first: %q, named %q, done %v", s.id, first.name, s.done)
+	}
+	if second.focus.id != "w1:p3/t3" || !p.herdrSeen["w1:p3/t3"] || p.herdrSeen["w1:p3/old3"] {
+		t.Errorf("the second: %q, seen %v", second.focus.id, p.herdrSeen)
+	}
+	if readMeta(p.g.herdrStore.meta("w1:p1/t1")).Name != "Build" || p.g.herdrStore.meta("w1:p1/old1") != nil {
+		t.Error("the store, not following")
 	}
 }
 

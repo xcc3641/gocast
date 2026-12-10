@@ -188,7 +188,7 @@ func (p *termPanel) herdrLost(s *session) {
 		return
 	}
 	h.run("", func() {
-		found, err := h.find(id)
+		now, err := herdrFind(h, id)
 		p.win.Update(func() {
 			if s.term != old || p.tabIndex(s) < 0 { // closed meanwhile
 				return
@@ -201,14 +201,88 @@ func (p *termPanel) herdrLost(s *session) {
 				p.herdrErr = err
 				s.herdrOff = true
 				p.herdrDropped(true)
-			case found:
-				p.run(s, termhost.CreateRequest{}, id, true)
+			case now != "":
+				if now != s.id {
+					p.herdrRenew(s, now) // herdr started again
+				}
+				p.run(s, termhost.CreateRequest{}, now, true)
 			default:
 				p.dropPane(s) // its pane closed meanwhile
 			}
 			p.win.Invalidate()
 		})
 	})
+}
+
+// herdrFind is Gocast's id of the terminal of the pane of id in herdr
+// (h): id, or the terminal that took its place in the pane, herdr
+// started again (herdrStore.renew); "" for none, the pane closed.
+func herdrFind(h *termHost, id string) (now string, err error) {
+	err = h.do(false, func(c termBackend) error {
+		list, _, err := c.List()
+		for _, s := range list {
+			switch {
+			case s.ID == id:
+				now = id
+				return err
+			case herdrPane(s.ID) == herdrPane(id):
+				now = s.ID
+			}
+		}
+		return err
+	})
+	return now, err
+}
+
+// herdrRenew has the pane s go on as the terminal id, which took the
+// place of its own in its pane in herdr, herdr started again
+// (herdrStore.renew): a plain terminal now, if it ran a preset's command,
+// which herdr doesn't run again.
+func (p *termPanel) herdrRenew(s *session, id string) {
+	old := s.id
+	log.Printf("herdr: %s goes on as %s", old, id)
+	if p.herdrSeen[old] {
+		delete(p.herdrSeen, old)
+		p.herdrSeenID(id)
+	}
+	s.id = id
+	if !s.plain() {
+		s.done = true
+	}
+	if store := p.g.herdrStore; store != nil {
+		s.host.run("meta "+old, func() { store.drop(old) })
+	}
+	p.saveMeta(s)
+}
+
+// herdrRenewAll has each pane of herdr's whose terminal the view v no
+// longer has go on as the one that took its place in its pane, if any
+// (herdrRenew).
+func (p *termPanel) herdrRenewAll(v herdrView, h *termHost) {
+	byPane := map[string]string{}
+	for _, t := range v.Tabs {
+		for _, id := range t.Panes {
+			byPane[herdrPane(id)] = id
+		}
+	}
+	had := map[string]bool{}
+	for _, s := range p.sessions() {
+		if s.host == h {
+			had[s.id] = true
+		}
+	}
+	for _, s := range p.sessions() {
+		if s.host != h || s.id == "" {
+			continue
+		}
+		if _, ok := v.tabOf(s.id); ok {
+			continue
+		}
+		if id, ok := byPane[herdrPane(s.id)]; ok && !had[id] {
+			had[id] = true
+			p.herdrRenew(s, id)
+		}
+	}
 }
 
 // retryHerdr is Try Again (copy.md 23.2): herdr connected to again,
@@ -405,6 +479,7 @@ func (p *termPanel) syncHerdr(v herdrView) {
 	if store != nil {
 		store.settle(v)
 	}
+	p.herdrRenewAll(v, h)
 	tabOf := map[string]herdrTab{}
 	for _, t := range v.Tabs {
 		for _, id := range t.Panes {

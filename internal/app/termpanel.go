@@ -1575,6 +1575,11 @@ func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn,
 				}
 			case err != nil && inRex && !(restored && rex.IsNotFound(err)):
 				p.rexFailed(s, term, conn, req, restored, err)
+			case err != nil && inHerdr && restored && herdrRenewedID(err) != "":
+				// Its pane has a new terminal, herdr started again: the
+				// tab goes on with it.
+				p.herdrRenew(s, herdrRenewedID(err))
+				p.connect(s, term, conn, req, s.id)
 			case err != nil && inHerdr && !(restored && herdr.IsNotFound(err)):
 				p.herdrFailed(s, term, conn, req, restored, err)
 			case err != nil && restored:

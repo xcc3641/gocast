@@ -188,6 +188,46 @@ func (s *blockStore) settleWhere(gone func(id string) bool) {
 	}
 }
 
+// moveTerminal has the terminal to go on as from: its meta, changed by
+// fix, where the store has none of to's already, the tab last had, and
+// closing.
+func (s *blockStore) moveTerminal(from, to string, fix func(json.RawMessage) json.RawMessage) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	changed := false
+	if raw, ok := s.st.Meta[from]; ok {
+		delete(s.st.Meta, from)
+		if _, had := s.st.Meta[to]; !had {
+			s.st.Meta[to] = fix(raw)
+		}
+		changed = true
+	}
+	if s.st.Active == from {
+		s.st.Active, changed = to, true
+	}
+	if s.st.Closing[from] {
+		delete(s.st.Closing, from)
+		s.st.Closing[to], changed = true, true
+	}
+	if changed {
+		s.save()
+	}
+}
+
+// ids are the terminals the store knows of: those it keeps the meta of,
+// those closing, the one last had.
+func (s *blockStore) ids() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ids := slices.Collect(maps.Keys(s.st.Meta))
+	ids = append(ids, slices.Collect(maps.Keys(s.st.Closing))...)
+	if s.st.Active != "" {
+		ids = append(ids, s.st.Active)
+	}
+	slices.Sort(ids)
+	return slices.Compact(ids)
+}
+
 // keepOnly forgets every terminal but those of blocks, and the labels of
 // the windows not in wins.
 func (s *blockStore) keepOnly(blocks, wins map[string]bool) {

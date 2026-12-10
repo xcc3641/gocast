@@ -71,12 +71,62 @@ type herdrStore struct{ *blockStore }
 // none or it can't be read.
 func loadHerdrStore(path string) *herdrStore { return &herdrStore{loadBlockStore(path, "herdr")} }
 
-// settle forgets the panes closing that the view v no longer has: closed.
+// settle forgets the panes closing that the view v no longer has: closed;
+// the meta of a pane that has another terminal now kept as its new
+// terminal's (renew).
 func (s *herdrStore) settle(v herdrView) {
+	s.renew(v)
 	s.settleWhere(func(id string) bool {
 		_, ok := v.tabOf(id)
 		return !ok
 	})
+}
+
+// renew keeps the meta of each pane of v that had another terminal as
+// that of its new one: herdr's server started again (Gocast's tabs in
+// herdr outlive Gocast, not a restart of the Mac) brings back its panes,
+// the same, each with a new shell, a new terminal (herdrID). A preset's
+// pane is a plain terminal now: its command is not run again.
+func (s *herdrStore) renew(v herdrView) {
+	ids := s.ids()
+	if len(ids) == 0 {
+		return
+	}
+	for _, t := range v.Tabs {
+		for _, id := range t.Panes {
+			if old := herdrRenewed(id, ids, v); old != "" {
+				s.moveTerminal(old, id, herdrRenewMeta)
+			}
+		}
+	}
+}
+
+// herdrRenewed is Gocast's id among ids of the pane of id, of another
+// terminal that the view v no longer has: the terminal id took the place
+// of; "" for none.
+func herdrRenewed(id string, ids []string, v herdrView) string {
+	for _, old := range ids {
+		if old != id && herdrPane(old) == herdrPane(id) {
+			if _, ok := v.tabOf(old); !ok {
+				return old
+			}
+		}
+	}
+	return ""
+}
+
+// herdrRenewMeta is the meta of a pane renewed: a preset's is done.
+func herdrRenewMeta(raw json.RawMessage) json.RawMessage {
+	m := readMeta(raw)
+	if m.Preset == nil || m.Done {
+		return raw
+	}
+	m.Done = true
+	b, err := json.Marshal(m)
+	if err != nil {
+		return raw
+	}
+	return b
 }
 
 // keep forgets every pane but those of v, and the labels of its tabs
@@ -563,13 +613,34 @@ func herdrNewPane(req termhost.CreateRequest, label string) herdr.NewPane {
 }
 
 // pane is herdr's pane of Gocast's id, which must still be the terminal
-// it was (herdrID): otherwise ErrNoPane.
+// it was (herdrID): otherwise ErrNoPane, a *herdrMoved.
 func (b *herdrBackend) pane(ctx context.Context, id string) (herdr.Pane, error) {
 	p, err := b.c.Pane(ctx, herdrPane(id))
 	if err == nil && herdrID(p) != id {
-		err = fmt.Errorf("%w: %s is another terminal now", herdr.ErrNoPane, herdrPane(id))
+		err = &herdrMoved{id: herdrID(p)}
 	}
 	return p, err
+}
+
+// herdrMoved is the error of a pane that has another terminal now, id
+// (herdrStore.renew): it is ErrNoPane, the terminal asked for gone, but
+// the tab may go on with the pane's new one.
+type herdrMoved struct{ id string }
+
+func (e *herdrMoved) Error() string {
+	return fmt.Sprintf("herdr: %s is another terminal now", herdrPane(e.id))
+}
+
+func (e *herdrMoved) Unwrap() error { return herdr.ErrNoPane }
+
+// herdrRenewedID is the id of the terminal that took the place of id's,
+// of the same pane, from err (herdrMoved); "" for none.
+func herdrRenewedID(err error) string {
+	var m *herdrMoved
+	if errors.As(err, &m) {
+		return m.id
+	}
+	return ""
 }
 
 // CloseTerminal closes the pane id, closing till a view no longer has it
