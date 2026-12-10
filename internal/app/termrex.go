@@ -621,6 +621,11 @@ func (p *termPanel) placeOf(s *session) newPlace {
 	}
 	if from != nil {
 		at.Anchor, at.AnchorKey, at.Down = from.id, from.key, s.splitDown
+		for _, o := range t.panes() {
+			if o != s && o != from && o.id != "" {
+				at.Others = append(at.Others, o.id)
+			}
+		}
 	}
 	return at
 }

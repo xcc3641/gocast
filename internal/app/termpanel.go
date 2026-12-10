@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"cmp"
+	"errors"
 	"fmt"
 	"log"
 	"math"
@@ -1577,6 +1578,14 @@ func (p *termPanel) connect(s *session, term *terminal.Terminal, conn *hostConn,
 				}
 			case err != nil && inRex && !(restored && rex.IsNotFound(err)):
 				p.rexFailed(s, term, conn, req, restored, err)
+			case err != nil && inHerdr && !restored && errors.Is(err, errHerdrSplitGone):
+				// The panes it split went meanwhile, its tab with them:
+				// it goes too.
+				log.Printf("herdr: splitting: %v", err)
+				conn.fail()
+				s.term, s.conn = nil, nil
+				term.Close()
+				p.dropPane(s)
 			case err != nil && inHerdr && restored && herdrRenewedID(err) != "":
 				// Its pane has a new terminal, herdr started again: the
 				// tab goes on with it.

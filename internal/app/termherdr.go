@@ -554,10 +554,11 @@ func (b *herdrBackend) Create(req termhost.CreateRequest, at newPlace) (string, 
 	b.mu.Unlock()
 	var p herdr.Pane
 	var err error
-	if anchor != "" {
-		p, err = b.c.Split(ctx, herdrPane(anchor), at.Down, herdrNewPane(req, ""))
-	}
-	if anchor == "" || herdr.IsNotFound(err) { // a tab, or the pane it split went meanwhile
+	if from := append([]string{anchor}, at.Others...); slices.ContainsFunc(from, func(id string) bool { return id != "" }) {
+		p, err = b.split(ctx, req, from, at.Down)
+	} else {
+		// A tab, or the first of its panes made: the one it splits, not
+		// made yet, splits it in turn.
 		p, err = b.newTab(ctx, req, at.Label)
 	}
 	if err != nil {
@@ -569,6 +570,27 @@ func (b *herdrBackend) Create(req termhost.CreateRequest, at newPlace) (string, 
 	b.mu.Unlock()
 	b.store.setMeta(id, req.Meta)
 	return id, nil
+}
+
+// errHerdrSplitGone is a split whose tab herdr closed meanwhile, its
+// panes with it: the split is not a tab.
+var errHerdrSplitGone = fmt.Errorf("%w: the panes split went meanwhile", herdr.ErrNoPane)
+
+// split makes the pane req asks for beside the first of the panes from
+// (Gocast's ids) herdr still has, under it with down: the pane the user
+// split, or, gone meanwhile, another of its tab. None left, it fails
+// (errHerdrSplitGone).
+func (b *herdrBackend) split(ctx context.Context, req termhost.CreateRequest, from []string, down bool) (herdr.Pane, error) {
+	for _, id := range from {
+		if id == "" {
+			continue
+		}
+		p, err := b.c.Split(ctx, herdrPane(id), down, herdrNewPane(req, ""))
+		if !herdr.IsNotFound(err) {
+			return p, err
+		}
+	}
+	return herdr.Pane{}, errHerdrSplitGone
 }
 
 // newTab makes a tab labeled label at the end of the workspace, which it

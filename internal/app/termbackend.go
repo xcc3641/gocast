@@ -95,6 +95,9 @@ type newPlace struct {
 	Key, AnchorKey int
 	Anchor         string
 	Down           bool
+	// Others are the other terminals of the tab split, but Anchor: herdr
+	// splits one of them where Anchor went meanwhile.
+	Others []string
 	// Label is what the tab bar calls the pane.
 	Label string
 }

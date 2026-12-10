@@ -290,6 +290,30 @@ func TestNewTabInHerdr(t *testing.T) {
 	}
 }
 
+// A split names the pane it splits and the tab's others, for herdr to
+// split one of them where that one went meanwhile; a tab of its own
+// splits none; a tab split before its first pane was made, the first
+// names the split, by its key alone, and no other.
+func TestHerdrSplitPlace(t *testing.T) {
+	p, _, _, _ := herdrPanel(t)
+	p.newTab(nil)
+	first := p.tabs[0].focus
+	if at := p.placeOf(first); at.Anchor != "" || at.AnchorKey != 0 || len(at.Others) != 0 {
+		t.Errorf("a tab: %+v", at)
+	}
+	p.split(splitRight)
+	if at := p.placeOf(first); at.Anchor != "" || at.AnchorKey != p.tabs[0].focus.key || len(at.Others) != 0 {
+		t.Errorf("the first pane, split before it was made: %+v", at)
+	}
+	first.id = "w1:p1/t1"
+	p.tabs[0].focus.id = "w1:p2/t2"
+	p.split(splitDown)
+	at := p.placeOf(p.tabs[0].focus)
+	if at.Anchor != "w1:p2/t2" || !at.Down || !slices.Equal(at.Others, []string{"w1:p1/t1"}) {
+		t.Errorf("the second split: %+v", at)
+	}
+}
+
 // herdr out of reach, its tabs keep their terminals for the grace, then
 // say so in their place; a pane that could not start says so at once;
 // the terminal host's tabs never do; herdr back, the pill says so for
