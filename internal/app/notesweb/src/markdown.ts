@@ -40,11 +40,14 @@ export function fullTree(state: EditorState, pos = state.doc.length): Tree {
   return ensureSyntaxTree(state, pos, 200) || syntaxTree(state)
 }
 
-// listItemAt is the list item of the line at pos, null for none.
+// listItemAt is the list item of the line at pos, null for none: the one
+// whose mark the line starts with, past its indent and quote marks (the
+// indent of a nested item is its parent's).
 export function listItemAt(state: EditorState, pos: number): SyntaxNode | null {
   const line = state.doc.lineAt(pos)
   const tree = fullTree(state, line.to)
-  for (let n: SyntaxNode | null = tree.resolveInner(Math.min(pos + 1, line.to), -1); n; n = n.parent) {
+  const lead = /^[\s>]*/.exec(line.text)![0].length
+  for (let n: SyntaxNode | null = tree.resolveInner(Math.min(line.from + lead + 1, line.to), -1); n; n = n.parent) {
     if (n.name === 'ListItem') return n
   }
   return null

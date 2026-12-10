@@ -59,8 +59,16 @@ const checkSVG = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.6 7.3l
 // Marker draws a list item's mark in its cell: a bullet, a number, or a
 // check box, which is one to a screen reader too.
 class Marker extends WidgetType {
-  constructor(readonly kind: 'bullet' | 'number' | 'task', readonly text: string, readonly checked: boolean, readonly label: string) {
+  readonly kind: 'bullet' | 'number' | 'task'
+  readonly text: string
+  readonly checked: boolean
+  readonly label: string
+  constructor(kind: 'bullet' | 'number' | 'task', text: string, checked: boolean, label: string) {
     super()
+    this.kind = kind
+    this.text = text
+    this.checked = checked
+    this.label = label
   }
   eq(o: Marker) {
     return o.kind === this.kind && o.text === this.text && o.checked === this.checked && o.label === this.label
@@ -451,6 +459,31 @@ export function build(state: EditorState, from: number, to: number): DecorationS
   return Decoration.set(out, true)
 }
 
+// What refresh reads of an update of the view.
+export interface PreviewUpdate {
+  startState: EditorState
+  state: EditorState
+  changes: ViewUpdate['changes']
+  docChanged: boolean
+  viewportChanged: boolean
+  selectionSet: boolean
+  transactions: readonly { effects: readonly StateEffect<any>[] }[]
+}
+
+// refresh is the decorations after an update: while an input method
+// composes, the same ones moved with the text (11.9: no mark shown or
+// hidden, nothing restyled); else made again (make) when what they show
+// changed, the composition's end included.
+export function refresh(prev: DecorationSet, u: PreviewUpdate, make: () => DecorationSet): DecorationSet {
+  const was = u.startState.field(composing), now = u.state.field(composing)
+  if (now) return prev.map(u.changes)
+  if (u.docChanged || u.viewportChanged || u.selectionSet || was !== now || syntaxTree(u.startState) !== syntaxTree(u.state) ||
+    u.transactions.some(tr => tr.effects.some(e => e.is(relabel)))) {
+    return make()
+  }
+  return prev
+}
+
 // The plugin keeps the decorations of what shows.
 const preview = ViewPlugin.fromClass(
   class {
@@ -466,16 +499,7 @@ const preview = ViewPlugin.fromClass(
       return build(view.state, from, to)
     }
     update(u: ViewUpdate) {
-      const was = u.startState.field(composing), now = u.state.field(composing)
-      if (now) {
-        // Composing: the text only moves (11.9).
-        this.decorations = this.decorations.map(u.changes)
-        return
-      }
-      if (u.docChanged || u.viewportChanged || u.selectionSet || was !== now || syntaxTree(u.startState) !== syntaxTree(u.state) ||
-        u.transactions.some(tr => tr.effects.some(e => e.is(relabel)))) {
-        this.decorations = this.make(u.view)
-      }
+      this.decorations = refresh(this.decorations, u, () => this.make(u.view))
     }
   },
   { decorations: v => v.decorations },
