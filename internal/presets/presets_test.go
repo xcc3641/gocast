@@ -2,6 +2,7 @@ package presets
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -90,5 +91,31 @@ func TestArgv(t *testing.T) {
 	}
 	if got := (Preset{Dir: "~/Projects/my-app/"}).LastDir(); got != "my-app" {
 		t.Errorf("lastdir: %q", got)
+	}
+}
+
+// A command that fails says so in its dim line, around its exit code, or
+// without it (herdr's tabs: copy.md 23.4); one that ends well says
+// nothing; either way the title says it ended.
+func TestAfterFailed(t *testing.T) {
+	run := func(command string, a After) string {
+		t.Helper()
+		argv := Preset{Command: command}.Argv("/bin/sh", a)
+		cmd := exec.Command(argv[0], argv[1:]...)
+		cmd.Env = []string{"HOME=" + t.TempDir(), "PATH=/usr/bin:/bin", "COLUMNS=40"}
+		cmd.Dir = t.TempDir()
+		out, _ := cmd.Output() // the shell after it reads no more: stdin is empty
+		return string(out)
+	}
+	a := After{Failed: [2]string{"pi finished (exit code ", ")"}, Ended: "ended"}
+	if out := run("exit 3", a); !strings.Contains(out, "\x1b[90mpi finished (exit code 3)\x1b[0m") || !strings.Contains(out, "\x1b]2;ended\a") {
+		t.Errorf("with the code: %q", out)
+	}
+	a = After{Failed: [2]string{"pi finished", ""}, NoCode: true, Ended: "ended"}
+	if out := run("exit 3", a); !strings.Contains(out, "\x1b[90mpi finished\x1b[0m") || strings.Contains(out, "3") {
+		t.Errorf("without the code: %q", out)
+	}
+	if out := run("true", a); strings.Contains(out, "finished") || !strings.Contains(out, "\x1b]2;ended\a") {
+		t.Errorf("ended well: %q", out)
 	}
 }

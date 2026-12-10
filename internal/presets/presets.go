@@ -174,12 +174,14 @@ func (p Preset) Argv(shell string, after After) []string {
 
 // After is what the shell does once a preset's command ends, by itself or
 // with ⌃C (design.md 3.6): says, in the terminal's dim grey (ANSI 90) on a
-// line of its own, that it failed (Failed, around its exit code) or was
-// not found (Missing); nothing when it ended with 0, 130 (⌃C) or 143
-// (ended); sets the title Ended, which tells Gocast; and goes on as the
-// user's shell, a plain terminal in the preset's folder.
+// line of its own, that it failed (Failed, around its exit code; with
+// NoCode, Failed[0] alone, as in herdr, whose tabs show no exit code:
+// copy.md 23.4) or was not found (Missing); nothing when it ended with 0,
+// 130 (⌃C) or 143 (ended); sets the title Ended, which tells Gocast; and
+// goes on as the user's shell, a plain terminal in the preset's folder.
 type After struct {
 	Failed  [2]string
+	NoCode  bool
 	Missing string
 	Ended   string
 }
@@ -198,6 +200,11 @@ func (a After) wrap(shell, cmd string) string {
 	line := func(code string) string {
 		return `printf '%*s\r\033[K\033[90m%s\033[0m\n' "$__gocast_w" '' ` + code
 	}
+	failed := `"$(printf '%s%s%s' ` + q(a.Failed[0]) + ` "$__gocast_s" ` + q(a.Failed[1]) + `)"`
+	fishFailed := `(printf '%s%s%s' ` + q(a.Failed[0]) + ` $__gocast_s ` + q(a.Failed[1]) + `)`
+	if a.NoCode {
+		failed, fishFailed = q(a.Failed[0]), q(a.Failed[0])
+	}
 	if filepath.Base(shell) == "fish" {
 		return strings.Join([]string{
 			`set -l __gocast_d $PWD`,
@@ -209,7 +216,7 @@ func (a After) wrap(shell, cmd string) string {
 			`case 127`,
 			"\t" + strings.ReplaceAll(line(q(a.Missing)), `"$__gocast_w"`, `$__gocast_w`),
 			`case '*'`,
-			"\t" + strings.ReplaceAll(line(`(printf '%s%s%s' `+q(a.Failed[0])+` $__gocast_s `+q(a.Failed[1])+`)`), `"$__gocast_w"`, `$__gocast_w`),
+			"\t" + strings.ReplaceAll(line(fishFailed), `"$__gocast_w"`, `$__gocast_w`),
 			`end`,
 			`printf '\033]2;%s\007' ` + q(a.Ended),
 			`cd $__gocast_d`,
@@ -228,7 +235,7 @@ func (a After) wrap(shell, cmd string) string {
 		`case $__gocast_s in`,
 		`0|130|143) ;;`,
 		`127) ` + line(q(a.Missing)) + ` ;;`,
-		`*) ` + line(`"$(printf '%s%s%s' `+q(a.Failed[0])+` "$__gocast_s" `+q(a.Failed[1])+`)"`) + ` ;;`,
+		`*) ` + line(failed) + ` ;;`,
 		`esac`,
 		`printf '\033]2;%s\007' ` + q(a.Ended),
 		`cd "$__gocast_d"`,
