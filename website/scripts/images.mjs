@@ -12,8 +12,13 @@
 //   A missing screenshot keeps the WebP already in src/assets/gen; a missing d1b
 //   simply isn't used (the notes scene falls back to d1).
 // - assets-src/kit: the panel parts Colo cut from the screenshots (committed).
-// - assets-src/icons: the 26 search-result icons, 52 px app icons and 44 px
+// - assets-src/icons: the 40 search-result icons, 52 px app icons and 44 px
 //   Gocast/system/window squares (committed). They become one sprite.
+//   App icons: NSWorkspace iconForFile: drawn at 52 px into an sRGB bitmap
+//   (the app's own Shell.FileIcon path). Squares: the app's actionSquare /
+//   symbolSquare drawn by MyGo's offscreen tester, light, 2x, transparent,
+//   cropped to the 22 pt square. Each was checked against the row crops in
+//   a1/a3/f1/f2 (max 2 levels off after sRGB → P3).
 //
 // Output (src/assets/gen/)
 // - <frame>.webp: screenshots converted to sRGB, quality 82 (75 if the file

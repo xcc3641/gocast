@@ -189,114 +189,170 @@
  },
  "sprite": {
   "cell": 56,
-  "w": 1456,
+  "w": 2240,
   "h": 56,
   "icons": {
    "activity-monitor": {
     "x": 0,
     "px": 52
    },
-   "calculator": {
+   "airport-utility": {
     "x": 56,
     "px": 52
    },
-   "calendar": {
+   "audio-midi-setup": {
     "x": 112,
     "px": 52
    },
-   "clipboard-history": {
+   "bottom-left": {
     "x": 168,
     "px": 44
    },
-   "finder": {
+   "calculator": {
     "x": 224,
     "px": 52
    },
-   "keep-awake": {
+   "calendar": {
     "x": 280,
-    "px": 44
+    "px": 52
    },
-   "left-half": {
+   "clipboard-history": {
     "x": 336,
     "px": 44
    },
-   "lock-screen": {
+   "colorsync-utility": {
     "x": 392,
-    "px": 44
+    "px": 52
    },
-   "mail": {
+   "finder": {
     "x": 448,
     "px": 52
    },
-   "maps": {
+   "keep-awake": {
     "x": 504,
-    "px": 52
+    "px": 44
    },
-   "maximize": {
+   "left-half": {
     "x": 560,
     "px": 44
    },
-   "music": {
+   "left-third": {
     "x": 616,
-    "px": 52
+    "px": 44
    },
-   "new-note": {
+   "left-two-thirds": {
     "x": 672,
     "px": 44
    },
-   "notes-app": {
+   "lock-screen": {
     "x": 728,
-    "px": 52
+    "px": 44
    },
-   "notes": {
+   "mail": {
     "x": 784,
-    "px": 44
-   },
-   "open-floating-terminal": {
-    "x": 840,
-    "px": 44
-   },
-   "photos": {
-    "x": 896,
     "px": 52
    },
-   "preview": {
+   "maps": {
+    "x": 840,
+    "px": 52
+   },
+   "maximize": {
+    "x": 896,
+    "px": 44
+   },
+   "music": {
     "x": 952,
     "px": 52
    },
-   "reminders": {
+   "new-note": {
     "x": 1008,
-    "px": 52
-   },
-   "right-half": {
-    "x": 1064,
     "px": 44
    },
-   "safari": {
-    "x": 1120,
+   "notes-app": {
+    "x": 1064,
     "px": 52
    },
-   "settings": {
+   "notes": {
+    "x": 1120,
+    "px": 44
+   },
+   "open-floating-terminal": {
     "x": 1176,
     "px": 44
    },
-   "system-settings": {
+   "passwords": {
     "x": 1232,
     "px": 52
    },
-   "terminal": {
+   "photos": {
     "x": 1288,
     "px": 52
    },
-   "textedit": {
+   "preview": {
     "x": 1344,
     "px": 52
    },
-   "toggle-appearance": {
+   "reasonable-size": {
     "x": 1400,
     "px": 44
+   },
+   "reminders": {
+    "x": 1456,
+    "px": 52
+   },
+   "right-half": {
+    "x": 1512,
+    "px": 44
+   },
+   "safari": {
+    "x": 1568,
+    "px": 52
+   },
+   "script-editor": {
+    "x": 1624,
+    "px": 52
+   },
+   "settings": {
+    "x": 1680,
+    "px": 44
+   },
+   "show-desktop": {
+    "x": 1736,
+    "px": 44
+   },
+   "shut-down": {
+    "x": 1792,
+    "px": 44
+   },
+   "sleep-displays": {
+    "x": 1848,
+    "px": 44
+   },
+   "system-settings": {
+    "x": 1904,
+    "px": 52
+   },
+   "terminal": {
+    "x": 1960,
+    "px": 52
+   },
+   "textedit": {
+    "x": 2016,
+    "px": 52
+   },
+   "toggle-appearance": {
+    "x": 2072,
+    "px": 44
+   },
+   "top-left": {
+    "x": 2128,
+    "px": 44
+   },
+   "voiceover-utility": {
+    "x": 2184,
+    "px": 52
    }
   },
-  "bytes": 39884
+  "bytes": 54408
  }
 }
