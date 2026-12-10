@@ -11731,3 +11731,19 @@ func TermHerdrReasonLost() string { return In(i18n.Locale()).TermHerdrReasonLost
 func (msgs Messages) TermHerdrReasonLost() string {
 	return Catalog.Format(msgs.locale, "termHerdrReasonLost", nil)
 }
+
+// TermHerdrReconnected says "Reconnected to herdr"
+// in the language the app shows.
+//
+// Floating terminal: the pill that shows for a moment once herdr can be
+// reached again, after its tab said it couldn't (copy.md 23.2).
+func TermHerdrReconnected() string { return In(i18n.Locale()).TermHerdrReconnected() }
+
+// TermHerdrReconnected says "Reconnected to herdr"
+// in the language of msgs.
+//
+// Floating terminal: the pill that shows for a moment once herdr can be
+// reached again, after its tab said it couldn't (copy.md 23.2).
+func (msgs Messages) TermHerdrReconnected() string {
+	return Catalog.Format(msgs.locale, "termHerdrReconnected", nil)
+}

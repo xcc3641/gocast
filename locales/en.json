@@ -3701,5 +3701,9 @@
   "termHerdrReasonLost": "The connection to herdr was lost.",
   "@termHerdrReasonLost": {
     "description": "Why herdr can't be reached: the connection dropped (copy.md 23.2)."
+  },
+  "termHerdrReconnected": "Reconnected to herdr",
+  "@termHerdrReconnected": {
+    "description": "Floating terminal: the pill that shows for a moment once herdr can be reached again, after its tab said it couldn't (copy.md 23.2)."
   }
 }
