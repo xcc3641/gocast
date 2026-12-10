@@ -33,7 +33,7 @@ func sleeper(t *testing.T) *os.Process {
 }
 
 // A server that runs is used as it is; one that speaks another protocol
-// is a VersionError, and no other is started.
+// is a VersionError, and no other is started; Ping never starts one.
 func TestEnsureRunning(t *testing.T) {
 	f := newFakeHerdr(t)
 	f.listen(t)
@@ -56,6 +56,13 @@ func TestEnsureRunning(t *testing.T) {
 	}
 	if started {
 		t.Fatal("a server started")
+	}
+	if _, err := s.Ping(ctxT(t)); Classify(err) != KindVersion {
+		t.Fatalf("ping, protocol 23: %v", err)
+	}
+	f.stop()
+	if _, err := s.Ping(ctxT(t)); Classify(err) != KindLost || started {
+		t.Fatalf("ping, none running: %v (started %v)", err, started)
 	}
 }
 

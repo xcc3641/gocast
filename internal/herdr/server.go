@@ -109,7 +109,7 @@ func (s *Server) Client() *Client { return NewClient(s.APISocket()) }
 func (s *Server) Ensure(ctx context.Context) (Pong, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	p, err := s.ping(ctx)
+	p, err := s.Ping(ctx)
 	if err == nil || Classify(err) != KindLost {
 		return p, err
 	}
@@ -143,14 +143,16 @@ func (s *Server) Ensure(ctx context.Context) (Pong, error) {
 			return Pong{}, &StartError{Err: ctx.Err(), Log: s.logTail()}
 		case <-t.C:
 		}
-		if p, err := s.ping(ctx); err == nil || Classify(err) != KindLost {
+		if p, err := s.Ping(ctx); err == nil || Classify(err) != KindLost {
 			return p, err
 		}
 	}
 }
 
-// ping pings the server, and turns down one of another protocol.
-func (s *Server) ping(ctx context.Context) (Pong, error) {
+// Ping pings the server without starting it, and turns down one of
+// another protocol (a *VersionError); with none running, its error is
+// KindLost.
+func (s *Server) Ping(ctx context.Context) (Pong, error) {
 	ctx, cancel := context.WithTimeout(ctx, pingTimeout)
 	defer cancel()
 	p, err := s.Client().Ping(ctx)
