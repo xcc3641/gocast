@@ -179,6 +179,12 @@ func (p *termPanel) herdrFailed(s *session, term *terminal.Terminal, conn *hostC
 func (p *termPanel) herdrLost(s *session) {
 	old := s.term
 	h, id := s.host, s.id
+	if s.conn != nil {
+		if st, ok := s.conn.stream().(interface{ takenOver() bool }); ok && st.takenOver() {
+			p.herdrTakenOver(s)
+			return
+		}
+	}
 	if s.rexGiveUp(time.Now()) {
 		log.Printf("herdr: the stream of %s ended %d times in a row", id, s.rexLosses)
 		old.Close()
@@ -212,6 +218,29 @@ func (p *termPanel) herdrLost(s *session) {
 			p.win.Invalidate()
 		})
 	})
+}
+
+// herdrTakenOver follows a pane whose terminal another client took over:
+// another Gocast's, herdr's own `terminal attach`. Taking it back by
+// itself, it would take it from the other, which would take it back:
+// its tab says the pane is off till Try Again takes it back (retryHerdr).
+// herdr is in reach still: the other tabs go on.
+func (p *termPanel) herdrTakenOver(s *session) {
+	log.Printf("herdr: %s opened elsewhere", s.id)
+	if s.term != nil {
+		s.term.Close()
+	}
+	s.term, s.conn = nil, nil
+	s.herdrOff, s.herdrTaken = true, true
+	if p.win != nil {
+		p.win.Invalidate()
+	}
+}
+
+// herdrTakenTab reports whether a pane of the tab t is off as another
+// client took its terminal (herdrTakenOver).
+func (p *termPanel) herdrTakenTab(t *tab) bool {
+	return t != nil && slices.ContainsFunc(t.panes(), func(s *session) bool { return s.herdrTaken })
 }
 
 // herdrFind is Gocast's id of the terminal of the pane of id in herdr
@@ -328,7 +357,7 @@ func (p *termPanel) herdrBack() {
 		if !p.isHerdr(s.host) || !s.herdrOff {
 			continue
 		}
-		s.herdrOff = false
+		s.herdrOff, s.herdrTaken = false, false
 		s.rexLosses = 0
 		switch {
 		case s.herdrReq != nil:
@@ -349,11 +378,16 @@ func (p *termPanel) herdrBack() {
 // herdrEmpty says, in place of a tab's terminals, that herdr can't be
 // reached, and why, with Try Again (↵) and Open Settings (design.md 4.4,
 // copy.md 23.2): as Rex's, but that Gocast doesn't try again by itself,
-// nor copies diagnostics, yet.
+// nor copies diagnostics, yet. A tab whose pane another client took
+// over, herdr in reach, says so in the same words, for want of its own
+// (copy.md has none yet), the connection lost: Try Again takes it back.
 func (p *termPanel) herdrEmpty(c *ui.Context, k tokens) {
 	p.herdrSaid = true
 	text := locales.TermHerdrUnreachable()
 	reason := herdrReason(p.herdrErr)
+	if !p.herdrDown && p.herdrTakenTab(p.currentTab()) {
+		reason = locales.TermHerdrReasonLost()
+	}
 	if !p.herdrAnnounced {
 		p.herdrAnnounced = true
 		c.Announce(strings.TrimSpace(text + " " + reason))

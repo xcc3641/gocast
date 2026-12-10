@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -485,6 +486,59 @@ func TestHerdrEmpty(t *testing.T) {
 	if tries == 0 || !p.herdrCovers(p.tabs[0], time.Now()) {
 		t.Errorf("↵: %d tries, still covered %v", tries, p.herdrCovers(p.tabs[0], time.Now()))
 	}
+}
+
+// takenStream is a pane's stream another client took over.
+type takenStream struct{ termStream }
+
+func (takenStream) takenOver() bool { return true }
+
+// A pane whose terminal another client took over does not take it back by
+// itself, which would take it from the other, back and forth: its tab
+// says so, with the lost connection's words (copy.md has none of its
+// own), herdr in reach still; Try Again takes it back.
+func TestHerdrTakenOver(t *testing.T) {
+	inLocale(t, "en")
+	p, _, herdrH, _ := herdrPanel(t)
+	p.shown = true
+	p.keys++
+	s := &session{key: p.keys, host: herdrH, id: "w1:p1/t1", conn: &hostConn{st: takenStream{}}}
+	p.tabs, p.active = []*tab{newTabOf(p.keys, s)}, 0
+	finds := 0
+	herdrH.backend = func(string, bool) (termBackend, error) { finds++; return nil, errors.New("asked herdr") }
+	p.herdrLost(s)
+	if !s.herdrOff || !s.herdrTaken || p.herdrDown || finds != 0 {
+		t.Fatalf("taken over: off %v, taken %v, herdr down %v, %d requests", s.herdrOff, s.herdrTaken, p.herdrDown, finds)
+	}
+	if !p.herdrCovers(p.tabs[0], time.Now()) {
+		t.Error("the tab doesn't say so")
+	}
+	tt := ui.NewTester(p.view, 720, 400)
+	tt.Frame()
+	for _, name := range []string{locales.TermHerdrUnreachable(), locales.TermHerdrReasonLost()} {
+		if _, ok := tt.Access(name); !ok {
+			t.Errorf("%q not shown", name)
+		}
+	}
+	attached := &attachBackend{fakeBackend: fakeBackend{name: "herdr", sent: new([]string)}}
+	herdrH.backend = func(string, bool) (termBackend, error) { return attached, nil }
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if s.herdrTaken || !slices.Equal(attached.ids, []string{"w1:p1/t1"}) {
+		t.Errorf("Try Again: taken %v, attached %q", s.herdrTaken, attached.ids)
+	}
+}
+
+// attachBackend is a backend that notes the terminals asked for, and
+// can't attach.
+type attachBackend struct {
+	fakeBackend
+	ids []string
+}
+
+func (b *attachBackend) Attach(id string) (termStream, error) {
+	b.ids = append(b.ids, id)
+	return nil, errors.New("not in tests")
 }
 
 // What says herdr can't be reached is centered under the tab bar, the

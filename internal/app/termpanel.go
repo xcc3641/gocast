@@ -108,9 +108,11 @@ type session struct {
 	rexLostAt time.Time
 	rexLosses int
 	// herdrOff and herdrReq: as rexOff and rexReq, in herdr
-	// (termherdrpanel.go).
-	herdrOff bool
-	herdrReq *termhost.CreateRequest
+	// (termherdrpanel.go); herdrTaken, off as another client took its
+	// terminal (herdrTakenOver).
+	herdrOff   bool
+	herdrReq   *termhost.CreateRequest
+	herdrTaken bool
 }
 
 func (s *session) plain() bool { return s.presetID == "" }

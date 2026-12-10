@@ -918,6 +918,13 @@ func (h *herdrStream) Clear() bool {
 	return true
 }
 
+// takenOver reports whether the stream ended as another client took the
+// terminal over (herdrTakenOver).
+func (h *herdrStream) takenOver() bool {
+	end, _ := h.st.Ended()
+	return end == herdr.EndTakenOver
+}
+
 // Ended: the pane's terminal ended, as its program ended or the user
 // closed it anywhere, ends the pane (herdr tells no exit code); the
 // stream lost, or taken by another client, herdr went away from it.
