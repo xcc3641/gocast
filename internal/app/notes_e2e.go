@@ -7,8 +7,12 @@ package app
 // drive the editor and read it there, as mygo-automation's eval reaches
 // the pages of windows alone, not a web view in native UI. A connection
 // sends a script, closes its side, and reads back {"value", "error"} as
-// JSON. GOCAST_NOTES_TRASH names a folder the notes deleted move to, in
-// place of the system's Trash, which a test's notes must stay out of.
+// JSON; a script "#ime {json}" composes as an input method does
+// (notes_e2e_darwin.go), "#open" opens the window as its row in the
+// search panel does (for a Mac whose panel cannot be driven: the screen
+// locked). GOCAST_NOTES_TRASH names a folder the notes
+// deleted move to, in place of the system's Trash, which a test's notes
+// must stay out of.
 
 import (
 	"encoding/json"
@@ -17,6 +21,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 func notesE2E(n *notesWindow) {
@@ -51,7 +56,14 @@ func notesE2E(n *notesWindow) {
 				out := map[string]any{}
 				if err == nil {
 					var v any
-					v, err = page.Eval(string(script))
+					if cmd, ok := strings.CutPrefix(string(script), "#ime "); ok {
+						v, err = notesIME(n, cmd)
+					} else if string(script) == "#open" {
+						n.post(func() { n.open(notesShow) })
+						v = true
+					} else {
+						v, err = page.Eval(string(script))
+					}
 					out["value"] = v
 				}
 				if err != nil {
