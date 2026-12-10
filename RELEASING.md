@@ -103,6 +103,22 @@ anywhere, or keep them in the repository.
 
    GitHub's `releases/latest` can lag about 30 seconds after publishing,
    so a check right away may still get the previous release.
+10. Update the Homebrew cask in
+    [xcc3641/homebrew-tap](https://github.com/xcc3641/homebrew-tap)
+    (`brew install xcc3641/tap/gocast`): set `version` and `sha256` in
+    `Casks/gocast.rb` to the stapled disk image's, then check and push:
+
+    ```sh
+    sha=$(grep ' gocast-x.y.z-arm64.dmg$' build/SHA256SUMS | cut -d' ' -f1)
+    cd path/to/homebrew-tap
+    sed -i '' -e 's/^  version ".*"/  version "x.y.z"/' -e "s/^  sha256 \".*\"/  sha256 \"$sha\"/" Casks/gocast.rb
+    brew style Casks/gocast.rb
+    brew audit --cask --online xcc3641/tap/gocast   # with the tap tapped
+    git commit -am "gocast x.y.z" && git push
+    ```
+
+    The cask says `auto_updates true`: installed apps still update
+    themselves, and `brew upgrade` leaves them alone.
 
 Installed apps update only from builds that had `updates` in mygo.config.ts:
 builds made before it never update themselves.
