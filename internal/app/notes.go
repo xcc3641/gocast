@@ -32,6 +32,9 @@ const (
 	// notesSaveDelay is how long after the last edit a note is written
 	// (notes brief: about 300 ms).
 	notesSaveDelay = 300 * time.Millisecond
+	// defaultDoubleClick is a double click's time where the system does
+	// not say (tests): the Mac's default.
+	defaultDoubleClick = 500 * time.Millisecond
 )
 
 // What the window opens to (design.md 11.1): the note shown last, a new
@@ -153,10 +156,17 @@ type notesWindow struct {
 	styled     pageStyle
 	sent       func(name string, payload any)
 	focusText  bool // focus the editor in the next frame
-	design     noteLook
-	scrolled   bool    // the text is scrolled: the top bar's hairline shows
-	selected   string  // the text selected, on one line, as the page said
-	toc        noteToc // the contents at the top right
+	// held keeps the cards' backdrop a double click's time after a click
+	// opened a note from Browse Notes, unheld stopping it: the click after
+	// it, the second of a double click, is not the page's (design.md
+	// 11.6). doubleClick is the system's time for one.
+	held        bool
+	unhold      func()
+	doubleClick time.Duration
+	design      noteLook
+	scrolled    bool    // the text is scrolled: the top bar's hairline shows
+	selected    string  // the text selected, on one line, as the page said
+	toc         noteToc // the contents at the top right
 	// pointerX and pointerY are where the pointer is in the window, as of
 	// this frame.
 	pointerX, pointerY float32
@@ -207,16 +217,9 @@ func newNotesWindow(g *gocast) *notesWindow {
 			n.hide()
 		}
 	})
-	// Going to another app or window closes the cards and the contents,
-	// as it does a menu (design.md 11.6, 11.7).
+	n.doubleClick = doubleClickInterval()
 	n.win.OnBlur(func() {
-		n.post(func() {
-			if !n.win.IsFocused() && (n.browse.open || n.menu.open || n.toc.open) {
-				n.closeCards()
-				n.closeToc()
-				n.redraw()
-			}
-		})
+		n.post(func() { n.blurred(n.win.IsFocused()) })
 	})
 	mygo.App.OnBeforeQuit(n.quitting)
 	return n
@@ -225,7 +228,7 @@ func newNotesWindow(g *gocast) *notesWindow {
 // newNotesState is the notes window's state over the notes in dir,
 // without its window: newNotesWindow's, and the tests'.
 func newNotesState(g *gocast, dir string) *notesWindow {
-	n := &notesWindow{g: g, docs: map[string]*noteDoc{}, byKey: map[int]*noteDoc{}, now: time.Now}
+	n := &notesWindow{g: g, docs: map[string]*noteDoc{}, byKey: map[int]*noteDoc{}, now: time.Now, doubleClick: defaultDoubleClick}
 	n.store = notes.Open(dir)
 	n.store.Trash = func(path string) error { return sysTrash(path) }
 	n.after = func(time.Duration, func()) func() { return func() {} }
@@ -239,6 +242,30 @@ func (n *notesWindow) post(fn func()) {
 		return
 	}
 	fn()
+}
+
+// blurred closes the cards and the contents as the window loses the
+// focus to another app or window, as a menu closes (design.md 11.6,
+// 11.7), the caret back in the text for the window's return; focused
+// says the window has the focus again already.
+func (n *notesWindow) blurred(focused bool) {
+	if focused || !n.browse.open && !n.menu.open && !n.toc.open {
+		return
+	}
+	n.closeToc()
+	n.closeCardsBack()
+}
+
+// hold keeps the cards' backdrop for a double click's time (held).
+func (n *notesWindow) hold() {
+	if n.unhold != nil {
+		n.unhold()
+	}
+	n.held = true
+	n.unhold = n.after(n.doubleClick, func() {
+		n.held, n.unhold = false, nil
+		n.redraw()
+	})
 }
 
 // redraw draws the window again, for state changed outside a frame.
@@ -835,6 +862,9 @@ func (n *notesWindow) copyMarkdown() {
 // copyNote copies the note id as Markdown, as Browse Notes' context menu
 // does (copy.md 16.4a): its text here if it was opened, else its file's.
 func (n *notesWindow) copyNote(id string) {
+	if id == "" {
+		return
+	}
 	text := ""
 	if d := n.docs[id]; d != nil {
 		text = d.text

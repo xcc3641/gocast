@@ -277,8 +277,8 @@ func (n *notesWindow) browseKey(key ui.TextKey) bool {
 		b.move(1)
 	case key.Key == ui.KeyUp && mods == 0, key.Key == ui.KeyP && mods == ui.Ctrl, key.Key == ui.KeyK && mods == ui.Ctrl:
 		b.move(-1)
-	case key.Key == ui.KeyBackspace && mods == ui.Cmd && key.Text() == "":
-		n.removeChosen() // ⌘⌫ deletes the note, the field empty (design.md 11.6)
+	case key.Key == ui.KeyC && mods == ui.Cmd|ui.Shift:
+		n.command(key.Key, mods) // the field would take it for its ⌘C, copying nothing
 	default:
 		return false
 	}
@@ -403,6 +403,8 @@ func (n *notesWindow) menuKey(key ui.TextKey) bool {
 		m.chosen = min(m.chosen+1, len(m.shown)-1)
 	case key.Key == ui.KeyUp && mods == 0, key.Key == ui.KeyP && mods == ui.Ctrl:
 		m.chosen = max(m.chosen-1, 0)
+	case key.Key == ui.KeyC && mods == ui.Cmd|ui.Shift:
+		n.command(key.Key, mods) // the field would take it for its ⌘C, copying nothing
 	default:
 		return false
 	}
@@ -453,7 +455,11 @@ func (n *notesWindow) command(key ui.Key, mods ui.Modifiers) bool {
 			n.pinCurrent()
 		}
 	case mods == ui.Cmd|ui.Shift && key == ui.KeyC:
-		n.copyMarkdown()
+		if b.open {
+			n.copyNote(b.chosenID()) // the row chosen, as its menu (copy.md 16.4a)
+		} else {
+			n.copyMarkdown()
+		}
 	case mods == ui.Ctrl && key == ui.KeyX:
 		if b.open {
 			n.removeChosen()
@@ -551,7 +557,9 @@ func (n *notesWindow) browseCard(c *ui.Context, k tokens, w, h float32) {
 			// and the borders': a list sized by its content would build
 			// every row, a thousand notes' each frame.
 			listH := min(browseRowsHeight(len(b.rows)), maxH-menuFieldH-2)
-			list = ui.List(c, &b.list, len(b.rows)).Padding(browsePad).Height(listH).
+			// The list never takes the focus from the field, pressed
+			// on a row or between them.
+			list = ui.List(c, &b.list, len(b.rows)).Padding(browsePad).Height(listH).KeepFocus().
 				Rows(func(r ui.ListRow) { fills = append(fills, n.browseRow(c, k, r)) })
 		})
 		if b.menuAt >= 0 {
@@ -567,6 +575,9 @@ func (n *notesWindow) browseCard(c *ui.Context, k tokens, w, h float32) {
 		}
 		if list.Changed() { // a click chose a row: the keys stay in the field
 			b.input.Focus()
+		}
+		if list.Submitted() {
+			n.openChosen()
 		}
 		if act := b.act; act != nil {
 			b.act = nil
@@ -617,6 +628,7 @@ func (n *notesWindow) browseRow(c *ui.Context, k tokens, lr ui.ListRow) (fill fu
 		b.act = func() {
 			b.choose(i)
 			n.openChosen()
+			n.hold() // a double click's second click, not the page's
 		}
 	}
 	row.ContextMenu(n.rowMenu(i, note.ID))

@@ -57,7 +57,7 @@ func (n *notesWindow) view(c *ui.Context) {
 			noticeCapsule(c, k, noteNoticeIn, noteNoticeIn, w-2*noteNoticeIn, shown)
 		}
 		n.contents(c, k, w, h)
-		if n.browse.open || n.menu.open {
+		if n.browse.open || n.menu.open || n.held {
 			c.Key("cardBackdrop")
 			n.backdrop(c, notesBarHeight, n.closeCardsBack)
 		}
@@ -150,7 +150,9 @@ func (n *notesWindow) topBar(c *ui.Context, k tokens) {
 			c.Key("barBackdrop")
 			n.backdrop(c, 0, n.closeCardsBack) // under the buttons, which act
 		}
-		ui.Row(c).Absolute().Right(10).Top((notesBarHeight - noteButtonSize) / 2).Gap(4).Children(func() {
+		// The buttons' row, and the hairline, let the pointer through to
+		// what is under them: the bar, or the backdrop.
+		ui.Row(c).Absolute().Right(10).Top((notesBarHeight - noteButtonSize) / 2).Gap(4).PassThrough().Children(func() {
 			browse := noteButton(c, k, "list.bullet.rectangle", locales.NotesBrowseTip(), n.browse.open).
 				HasPopup(ui.PopupDialog).Expanded(n.browse.open)
 			if n.cur == nil {
@@ -164,7 +166,7 @@ func (n *notesWindow) topBar(c *ui.Context, k tokens) {
 				HasPopup(ui.PopupMenu).Expanded(n.menu.open).OnClick(func() { n.command(ui.KeyK, ui.Cmd) })
 		})
 		if n.scrolled {
-			ui.Box(c).Absolute().Left(0).Right(0).Bottom(0).Height(1).Background(k.hairline).AccessHidden(true)
+			ui.Box(c).Absolute().Left(0).Right(0).Bottom(0).Height(1).Background(k.hairline).AccessHidden(true).PassThrough()
 		}
 	})
 }
