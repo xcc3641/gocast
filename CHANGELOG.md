@@ -8,6 +8,12 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
+## [Unreleased]
+
+- 计算器认得更多简写：12u、12 USDT、12刀 都是 12 美元；1.5w 是 1.5 万，1kw 是 1 千万（如 1w usd、3.2W 日元 to cny）；货币前的 M、B 是百万、十亿（如 1M usd、2B usd 换人民币）。1m 还是 1 米。
+
+- The calculator knows more shorthands: 12u, 12 USDT and 12刀 are 12 US dollars; w means ×10,000 (万) and kw ×10,000,000 (千万), as in 1w usd or 3.2W 日元 to cny; M and B before a currency mean million and billion, as in 1M usd or 2B usd in cny. 1m is still 1 metre.
+
 ## [0.3.10] - 2026-12-10
 
 - 新版本下好后，Gocast 会在你一会儿没用电脑、它的窗口也都没开着时自己重新打开换上；之后第一次打开搜索面板会告诉你已更新到哪个版本。不想这样的话，在设置 › 通用里关掉「自动重新打开以更新」，就还是等你自己点“重新打开”。

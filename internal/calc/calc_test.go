@@ -380,6 +380,80 @@ func TestCurrency(t *testing.T) {
 	})
 }
 
+// The shorthands: u and USDT for US dollars, 刀, w (万) and kw (千万)
+// glued to a number, M and B (million, billion) before a currency; and
+// the units those letters already mean elsewhere stay as they were.
+func TestShorthand(t *testing.T) {
+	cn := Env{Region: "CN", Rates: testRates(t)}
+	runCases(t, cn, []evalCase{
+		// US dollars
+		ans("12u", "79.96 CNY"),
+		ans("12U", "79.96 CNY"),
+		ans("12 usdt", "79.96 CNY"),
+		ans("12USDT", "79.96 CNY"),
+		ans("12刀", "79.96 CNY"),
+		ans("12 刀", "79.96 CNY"),
+		ans("12u to cny", "79.96 CNY"),
+		ans("12u in 日元", "1,914 JPY"),
+		ans("12刀换人民币", "79.96 CNY"),
+		ans("12u + 3u", "99.95 CNY"),
+		ans("1万u", "66,635.00 CNY"),
+		ans("100 cny to usdt", "15.01 USD"),
+		incomplete("12u to"),
+		// w and kw
+		ans("1w usd", "66,635.00 CNY"),
+		ans("1W usd", "66,635.00 CNY"),
+		ans("1.5w rmb", "2,251.07 USD"),
+		ans("3.2W 日元 to cny", "1,336.71 CNY"),
+		ans("1w usd to cny", "66,635.00 CNY"),
+		ans("1w刀", "66,635.00 CNY"),
+		ans("1kw jpy in cny", "417,721.92 CNY"),
+		ans("1KW jpy in cny", "417,721.92 CNY"),
+		ans("1Kw jpy in cny", "417,721.92 CNY"),
+		ans("1w + 1", "10,001"),
+		ans("1.5W * 2", "30,000"),
+		ans("1kw + 1", "10,000,001"),
+		// M and B before a currency
+		ans("1M usd", "6,663,500.00 CNY"),
+		ans("1M 美元", "6,663,500.00 CNY"),
+		ans("1.5M rmb", "225,106.93 USD"),
+		ans("2B usd", "13,327,000,000.00 CNY"),
+		ans("2b usd", "13,327,000,000.00 CNY"),
+		ans("2B usd 换人民币", "13,327,000,000.00 CNY"),
+		ans("1M jpy to cny", "41,772.19 CNY"),
+		// Without a currency M, B and m are the units they were.
+		ans("1m + 1", "2 m"),
+		ans("1M + 1", "2 m"),
+		ans("2B + 1", "3 B"),
+		ans("1M in cm", "100 cm"),
+		ans("2B in bit", "16 bit"),
+		ans("1MB in kB", "1,000 kB"),
+		ans("10K + 1", "11 K"),
+		ans("3wk", "21 d"),
+		ans("3um in mm", "0.003 mm"),
+		// u, w and kw only glued to the number; M only uppercase.
+		not("12 u"),
+		not("1 w usd"),
+		not("1 kw usd"),
+		not("1m usd"),
+		not("1kW"),
+		not("1w"),
+		not("1kw"),
+		not("1M"),
+		not("2B"),
+		not("3 us"),
+	})
+	// u is US dollars: the same answer as usd, in USD where USD is home.
+	r, _ := Eval("12u", cn)
+	if r.From != "USD" || Plain.Equation(r) != "12 USD = 79.96 CNY" {
+		t.Errorf("12u: %+v", r)
+	}
+	runCases(t, Env{Region: "US", Rates: testRates(t)}, []evalCase{
+		not("12u"),
+		ans("12u + 3u", "15.00 USD"),
+	})
+}
+
 func TestNeedsRates(t *testing.T) {
 	env := Env{Region: "CN"}
 	for _, in := range []string{"100 usd in jpy", "100 美元换人民币", "$12", "¥5000", "¥5000 in usd", "$10 + €5", "10k jpy to cny"} {
@@ -631,6 +705,11 @@ func TestUnitTable(t *testing.T) {
 	}
 	if _, ok := lookup("k"); ok {
 		t.Error("k is a multiplier, not a unit")
+	}
+	for _, n := range []string{"u", "w", "kw"} {
+		if _, ok := lookup(n); ok {
+			t.Errorf("%s is a shorthand after a number, not a unit", n)
+		}
 	}
 	if !strings.Contains(fiatCodes, "TWD") || IsCurrency("BTC") || IsCurrency("XAU") {
 		t.Error("fiat list")

@@ -22,7 +22,7 @@ var zeroDecimals = map[string]bool{
 // currencyNames are the names, symbols and Chinese words for currencies,
 // besides their codes. "¥" is ¥ (CNY or JPY by region).
 var currencyNames = map[string]string{
-	"USD": "$|US$|dollar|dollars|us dollar|us dollars|buck|bucks|美元|美金|美刀",
+	"USD": "$|US$|usdt|dollar|dollars|us dollar|us dollars|buck|bucks|美元|美金|美刀|刀",
 	"CNY": "rmb|yuan|renminbi|chinese yuan|人民币|元|块|块钱|圆",
 	"JPY": "円|yen|japanese yen|日元|日币|日圆",
 	"EUR": "€|euro|euros|欧元",

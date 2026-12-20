@@ -271,6 +271,12 @@ func (p *parser) primary() (value, error) {
 		p.i++
 		p.nums++
 		v := value{r: p.multiplied(new(big.Rat).Set(t.num))}
+		if u := p.peek(); u != nil && u.kind == tWord && !u.space && (u.text == "u" || u.text == "U") {
+			// 12u, 1万u: US dollars; u means them only glued to a number.
+			p.i++
+			v.u = units["USD"]
+			return v, nil
+		}
 		p.attachUnit(&v)
 		return v, nil
 	case tSym: // $12, ¥5000, HK$100
@@ -331,21 +337,36 @@ func (p *parser) primary() (value, error) {
 	return value{}, errSyntax
 }
 
-// multiplied applies the multipliers after a number: 10k, 1万, 3千万.
+// multiplied applies the multipliers after a number: 10k, 1万, 3千万,
+// 1.5w (万), 1kw (千万), 2M usd. The letters count only glued to the
+// number; those that are also units only where the unit can't be meant:
+// K (kelvin) before a unit, M and B (metre, byte) before a currency.
+// Lowercase m stays the metre, and kW is left to kilowatts.
 func (p *parser) multiplied(r *big.Rat) *big.Rat {
 	for {
 		t := p.peek()
 		if t == nil || t.kind != tWord {
 			return r
 		}
-		switch {
-		case t.text == "k" && !t.space:
-		case t.text == "K" && !t.space && p.i+1 < len(p.toks) && p.unitAt(p.i+1):
-		case t.text != "k" && t.text != "K" && multipliers[t.text] != nil:
-		default:
+		m := multipliers[t.text]
+		if m == nil && !t.space {
+			switch t.text {
+			case "k", "w", "W", "kw", "Kw", "KW":
+				m = suffixes[strings.ToLower(t.text)]
+			case "K":
+				if p.unitAt(p.i + 1) {
+					m = suffixes["k"]
+				}
+			case "M", "B", "b":
+				if p.currencyAt(p.i + 1) {
+					m = suffixes[strings.ToLower(t.text)]
+				}
+			}
+		}
+		if m == nil {
 			return r
 		}
-		r.Mul(r, multipliers[strings.ToLower(t.text)])
+		r.Mul(r, m)
 		p.i++
 	}
 }
@@ -353,6 +374,16 @@ func (p *parser) multiplied(r *big.Rat) *big.Rat {
 func (p *parser) unitAt(i int) bool {
 	_, n := p.matchUnit(i)
 	return n > 0
+}
+
+// currencyAt reports whether toks[i:] starts with a currency (or a name
+// that may be one, like pounds).
+func (p *parser) currencyAt(i int) bool {
+	e, n := p.matchUnit(i)
+	if n == 0 {
+		return false
+	}
+	return e.yen || e.u.cat == catCurrency || e.alt != nil && e.alt.cat == catCurrency
 }
 
 // matchUnit reads the unit or currency name at toks[i:] — one to three

@@ -183,10 +183,17 @@ var (
 	}
 	// Fillers after a conversion keyword: "换多少人民币".
 	fillerWords = map[string]bool{"多少": true}
-	// Multipliers after a number: 10k, 1万.
+	// Multipliers after a number: 1万, 3千万, also after a space.
 	multipliers = map[string]*big.Rat{
-		"k": big.NewRat(1000, 1), "百": big.NewRat(100, 1), "千": big.NewRat(1000, 1),
+		"百": big.NewRat(100, 1), "千": big.NewRat(1000, 1),
 		"万": big.NewRat(10000, 1), "亿": big.NewRat(100000000, 1),
+	}
+	// Multipliers glued to a number, by their lowercase: 10k, 1.5w (万),
+	// 1kw (千万), 2M usd, 3B usd. parser.multiplied says when each
+	// applies.
+	suffixes = map[string]*big.Rat{
+		"k": big.NewRat(1000, 1), "w": big.NewRat(10000, 1), "kw": big.NewRat(10000000, 1),
+		"m": big.NewRat(1000000, 1), "b": big.NewRat(1000000000, 1),
 	}
 	constWords = map[string]string{"pi": "pi", "π": "pi", "e": "e", "tau": "tau", "τ": "tau"}
 	funcWords  = map[string]string{
