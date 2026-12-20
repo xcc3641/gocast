@@ -8,7 +8,7 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
-## [Unreleased]
+## [0.3.11] - 2026-12-20
 
 - 计算器认得更多简写：12u、12 USDT、12刀 都是 12 美元；1.5w 是 1.5 万，1kw 是 1 千万（如 1w usd、3.2W 日元 to cny）；货币前的 M、B 是百万、十亿（如 1M usd、2B usd 换人民币）。1m 还是 1 米。
 
