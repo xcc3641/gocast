@@ -734,11 +734,11 @@ func TestHerdrBadgeIcon(t *testing.T) {
 	p, _, _, _ := herdrPanel(t)
 	var herdrW, plainW float32
 	var herdrIcon, rexIcon bool
-	tt := ui.NewTester(func(c *ui.Context) {
-		herdrIcon = p.badgeIconOf(c, herdrBadgeText) != nil
-		rexIcon = p.badgeIconOf(c, rexBadgeText) != nil
-		herdrW = badgeWidth(c, herdrBadgeText, herdrIcon)
-		plainW = badgeWidth(c, herdrBadgeText, false)
+	tt := ui.NewTester(func() {
+		herdrIcon = p.badgeIconOf(herdrBadgeText) != nil
+		rexIcon = p.badgeIconOf(rexBadgeText) != nil
+		herdrW = badgeWidth(herdrBadgeText, herdrIcon)
+		plainW = badgeWidth(herdrBadgeText, false)
 	}, 200, 100)
 	tt.Frame()
 	if !herdrIcon || rexIcon {
@@ -756,17 +756,20 @@ func TestHerdrBadgeIcon(t *testing.T) {
 // or none of them while Rex's, listed, can't be had (design.md 4.4).
 func TestBackendIcons(t *testing.T) {
 	p, tt, _ := updatePrefs(t, "en", pagePresets)
-	if got := p.backendIcons(nil, []string{settings.BackendGocast, settings.BackendHerdr}); len(got) != 2 {
+	// TODO(mygo 1.0): backendIcons reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
+	if got := p.backendIcons([]string{settings.BackendGocast, settings.BackendHerdr}); len(got) != 2 {
 		t.Errorf("Gocast and herdr: %d icons, want 2", len(got))
 	}
 	fakeAppPaths[strings.ToLower(rex.BundleID)] = "/Applications/Rex.app"
 	t.Cleanup(func() { delete(fakeAppPaths, strings.ToLower(rex.BundleID)) })
 	all := []string{settings.BackendGocast, settings.BackendRex, settings.BackendHerdr}
-	if got := p.backendIcons(nil, all); got != nil {
+	// TODO(mygo 1.0): backendIcons reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
+	if got := p.backendIcons(all); got != nil {
 		t.Errorf("Rex's icon not had: %d icons, want none", len(got))
 	}
 	p.g.launcher.clip.icons.put(fileIconKey("/Applications/Rex.app", backendIcon), "/Applications/Rex.app", appIcon())
-	if got := p.backendIcons(nil, all); len(got) != 3 {
+	// TODO(mygo 1.0): backendIcons reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
+	if got := p.backendIcons(all); len(got) != 3 {
 		t.Errorf("Rex's icon had: %d icons, want 3", len(got))
 	}
 	t.Setenv(herdr.EnvAvailable, "1")

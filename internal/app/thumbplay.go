@@ -100,7 +100,8 @@ func fraction(t, d time.Duration) float32 {
 
 // choosePicture plays the picture of pos, just chosen, by the pointer or
 // the keys: the one playing goes still.
-func (p *prefsWindow) choosePicture(c *ui.Context, pos string) {
+func (p *prefsWindow) choosePicture(pos string) {
+	c := ui.Current()
 	p.play = thumbPlay{pos: pos, start: c.Now(), fade: c.Preferences().ReduceMotion}
 }
 
@@ -108,7 +109,8 @@ func (p *prefsWindow) choosePicture(c *ui.Context, pos string) {
 // none): coming to another picture, the one playing goes still; resting
 // thumbRestFor on one not chosen, it plays, once until the pointer leaves
 // it. Not with less motion, where only choosing plays.
-func (p *prefsWindow) restOn(c *ui.Context, pos string) {
+func (p *prefsWindow) restOn(pos string) {
+	c := ui.Current()
 	now := c.Now()
 	if pos != p.restPos {
 		p.restPos, p.restSince, p.restPlayed = pos, now, false
@@ -120,6 +122,7 @@ func (p *prefsWindow) restOn(c *ui.Context, pos string) {
 		return
 	}
 	if wait := thumbRestFor - now.Sub(p.restSince); wait > 0 {
+		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 		c.After(wait)
 		return
 	}
@@ -129,8 +132,10 @@ func (p *prefsWindow) restOn(c *ui.Context, pos string) {
 
 // playOn asks for the frames of the picture playing, and forgets it once
 // played.
-func (p *prefsWindow) playOn(c *ui.Context) {
+func (p *prefsWindow) playOn() {
+	c := ui.Current()
 	if p.play.playing(c.Now()) {
+		// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
 		c.AnimationFrame()
 	} else {
 		p.play = thumbPlay{}

@@ -15,6 +15,7 @@ import (
 
 	"github.com/egoist/mygo/plugins/sfsymbols"
 	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/settings"
@@ -151,16 +152,19 @@ func (p *termPanel) herdrUp() {
 
 // herdrWake asks for the frame that changes what the tab t shows of
 // herdr: the grace over, the pill gone.
-func (p *termPanel) herdrWake(c *ui.Context, t *tab, now time.Time) {
+func (p *termPanel) herdrWake(t *tab, now time.Time) {
+	c := ui.Current()
 	if !p.isHerdrTab(t) {
 		return
 	}
 	if p.herdrDown {
 		if left := p.herdrDownAt.Add(rexGrace).Sub(now); left > 0 {
+			// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 			c.After(left)
 		}
 	}
 	if left := p.herdrPill.Sub(now); left > 0 {
+		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 		c.After(left)
 	}
 }
@@ -354,7 +358,8 @@ func (p *termPanel) retryHerdr() {
 			}
 			ctx, cancel := herdrCtx()
 			defer cancel()
-			_, err := b.view(ctx)
+			// TODO(mygo 1.0): view reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
+			_, err := b.view()
 			return err
 		})
 		p.onMain(func() {
@@ -403,7 +408,8 @@ func (p *termPanel) herdrBack() {
 // copy.md 23.2): as Rex's, but that Gocast doesn't try again by itself,
 // nor copies diagnostics, yet. A tab whose pane another client took
 // over, herdr in reach, says so as its reason: Try Again takes it back.
-func (p *termPanel) herdrEmpty(c *ui.Context, k tokens) {
+func (p *termPanel) herdrEmpty(k tokens) {
+	c := ui.Current()
 	p.herdrSaid = true
 	text := locales.TermHerdrUnreachable()
 	reason := herdrReason(p.herdrErr)
@@ -414,21 +420,25 @@ func (p *termPanel) herdrEmpty(c *ui.Context, k tokens) {
 		p.herdrAnnounced = true
 		c.Announce(strings.TrimSpace(text + " " + reason))
 	}
-	if c.Shortcut(0, ui.KeyEnter) {
+	ui.Shortcut(0, ui.KeyEnter, func() {
 		p.retryHerdr()
-	}
+	})
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("herdr-unreachable")
-	ui.Column(c).Grow(1).Justify(ui.Center).AlignItems(ui.Center).Padding(0, 24).Children(func() {
-		ui.Box(c).Size(28, 28).Center().Margin(0, 0, 12, 0).Children(func() {
-			sfsymbols.Symbol(c, "exclamationmark.triangle").Size(28).Color(k.textOnGlass)
+	ui.Column().Style(style.Grow(1), style.Justify(style.Center), style.Align(style.Center), style.Padding(0, 24)).Children(func() {
+		ui.Box().Style(style.Width(28), style.Height(28), style.Align(style.Center), style.Justify(style.Center), style.Margin(0, 0, 12, 0)).Children(func() {
+			sfsymbols.Symbol("exclamationmark.triangle").Size(28).Color(k.textOnGlass)
 		})
-		ui.Text(c, text).FontSize(13).TextColor(k.text).TextAlign(ui.Center)
+		// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(text).Style(style.FontSize(13), style.TextColor(k.text), style.TextAlign(style.Center))
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if reason != "" {
-			ui.Text(c, reason).FontSize(12).TextColor(k.textOnGlass).TextAlign(ui.Center).MaxLines(2).Margin(4, 0, 0, 0)
+			// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(reason).Style(style.FontSize(12), style.TextColor(k.textOnGlass), style.TextAlign(style.Center), style.MaxLines(2), style.Margin(4, 0, 0, 0))
 		}
-		ui.Row(c).Gap(8).Margin(16, 0, 0, 0).Children(func() {
-			clipButton(c, k, locales.TermRexRetry(), true, p.retryHerdr)
-			clipButton(c, k, locales.TermRexOpenSettings(), false, p.openRexSettings)
+		ui.Row().Style(style.Gap(8), style.Margin(16, 0, 0, 0)).Children(func() {
+			clipButton(k, locales.TermRexRetry(), true, p.retryHerdr)
+			clipButton(k, locales.TermRexOpenSettings(), false, p.openRexSettings)
 		})
 	})
 }
@@ -440,13 +450,15 @@ func (p *termPanel) herdrPillShown(t *tab, now time.Time) bool {
 }
 
 // herdrPillCapsule is 「已重新连上 herdr」, as rexPillCapsule.
-func (p *termPanel) herdrPillCapsule(c *ui.Context, k tokens, card float32) {
+func (p *termPanel) herdrPillCapsule(k tokens, card float32) {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	w, _ := c.Size()
 	room := w - 2*termInset
 	if card > 0 {
 		room -= card + termInset
 	}
-	noticeCapsule(c, k, termInset, termInset, max(room, 160), notice{icon: "checkmark.circle", iconColor: k.textOnGlass, color: k.text, text: locales.TermHerdrReconnected()})
+	noticeCapsule(k, termInset, termInset, max(room, 160), notice{icon: "checkmark.circle", iconColor: k.textOnGlass, color: k.text, text: locales.TermHerdrReconnected()})
 }
 
 // tellHerdrActive keeps in the store which tab the user last had: one of

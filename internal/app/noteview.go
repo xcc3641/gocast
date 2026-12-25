@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"github.com/egoist/mygo/plugins/sfsymbols"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/locales"
@@ -28,45 +29,50 @@ const (
 )
 
 // view draws the window.
-func (n *notesWindow) view(c *ui.Context) {
-	c.SetTheme(themed(c))
-	k := tokensFor(c)
-	c.Root().Background(ui.Transparent)
+func (n *notesWindow) view() {
+	c := ui.Current()
+	c.SetTheme(themed())
+	k := tokensFor()
+	c.Root().Style(s.Background(s.Transparent))
+	// TODO(mygo 1.0): c.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 	n.services = c.Services()
-	n.follow(c, k)
-	n.shortcuts(c)
+	n.follow(k)
+	n.shortcuts()
 	n.findAll()
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	w, h := c.Size()
-	root := ui.Column(c).Fill().Background(glassFill(c, k, terminalTint))
+	root := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(glassFill(k, terminalTint)))
+	// TODO(mygo 1.0): PointerPosition is gone: .OnPointerMove(func(x, y float32) { … }), or X and Y of .OnPointer's ui.PointerEvent
 	n.pointerX, n.pointerY, _ = root.PointerPosition()
 	panelOutline(root, k).Children(func() {
-		n.topBar(c, k)
+		n.topBar(k)
 		if n.find.open && n.cur != nil {
-			n.findBar(c, k)
+			n.findBar(k)
 		}
 		if n.cur != nil && n.cur.failed {
-			n.banner(c, k)
+			n.banner(k)
 		}
 		if n.cur == nil {
-			n.emptyState(c, k)
+			n.emptyState(k)
 		} else {
-			n.editorArea(c, k)
+			n.editorArea(k)
 		}
 		if nt := n.notice; nt != nil {
 			shown := *nt
 			shown.iconColor, shown.color = k.textOnGlass, k.text
-			noticeCapsule(c, k, noteNoticeIn, noteNoticeIn, w-2*noteNoticeIn, shown)
+			noticeCapsule(k, noteNoticeIn, noteNoticeIn, w-2*noteNoticeIn, shown)
 		}
-		n.contents(c, k, w, h)
+		n.contents(k, w, h)
 		if n.browse.open || n.menu.open || n.held {
+			// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 			c.Key("cardBackdrop")
-			n.backdrop(c, notesBarHeight, n.closeCardsBack)
+			n.backdrop(notesBarHeight, n.closeCardsBack)
 		}
 		if n.browse.open {
-			n.browseCard(c, k, w, h)
+			n.browseCard(k, w, h)
 		}
 		if n.menu.open {
-			n.menuCard(c, k)
+			n.menuCard(k)
 		}
 	})
 	if n.say != "" {
@@ -82,35 +88,40 @@ type noteLook struct {
 	zoom   float32
 	k      tokens
 	dark   bool
-	accent ui.Color
-	glass  ui.Color
+	accent s.Color
+	glass  s.Color
 }
 
 // follow follows what the text is styled by: the appearance, the accent
 // and the zoom, which the page is told as they change, live.
-func (n *notesWindow) follow(c *ui.Context, k tokens) {
+func (n *notesWindow) follow(k tokens) {
+	c := ui.Current()
 	dark := c.Theme().Dark
 	base := ui.LightTheme()
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if dark {
 		base = ui.DarkTheme()
 	}
 	n.design = noteLook{zoom: float32(n.g.settings.Zoom()) / 100, k: k, dark: dark, accent: base.WithPreferences(c.Preferences()).Accent,
-		glass: glassFill(c, k, terminalTint)}
+		glass: glassFill(k, terminalTint)}
 	n.restyle()
 }
 
 // shortcuts are the window's keys, Esc, and Return in the empty state:
 // the page leaves the window's keys, which come here with the native
 // UI's.
-func (n *notesWindow) shortcuts(c *ui.Context) {
+func (n *notesWindow) shortcuts() {
+	c := ui.Current()
+	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for _, wk := range windowKeys {
-		if c.Shortcut(wk.mods, wk.key) {
+		ui.Shortcut(wk.mods, wk.key, func() {
 			n.command(wk.key, wk.mods)
-		}
+		})
 	}
-	if c.Shortcut(0, ui.KeyEscape) {
+	ui.Shortcut(0, ui.KeyEscape, func() {
 		n.escape()
-	}
+	})
+	// TODO(mygo 1.0): c.Shortcut is gone: use ui.Shortcut(mods, key, func() { … })
 	if n.cur == nil && !n.browse.open && !n.menu.open && c.Shortcut(0, ui.KeyEnter) {
 		n.newNote()
 	}
@@ -135,45 +146,51 @@ func (n *notesWindow) title() string {
 // card (11.6). The text stops at the bar's bottom (the page starts
 // there), so the bar takes no tint of its own: on the window's one, it is
 // the glass the page lays under the text (editor.css), not a lighter band.
-func (n *notesWindow) topBar(c *ui.Context, k tokens) {
+func (n *notesWindow) topBar(k tokens) {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("topBar")
-	bar := ui.Box(c).Height(notesBarHeight).Shrink(0).DragWindow()
+	bar := ui.Box().Style(s.Height(notesBarHeight), s.NoShrink(true)).DragWindow()
 	bar.Children(func() {
 		pinned := n.cur != nil && n.cur.id != "" && n.store.Pinned(n.cur.id)
-		ui.Row(c).Absolute().Left(noteTitleInset).Right(noteTitleInset).Top(0).Bottom(0).
-			Justify(ui.Center).AlignItems(ui.Center).Gap(4).Children(func() {
+		ui.Row().Style(s.Position(s.Absolute), s.Left(noteTitleInset), s.Right(noteTitleInset), s.Top(0), s.Bottom(0), s.Justify(s.Center), s.Align(s.Center), s.Gap(4)).Children(func() {
 			if pinned {
-				pinGlyph(c, k.textOnGlass).Role(ui.RoleImage).Tooltip(locales.NotesPinnedTip()).Label(locales.NotesPinnedTip())
+				pinGlyph(k.textOnGlass).Role(ui.RoleImage).Tooltip(locales.NotesPinnedTip()).Label(locales.NotesPinnedTip())
 			}
-			title := ui.Text(c, n.title()).FontSize(13).FontWeight(500).TextColor(k.textOnGlass).SingleLine().Shrink(1).Role(ui.RoleHeading)
+			// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			title := ui.Text(n.title()).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(k.textOnGlass), s.SingleLine(true), s.Shrink(1)).Role(ui.RoleHeading)
 			if !pinned {
 				// Cut short, the title fills its box: its text in the
 				// box's middle keeps it in the window's. Pinned, it stays
 				// 4 from its pin, the two one group in the middle.
-				title.TextAlign(ui.Center)
+				// TODO(mygo 1.0): .TextAlign is an attribute now: put s.TextAlign(…) in the element's Style, given a signal or a function of the state
+				title.TextAlign(s.Center)
 			}
 		})
 		if n.browse.open || n.menu.open {
 			c.Key("barBackdrop")
-			n.backdrop(c, 0, n.closeCardsBack) // under the buttons, which act
+			n.backdrop(0, n.closeCardsBack) // under the buttons, which act
 		}
 		// The buttons' row, and the hairline, let the pointer through to
 		// what is under them: the bar, or the backdrop.
-		ui.Row(c).Absolute().Right(10).Top((notesBarHeight - noteButtonSize) / 2).Gap(4).PassThrough().Children(func() {
-			browse := noteButton(c, k, "list.bullet.rectangle", locales.NotesBrowseTip(), n.browse.open).
+		ui.Row().Style(s.Position(s.Absolute), s.Right(10), s.Top((notesBarHeight-noteButtonSize)/2), s.Gap(4)).PassThrough(true).Children(func() {
+			browse := noteButton(k, "list.bullet.rectangle", locales.NotesBrowseTip(), n.browse.open).
 				HasPopup(ui.PopupDialog).Expanded(n.browse.open)
 			if n.cur == nil {
-				browse.Opacity(0.4).AccessDisabled(true) // nothing to browse (design.md 11.8)
+				// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
+				browse.Style(ui.LiveOpacity(0.4)).AccessDisabled(true) // nothing to browse (design.md 11.8)
 			} else {
 				browse.OnClick(func() { n.command(ui.KeyP, ui.Cmd) })
 			}
-			noteButton(c, k, "plus", locales.NotesNewTip(), false).OnClick(func() { n.command(ui.KeyN, ui.Cmd) })
+			noteButton(k, "plus", locales.NotesNewTip(), false).OnClick(func() { n.command(ui.KeyN, ui.Cmd) })
 			// The actions menu, which hangs under it (11.7, copy.md 16.5b).
-			noteButton(c, k, "ellipsis", locales.NotesActionsTip(), n.menu.open).Label(locales.FooterActions()).
+			noteButton(k, "ellipsis", locales.NotesActionsTip(), n.menu.open).Label(locales.FooterActions()).
 				HasPopup(ui.PopupMenu).Expanded(n.menu.open).OnClick(func() { n.command(ui.KeyK, ui.Cmd) })
 		})
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if n.scrolled {
-			ui.Box(c).Absolute().Left(0).Right(0).Bottom(0).Height(1).Background(k.hairline).AccessHidden(true).PassThrough()
+			// TODO(mygo 1.0): .Background(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(0), s.Height(1), s.Background(k.hairline)).AccessHidden(true).PassThrough(true)
 		}
 	})
 }
@@ -184,8 +201,9 @@ func (n *notesWindow) topBar(c *ui.Context, k tokens) {
 // bar, which would move the window (design.md 11.6, 11.7). The page,
 // native under the window's UI, takes the pointer wherever nothing
 // painted over it does: the box covers it.
-func (n *notesWindow) backdrop(c *ui.Context, top float32, close func()) {
-	e := ui.Box(c).Absolute().Left(0).Right(0).Top(top).Bottom(0).AccessHidden(true)
+func (n *notesWindow) backdrop(top float32, close func()) {
+	e := ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(top), s.Bottom(0)).AccessHidden(true)
+	// TODO(mygo 1.0): PressedButton is gone: read Button of .OnPointer's ui.PointerEvent
 	if _, ok := e.PressedButton(); ok {
 		close()
 	}
@@ -209,8 +227,8 @@ const (
 // pinGlyph draws the pin in a box as wide as its ink, not the symbol's
 // square, whose empty sides doubled the 4 between pin and title and moved
 // a pinned title 14 rather than 10 (design.md 11.6).
-func pinGlyph(c *ui.Context, col ui.Color) ui.Element {
-	e := ui.Box(c).Size(pinInkW, pinSize).Shrink(0)
+func pinGlyph(col s.Color) ui.Element {
+	e := ui.Box().Style(s.Width(pinInkW), s.Height(pinSize), s.NoShrink(true))
 	e.Draw(func(p *ui.Painter, r ui.Rect) {
 		box := ui.Rect{X: r.X + (r.W-pinSize)/2, Y: r.Y + (r.H-pinSize)/2, W: pinSize, H: pinSize}
 		px := int(math.Ceil(float64(pinSize * max(p.Scale(), 1))))
@@ -223,17 +241,19 @@ func pinGlyph(c *ui.Context, col ui.Color) ui.Element {
 
 // noteButton is roundButton at the top bar's 28 (design.md 11.3), or the
 // find bar's 24 with a symbol of 12.
-func noteButton(c *ui.Context, k tokens, symbol, tip string, on bool) ui.Element {
-	return roundButtonSized(c, k, symbol, tip, on, noteButtonSize, 14)
+func noteButton(k tokens, symbol, tip string, on bool) ui.Element {
+	return roundButtonSized(k, symbol, tip, on, noteButtonSize, 14)
 }
 
-func roundButtonSized(c *ui.Context, k tokens, symbol, tip string, on bool, size, symbolSize float32) ui.Element {
-	b := ui.Box(c).Size(size, size).Radius(size / 2).Center().Shrink(0).
+func roundButtonSized(k tokens, symbol, tip string, on bool, size, symbolSize float32) ui.Element {
+	b := ui.Box().Style(s.Width(size), s.Height(size), s.Radius(size/2), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true)).
 		Role(ui.RoleButton).Label(tip).Tooltip(tip)
+	// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
 	if on || b.Pressed() {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(k.selection)
 	}
-	b.Children(func() { sfsymbols.Symbol(c, symbol).Size(symbolSize).Color(k.textOnGlass) })
+	b.Children(func() { sfsymbols.Symbol(symbol).Size(symbolSize).Color(k.textOnGlass) })
 	return b
 }
 
@@ -248,18 +268,19 @@ func roundButtonSized(c *ui.Context, k tokens, symbol, tip string, on bool, size
 // height, less the outline's 0.5 twice, the top bar's 44 and this), or
 // the web view, rounded down, leaves a line of the bare material, which
 // nothing paints, under the text.
-func (n *notesWindow) editorArea(c *ui.Context, k tokens) {
-	ui.Column(c).Grow(1).Shrink(1).AlignItems(ui.Stretch).Padding(0, 0, notePadBottom-notePadTop, 0).Children(func() {
+func (n *notesWindow) editorArea(k tokens) {
+	ui.Column().Style(s.Grow(1), s.Shrink(1), s.Align(s.Stretch), s.Padding(0, 0, notePadBottom-notePadTop, 0)).Children(func() {
 		var e ui.Element
+		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		switch {
 		case n.web != nil:
-			e = ui.WebView(c, n.web).Grow(1).Shrink(1).MinHeight(0)
+			e = ui.WebView(n.web).Style(s.Grow(1), s.Shrink(1), s.MinHeight(0))
 		case n.testPage != nil:
 			// Placed as the web view is, for tests to see where it takes
 			// the pointer (ui.Tester.WebViewAt).
-			e = ui.NativeView(c, n.testPage).Grow(1).Shrink(1).MinHeight(0)
+			e = ui.NativeView(n.testPage).Style(s.Grow(1), s.Shrink(1), s.MinHeight(0))
 		default:
-			e = ui.Box(c).Grow(1).Shrink(1).MinHeight(0)
+			e = ui.Box().Style(s.Grow(1), s.Shrink(1), s.MinHeight(0))
 		}
 		n.toc.ed = e.Bounds()
 		if n.focusText && !n.browse.open && !n.menu.open && !n.find.focus {
@@ -276,46 +297,57 @@ func (n *notesWindow) editorArea(c *ui.Context, k tokens) {
 
 // findBar draws the find bar (design.md 11.4): the field, the count, the
 // buttons Previous, Next and Close.
-func (n *notesWindow) findBar(c *ui.Context, k tokens) {
+func (n *notesWindow) findBar(k tokens) {
+	c := ui.Current()
 	f := &n.find
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("findBar")
 	// 12 from the window's edges, the outline's width in them.
-	ui.Row(c).Height(findBarHeight).Shrink(0).Padding(0, 12-panelBorderWidth).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Row(c).Height(26).Radius(7).Background(k.keycap).Grow(1).Shrink(1).Padding(0, 8).Gap(6).AlignItems(ui.Center).Children(func() {
-			sfsymbols.Symbol(c, "magnifyingglass").Size(12).Color(k.textOnGlass)
-			in := ui.TextInputBase(c, &f.query).Bind(&f.input).Grow(1).FontSize(13).
-				Placeholder(locales.NotesFindPlaceholder()).Label(locales.NotesFindPlaceholder()).
-				OnTextKey(n.findKey)
+	ui.Row().Style(s.Height(findBarHeight), s.NoShrink(true), s.Padding(0, 12-panelBorderWidth), s.Gap(8), s.Align(s.Center)).Children(func() {
+		// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Row().Style(s.Height(26), s.Radius(7), s.Background(k.keycap), s.Grow(1), s.Shrink(1), s.Padding(0, 8), s.Gap(6), s.Align(s.Center)).Children(func() {
+			sfsymbols.Symbol("magnifyingglass").Size(12).Color(k.textOnGlass)
+			// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep f.query in a *ui.Signal and pass it
+			// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+			in := ui.TextInputBase(&f.query).
+				Placeholder(locales.NotesFindPlaceholder()).
+				OnTextKey(n.findKey).Bind(&f.input).Style(s.Grow(1), s.FontSize(13)).
+				Label(locales.NotesFindPlaceholder())
+
 			f.composing = in.Composing()
+			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 			if in.Changed() {
 				f.match = 0
 				n.findAll()
 			}
 			if f.focus {
 				f.focus = false
+				// TODO(mygo 1.0): .Focus() gives the focus once and returns nothing in 1.0 (called every frame, it kept it): in a view, .AutoFocus(); from a handler, el.Focus()
 				in.Focus()
 			}
 		})
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if f.query != "" && f.counted {
 			if f.count == 0 {
-				ui.Text(c, locales.NotesFindNone()).FontSize(12).TextColor(k.danger).SingleLine().Shrink(0).Role(ui.RoleStatus)
+				// TODO(mygo 1.0): .TextColor(k.danger) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(locales.NotesFindNone()).Style(s.FontSize(12), s.TextColor(k.danger), s.SingleLine(true), s.NoShrink(true)).Role(ui.RoleStatus)
 			} else {
 				i, all := strconv.Itoa(f.match+1), strconv.Itoa(f.count)
-				ui.Text(c, locales.NotesFindCount(i, all)).FontSize(12).TextColor(k.textOnGlass).FontFeatures("tnum").
-					SingleLine().Shrink(0).Label(locales.NotesFindCountSpoken(i, all))
+				// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(locales.NotesFindCount(i, all)).Style(s.FontSize(12), s.TextColor(k.textOnGlass), s.FontFeatures("tnum"), s.SingleLine(true), s.NoShrink(true)).Label(locales.NotesFindCountSpoken(i, all))
 			}
 		}
 		// ↑ 2 ↓, then 4 to ✕: in a row of their own, out of the bar's 8.
-		ui.Row(c).Gap(2).Shrink(0).Children(func() {
-			findButton(c, k, "chevron.up", locales.NotesFindPrevious()).OnClick(func() { n.stepFind(-1) })
-			findButton(c, k, "chevron.down", locales.NotesFindNext()).OnClick(func() { n.stepFind(1) })
-			findButton(c, k, "xmark", locales.NotesFindClose()).Margin(0, 0, 0, 2).OnClick(n.closeFind)
+		ui.Row().Style(s.Gap(2), s.NoShrink(true)).Children(func() {
+			findButton(k, "chevron.up", locales.NotesFindPrevious()).OnClick(func() { n.stepFind(-1) })
+			findButton(k, "chevron.down", locales.NotesFindNext()).OnClick(func() { n.stepFind(1) })
+			findButton(k, "xmark", locales.NotesFindClose()).Style(s.Margin(0, 0, 0, 2)).OnClick(n.closeFind)
 		})
 	})
 }
 
-func findButton(c *ui.Context, k tokens, symbol, tip string) ui.Element {
-	return roundButtonSized(c, k, symbol, tip, false, findButtonSize, 12)
+func findButton(k tokens, symbol, tip string) ui.Element {
+	return roundButtonSized(k, symbol, tip, false, findButtonSize, 12)
 }
 
 // findKey takes the find field's keys: Return the next match, Shift-Return
@@ -339,23 +371,29 @@ func (n *notesWindow) findKey(key ui.TextKey) bool {
 }
 
 // banner draws the block of a note not saved (design.md 11.5).
-func (n *notesWindow) banner(c *ui.Context, k tokens) {
+func (n *notesWindow) banner(k tokens) {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("saveFailed")
-	ui.Row(c).Margin(4, 8, 0, 8).Radius(12).Background(k.keycap).Padding(10, 14).AlignItems(ui.Center).Shrink(0).
+	// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Row().Style(s.Margin(4, 8, 0, 8), s.Radius(12), s.Background(k.keycap), s.Padding(10, 14), s.Align(s.Center), s.NoShrink(true)).
 		Role(ui.RoleGroup).Label(locales.NotesSaveFailed()).Children(func() {
-		sfsymbols.Symbol(c, "exclamationmark.triangle.fill").Size(16).Color(k.danger)
-		ui.Text(c, locales.NotesSaveFailed()).FontSize(13).TextColor(k.text).Grow(1).Shrink(1).Margin(0, 16, 0, 10)
-		clipButton(c, k, locales.NotesTryAgain(), true, n.retry).Shrink(0)
+		sfsymbols.Symbol("exclamationmark.triangle.fill").Size(16).Color(k.danger)
+		// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.NotesSaveFailed()).Style(s.FontSize(13), s.TextColor(k.text), s.Grow(1), s.Shrink(1), s.Margin(0, 16, 0, 10))
+		clipButton(k, locales.NotesTryAgain(), true, n.retry).Style(s.NoShrink(true))
 	})
 }
 
 // emptyState is the window with no notes, the last deleted (design.md
 // 11.8).
-func (n *notesWindow) emptyState(c *ui.Context, k tokens) {
-	ui.Column(c).Grow(1).Justify(ui.Center).AlignItems(ui.Center).Padding(0, 24, notesBarHeight, 24).Children(func() {
-		sfsymbols.Symbol(c, "note.text").Size(28).Color(k.textOnGlass).Margin(0, 0, 12, 0)
-		ui.Text(c, locales.NotesEmptyTitle()).FontSize(14).FontWeight(500).TextColor(k.text).TextAlign(ui.Center)
-		ui.Text(c, locales.NotesEmptyBody()).FontSize(13).TextColor(k.textOnGlass).TextAlign(ui.Center).Margin(8, 0, 0, 0)
-		clipButton(c, k, locales.NotesNewItem(), true, n.newNote).Margin(16, 0, 0, 0)
+func (n *notesWindow) emptyState(k tokens) {
+	ui.Column().Style(s.Grow(1), s.Justify(s.Center), s.Align(s.Center), s.Padding(0, 24, notesBarHeight, 24)).Children(func() {
+		sfsymbols.Symbol("note.text").Size(28).Color(k.textOnGlass).Margin(0, 0, 12, 0)
+		// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.NotesEmptyTitle()).Style(s.FontSize(14), s.FontWeight(500), s.TextColor(k.text), s.TextAlign(s.Center))
+		// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.NotesEmptyBody()).Style(s.FontSize(13), s.TextColor(k.textOnGlass), s.TextAlign(s.Center), s.Margin(8, 0, 0, 0))
+		clipButton(k, locales.NotesNewItem(), true, n.newNote).Style(s.Margin(16, 0, 0, 0))
 	})
 }

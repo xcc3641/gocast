@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // noteFind is the find bar's state.
 type noteFind struct {
 	open  bool

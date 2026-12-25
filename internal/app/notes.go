@@ -122,6 +122,7 @@ func (d *noteDoc) dirty() bool {
 	return d.ver != d.saved && !(d.id == "" && d.text == "")
 }
 
+// TODO(mygo 1.0): ui.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 // notesWindow is the notes window.
 type notesWindow struct {
 	g     *gocast
@@ -271,6 +272,7 @@ func (n *notesWindow) hold() {
 // redraw draws the window again, for state changed outside a frame.
 func (n *notesWindow) redraw() {
 	if n.win != nil {
+		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 		n.win.Invalidate()
 	}
 }
@@ -347,6 +349,7 @@ func (n *notesWindow) show() {
 	n.win.SetBounds(n.frame())
 	n.win.Show()
 	n.win.Focus()
+	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
 	n.win.Invalidate()
 }
 

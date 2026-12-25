@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/locales"
@@ -158,7 +159,8 @@ func (n *notesWindow) tocShows(w float32) bool {
 
 // contents draws the dashes and the card (design.md 11.4a) in a window
 // w by h.
-func (n *notesWindow) contents(c *ui.Context, k tokens, w, h float32) {
+func (n *notesWindow) contents(k tokens, w, h float32) {
+	c := ui.Current()
 	t := &n.toc
 	if !n.tocShows(w) {
 		n.closeToc()
@@ -194,17 +196,23 @@ func (n *notesWindow) contents(c *ui.Context, k tokens, w, h float32) {
 		// Opened as a menu, by a click: a press elsewhere closes the card,
 		// and only that. Opened as the pointer rests, the page under keeps
 		// its clicks and scrolling.
+		// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 		c.Key("tocBackdrop")
-		n.backdrop(c, notesBarHeight, func() {
+		n.backdrop(notesBarHeight, func() {
 			n.closeToc()
 			n.redraw()
 		})
 	}
 	c.Key("tocDashes")
-	zone := ui.Box(c).Absolute().Right(0).Top(top-tocZonePad).Size(zoneW, dashesH+2*tocZonePad).
+	// TODO(mygo 1.0): .Top(top - tocZonePad) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Size(zoneW) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	zone := ui.Box().Style(s.Position(s.Absolute), s.Right(0), s.Top(top-tocZonePad), s.Width(zoneW), s.Height(dashesH+2*tocZonePad)).
 		Role(ui.RoleButton).Label(label).HasPopup(ui.PopupDialog).Expanded(t.open).KeepFocus()
 	if !reduce {
+		// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 		fade := &ui.Motion{Opacity: 0}
+		// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+		// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
 		zone.Transition(ui.ElementTransition{Enter: fade, Exit: fade, Duration: tocTypeFade, Colors: true})
 	}
 	zone.OnClick(func() {
@@ -212,18 +220,22 @@ func (n *notesWindow) contents(c *ui.Context, k tokens, w, h float32) {
 		t.byClick = true
 	})
 	zone.Children(func() {
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for i, hd := range heads[:shown] {
 			color := k.textOnGlass.Alpha(0.45)
 			if i == cur {
 				color = k.text
 			}
-			ui.Box(c).Absolute().Right(tocRight).Top(tocZonePad+float32(i)*pitch).
-				Size(tocDashLen[min(max(hd.Level, 1), 3)], tocDashH).Radius(1).Background(color).AccessHidden(true)
+			// TODO(mygo 1.0): .Top(tocZonePad + float32(i)*pitch) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Size(tocDashLen[min(max(hd.Level, 1), 3)]) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Background(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(s.Position(s.Absolute), s.Right(tocRight), s.Top(tocZonePad+float32(i)*pitch), s.Width(tocDashLen[min(max(hd.Level, 1), 3)]), s.Height(tocDashH), s.Radius(1), s.Background(color)).AccessHidden(true)
 		}
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	hot := zone.Hovered()
 	if t.open {
-		if n.tocCard(c, k, w, h, top, cur) {
+		if n.tocCard(k, w, h, top, cur) {
 			hot = true
 		}
 	}
@@ -246,7 +258,8 @@ func (n *notesWindow) contents(c *ui.Context, k tokens, w, h float32) {
 // tocCard draws the card of the headings, cur the current, its top 6
 // above the first dash's (top), and reports whether the pointer is over
 // it.
-func (n *notesWindow) tocCard(c *ui.Context, k tokens, w, h, top float32, cur int) bool {
+func (n *notesWindow) tocCard(k tokens, w, h, top float32, cur int) bool {
+	c := ui.Current()
 	t := &n.toc
 	heads := t.heads
 	high := 3
@@ -264,44 +277,55 @@ func (n *notesWindow) tocCard(c *ui.Context, k tokens, w, h, top float32, cur in
 		if i == cur {
 			weight = 500
 		}
-		tw, _ := c.MeasureText(0, ui.Span{Text: texts[i], Size: 13, Weight: weight})
+		// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
+		tw, _ := c.MeasureText(0, ui.Span{Text: texts[i], Style: s.Of(s.FontSize(13), s.FontWeight(s.Weight(weight)))})
 		widest = max(widest, tocRowPad+float32(hd.Level-high)*tocIndent+tw+tocRowPad)
 	}
 	width := min(max(widest+2*tocCardPad+2, tocCardMinW), tocCardMaxW, w-tocCardInsetW)
 	maxH := h - top - tocCardBelow
+	// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
+	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 	tr := ui.ElementTransition{Enter: &ui.Motion{Opacity: 0, Scale: 0.98}, Exit: &ui.Motion{Opacity: 0}, Duration: tocCardIn, ExitDuration: tocCardOut}
 	if c.Preferences().ReduceMotion {
 		tr.Enter = &ui.Motion{Opacity: 0}
 	}
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("tocCard")
-	card := popupMenu(c, k, 1, 0).Top(top - tocCardPad).Right(tocRight).Width(width).MaxHeight(maxH).
+	// TODO(mygo 1.0): .Width(width) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+	card := popupMenu(k, 1, 0).Style(s.Top(top-tocCardPad), s.Right(tocRight), s.Width(width), s.MaxHeight(maxH)).
 		Transition(tr).Role(ui.RoleGroup).Label(locales.NotesContentsLabel(len(heads)))
 	scrollTo := t.scrollTo
 	t.scrollTo = false
 	card.Children(func() {
-		ui.Scroll(c).Shrink(1).Children(func() {
-			ui.Column(c).Padding(tocCardPad).Children(func() {
+		ui.ScrollView().Style(s.Shrink(1)).Children(func() {
+			ui.Column().Style(s.Padding(tocCardPad)).Children(func() {
 				for i, hd := range heads {
-					n.tocRow(c, k, i, hd, texts[i], high, i == cur, scrollTo)
+					n.tocRow(k, i, hd, texts[i], high, i == cur, scrollTo)
 				}
 			})
 		})
 	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	return card.Hovered()
 }
 
 // tocRow draws heading i's row.
-func (n *notesWindow) tocRow(c *ui.Context, k tokens, i int, hd NotesHead, text string, high int, cur, scrollTo bool) {
+func (n *notesWindow) tocRow(k tokens, i int, hd NotesHead, text string, high int, cur, scrollTo bool) {
+	c := ui.Current()
 	level := strconv.Itoa(hd.Level)
 	label := locales.NotesContentsItem(text, level)
 	if cur {
 		label = locales.NotesContentsItemCurrent(text, level)
 	}
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key(i)
-	row := ui.Row(c).Height(tocRowH).Shrink(0).Radius(8).AlignItems(ui.Center).
-		Padding(0, tocRowPad, 0, tocRowPad+float32(hd.Level-high)*tocIndent).
+	// TODO(mygo 1.0): .Padding(tocRowPad + float32(hd.Level-high)*tocIndent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(s.Height(tocRowH), s.NoShrink(true), s.Radius(8), s.Align(s.Center), s.Padding(0, tocRowPad, 0, tocRowPad+float32(hd.Level-high)*tocIndent)).
 		Role(ui.RoleButton).Label(label).KeepFocus()
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if row.Hovered() {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		row.Background(k.selection)
 	}
 	row.OnClick(func() { n.jumpTo(i) })
@@ -313,9 +337,11 @@ func (n *notesWindow) tocRow(c *ui.Context, k tokens, i int, hd NotesHead, text 
 		}
 	}
 	row.Children(func() {
-		ui.Text(c, text).FontSize(13).FontWeight(weight).TextColor(color).SingleLine().Shrink(1).AccessHidden(true)
+		// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(text).Style(s.FontSize(13), s.FontWeight(s.Weight(weight)), s.TextColor(color), s.SingleLine(true), s.Shrink(1)).AccessHidden(true)
 	})
 	if cur && scrollTo {
+		// TODO(mygo 1.0): .ScrollIntoView takes ui.ScrollIntoViewOptions{Align: …} in 1.0 (zero: as little as shows it) and returns nothing
 		row.ScrollIntoView()
 	}
 }

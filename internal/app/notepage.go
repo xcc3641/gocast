@@ -21,7 +21,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/style"
 
 	"gocast/internal/notes"
 	"gocast/locales"
@@ -383,9 +383,9 @@ func (n *notesWindow) restyle() {
 	}
 	d := n.design
 	k := d.k
-	link, quote, copyFill := ui.Hex("#0068DA"), ui.RGBA(0, 0, 0, 0.15), ui.RGBA(255, 255, 255, 0.85)
+	link, quote, copyFill := style.Hex("#0068DA"), style.RGBA(0, 0, 0, 0.15), style.RGBA(255, 255, 255, 0.85)
 	if d.dark {
-		link, quote, copyFill = ui.Hex("#419CFF"), ui.RGBA(255, 255, 255, 0.22), ui.RGBA(255, 255, 255, 0.10)
+		link, quote, copyFill = style.Hex("#419CFF"), style.RGBA(255, 255, 255, 0.22), style.RGBA(255, 255, 255, 0.10)
 	}
 	s := pageStyle{
 		Dark: d.dark,
@@ -433,7 +433,7 @@ func sameStyle(a, b pageStyle) bool {
 }
 
 // cssColor is c as CSS writes it.
-func cssColor(c ui.Color) string {
+func cssColor(c style.Color) string {
 	if c.A == 255 {
 		return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B)
 	}

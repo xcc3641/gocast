@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/rex"
@@ -54,8 +55,10 @@ func (p *termPanel) badgeShown(t *tab, hints, covered bool) string {
 // badgeWidth is the width of the badge that says text: its text's and its
 // padding, and, with icon, its icon's and the gap after it in place of
 // the padding left.
-func badgeWidth(c *ui.Context, text string, icon bool) float32 {
-	w, _ := c.MeasureText(0, ui.Span{Text: text, Size: badgeTextSize, Weight: 500})
+func badgeWidth(text string, icon bool) float32 {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
+	w, _ := c.MeasureText(0, ui.Span{Text: text, Style: style.Of(style.FontSize(badgeTextSize), style.FontWeight(500))})
 	w = float32(math.Ceil(float64(w))) + 2*badgePadX
 	if icon {
 		w += badgeIconPad + badgeIcon + badgeIconGap - badgePadX
@@ -98,14 +101,17 @@ func (p *termPanel) tabLabel(t *tab, title string) string {
 // Rex's app icon, while the system has it, or herdr's mark, which Gocast
 // carries, original, without an outline (design.md 4.4); nil for none,
 // the badge then its text alone.
-func (p *termPanel) badgeIconOf(c *ui.Context, text string) func() {
+func (p *termPanel) badgeIconOf(text string) func() {
 	switch text {
 	case rexBadgeText:
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if b := p.rexBadgeIcon(); b != nil {
-			return func() { ui.Image(c, b).Size(badgeIcon, badgeIcon).Shrink(0).AccessHidden(true) }
+			return func() {
+				ui.Image(b).Style(style.Width(badgeIcon), style.Height(badgeIcon), style.NoShrink(true)).AccessHidden(true)
+			}
 		}
 	case herdrBadgeText:
-		return func() { herdrMark(c, badgeIcon, badgeHerdrMark, badgeHerdrRadius, false) }
+		return func() { herdrMark(badgeIcon, badgeHerdrMark, badgeHerdrRadius, false) }
 	}
 	return nil
 }
@@ -118,12 +124,16 @@ func (p *termPanel) badgeIconOf(c *ui.Context, text string) func() {
 // terminal under it. It fades away as its bottom right pane shows text
 // or the cursor under it, or the pointer comes within badgeNear of it,
 // and back as they go; it comes and goes with its tab, without fading.
-func (p *termPanel) badge(c *ui.Context, k tokens, t *tab, text string, w float32, icon func()) {
+func (p *termPanel) badge(k tokens, t *tab, text string, w float32, icon func()) {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("rex-badge-" + strconv.Itoa(t.key))
 	// Round the badge, badgeNear wider each side: where the pointer fades it.
-	near := ui.Box(c).Absolute().Right(termInset - badgeNear).Bottom(termInset - badgeNear).Padding(badgeNear).
+	near := ui.Box().Style(style.Position(style.Absolute), style.Right(termInset-badgeNear), style.Bottom(termInset-badgeNear), style.Padding(badgeNear)).
 		AccessHidden(true).IgnoreInput(true)
+	// TODO(mygo 1.0): PointerPosition is gone: .OnPointerMove(func(x, y float32) { … }), or X and Y of .OnPointer's ui.PointerEvent
 	_, _, over := near.PointerPosition()
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	ww, wh := c.Size()
 	at := ui.Rect{X: ww - termInset - w, Y: wh - termInset - badgeH, W: w, H: badgeH}
 	p.badgeFaded = over || p.badgeCovers(t, at)
@@ -137,25 +147,31 @@ func (p *termPanel) badge(c *ui.Context, k tokens, t *tab, text string, w float3
 		if icon != nil {
 			left = badgeIconPad
 		}
-		pill := ui.Row(c).Width(w).Height(badgeH).Radius(badgeH/2).Padding(0, badgePadX-badgeStroke, 0, left-badgeStroke).
-			Gap(badgeIconGap).Center()
+		pill := ui.Row().Style(style.Width(w), style.Height(badgeH), style.Radius(badgeH/2), style.Padding(0, badgePadX-badgeStroke, 0, left-badgeStroke), style.Gap(badgeIconGap), style.Align(style.Center), style.Justify(style.Center))
 		color := k.textOnGlass
 		if k.overlay.A > 0 {
 			// The Ghostty look's: its surface, outlined, the gray text.
+			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			pill.Background(k.surface).Border(badgeStroke, k.capsuleBorder)
 			color = k.textSecondary
 		} else {
 			// The capsules' glass and outline, without their shadow. Its
 			// tint alone, over the panel's glass: the system's glass, a
 			// view of its own under the window, would not fade with it.
-			pill.Background(glassFill(c, k, searchTint)).Border(badgeStroke, k.capsuleBorder)
+			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+			pill.Background(glassFill(k, searchTint)).Border(badgeStroke, k.capsuleBorder)
 		}
 		// The icon fades with the rest, all of it at once.
-		pill.Opacity(pill.Animate("fade", target, badgeFade)).Children(func() {
+		// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
+		pill.Style(ui.LiveOpacity(pill.Animate("fade", target, badgeFade))).Children(func() {
 			if icon != nil {
 				icon()
 			}
-			ui.Text(c, text).FontSize(badgeTextSize).FontWeight(500).TextColor(color).SingleLine()
+			// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(text).Style(style.FontSize(badgeTextSize), style.FontWeight(500), style.TextColor(color), style.SingleLine(true))
 		})
 	})
 }

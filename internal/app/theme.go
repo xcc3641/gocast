@@ -2,6 +2,7 @@ package app
 
 import (
 	"github.com/egoist/mygo/plugins/terminal"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -9,38 +10,38 @@ import (
 // by the search panel, the floating terminal and Settings. The components
 // drawn with them are in kit.go.
 type tokens struct {
-	text, textSecondary, textOnGlass ui.Color
-	selection, hairline, keycap      ui.Color
-	surface, groupFill               ui.Color
+	text, textSecondary, textOnGlass s.Color
+	selection, hairline, keycap      s.Color
+	surface, groupFill               s.Color
 	// cardFill is the calculator's card, not chosen (design.md 2.3a), and
 	// the small boxes of Settings, its search field and paths (4.3).
-	cardFill ui.Color
+	cardFill s.Color
 	// hover is a Settings tab under the pointer (design.md 4.2).
-	hover ui.Color
+	hover s.Color
 	// glassTint is laid over the system's glass by both glass windows,
 	// at their own alpha (searchTint, terminalTint): the glass turns
 	// mid-gray over a dark desktop in light mode (and over a light one in
 	// dark mode), too close to textSecondaryOnGlass; the tint keeps it
 	// light, or dark (design.md 1.2). Opaque here.
-	glassTint ui.Color
+	glassTint s.Color
 	// panelBorder outlines the glass windows, capsuleBorder the capsules
 	// floating in them; panelShadow is the windows' shadow.
-	panelBorder, capsuleBorder, panelShadow ui.Color
-	danger, warning                         ui.Color
+	panelBorder, capsuleBorder, panelShadow s.Color
+	danger, warning                         s.Color
 	// destructive is the system's red, for an action that can't be undone
 	// in a menu (the search panel's Uninstall…, design.md 2.5c).
-	destructive ui.Color
-	success     ui.Color // the system's green
+	destructive s.Color
+	success     s.Color // the system's green
 	// scrim dims the panel under a card that asks (the clipboard view's
 	// clear confirmation): thicker in dark mode, where 0.12 doesn't show.
-	scrim ui.Color
+	scrim s.Color
 	// keycapText is the label of a keycap: textOnGlass, but on the
 	// floating terminal's Ghostty look (design.md 3.3b).
-	keycapText ui.Color
+	keycapText s.Color
 	// overlay, where set, fills the capsules, cards and popup menus
 	// floating over a window, opaque, instead of the glass: the floating
 	// terminal's Ghostty look (design.md 3.3b, overlaid). Unset elsewhere.
-	overlay ui.Color
+	overlay s.Color
 }
 
 // The alpha of glassTint over each glass window (design.md 1.2): the
@@ -51,7 +52,8 @@ const (
 	terminalTint = 0.88
 )
 
-func tokensFor(c *ui.Context) tokens {
+func tokensFor() tokens {
+	c := ui.Current()
 	return tokensOf(c.Theme().Dark, c.Preferences().HighContrast)
 }
 
@@ -59,38 +61,38 @@ func tokensOf(dark, highContrast bool) tokens {
 	var k tokens
 	if dark {
 		k = tokens{
-			text: ui.Hex("#F5F5F7"), textSecondary: ui.Hex("#A1A1A6"), textOnGlass: ui.Hex("#AEAEB2"),
-			selection: ui.RGBA(255, 255, 255, 0.10), hairline: ui.RGBA(255, 255, 255, 0.10), keycap: ui.RGBA(255, 255, 255, 0.10),
-			surface: ui.Hex("#1C1C1E"), groupFill: ui.Hex("#2C2C2E"), cardFill: ui.RGBA(255, 255, 255, 0.05),
-			hover:       ui.RGBA(255, 255, 255, 0.06),
-			glassTint:   ui.Hex("#1C1C1E"),
-			panelBorder: ui.RGBA(255, 255, 255, 0.18), capsuleBorder: ui.RGBA(255, 255, 255, 0.12),
-			panelShadow: ui.RGBA(0, 0, 0, 0.55),
-			danger:      ui.Hex("#FF6961"), warning: ui.Hex("#FFB340"), success: ui.Hex("#30D158"),
-			destructive: ui.Hex("#FF453A"),
-			scrim:       ui.RGBA(0, 0, 0, 0.30),
+			text: s.Hex("#F5F5F7"), textSecondary: s.Hex("#A1A1A6"), textOnGlass: s.Hex("#AEAEB2"),
+			selection: s.RGBA(255, 255, 255, 0.10), hairline: s.RGBA(255, 255, 255, 0.10), keycap: s.RGBA(255, 255, 255, 0.10),
+			surface: s.Hex("#1C1C1E"), groupFill: s.Hex("#2C2C2E"), cardFill: s.RGBA(255, 255, 255, 0.05),
+			hover:       s.RGBA(255, 255, 255, 0.06),
+			glassTint:   s.Hex("#1C1C1E"),
+			panelBorder: s.RGBA(255, 255, 255, 0.18), capsuleBorder: s.RGBA(255, 255, 255, 0.12),
+			panelShadow: s.RGBA(0, 0, 0, 0.55),
+			danger:      s.Hex("#FF6961"), warning: s.Hex("#FFB340"), success: s.Hex("#30D158"),
+			destructive: s.Hex("#FF453A"),
+			scrim:       s.RGBA(0, 0, 0, 0.30),
 		}
 	} else {
 		k = tokens{
-			text: ui.Hex("#1D1D1F"), textSecondary: ui.Hex("#6E6E73"), textOnGlass: ui.Hex("#505054"),
-			selection: ui.RGBA(0, 0, 0, 0.08), hairline: ui.RGBA(0, 0, 0, 0.10), keycap: ui.RGBA(0, 0, 0, 0.06),
-			surface: ui.Hex("#FFFFFF"), groupFill: ui.Hex("#F5F5F7"), cardFill: ui.RGBA(0, 0, 0, 0.04),
-			hover:       ui.RGBA(0, 0, 0, 0.04),
-			glassTint:   ui.Hex("#F6F6F8"),
-			panelBorder: ui.RGBA(0, 0, 0, 0.18), capsuleBorder: ui.RGBA(0, 0, 0, 0.08),
-			panelShadow: ui.RGBA(0, 0, 0, 0.30),
-			danger:      ui.Hex("#D70015"), warning: ui.Hex("#A05A00"), success: ui.Hex("#34C759"),
-			destructive: ui.Hex("#FF3B30"),
-			scrim:       ui.RGBA(0, 0, 0, 0.12),
+			text: s.Hex("#1D1D1F"), textSecondary: s.Hex("#6E6E73"), textOnGlass: s.Hex("#505054"),
+			selection: s.RGBA(0, 0, 0, 0.08), hairline: s.RGBA(0, 0, 0, 0.10), keycap: s.RGBA(0, 0, 0, 0.06),
+			surface: s.Hex("#FFFFFF"), groupFill: s.Hex("#F5F5F7"), cardFill: s.RGBA(0, 0, 0, 0.04),
+			hover:       s.RGBA(0, 0, 0, 0.04),
+			glassTint:   s.Hex("#F6F6F8"),
+			panelBorder: s.RGBA(0, 0, 0, 0.18), capsuleBorder: s.RGBA(0, 0, 0, 0.08),
+			panelShadow: s.RGBA(0, 0, 0, 0.30),
+			danger:      s.Hex("#D70015"), warning: s.Hex("#A05A00"), success: s.Hex("#34C759"),
+			destructive: s.Hex("#FF3B30"),
+			scrim:       s.RGBA(0, 0, 0, 0.12),
 		}
 	}
 	k.keycapText = k.textOnGlass
 	if highContrast {
 		k.selection = k.selection.Alpha(1.5)
 		if dark {
-			k.hairline = ui.RGBA(255, 255, 255, 0.25)
+			k.hairline = s.RGBA(255, 255, 255, 0.25)
 		} else {
-			k.hairline = ui.RGBA(0, 0, 0, 0.25)
+			k.hairline = s.RGBA(0, 0, 0, 0.25)
 		}
 	}
 	return k
@@ -99,13 +101,14 @@ func tokensOf(dark, highContrast bool) tokens {
 // themed returns the window's theme with design.md's colors where MyGo's
 // differ (TextMuted, Danger, Warning), still following the system's
 // accent and contrast.
-func themed(c *ui.Context) *ui.Theme {
-	return themedWith(c, tokensFor(c))
+func themed() *ui.Theme {
+	return themedWith(tokensFor())
 }
 
 // themedWith is themed with the colors of k: the floating terminal's
 // look's (termLook.setTheme).
-func themedWith(c *ui.Context, k tokens) *ui.Theme {
+func themedWith(k tokens) *ui.Theme {
+	c := ui.Current()
 	t := *c.Theme()
 	t.Text = k.text
 	t.TextMuted = k.textSecondary
@@ -118,7 +121,8 @@ func themedWith(c *ui.Context, k tokens) *ui.Theme {
 // its spacing 2.4 for 4, which pads the segments' labels 7 at each side
 // for 12, nearer AppKit's segmented control, so that in English (System &
 // Window the longest) the search field keeps its 200 (design.md 4.4).
-func segmentTheme(c *ui.Context) *ui.Theme {
+func segmentTheme() *ui.Theme {
+	c := ui.Current()
 	t := *c.Theme()
 	t.Spacing = 2.4
 	return &t
@@ -127,20 +131,21 @@ func segmentTheme(c *ui.Context) *ui.Theme {
 // listTheme is the theme of lists in the selection gray: rows chosen in
 // the neutral selection color with their text unchanged, as Raycast's,
 // and no hover; the search results and Settings' sidebar.
-func listTheme(c *ui.Context, k tokens) *ui.Theme {
+func listTheme(k tokens) *ui.Theme {
+	c := ui.Current()
 	t := *c.Theme()
 	t.Accent = k.selection
 	t.InactiveAccent = k.selection
 	t.AccentText = k.text
-	t.SurfaceHover = ui.Transparent
+	t.SurfaceHover = s.Transparent
 	t.Radius = 8
 	return &t
 }
 
 // sidebarTheme is the theme of Settings' tabs: listTheme's, a tab under
 // the pointer in the hover gray (design.md 4.2).
-func sidebarTheme(c *ui.Context, k tokens) *ui.Theme {
-	t := listTheme(c, k)
+func sidebarTheme(k tokens) *ui.Theme {
+	t := listTheme(k)
 	t.SurfaceHover = k.hover
 	return t
 }
@@ -148,9 +153,9 @@ func sidebarTheme(c *ui.Context, k tokens) *ui.Theme {
 // searchListTheme is the search panel's list's: its rows draw their own
 // selection (listRow), for the calculator's card to draw its own, 4 short
 // of its row and rounder (design.md 2.3a).
-func searchListTheme(c *ui.Context, k tokens) *ui.Theme {
-	t := listTheme(c, k)
-	t.Accent, t.InactiveAccent = ui.Transparent, ui.Transparent
+func searchListTheme(k tokens) *ui.Theme {
+	t := listTheme(k)
+	t.Accent, t.InactiveAccent = s.Transparent, s.Transparent
 	return t
 }
 
@@ -179,7 +184,7 @@ const terminalContrast = 4.5
 // selection. Its background is the tint, opaque, which the glass shows
 // through (the terminal is Transparent); the text under a block cursor
 // and the minimum contrast take it.
-func terminalTheme(dark bool, accent ui.Color) *terminal.Theme {
+func terminalTheme(dark bool, accent s.Color) *terminal.Theme {
 	k := tokensOf(dark, false)
 	pal := lightPalette
 	if dark {
@@ -191,7 +196,7 @@ func terminalTheme(dark bool, accent ui.Color) *terminal.Theme {
 		Selection: accent.Alpha(0.28),
 	}
 	for i, h := range pal {
-		th.Palette[i] = ui.Hex(h)
+		th.Palette[i] = s.Hex(h)
 	}
 	return th
 }
