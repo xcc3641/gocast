@@ -108,6 +108,7 @@ type launcher struct {
 	// chosen and a click sets.
 	sel    *ui.Signal[string]
 	list   *ui.ListElement[panelRow, string]
+	boxes  rowBoxes             // the list's rows, by key
 	field  *ui.TextInputElement // the search field, as last made
 	input  ui.Element
 	scroll bool       // show the choice in the next frame
@@ -393,7 +394,7 @@ func (l *launcher) searchBar(k tokens) {
 		field := ui.TextInputBase(l.query).
 			Placeholder(locales.SearchPlaceholder()).
 			OnTextKey(l.textKey).OnChange(l.typed)
-		field.Ref(&l.input).Style(style.Grow(1), style.FontSize(20)).
+		field.Ref(&l.input).Style(style.Grow(1), style.FontSize(20), style.CaretColor(style.Palette.Accent)).
 			Label(locales.SearchPlaceholder()).AutoFocus()
 		l.field = field
 		if l.selectAll { // restored as it shows: typing replaces it
@@ -466,7 +467,11 @@ func (l *launcher) move(step int) {
 		return
 	}
 	l.moved = true
-	l.choose(stepRow(l.rows, l.chosen, step)) // no wrapping
+	i := stepRow(l.rows, l.chosen, step) // no wrapping
+	l.pick(i)
+	if l.list == nil || !l.boxes.whole(l.list.Element, l.rowKey(i)) {
+		l.reveal()
+	}
 }
 
 // expand shows the suggestions under the search bar alone (Cmd-K or Down,
@@ -481,12 +486,22 @@ func (l *launcher) expand() {
 // choose chooses the row i, the list showing it chosen, and scrolls it
 // into view.
 func (l *launcher) choose(i int) {
+	l.pick(i)
+	l.reveal()
+}
+
+// pick chooses the row i, the list showing it chosen, where it is.
+func (l *launcher) pick(i int) {
 	l.chosen = i
 	key := ""
 	if i >= 0 && i < len(l.rows) {
 		key = l.rowKey(i)
 	}
 	l.sel.Set(key)
+}
+
+// reveal scrolls the row chosen into view, once the list shows.
+func (l *launcher) reveal() {
 	l.scroll = true
 	l.showChosen()
 }
@@ -507,9 +522,10 @@ func (l *launcher) resultList(k tokens) {
 		// Room at the end for the last row to scroll above the actions
 		// capsule, which floats over the list. The rows draw their
 		// selection themselves, the calculator's card its own way. The
-		// keys move the choice from the field, which keeps the focus.
+		// keys move the choice from the field; a click gives it back the
+		// focus.
 		l.list = ui.List(l.of(func() []panelRow { return l.rows }), l.keyOf, func(r panelRow, lr ui.ListRow) { l.row(k, r, lr) }).
-			Select(l.sel).KeepFocus().KeepAccent().RowLabel(l.labelOf).
+			Select(l.sel).KeepAccent().RowLabel(l.labelOf).
 			OnActivate(func(panelRow) {
 				if !l.compact() {
 					l.primary() // a double click
@@ -544,6 +560,7 @@ func (l *launcher) rowOf(key string) int {
 // row shows a row, in the selection gray when chosen: the calculator's
 // card, Gocast's own item, or a search item.
 func (l *launcher) row(k tokens, r panelRow, lr ui.ListRow) {
+	l.boxes.add(l.keyOf(r), lr.Element())
 	if r.calc {
 		l.calcRow(k, lr.Selected)
 		return
@@ -559,14 +576,14 @@ func (l *launcher) row(k tokens, r panelRow, lr ui.ListRow) {
 
 // rowLook is what a row shows, as of the state.
 type rowLook struct {
-	own                     bool // Gocast's own item
-	icon                    string
-	title, subtitle, tag    string
-	accel                   string
-	action                  string // an action's, for its diagram
-	app                     string // an app's path, for its icon
-	hasIcon, preset, dimmed bool
-	titleWidth              float32
+	own                  bool // Gocast's own item
+	icon                 string
+	title, subtitle, tag string
+	accel                string
+	action               string     // an action's, for its diagram
+	bitmap               *ui.Bitmap // the icon, nil until it is read
+	preset, dimmed       bool
+	titleWidth           float32
 }
 
 // lookOf is what the row r shows now; nothing for a row the rows have
@@ -599,8 +616,7 @@ func (l *launcher) lookOf(r panelRow) rowLook {
 			v.subtitle = l.g.presetSubtitle(l.g.presets[j])
 		}
 	default:
-		v.app = e.app.Path
-		v.hasIcon = l.icon(*e.app) != nil
+		v.bitmap = l.icon(*e.app)
 	}
 	if v.subtitle != "" {
 		v.titleWidth = textWidth(it.Title, 14)
@@ -634,8 +650,8 @@ func (l *launcher) itemRow(k tokens, v rowLook, chosen func() bool) {
 			presetSquare(k)
 		default:
 			listIcon(func() {
-				if v.hasIcon {
-					ui.Image(l.icons.get(v.app, v.app, func() *ui.Bitmap { return decodeIcon(v.app, iconCell) })).Style(style.Width(iconCell), style.Height(iconCell))
+				if v.bitmap != nil {
+					ui.Image(v.bitmap).Style(style.Width(iconCell), style.Height(iconCell))
 				} else {
 					ui.Avatar(v.title, nil).Style(style.Width(iconSize), style.Height(iconSize)) // its initial
 				}
@@ -686,6 +702,7 @@ func (l *launcher) rowLabel(i int) string { return l.labelOf(l.rows[i]) }
 
 // labelOf is rowLabel of the row r.
 func (l *launcher) labelOf(r panelRow) string {
+	l.tracked()
 	switch {
 	case r.calc:
 		return l.card(time.Now()).label
@@ -1104,7 +1121,7 @@ func (l *launcher) actionsMenu(k tokens) {
 				l.filterMenu()
 				l.redraw()
 			})
-			f.Ref(&l.menuInput).Style(style.Grow(1), style.FontSize(13)).
+			f.Ref(&l.menuInput).Style(style.Grow(1), style.FontSize(13), style.CaretColor(style.Palette.Accent)).
 				Label(locales.ActionsPlaceholder()).AutoFocus()
 			l.menuField = f
 		})

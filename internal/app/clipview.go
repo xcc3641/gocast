@@ -69,6 +69,7 @@ type clipView struct {
 	// chosen and a click sets.
 	sel    *ui.Signal[string]
 	list   *ui.ListElement[clipRow, string]
+	boxes  rowBoxes             // the list's rows, by key
 	field  *ui.TextInputElement // the search field, as last made
 	input  ui.Element
 	scroll bool // show the choice once the list shows
@@ -305,6 +306,13 @@ func (v *clipView) pick(r int) {
 	v.l.redraw()
 }
 
+// revealed is the row to show for the one chosen: it, or its section's
+// title over it.
+func (v *clipView) revealed() int {
+	first, last := v.list.Visible()
+	return revealRow(v.rows, v.chosen, first, last)
+}
+
 // showChosen scrolls the list to the row chosen, once it shows it, and to
 // its section's title over it at the top.
 func (v *clipView) showChosen() {
@@ -312,8 +320,7 @@ func (v *clipView) showChosen() {
 		return
 	}
 	v.scroll = false
-	first, last := v.list.Visible()
-	v.list.ScrollTo(revealRow(v.rows, v.chosen, first, last), 0)
+	v.list.ScrollTo(v.revealed(), 0)
 }
 
 // rowKey is a row's key in the list: its item's ID, or its section's for
@@ -432,7 +439,7 @@ func (v *clipView) searchBar(k tokens) {
 		field := ui.TextInputBase(v.query).
 			Placeholder(locales.ClipPlaceholder()).
 			OnTextKey(v.textKey).OnChange(v.queryChanged)
-		field.Ref(&v.input).Style(style.Grow(1), style.FontSize(20)).
+		field.Ref(&v.input).Style(style.Grow(1), style.FontSize(20), style.CaretColor(style.Palette.Accent)).
 			Label(locales.ClipPlaceholder()).AutoFocus()
 		v.field = field
 		label := v.l.of(func() string { return filterOf(v.filter).label() })
@@ -526,17 +533,22 @@ func (v *clipView) move(step int) {
 	if len(v.rows) == 0 {
 		return
 	}
-	v.choose(moveChoice(v.rows, v.chosen, step))
+	v.pick(moveChoice(v.rows, v.chosen, step))
+	if v.chosen < 0 || v.list == nil || !v.list.Valid() ||
+		!v.boxes.whole(v.list.Element, v.rowKey(v.rows[v.revealed()])) {
+		v.scroll = true
+		v.showChosen()
+	}
 }
 
 // --- The list (design.md 2.8.4) ---
 
 func (v *clipView) listPane(k tokens) {
 	ui.Themed(listTheme(k)).Style(style.Background(style.Transparent), style.Grow(1)).Children(func() {
-		// The keys move the choice from the field, which keeps the focus:
-		// the chosen row stays in Gocast's selection, never MyGo's gray.
-		v.list = ui.List(v.l.of(func() []clipRow { return v.rows }), v.rowKey, func(r clipRow, _ ui.ListRow) { v.row(k, r) }).
-			Select(v.sel).KeepFocus().KeepAccent().RowLabel(v.rowLabelOf).
+		// The keys move the choice from the field, a click gives it back
+		// the focus: the chosen row stays in Gocast's selection, never MyGo's gray.
+		v.list = ui.List(v.l.of(func() []clipRow { return v.rows }), v.rowKey, func(r clipRow, lr ui.ListRow) { v.row(k, r, lr) }).
+			Select(v.sel).KeepAccent().RowLabel(v.rowLabelOf).
 			OnActivate(func(clipRow) { v.primary() }). // a double click
 			Style(style.Grow(1), style.Padding(0, listInset, clipBottom, listInset))
 		v.list.Label(locales.ClipboardHistory())
@@ -551,10 +563,24 @@ func (v *clipView) listPane(k tokens) {
 	})
 }
 
+// framed shows an image, all of it, in a hairline frame w by h, round by
+// radius: the image, of its own make, inside the line.
+func framed(k tokens, w, h func() float32, radius float32, image func() *ui.ImageElement) ui.Element {
+	inside := func(d func() float32) func() float32 { return func() float32 { return max(0, d()-2) } }
+	return ui.Box().Style(style.Width(w), style.Height(h), style.NoShrink(true), style.Radius(radius),
+		style.BorderWidth(1), style.BorderColor(k.hairline)).Children(func() {
+		image().Fit(ui.Contain).Style(style.Width(inside(w)), style.Height(inside(h)), style.NoShrink(true), style.Radius(radius))
+	})
+}
+
 // rowLabelOf is what assistive technology reads of a row.
 func (v *clipView) rowLabelOf(r clipRow) string {
+	v.l.tracked()
 	if r.title {
 		return locales.ClipHeading(sectionTitle(r.section))
+	}
+	if r.entry >= len(v.entries) { // a row going
+		return ""
 	}
 	return v.rowLabel(v.entries[r.entry])
 }
@@ -564,7 +590,8 @@ func (v *clipView) rowLabel(e clipboard.Entry) string {
 	return clipLabel(e, sysfmt.Date(e.Time, time.Now(), sysLocale()), v.imageDims)
 }
 
-func (v *clipView) row(k tokens, r clipRow) {
+func (v *clipView) row(k tokens, r clipRow, lr ui.ListRow) {
+	v.boxes.add(v.rowKey(r), lr.Element())
 	if r.title {
 		listSection(k, sectionTitle(r.section), locales.ClipHeading(sectionTitle(r.section)))
 		return
@@ -588,11 +615,12 @@ func (v *clipView) rowIcon(k tokens, e clipboard.Entry) {
 			return
 		}
 		listIcon(func() {
-			img := ui.Image(ic.bitmap).Fit(ui.Contain).Style(style.Width(ic.w), style.Height(ic.h), style.Opacity(ic.opacity))
 			if ic.framed {
-				img.Style(style.Radius(4), style.BorderWidth(1), style.BorderColor(k.hairline))
+				w, h := func() float32 { return ic.w }, func() float32 { return ic.h }
+				framed(k, w, h, 4, func() *ui.ImageElement { return ui.Image(ic.bitmap) }).AccessHidden(true).Style(style.Opacity(ic.opacity))
+				return
 			}
-			img.AccessHidden(true)
+			ui.Image(ic.bitmap).Style(style.Width(ic.w), style.Height(ic.h), style.Opacity(ic.opacity)).AccessHidden(true)
 		})
 	})
 }
@@ -893,9 +921,11 @@ func (v *clipView) infoRows(k tokens) {
 			ui.Row().Style(style.Grow(1), style.Shrink(1), style.Gap(6), style.Justify(style.End), style.Align(style.Center)).AccessHidden(true).Children(func() {
 				if in.source && e.App.Name != "" {
 					if path := v.appPath(e.App.BundleID); path != "" {
-						if b := v.fileIcon(path, 14); b != nil {
-							ui.Image(b).Style(style.Width(14), style.Height(14), style.NoShrink(true))
-						}
+						dyn(&v.l.model, func() *ui.Bitmap { return v.fileIcon(path, 14) }, func(b *ui.Bitmap) {
+							if b != nil {
+								ui.Image(b).Style(style.Width(14), style.Height(14), style.NoShrink(true))
+							}
+						})
 					}
 				}
 				t := ui.Text(in.value).Style(style.FontSize(12), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1))
@@ -996,12 +1026,16 @@ func (v *clipView) showImage(k tokens, px func() (int, int), thumb func() *ui.Bi
 	ui.Column().Style(style.Grow(1), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
 		ui.Box().Style(style.Width(w), style.Height(h), style.NoShrink(true)).Children(func() {
 			ui.Show(func() bool { return src() != nil }, func() {
-				ui.Image(func() ui.ImageSource {
-					if b := src(); b != nil {
-						return b
-					}
-					return nil
-				}).Fit(ui.Contain).Style(style.Width(w), style.Height(h), style.Radius(6), style.BorderWidth(1), style.BorderColor(k.hairline)).Label(label)
+				framed(k, w, h, 6, func() *ui.ImageElement {
+					im := ui.Image(func() ui.ImageSource {
+						if b := src(); b != nil {
+							return b
+						}
+						return nil
+					})
+					im.Label(label)
+					return im
+				})
 			})
 			ui.Show(func() bool { return slow.Get() && spin() }, func() {
 				ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Width(w), style.Height(h), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
@@ -1073,13 +1107,16 @@ func (v *clipView) filesPreview(k tokens, e clipboard.Entry) {
 		path := e.Files[0]
 		gone := !fileExists(path)
 		ui.Column().Style(style.Grow(1), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
-			if b := v.fileIcon(path, 64); b != nil {
+			dyn(&v.l.model, func() *ui.Bitmap { return v.fileIcon(path, 64) }, func(b *ui.Bitmap) {
+				if b == nil {
+					return
+				}
 				img := ui.Image(b).Style(style.Width(64), style.Height(64))
 				if gone {
 					img.Style(style.Opacity(0.4))
 				}
 				img.AccessHidden(true)
-			}
+			})
 			ui.Text(clipTitle(e)).Style(style.FontSize(14), style.FontWeight(500), style.TextColor(k.text), style.TextAlign(style.Center), style.MaxLines(2), style.Margin(12, 0, 0, 0)).Selectable()
 			if gone {
 				ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Margin(8, 0, 0, 0)).Children(func() {
@@ -1094,11 +1131,13 @@ func (v *clipView) filesPreview(k tokens, e clipboard.Entry) {
 		for _, path := range e.Files {
 			gone := !fileExists(path)
 			ui.Row().Style(style.Height(24), style.Gap(8), style.Align(style.Center)).Children(func() {
-				if b := v.fileIcon(path, 16); b != nil {
-					ui.Image(b).Style(style.Width(16), style.Height(16), style.NoShrink(true)).AccessHidden(true)
-				} else { // a file gone has no icon: keep the names in line
-					sfsymbols.Symbol("doc").Size(16).Color(k.textOnGlass).Style(style.NoShrink(true))
-				}
+				dyn(&v.l.model, func() *ui.Bitmap { return v.fileIcon(path, 16) }, func(b *ui.Bitmap) {
+					if b != nil {
+						ui.Image(b).Style(style.Width(16), style.Height(16), style.NoShrink(true)).AccessHidden(true)
+					} else { // a file gone has no icon: keep the names in line
+						sfsymbols.Symbol("doc").Size(16).Color(k.textOnGlass).Style(style.NoShrink(true))
+					}
+				})
 				t := ui.Text(baseName(path)).Style(style.FontSize(13), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1))
 				if gone {
 					t.Style(style.TextColor(k.textOnGlass), style.Strikethrough(true)).Label(baseName(path) + listSep() + locales.ClipFileMissing())
@@ -1454,7 +1493,7 @@ func (v *clipView) actionsCard(k tokens) {
 				v.filterMenu()
 				v.l.redraw()
 			})
-			f.Ref(&v.menuInput).Style(style.Grow(1), style.FontSize(13)).
+			f.Ref(&v.menuInput).Style(style.Grow(1), style.FontSize(13), style.CaretColor(style.Palette.Accent)).
 				Label(locales.ActionsPlaceholder()).AutoFocus()
 			v.menuField = f
 		})

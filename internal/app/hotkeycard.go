@@ -239,18 +239,23 @@ func (l *launcher) recorderIcon(k tokens) {
 		actionSquare(k, e.action, 16, 4, 10, k.textOnGlass)
 		return
 	}
-	if e.app != nil {
-		if b := l.icon(*e.app); b != nil {
-			ui.Image(b).Style(s.Width(16), s.Height(16), s.NoShrink(true))
-			return
-		}
-	}
 	symbol := "apple.terminal.fill"
 	if noteItem(e.own) != "" {
 		symbol = ownSymbolOf(e.own)
 	}
-	ui.Box().Style(s.Width(16), s.Height(16), s.Radius(4), s.Background(k.keycap), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true)).Children(func() {
-		sfsymbols.Symbol(symbol).Size(10).Color(k.text)
+	dyn(&l.model, func() *ui.Bitmap {
+		if e.app == nil {
+			return nil
+		}
+		return l.icon(*e.app)
+	}, func(b *ui.Bitmap) {
+		if b != nil {
+			ui.Image(b).Style(s.Width(16), s.Height(16), s.NoShrink(true))
+			return
+		}
+		ui.Box().Style(s.Width(16), s.Height(16), s.Radius(4), s.Background(k.keycap), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true)).Children(func() {
+			sfsymbols.Symbol(symbol).Size(10).Color(k.text)
+		})
 	})
 }
 

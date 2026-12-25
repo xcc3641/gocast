@@ -124,6 +124,8 @@ type hotkeyPage struct {
 	folded []string
 	// none: With Shortcut, and no app or preset has one: a line says so
 	// under Gocast's own, as the list's last row.
+	// theme is the window's, for the switches: the list's has no accent.
+	theme  func() *ui.Theme
 	none   bool
 	query  *ui.Signal[string]
 	filter *ui.Signal[int]
@@ -407,6 +409,9 @@ func (p *prefsWindow) layoutHotkeys() {
 	}
 	h.lines = lines
 	if was != "" {
+		// Its line gone with a group collapsed, none is chosen.
+		h.chosen = -1
+		h.sel.Set("")
 		for i := range h.lines {
 			if p.lineKey(i) == was {
 				p.chooseLine(i)
@@ -865,7 +870,7 @@ func (p *prefsWindow) hotkeySearch(k tokens) {
 			p.stopRecording(false)
 			p.filterHotkeys(true)
 		})
-		field.Ref(&h.search).Style(style.Grow(1), style.Shrink(1), style.FontSize(13)).Label(locales.HotkeysSearch()).AutoFocus()
+		field.Ref(&h.search).Style(style.Grow(1), style.Shrink(1), style.FontSize(13), style.CaretColor(style.Palette.Accent)).Label(locales.HotkeysSearch()).AutoFocus()
 		h.field = field
 		// Out of assistive technology's way, as Escape empties the field
 		// too (no copy for it).
@@ -999,7 +1004,12 @@ func (p *prefsWindow) lineIndex(key string) int {
 func (p *prefsWindow) hotkeyList(k tokens) {
 	c := ui.Current()
 	h := &p.hk
-	accent := func() style.Color { return c.Theme().Accent } // the window's: the list's theme has none
+	// The window's theme, read here: in a row, it is the list's, whose
+	// accent shows nothing.
+	theme := ui.NewMemo(func() *ui.Theme { return c.Theme() })
+	theme.Peek()
+	h.theme = theme.Get
+	accent := func() style.Color { return theme.Get().Accent }
 	lines := p.of(func() []hkLine {
 		if h.none {
 			return append(slices.Clip(h.lines), noneLine)
@@ -1100,13 +1110,65 @@ func chosenFill(k tokens, chosen bool) style.Color {
 // 4.4), rather than the regular one of the other pages, in the window's
 // theme, for its accent: on as on says; turned, set gets it.
 func (p *prefsWindow) smallSwitch(on func() bool, set func(bool), tip, label string) {
-	c := ui.Current()
 	sig := ui.NewSignal(false)
 	ui.Watch(on, func(v, _ bool) { sig.Set(v) })
-	ui.Themed(func() *ui.Theme { return c.Theme() }).Style(style.Background(style.Transparent), style.NoShrink(true)).Children(func() {
-		ui.Switch(sig, "").Style(style.Width(hkSwitchW), style.Height(hkSwitchH), style.Radius(hkSwitchH/2), style.NoShrink(true)).
+	ui.Themed(p.hk.theme).Style(style.Background(style.Transparent), style.NoShrink(true)).Children(func() {
+		pos := glide{to: 1}
+		if !on() {
+			pos.to = 0
+		}
+		sw := ui.SwitchBase(sig).Style(style.Width(hkSwitchW), style.Height(hkSwitchH), style.Radius(hkSwitchH/2), style.NoShrink(true)).
 			Tooltip(tip).Label(label).OnChange(func() { set(sig.Peek()) })
+		// MyGo's switch, its track and knob painted at this size.
+		sw.Draw(func(p *ui.Painter, r ui.Rect) {
+			t := p.Theme()
+			at := pos.at(p)
+			off := t.Resolve(t.Border).Mix(t.Resolve(t.Text), 0.15)
+			p.Fill(r, off.Mix(t.Resolve(t.Accent), at), r.H/2)
+			d := r.H - 4
+			knob := ui.Rect{X: r.X + 2 + at*(r.W-r.H), Y: r.Y + 2, W: d, H: d}
+			p.Shadow(knob, d/2, 0, 1, 3, 0, style.RGBA(0, 0, 0, 0.25))
+			p.Fill(knob, style.RGB(255, 255, 255), d/2)
+		})
+		ui.Watch(sig.Get, func(v, _ bool) {
+			pos.set(v)
+			sw.Repaint()
+		})
 	})
+}
+
+// glide is where a switch's knob is, 0 off to 1 on, as it slides there
+// in 140 ms.
+type glide struct {
+	from, to, shown float32
+	start           time.Time
+	turned          bool
+}
+
+func (g *glide) set(on bool) {
+	to := float32(0)
+	if on {
+		to = 1
+	}
+	if to != g.to {
+		g.from, g.to, g.turned = g.shown, to, true
+	}
+}
+
+// at is where the knob is in the frame p paints, asking for the next
+// while it slides.
+func (g *glide) at(p *ui.Painter) float32 {
+	if g.turned { // from the first frame painted since
+		g.turned, g.start = false, p.Now()
+	}
+	f := float32(p.Now().Sub(g.start)) / float32(140*time.Millisecond)
+	if g.start.IsZero() || f >= 1 || p.ReduceMotion() {
+		g.shown = g.to
+		return g.to
+	}
+	p.AnimationFrame()
+	g.shown = g.from + (g.to-g.from)*(1-(1-f)*(1-f)*(1-f)) // ease out
+	return g.shown
 }
 
 // hkDesc is the line under a row: what it says, in the danger color for
@@ -1420,6 +1482,7 @@ func recorderCaps(k tokens, caps []string, color style.Color) {
 
 // lineLabel is what assistive technology reads of a line of the list.
 func (p *prefsWindow) lineLabel(ln hkLine) string {
+	p.tracked()
 	if ln.row < 0 && ln.group == "" {
 		return locales.HotkeysNoneSet()
 	}

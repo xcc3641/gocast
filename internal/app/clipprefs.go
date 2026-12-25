@@ -133,13 +133,15 @@ func (p *prefsWindow) ignoredGroup(k tokens) {
 				on := p.of(func() bool { return a.id == p.clipIgnoredSel })
 				ui.Row().Style(style.Height(36), style.Padding(0, 8), style.Margin(0, -8), style.Radius(6), style.Gap(10), style.Align(style.Center),
 					style.Background(func() style.Color { return chosenFill(k, on()) })).
-					Role(ui.RoleListItem).Selected(on).Label(a.name).OnClick(func() {
+					Role(ui.RoleListItem).AccessSelected(on).Label(a.name).OnClick(func() {
 					p.clipIgnoredSel = a.id
 					p.changed()
 				}).Children(func() {
-					if b := p.g.launcher.clip.fileIcon(a.path, 20); b != nil {
-						ui.Image(b).Style(style.Width(20), style.Height(20), style.NoShrink(true)).AccessHidden(true)
-					}
+					ui.DynamicOn(p.of(func() *ui.Bitmap { return p.g.launcher.clip.fileIcon(a.path, 20) }), func(b *ui.Bitmap) {
+						if b != nil {
+							ui.Image(b).Style(style.Width(20), style.Height(20), style.NoShrink(true)).AccessHidden(true)
+						}
+					})
 					ui.Text(a.name).Style(style.FontSize(13), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1))
 				})
 			})
@@ -162,13 +164,13 @@ func (p *prefsWindow) ignoredGroup(k tokens) {
 // barButton is a borderless button with a symbol, 24 by 24, of the bar
 // under a list.
 func (p *prefsWindow) barButton(k tokens, symbol, label string, disabled func() bool, act func()) {
-	b := ui.Box().Style(style.Width(24), style.Height(24), style.Radius(5), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true),
-		style.Pressed(style.Background(k.selection))).
-		Focusable().Role(ui.RoleButton).Label(label).Tooltip(label).Disabled(disabled).DimDisabled(false).OnClick(func() {
+	b := ui.Box().Style(style.Width(24), style.Height(24), style.Radius(5), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).
+		Focusable().Role(ui.RoleButton).Label(label).Tooltip(label).AccessDisabled(disabled).OnClick(func() {
 		if !disabled() {
 			act()
 		}
 	})
+	b.Style(style.When(func() bool { return !disabled() }, style.Pressed(style.Background(k.selection))))
 	b.Children(func() {
 		liveSymbol(symbol, 12, func() style.Color {
 			if disabled() {

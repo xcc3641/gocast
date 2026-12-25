@@ -614,6 +614,35 @@ func listRow[B s.BoolValue](k tokens, chosen B, children func()) ui.Element {
 		s.When(chosen, s.Background(k.selection))).Children(children)
 }
 
+// rowBoxes are the rows a list shows, by key, to tell where each is.
+type rowBoxes map[string]ui.Element
+
+// add keeps the row of key, for as long as the list has it.
+func (b *rowBoxes) add(key string, row ui.Element) {
+	if *b == nil {
+		*b = rowBoxes{}
+	}
+	m := *b
+	m[key] = row
+	ui.OnCleanup(func() {
+		if m[key] == row {
+			delete(m, key)
+		}
+	})
+}
+
+// whole reports whether list shows the whole row of key. The room kept
+// under the rows for the capsules counts: a row chosen there by the keys
+// stays where it is, and only one past it scrolls the list.
+func (b rowBoxes) whole(list ui.Element, key string) bool {
+	row, ok := b[key]
+	if !ok || !row.Valid() || !list.Valid() {
+		return false
+	}
+	r, in := row.Bounds(), list.Bounds()
+	return r.H > 0 && r.Y >= in.Y-0.5 && r.Y+r.H <= in.Y+in.H+0.5
+}
+
 // listIcon is a row's icon cell, its icon centered in it.
 func listIcon(icon func()) ui.Element {
 	return ui.Box().Style(s.Width(iconCell), s.Height(iconCell), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true)).Children(icon)
