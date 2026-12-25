@@ -170,7 +170,7 @@ func (p *termPanel) rexCopyButton(k tokens, now time.Time, copied bool) {
 		sfsymbols.Symbol(symbol).Size(12).Color(accent)
 		t := ui.Text(label).Style(style.FontSize(12), style.TextColor(accent), style.SingleLine(true)).AccessHidden(true)
 		if hot {
-			// TODO(mygo 1.0): .Underline is an attribute now: put s.Underline(true) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Underline is an attribute now: put s.Underline(…) in the element's Style, given a signal or a function of the state
 			t.Underline()
 		}
 	})

@@ -166,11 +166,11 @@ func (s *clipService) opened(store *clipboard.Store) {
 	store.SetOnChange(func() {
 		s.g.launcher.win.Update(func() {
 			s.g.launcher.clip.historyChanged()
-			s.g.prefs.win.Invalidate()
+			s.g.prefsChanged()
 		})
 	})
 	s.g.launcher.clip.historyChanged()
-	s.g.prefs.win.Invalidate()
+	s.g.prefsChanged()
 }
 
 // stop saves the history as Gocast quits.
@@ -196,7 +196,7 @@ func (s *clipService) setRecording(on bool) {
 		s.watcher.SetEnabled(on)
 	}
 	s.g.launcher.clip.historyChanged()
-	s.g.prefs.win.Invalidate()
+	s.g.prefsChanged()
 }
 
 // setRetention keeps unpinned items for r from now on, dropping those
@@ -231,8 +231,8 @@ func (s *clipService) setPasteOnReturn(on bool) {
 		s.asked = false
 	}
 	s.g.saveSettings()
-	s.g.launcher.win.Invalidate()
-	s.g.prefs.win.Invalidate()
+	s.g.launcher.redraw()
+	s.g.prefsChanged()
 }
 
 // ignoredApps are the bundle IDs of the apps whose copies are not kept.

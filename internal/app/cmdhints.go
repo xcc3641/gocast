@@ -125,7 +125,6 @@ func hintFade(e ui.Element) ui.Element {
 	if c.Preferences().ReduceMotion {
 		return e
 	}
-	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
 	// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
 	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 	return e.Transition(ui.ElementTransition{Enter: &ui.Motion{Opacity: 0}, Duration: cmdHintFade, ExitDuration: -1, Colors: true})
@@ -138,7 +137,7 @@ func tabNumber(k tokens, n int) {
 	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("number")
 	// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	e := ui.Box().Style(s.Width(20), s.Height(20), s.Radius(5), s.Background(k.keycap), s.Align(s.Center), s.Justify(s.Center)).AccessHidden(true).IgnoreInput(true)
+	e := ui.Box().Size(20, 20).Style(s.Radius(5), s.Background(k.keycap), s.Align(s.Center), s.Justify(s.Center)).AccessHidden(true).IgnoreInput(true)
 	hintFade(e).Children(func() {
 		capLabel(string(rune('0'+n)), 12, k.keycapText).Style(s.FontFeatures("tnum"))
 	})
@@ -258,8 +257,8 @@ func (p *termPanel) hintCard(k tokens, sz hintSize) {
 	if k.overlay.A > 0 {
 		overlaid(card, k)
 	} else {
-		// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(s.BoxShadow{X, Y, Blur, Spread, Color}) in the element's Style, given a signal or a function of the state; an element's shadows, outer and inset, are one s.Shadow(first, more…), in their order
-		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
 		card.Material(panelGlass{fallback: k.surface, tint: k.glassTint.Alpha(searchTint)}).Border(1, k.capsuleBorder).
 			Shadow(0, 8, 24, 0, s.RGBA(0, 0, 0, 0.20))
 	}

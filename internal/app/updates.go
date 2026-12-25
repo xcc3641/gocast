@@ -492,9 +492,8 @@ func (u *updateService) changed(ready bool) {
 	if ready {
 		g.updateTray()
 	}
-	if g.prefs != nil && g.prefs.win != nil {
-		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-		g.prefs.win.Invalidate()
+	if g.prefs != nil {
+		g.prefs.changed()
 	}
 }
 
@@ -652,45 +651,34 @@ const (
 
 // aboutButton is About's button: 检查更新, dimmed while it can't check,
 // or 重新打开 once a version is ready, in a slot 24 high.
-func (p *prefsWindow) aboutButton(st aboutStatus) {
+func (p *prefsWindow) aboutButton(st func() aboutStatus) {
 	u := p.g.updates
 	ui.Row().Style(style.Height(24), style.NoShrink(true), style.Align(style.Center)).Children(func() {
-		if st.button == aboutRelaunch {
+		ui.Show(func() bool { return st().button == aboutRelaunch }, func() {
 			ui.PrimaryButton(locales.UpdateRelaunch()).OnClick(u.relaunch)
-			return
-		}
-		ui.Button(locales.AboutCheck()).Disabled(st.button == aboutCheckOff).OnClick(func() { u.check(true) })
+		}, func() {
+			ui.Button(locales.AboutCheck()).Disabled(func() bool { return st().button == aboutCheckOff }).OnClick(func() { u.check(true) })
+		})
 	})
 }
 
+// statusLook is what the status line shows, a line of its own: one
+// showing other words fades as it goes.
+type statusLook struct{ icon, text, version string }
+
 // aboutStatusLine is the line under About's button, 32 high whatever it
 // says (design.md 4.5); 已是最新版本 fades as it goes.
-func (p *prefsWindow) aboutStatusLine(k tokens, st aboutStatus) {
+func (p *prefsWindow) aboutStatusLine(k tokens, st func() aboutStatus) {
 	c := ui.Current()
-	if st.say && st.text != p.updateSaid {
-		c.Announce(st.text)
-	}
-	p.updateSaid = ""
-	if st.say {
-		p.updateSaid = st.text
-	}
-	link := linkLight
-	if c.Theme().Dark {
-		link = linkDark
-	}
-	ui.Box().Style(style.Height(aboutStatusHeight), style.Width(aboutStatusWidth), style.NoShrink(true), style.Margin(8, 0, 0, 0)).Children(func() {
-		if st.text == "" {
-			return
+	ui.Watch(st, func(st, _ aboutStatus) {
+		if st.say && st.text != p.updateSaid {
+			c.Announce(st.text)
 		}
-		// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-		c.Key(st.text)
-		line := ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Justify(style.Center), style.Align(style.Start), style.Gap(6)).Role(ui.RoleStatus)
-		if !c.Preferences().ReduceMotion {
-			// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-			// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
-			// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
-			line.Transition(ui.ElementTransition{Exit: &ui.Motion{Opacity: 0}, ExitDuration: 150 * time.Millisecond})
+		p.updateSaid = ""
+		if st.say {
+			p.updateSaid = st.text
 		}
+<<<<<<< v040
 		line.Children(func() {
 			// The icon on the middle of the first line.
 			switch st.icon {
@@ -710,7 +698,37 @@ func (p *prefsWindow) aboutStatusLine(k tokens, st aboutStatus) {
 					ui.Text("·").Style(style.FontSize(12), style.LineHeight(aboutLine/12.0), style.TextColor(k.textSecondary)).AccessHidden(true)
 					ui.Link(locales.UpdateWhatsNew(), changelogURL(st.version)).Style(style.FontSize(12), style.LineHeight(aboutLine/12.0), style.TextColor(link))
 				})
+=======
+	})
+	look := func() statusLook { v := st(); return statusLook{v.icon, v.text, v.version} }
+	link := style.LightDark(linkLight, linkDark)
+	ui.Box().Style(style.Height(aboutStatusHeight), style.Width(aboutStatusWidth), style.NoShrink(true), style.Margin(8, 0, 0, 0)).Children(func() {
+		ui.DynamicOn(look, func(st statusLook) {
+			if st.text == "" {
+				return
+>>>>>>> mygo1
 			}
+			line := ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Justify(style.Center), style.Align(style.Start), style.Gap(6),
+				style.Exit(style.Opacity(0)), ui.Animate(&ui.Transition{Opacity: true, ExitDuration: 150 * time.Millisecond})).Role(ui.RoleStatus)
+			line.Children(func() {
+				// The icon on the middle of the first line.
+				switch st.icon {
+				case "":
+				case spinnerIcon:
+					ui.Spinner().Style(style.Width(12), style.Height(12), style.NoShrink(true), style.Margin((aboutLine-12)/2, 0, 0, 0))
+				default:
+					sfsymbols.Symbol(st.icon).Size(12).Color(k.textSecondary).Style(style.Margin((aboutLine-12)/2, 0, 0, 0))
+				}
+				ui.Text(st.text).Style(style.FontSize(12), style.LineHeight(aboutLine/12.0), style.TextColor(k.textSecondary), style.MaxLines(2), style.Shrink(1))
+				if st.version != "" {
+					// 「 · 」: the dot 4 from either side (the text trims the
+					// spaces of " · ").
+					ui.Row().Style(style.NoShrink(true), style.Gap(4), style.Margin(0, 0, 0, -2)).Children(func() {
+						ui.Text("·").Style(style.FontSize(12), style.LineHeight(aboutLine/12.0), style.TextColor(k.textSecondary)).AccessHidden(true)
+						ui.Link(locales.UpdateWhatsNew(), changelogURL(st.version)).Style(style.FontSize(12), style.LineHeight(aboutLine/12.0), style.TextColor(link))
+					})
+				}
+			})
 		})
 	})
 }
@@ -733,10 +751,12 @@ const (
 // updatePill is the new version pill at the bottom left of the search
 // panel, inset from the left and bottom from the bottom, at most maxWidth
 // wide, its text cut at the end if it must: the version ready, Relaunch
-// and ×; or, relaunching, a spinner and 正在重新打开….
-func (l *launcher) updatePill(k tokens, inset, bottom, maxWidth float32, version string, relaunching bool) {
+// and ×; or, relaunching, a spinner and 正在重新打开…. It changes in
+// place, and keeps what it showed last as it fades out.
+func (l *launcher) updatePill(k tokens, inset float32, bottom, maxWidth func() float32) {
 	c := ui.Current()
 	u := l.g.updates
+<<<<<<< v040
 	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key("update")
 	e := capsule(k, bottom).Style(style.Left(inset), style.MaxWidth(maxWidth), style.Padding(0, pillPadR, 0, noticeCapsulePadL))
@@ -778,33 +798,88 @@ func (l *launcher) updatePill(k tokens, inset, bottom, maxWidth float32, version
 		if b.Pressed() {
 			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 			b.Background(pressedFill(k))
+=======
+	var last pillLook
+	look := l.of(func() pillLook {
+		if v, r := u.pill(); v != "" {
+			last = pillLook{v, r}
+>>>>>>> mygo1
 		}
-		b.Children(func() {
-			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(locales.UpdateRelaunch()).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(k.text), style.SingleLine(true))
+		return last
+	})
+	e := capsule(k, bottom).Style(style.Left(inset), style.MaxWidth(maxWidth), style.Padding(0, pillPadR, 0, noticeCapsulePadL),
+		style.When(func() bool { return look().relaunching }, style.Padding(0, noticeCapsulePadL))).
+		Tooltip(func() string {
+			if p := look(); !p.relaunching {
+				return locales.UpdateReadyPill(p.version)
+			}
+			return ""
 		})
+<<<<<<< v040
 		x := ui.Box().Style(style.Width(pillDismissSize), style.Height(pillDismissSize), style.Radius(pillDismissSize/2), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true), style.Margin(0, 0, 0, pillDismissGap)).Role(ui.RoleButton).Label(locales.Dismiss()).Tooltip(locales.Dismiss()).
 			OnClick(func() {
 				u.pillClosed = true
+=======
+	if !ui.Untrack(c.Preferences).ReduceMotion {
+		e.Style(fadeInOut(150*time.Millisecond, 0))
+	}
+	e.Children(func() {
+		ui.DynamicOn(look, func(p pillLook) {
+			if p.relaunching {
+				text := locales.UpdateRelaunching()
+				ui.Row().Style(style.Align(style.Center), style.Shrink(1), style.MinWidth(0)).Role(ui.RoleStatus).Label(text).Children(func() {
+					ui.Spinner().Style(style.Width(14), style.Height(14), style.TextColor(k.textOnGlass), style.NoShrink(true)).AccessHidden(true)
+					ui.Text(text).Style(style.FontSize(12), style.TextColor(k.textOnGlass), style.SingleLine(true), style.Shrink(1), style.Margin(0, 0, 0, pillTextIconGap)).AccessHidden(true)
+				})
+				return
+			}
+			text := locales.UpdateReadyPill(p.version)
+			label := text + listSep() + locales.UpdateRelaunch() // read whole (copy.md 12.1)
+			if !u.pillSaid {
+				u.pillSaid = true // read the first time this run, not at every show (design.md 6)
+				c.Announce(label)
+			}
+			sfsymbols.Symbol("arrow.down.circle.fill").Size(14).Color(style.Palette.Accent)
+			ui.Text(text).Style(style.FontSize(12), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1), style.Margin(0, 0, 0, pillTextIconGap)).AccessHidden(true)
+			ui.Row().Style(style.Height(pillButtonHeight), style.Radius(pillButtonHeight/2), style.Padding(0, pillButtonPad), style.Align(style.Center), style.NoShrink(true), style.Margin(0, 0, 0, pillButtonGap), style.Background(k.keycap),
+				style.Pressed(style.Background(pressedFill(k)))).
+				Role(ui.RoleButton).Label(label).OnClick(func() {
+>>>>>>> mygo1
 				l.input.Focus()
-				l.redraw()
+				u.relaunch()
+			}).Children(func() {
+				ui.Text(locales.UpdateRelaunch()).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(k.text), style.SingleLine(true))
 			})
-		// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-		if x.Pressed() {
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			x.Background(k.selection)
-		}
-		x.Children(func() {
-			sfsymbols.Symbol("xmark").Size(10).Weight(sfsymbols.Semibold).Color(k.textOnGlass)
+			ui.Box().Style(style.Width(pillDismissSize), style.Height(pillDismissSize), style.Radius(pillDismissSize/2), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true), style.Margin(0, 0, 0, pillDismissGap),
+				style.Pressed(style.Background(k.selection))).Role(ui.RoleButton).Label(locales.Dismiss()).Tooltip(locales.Dismiss()).
+				OnClick(func() {
+					u.pillClosed = true
+					l.input.Focus()
+					l.redraw()
+				}).Children(func() {
+				sfsymbols.Symbol("xmark").Size(10).Weight(sfsymbols.Semibold).Color(k.textOnGlass)
+			})
 		})
 	})
+}
+
+// pillLook is what the new version pill shows: the version ready, and
+// whether Gocast relaunches.
+type pillLook struct {
+	version     string
+	relaunching bool
 }
 
 // pressedFill is the pill's Relaunch button pressed: the selection gray
 // with 0.04 more black (white in dark mode) over it (design.md 4.5): the
 // selection's own color, black or white, so the two make one fill.
 func pressedFill(k tokens) style.Color {
-	s := k.selection
-	a := float32(s.A) / 255
-	return s.Alpha((a + 0.04*(1-a)) / a)
+	fill := func(s style.Color) style.Color {
+		a := float32(s.A) / 255
+		return s.Alpha((a + 0.04*(1-a)) / a)
+	}
+	if l, d, ok := k.selection.Pair(); ok {
+		return style.LightDark(fill(l), fill(d))
+	}
+	return fill(k.selection)
 }

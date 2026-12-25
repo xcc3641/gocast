@@ -42,6 +42,9 @@ type iconCache struct {
 	shows    int // the times shown was called
 	now      func() time.Time
 	checking bool // a look at the files is under way
+	// changed tells the views showing the icons that some were dropped,
+	// to be fetched again: they draw again. Nil: nothing to tell.
+	changed func()
 }
 
 type iconEntry struct {
@@ -146,6 +149,9 @@ func (c *iconCache) shown() {
 				if c.entries[l.key] == l.e { // not fetched again meanwhile
 					delete(c.entries, l.key)
 				}
+			}
+			if len(drop) > 0 && c.changed != nil {
+				c.changed()
 			}
 		}
 	})
