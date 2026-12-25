@@ -104,10 +104,33 @@ func glassOf(k tokens, alpha float32) panelGlass {
 }
 
 // AttachMaterial asks for the system's glass in the element's box, where
-// the window has it (Element.Material calls it).
+// the window has it (Element.Material calls it), but with Reduce
+// Transparency, which has none: asked for once that is off, while the
+// element shows; asked for already, it stays under the opaque fallback.
+// The element is not left to cut the hole for the glass (NativeGlass has
+// its Draw do it, after the material and the border, which it would
+// take away): PaintMaterial cuts it, under the tint. An element's own
+// Draw goes after its Material.
 func (g panelGlass) AttachMaterial(el ui.Element) ui.Material {
-	el.NativeGlass(ui.NativeGlassSpec{})
-	return g
+	c := ui.Current()
+	ui.Watch(func() bool { return !c.Preferences().ReduceTransparency }, func(on, _ bool) {
+		if on {
+			el.NativeGlass(ui.NativeGlassSpec{}).Draw(nil)
+		}
+	})
+	return &attachedGlass{g}
+}
+
+// attachedGlass is a panelGlass on its element, which takes another's
+// colors in its place: the glass is asked for once.
+type attachedGlass struct{ panelGlass }
+
+func (g *attachedGlass) UpdateMaterial(_ ui.Element, next ui.Material) bool {
+	n, ok := next.(panelGlass)
+	if ok {
+		g.panelGlass = n
+	}
+	return ok
 }
 
 func (g panelGlass) PaintMaterial(p *ui.Painter, box ui.Rect, radii [4]float32) {
