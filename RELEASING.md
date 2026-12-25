@@ -9,6 +9,8 @@ maintainer's Mac, not in CI.
 
 You need:
 
+- The `mygo` CLI at the version go.mod pins (`mygo version`;
+  [CONTRIBUTING.md](CONTRIBUTING.md) installs it).
 - The GitHub CLI (`gh`), signed in with access to the repository.
 - A Developer ID Application certificate in a keychain codesign searches,
   and its name in `MACOS_SIGNING_IDENTITY`, which `macos.signingIdentity`
@@ -95,6 +97,15 @@ anywhere, or keep them in the repository.
 
    Publishing makes it the latest release: installed apps find it on their
    next automatic check, or when the user chooses Check for Updates.
+
+   Publish a beta (`x.y.z-beta.n`) with `--prerelease` in place of
+   `--latest`, and stop here: installed apps, the install script and the
+   Homebrew cask stay on the latest release.
+
+   An update from 0.3.x can't put the old version back if the new one
+   fails to start (0.3's updater keeps none), so try that update on a real
+   0.3.x before publishing the first 0.4. From 0.4 on it is put back (see
+   "MyGo 1.0 basics" in docs/dev-notes.md).
 9. Try the install script once it is published:
 
    ```sh

@@ -1,12 +1,12 @@
 # Gocast dev notes
 
-Gocast v1 (0.1.0). It is written in Go with MyGo's native UI (the `ui` package, no webview).
+Gocast is written in Go with MyGo's native UI (the `ui` package). The one web view is the notes window's editor.
 - Module `gocast`, bundle id `com.hugo.gocast` (earlier builds: `dev.gocast.app`).
-- MyGo `v0.9.1-0.20261111182651-0d644f4aca24` (the real module version, no `replace`).
+- MyGo `v1.0.0-beta.16` (go.mod; the real module version, no `replace`). Gocast 0.3 used a fork of MyGo 0.11, whose UI was drawn anew each frame: see "MyGo 1.0 basics".
 
 The sources, in priority order:
 - `docs/design.md` (wins on any conflict)
-- `docs/copy.md` v1.10 (every string is in `locales/`)
+- `docs/copy.md` (every string is in `locales/`)
 
 ## Run
 
@@ -29,7 +29,7 @@ Gocast is a menu-bar app (LSUIElement). It has no Dock icon and no app-switcher 
 1. `go build -o build/gocast . && MYGO_AUTOMATION=/tmp/gocast-auto/app.sock ./build/gocast`
 2. `mygo-automation open --socket /tmp/gocast-auto/app.sock`
 
-The windows are `w1` the search panel, `w2` the floating terminal and `w3` Settings. `./build/gocast` run a second time shows the panel again. ⌘, in the panel opens Settings.
+The windows are `w1` the search panel, `w2` the floating terminal, `w3` Settings and `w4` the notes, all made at launch, hidden. `./build/gocast` run a second time shows the panel again. ⌘, in the panel opens Settings.
 
 The automation plugin is always imported but listens only when `MYGO_AUTOMATION` is set. `mygo build` leaves it out (`mygo_noinspector`).
 
@@ -41,13 +41,36 @@ For real window captures, `screencapture -x -o -l <CGWindowID>` works. Get the I
 
 `mygo build -o <dir>` produces:
 - `<dir>/darwin-arm64/Gocast.app`
-- `gocast-0.1.0-arm64.dmg`
+- `<dir>/darwin-arm64/gocast-<version>-arm64.dmg` (not with `-skip-dmg`)
 
-Release builds are signed with the Developer ID in `macos.signingIdentity` (mygo.config.ts) under the hardened runtime; `-sign -` builds ad-hoc. Contents/Resources holds `libghostty-vt.dylib` and, through `resources` in mygo.config.ts, `THIRD_PARTY_NOTICES.md`, `LICENSE` and `NOTICE`. The default `<dir>` is `build/`. With `updates` in mygo.config.ts the output also has `install.sh` and `SHA256SUMS`; without `MYGO_UPDATER_PRIVATE_KEY` it skips the update files ("Not signing an update"), which local builds don't need.
+Release builds are signed with the Developer ID in `macos.signingIdentity` (mygo.config.ts) under the hardened runtime; `-sign -` builds ad-hoc. Contents/Resources holds `libghostty-vt.dylib` and, through `resources` in mygo.config.ts, `THIRD_PARTY_NOTICES.md`, `LICENSE` and `NOTICE`. The default `<dir>` is `build/`. With `updates` in mygo.config.ts the output also has `darwin-arm64/install.sh` and `<dir>/SHA256SUMS`; without `MYGO_UPDATER_PRIVATE_KEY` it skips the update files ("Not signing an update"), which local builds don't need.
 
 **App icon (design.md 1.6).** mygo.config.ts's `icon` is `icon/icon.png` (1024) and `macos.icon` is `icon/AppIcon.icon` (Icon Composer). With Xcode 26's `actool`, `mygo build` compiles the `.icon` into `Assets.car` (`CFBundleIconName` AppIcon, which macOS 26 draws with its glass, dark and tinted looks) and uses the `AppIcon.icns` that `actool` renders from it; without it (or if it fails) the `.icon` is skipped and the `.icns` is made from `icon.png`. `go run` / `go build` have no icon (no bundle). All the icon files come from `icon/make-icon.py` (the designer's; change the shapes there, never the PNGs by hand).
 
-**Third-party notices.** `THIRD_PARTY_NOTICES.md` is generated: run `go run scripts/gen-third-party-notices.go` after any change to go.mod (CI runs it with `-check`). It reads the license files of the compiled modules from the module cache, the license texts of libghostty-vt's components from `scripts/notices/`, and stops when MyGo bundles a libghostty-vt from another Ghostty commit than those texts describe.
+**Third-party notices.** `THIRD_PARTY_NOTICES.md` is generated: run `go run scripts/gen-third-party-notices.go` after any change to go.mod or the notes editor's packages (CI runs it with `-check`). It reads the license files of the compiled modules from the module cache, the license texts of libghostty-vt's components from `scripts/notices/`, and stops when MyGo bundles a libghostty-vt from another Ghostty commit than those texts describe.
+
+## MyGo 1.0 basics
+
+What differs from the 0.3 code, and what the code relies on. MyGo's own guides are `docs/ui/migration.md`, `docs/ui/rendering.md` and `docs/ui/windows.md` in its module (`go list -m -f '{{.Dir}}' github.com/egoist/mygo`).
+
+- **The CLI matches go.mod.** Install `mygo` at the version go.mod has (CONTRIBUTING.md), again whenever that changes: it writes `locales/catalog_gen.go` for its own version's `i18n` package, and another version's may not compile.
+- **A view runs once.** `ui.View(l.view)` builds the elements as the window is made, and only what is bound to something that changed runs again. An `if` or a value read in the view's body is therefore fixed at what it was then.
+  - A window's state is mostly plain fields in a struct with a `model` (kit.go). Whatever changes them calls `changed()`, on the main thread (`Window.Update`, `mygo.RunOnMain`); without it the window stays as it was.
+  - `l.of(fn)` is a binding of what `fn` derives from those fields, for a style, a text or a condition.
+  - `ui.Show(cond, …)` has its children only while `cond` holds. `dyn(&l.model, key, body)` (`ui.DynamicOn`) makes `body` again when `key` changes, and only then: whatever `body` reads plainly must be in the key, or be bound inside it. `ui.For` is for lists.
+  - Signals hold what widgets edit (the query, a list's choice, a switch). `Get` in a binding follows one; `Peek`, or `ui.Untrack`, reads it without following, as handlers do. `ui.Watch` acts on a change.
+  - An element's `Draw` follows nothing: call `Repaint` when what it draws changes.
+- **A hidden window draws no frame.** Changes made while it is out of sight show with the first frame after it shows, but AppKit orders the window in with the last frame it drew. The search panel would flash its previous content (search for clipboard, or the reverse). So `hide` veils it: opacity 0.004, not 0, for AppKit to still zoom it in. `ui.AfterFrame` unveils it once a frame drew, after `flushAnimations` hands that frame to the window server; `unveilLater` does so after 200 ms if no frame came. The view also has nothing in it while hidden, and is made anew at each showing.
+- **The glass keeps its tint and border.** `NativeGlass` gives the element a `Draw` that cuts the hole the system's glass shows through, and it runs after the material and the border, erasing both. `panelGlass.AttachMaterial` (kit.go) therefore clears it with `Draw(nil)`, and `PaintMaterial` cuts the hole itself, then lays the tint. An element's own `Draw` has to come after its `Material`, or it is cleared too. `glass_test.go` checks this.
+- **Clicks over the notes page.** The editor is a native web view under the window's UI and takes the pointer wherever nothing is painted over it. While a card is open, `backdrop` (noteview.go) covers it with a box, so a click outside only closes the card. The box stays in the tree and turns empty (no width) when off: MyGo gives the page the pointer back as boxes move, not as one that paints nothing goes away.
+- **An update's first start.** MyGo keeps the version an update replaced, as `.Gocast.app.previous` beside the bundle, until the new one has started well: its first window, a normal quit, or `mygo.Updater.ConfirmStart`. Gocast may show no window for days, so `ready` (app.go) calls it 3 s after launch (`startProven`). If the first start ended sooner, the next launch puts the previous version back and opens it, and the failed one is not offered again. Gocast says nothing about it (`Updater.RolledBack` is not used).
+  - The first update from 0.3.x can't roll back: 0.3's updater does the swap and keeps no previous version. If that start fails, the user has to install again by hand.
+- **Building 0.3 code with the 1.0 CLI**, as for a fix to 0.3.x. With `i18n` in mygo.config.ts, `mygo build` rewrites `catalog_gen.go` for 1.0 and the build fails (`Catalog.Say undefined`). Either use a CLI built from the source of the fork 0.3's go.mod names, or, keeping the 1.0 one:
+  1. restore the committed `locales/catalog_gen.go`;
+  2. take the `i18n` block out of mygo.config.ts;
+  3. add `CFBundleLocalizations: ["en", "zh-Hans"]` to `macos.infoPlist`, which that block otherwise writes.
+
+  0.3.11 builds this way with beta.16's CLI (build only; the result was not run).
 
 ## Layout
 
@@ -55,18 +78,25 @@ Release builds are signed with the Developer ID in `macos.signingIdentity` (mygo
 | --- | --- |
 | `main.go` | The entry point: it only calls `app.Run` (internal/app) |
 | `internal/app/app.go` | App setup, single instance, global shortcuts (register / suspend while recording / change), settings, quit handling |
-| `internal/app/launcher.go` | Search panel: field, results, actions capsule, ⌘K menu, notices |
+| `internal/app/launcher.go`, `suggest.go`, `hidden.go` | Search panel: field, results, actions capsule, ⌘K menu, notices; the list under an empty query; the items hidden from search |
+| `internal/app/calc*.go`, `internal/calc` | The calculator: its card, the units' names, the exchange rates; the evaluation itself |
+| `internal/app/clip*.go`, `internal/clipboard` | The clipboard history: its view in the search panel, its Settings page, the service; the store and the pasteboard |
+| `internal/app/note*.go`, `notesweb/`, `internal/notes` | The notes window: state (`notes.go`), view, editor page, find, contents, cards; the page's source; the notes' files |
 | `internal/app/termpanel.go` | Floating terminal (`plugins/terminal`): tabs, banners, end bar, show/hide, restored tabs, a host lost |
+| `internal/app/termlook.go`, `internal/ghosttyconf`, `internal/termfonts` | What the terminal looks like, Gocast's look or Ghostty's; the user's Ghostty configuration; the fonts of that look |
+| `internal/app/termsplit.go`, `termplace.go`, `termrename.go`, `cmdhints.go` | Split panes; where the panel shows and how it moves; renaming a tab; the hints while ⌘ is held |
+| `internal/app/termbackend.go`, `termrex*.go`, `termherdr*.go`, `internal/rex`, `internal/herdr` | Where new tabs run (Settings › 悬浮终端 › 终端运行在): the backends' common side, Rex and herdr, and their clients |
 | `internal/app/termhost.go` | Gocast's side of the terminal host: the connection and its request queue, a tab's `hostConn`, what a tab keeps in the host (`tabMeta`) |
 | `internal/termhost` | The terminal host, which runs the terminals so that they outlive Gocast: the process (`Gocast --terminal-host`), its protocol, server and client |
-| `internal/app/prefs.go` | Settings window: Shortcuts, Terminal Presets (editor), General, About |
+| `internal/app/prefs.go` | Settings window: 搜索与快捷键 (its page is `hotkeyprefs.go`), 悬浮终端 (the presets and their editor too), 剪贴板 (`clipprefs.go`), 通用, 关于 |
+| `internal/app/kit.go` | Shared components (glass, capsules, rows, menus, keycaps) and the `model` the views follow |
 | `internal/app/tray.go` | Tray icon and menu |
 | `internal/app/updates.go` | Updates without a window: the checks and installs (`mygo.Updater`), relaunching by itself, the search panel's new version pill and 已更新到, About's status line |
-| `internal/app/theme.go` | design.md 1.2 color tokens, keycaps |
+| `internal/app/theme.go` | design.md 1.2 color tokens, the themes made of them, the terminal's colors |
 | `internal/app/actions.go` | The system and window actions in the search panel and their hotkeys: names, icons, running them, their notices, the confirmation alerts, the Accessibility banner |
 | `internal/sysact` | What the actions ask of macOS, behind `System` and `Windows` (fakes in the tests): the list of actions and their words, the window geometry and `Arranger` (Restore), the Mac's side (`system_darwin.go`, `windows_darwin.go`) |
 | `internal/app/helpers_test.go` | `TestMain` and the fakes the tests share (running apps, global shortcuts, the actions) |
-| `icon/` | The icons, all drawn by `make-icon.py`, and `icon.go`, which embeds the PNGs the app draws: `AppIcon.icon` and `icon.png` (the app's, also About's at 64), `tray.png` (tray, template), `logo-template.png` (Gocast's mark in the search bar and the terminal's tab bar, tinted `textSecondaryOnGlass`) |
+| `icon/` | The icons, all drawn by `make-icon.py`, and `icon.go`, which embeds the PNGs the app draws: `AppIcon.icon` and `icon.png` (the app's, also About's at 64), `tray.png` and `tray-awake.png` (tray, templates; the second while Keep Awake runs), `logo-template.png` (Gocast's mark in the search bar and the terminal's tab bar, tinted `textSecondaryOnGlass`) |
 | `CHANGELOG.md` | Keep a Changelog; the version's section is the update's release notes |
 | `scripts/gen-third-party-notices.go` | Writes `THIRD_PARTY_NOTICES.md`; `scripts/notices/` holds the texts that are not in the module cache |
 | `internal/apps` | App scan, localized names |
@@ -77,7 +107,7 @@ Release builds are signed with the Developer ID in `macos.signingIdentity` (mygo
 | `internal/shortcut` | Accelerator ⇄ glyphs (⌥⇧Space), and the recorder's key → accelerator |
 | `internal/running` | Running apps (the dot under their icons) |
 | `internal/uninstall` | Uninstall… without its UI (design.md 2.5c, copy.md 2.2b): which apps are protected (under /System, `com.apple.`, Gocast), finding Mole (login shell PATH, then Homebrew's paths, `mo --version` says "Mole version"), parsing `mo uninstall --list`, the name Mole takes for one app alone (`Arg`), and the quoted command. `GOCAST_MOLE=off` makes Gocast act as if Mole were not installed (the Trash path); `GOCAST_MOLE=dry-run` has the tab run `mo uninstall --dry-run`, which changes nothing. Never try either on a real app: use a fake bundle under an isolated `HOME`'s `Applications` |
-| `internal/keepawake` | Keep Awake without its UI (design.md 2.10, copy.md 18): the `Keeper` (one IOKit power assertion at a time, ended by the wall clock), parsing typed lengths and times, the words for what is left. Held in the main process only, never the terminal host. `GOCAST_REAL_ASSERTION=1 go test -run TestRealAssertion ./internal/keepawake` checks the real assertion in `pmset -g assertions` |
+| `internal/keepawake` | Keep Awake without its UI, which is `internal/app/keepawake.go` (design.md 2.10, copy.md 18): the `Keeper` (one IOKit power assertion at a time, ended by the wall clock), parsing typed lengths and times, the words for what is left. Held in the main process only, never the terminal host. `GOCAST_REAL_ASSERTION=1 go test -run TestRealAssertion ./internal/keepawake` checks the real assertion in `pmset -g assertions` |
 | `locales/` | MyGo i18n catalogs: `en` (source) and `zh-Hans`; they follow the system language |
 
 ## Data
@@ -86,6 +116,8 @@ These files are in `~/Library/Application Support/com.hugo.gocast/`:
 - `presets.json`. It is edited in Settings; editing it by hand works too, and it is reloaded when the panel or Settings opens. There are no presets on first run. The first terminal is then a plain shell, with the tip that points to Settings.
 - `settings.json`. It holds the shortcuts, font size and keep-terminal-on-blur, 自动检查更新 (`autoUpdate`) and the time of the last update check (`updatesCheckedAt`), 自动重新打开以更新 (`autoRelaunch`, written only when off) and the version Gocast last relaunched to by itself (`updatedTo`, until the search panel has said 已更新到), and only stores values that differ from the defaults.
 - `usage.json`. Frecency.
+- `rates.json`: the calculator's exchange rates. `clipboard/`: the clipboard history, its key in `keys/clipboard.key`. `Notes/`: the notes, a Markdown file each.
+- `rex-tabs.json`, `herdr-tabs.json`, `herdr-server.log`: what Gocast keeps of the tabs running in Rex and herdr, and the log of a herdr server.
 - `terminal.sock`, `terminal-host.pid`, `terminal-host.lock`, `terminal-host.log`: the terminal host's, while it runs (the log stays). Nothing of the terminals is written to disk.
 
 The builds with the earlier bundle ID kept them in `dev.gocast.app/`. At launch, after the single-instance lock and before anything else touches the folder, `migrateDataDir` (migrate.go) copies that folder to `com.hugo.gocast/` when the new one does not exist: modes, modification times and symbolic links kept, into `.com.hugo.gocast.migrating/` first and renamed into place when complete (a copy cut short is removed at the next launch, which copies again). The old folder is never changed. When the copy fails, Gocast logs it and starts with a new, empty folder, the old one still there.
@@ -101,7 +133,7 @@ Commands run through the user's login shell, as a login and interactive shell, s
 | Search panel | **⌘Space**; ⌥⇧Space while Spotlight has ⌘Space, or if another app has it (then ⌘⌥⇧Space if that one is taken too) |
 | Floating terminal | **⌃`** (fallback ⌃⌥`) |
 
-Both can be changed in Settings → 快捷键, and a change takes effect at once.
+Both can be changed in Settings → 搜索与快捷键, and a change takes effect at once.
 
 ⌘W goes to the application menu before any window, as ⌘Q does: MyGo's File menu (`RoleFileMenu`) has Close Window (`RoleClose`, native `performClose:`), and the window's content (a surface with `keyDown:` and no `performKeyEquivalent:`) never sees the key. That item hid the floating terminal with all its tabs. Gocast's File menu has its own Close (⌘W, `closeKey` in `tray.go`): in the floating terminal it closes the tab, twice within 0.5 s hides the panel (`termPanel.closeKey`, design.md 3.5); in any other window it calls `Window.Close`, which each window's `OnClose` takes as hiding, as before. The menu can't tell a key repeating, nor which press hid the terminal: `gocast.termCloseAt` (the last ⌘W the terminal took, which hiding keeps) makes a ⌘W within 0.5 s of it do nothing elsewhere, each such press moving it on, so a quick second press or ⌘W held doesn't close the window that got the keyboard. While Settings records a shortcut, `closeKey` hands ⌘W to the recorder. With a system panel key (the folder picker) `FocusedWindow` is nil and ⌘W does nothing; it no longer cancels the panel, which would need the menu item disabled while no MyGo window is key.
 
@@ -149,7 +181,7 @@ The text's line box was centered, which leaves baseline glyphs low and arrows, w
 
 ### Right line (design.md 2.1a, measured on 2× captures)
 
-Whatever is at the search panel's right ends on one line 20 from its right edge (`rightLine` in kit.go; `TestRightLine` checks the sums).
+Whatever is at the search panel's right ends on one line 20 from its right edge (`rightLine` in kit.go).
 
 | Item | Sum | Before (ink, DIP from the edge) | After |
 | --- | --- | --- | --- |
@@ -169,8 +201,7 @@ Checked on captures in light mode with the query "t3" and ⌘K open, without the
 
 With the search bar alone (66 high) the 「操作 ⌘K」 capsule is centred in it, 15 above and 15 below, with the same right margin 8, so K stays on the right line. Before, it sat at the bottom-right inset 8, as in the expanded panel, 21.5 above and 8.5 below (its box, from the panel's outer edges).
 - `capsuleBottom(h)` in launcher.go takes the panel's height as drawn. At 66 it gives 14.5, counted from inside the panel's 0.5 border, which is where absolute children are placed. From 72.5 up it gives 8, so the expanded capsule is unchanged. In between it moves smoothly: as the panel grows it comes down to the bottom inset, and as it shrinks it rides the bottom edge up to the centre, with no jump.
-- In compact mode the segment is no longer dimmed: ⌘K works there (it opens Gocast's own actions). Only the no-results capsule is dimmed (design.md 2.6).
-- When ⌘K grows the panel into Gocast's own actions, the capsule is gone. Esc or ⌘K folds the list back, and the capsule comes back as it folds. Before, it stayed hidden until the panel was shown again.
+- In compact mode the segment is no longer dimmed: ⌘K works there (it opens the suggestions). Only the no-results capsule is dimmed (design.md 2.6).
 - Measured, light and dark: box edges at 30 px and 102 px of 132, so 15.0 above and 15.0 below. The light rim's outer line is 14.5 / 14.5. The segment's centre is 33.0. K's box ends 41 px from the panel's outer right edge, 20.5, which is 20.0 inside the 0.5 border, the same as before. The expanded capsule is at the same pixel rows before and after.
 
 ### Copies and names (design.md 2.3)
@@ -180,20 +211,15 @@ With the search bar alone (66 high) the 「操作 ⌘K」 capsule is centred in 
 - On a typical Mac no bundle ID has two copies, so the list is the same before and after `Unique`; of the system's apps only the Siri AI row gets a subtitle.
 - Background-only (`LSBackgroundOnly`) apps and agents (`LSUIElement`) are listed too; none is left out.
 
-### ⌘K with an empty query (design.md 2.5a, copy.md v1.7)
+### Empty query (design.md 2.5a)
 
-- In compact mode ⌘K does not open the popup card. The panel itself grows into a list of Gocast's own actions (`gocastActions`, drawn by `ownList`). Its rows, section title and divider are the kit's `listRow`, `listSection` and `listDivider`, which the result rows use too.
-- The order is 打开悬浮终端 (the terminal shortcut's keycaps), then 用预设打开 with the presets, then 添加预设, a divider, 设置… (⌘,) and 退出 Gocast. If there are no presets, the section is left out.
-- The keyboard stays in the search field. ↑↓ / ⌃N⌃P / ⌃J⌃K move, ↵ or a click runs, and Esc or ⌘K folds the list back to 66. Typing a character ends the list and searches. The list has no filter field and no capsule.
-- Height: 66 + rows 40 + section 28 + divider 9 + 8, at most 475 (`ownListHeight`). That gives 351 with 2 presets and 243 with none, both measured on captures.
-- The panel no longer takes ⌘Q (design.md 2.5a). Quitting happens from the row or the tray menu. AppKit offers ⌘Q to the application menu before any window, so the menu's Quit (`quitKey`, `tray.go`) does nothing while the panel shows and has the keyboard, hides the notes window while it has the keyboard, and quits otherwise.
-- With a result chosen, ⌘K still opens that result's popup.
+- The panel opens at 475 with one list (`suggestionRows`, suggest.go): the items opened most (at most 8, padded to 5), then Gocast's own (`gocastItems`) that are not among them. They are the search results' rows, with no titles or dividers, and ⌘K opens the chosen row's popup as for a result.
+- With 「打开时只显示搜索框」 (`searchFieldOnly`) it opens at 66 (`compact`). ⌘K or ↓ expands it into that list, Esc folds it back, and typing searches.
+- The panel does not take ⌘Q. Quitting happens from the row or the tray menu. AppKit offers ⌘Q to the application menu before any window, so the menu's Quit (`quitKey`, `tray.go`) does nothing while the panel shows and has the keyboard, hides the notes window while it has the keyboard, and quits otherwise.
 
 ## Verified (0.1.0, Apple silicon, zh-Hans, dev build driven by mygo-automation)
 
-`gofmt -l`, `go vet ./...`, `mygo vet` and `go test ./...` are all clean.
-
-The checks below were made on real window captures (the screenshots are not in the repository).
+The checks below are of 0.1.0, on MyGo 0.9; no such run on 1.0 is recorded here. They were made on real window captures (the screenshots are not in the repository).
 
 **Search panel:**
 - Compact at 66. Typing expands it, and a capture taken right after the keystroke already shows the results (no blank frame).
@@ -243,17 +269,16 @@ The earlier checks still hold:
    - Showing: it fades in while dropping from 12 above its place (180 ms ease-out). It is held at the menu bar for the first frames, so only the last 8 of the 12 show (measured 33→41).
    - Hiding: it fades out while rising 8 (120 ms ease-in), no higher than the menu bar.
    - With Reduce Motion it only fades.
-2. **Delete confirmation (4.4).** It is drawn inside the editor's modal, not as a `ui.AlertDialog`, because AlertDialog has no destructive style.
+2. **Delete confirmation (4.4).** It is drawn inside the editor's modal, not as a `ui.AlertDialog`, in the editor's place. MyGo 1.0's AlertDialog has a destructive button (`AlertButton.Destructive`), which 0.x's had not; using it was not tried.
    - 删除 has `danger` text.
    - 取消 is focused and is the default, as for destructive choices on the Mac.
    - Esc goes back to the editor.
-3. **Settings sidebar (4.2).** It is a custom list, not `ui.Sidebar`, because `SidebarItem` takes SVG icons and not SF Symbols. It keeps Sidebar's behavior: one Tab stop, ↑/↓ choose the page, and the accent-colored selection.
-4. **Preset editor (4.4).** It is a `ui.Modal` with a `ui.Form`; MyGo has no `ui.Dialog` widget.
-5. **List bottom fade (2.3).** Not done. MyGo has no mask, and design.md says this is not a defect.
-6. **Empty query (2.6).** The list of suggestions (frecency) is built but off (`suggestionsEnabled = false` in launcher.go) until the product decision on it is made. Compact is the default.
-7. **Tray menu.** 设置… shows ⌘, on the right as well, the Mac's usual Settings shortcut; it also works in the search panel.
-8. **Same-name apps (2.3; a product decision).** Not the folder first: the bundle's file name without .app, and nothing where that is the name (「Siri」 with 「Siri AI」, and plain 「Siri」). Only apps whose file names collide too get their folder, or their whole path if they share it, cut in the middle.
-9. **Right line (2.1a).** The gray texts at the right (tags, folders) reach 1 past the row's 12 padding, so that their glyphs, not their advances, end on the line with the keys.
+3. **Settings sidebar (4.2).** It is a custom list, not `ui.Sidebar`, because `SidebarItem` takes an SVG icon (`*ui.SVG`) and not SF Symbols. It keeps Sidebar's behavior: one Tab stop, ↑/↓ choose the page, and the accent-colored selection.
+4. **Preset editor (4.4).** It is a `ui.Dialog` with a `ui.Form`.
+5. **List bottom fade (2.3).** Not done, which design.md says is not a defect. MyGo had no mask then; 1.0 has one (`Element.Mask`), not tried here.
+6. **Tray menu.** 设置… shows ⌘, on the right as well, the Mac's usual Settings shortcut; it also works in the search panel.
+7. **Same-name apps (2.3; a product decision).** Not the folder first: the bundle's file name without .app, and nothing where that is the name (「Siri」 with 「Siri AI」, and plain 「Siri」). Only apps whose file names collide too get their folder, or their whole path if they share it, cut in the middle.
+8. **Right line (2.1a).** The gray texts at the right (tags, folders) reach 1 past the row's 12 padding, so that their glyphs, not their advances, end on the line with the keys.
 
 ## Manual tests still needed
 
@@ -267,9 +292,10 @@ Automation can't cover these:
 - **Folder picker** (系统选文件夹) in the preset editor.
 - **System prompts:** the login-item prompt for 登录时自动启动.
 - **Update check:**
-  - a real update, downloaded and installed in the background, then Relaunch from the pill, the Gocast group, the tray and About (needs a published release on xcc3641/gocast);
-  - relaunching by itself after two idle minutes with no window showing, and 已更新到 at the next panel show (needs a published release); not while the tray menu is held open, an alert (Uninstall's, a confirmed action's) waits, Keep Awake runs or a note can't be written; and not in the first 30 s after the Mac wakes;
-  - the tray's 检查更新… and its 重新打开以更新到 {版本} (automation can't reach the tray; `TestUpdateTrayItem` checks the item).
+  - a real update, downloaded and installed in the background, then Relaunch from the pill, the Gocast group, the tray and About;
+  - relaunching by itself after two idle minutes with no window showing, and 已更新到 at the next panel show; not while the tray menu is held open, an alert (Uninstall's, a confirmed action's) waits, Keep Awake runs or a note can't be written; and not in the first 30 s after the Mac wakes;
+  - the tray's 检查更新… and its 重新打开以更新到 {版本} (automation can't reach the tray);
+  - from 0.3.x to 0.4, and a 0.4 update whose first start fails, put back at the next launch.
 - **Accessibility settings:** Reduce Transparency (the fallback to `surface`), Increase Contrast, and Reduce Motion (fades only).
 - **English UI** (system language en).
 - **System actions** that can't be run on the dev Mac: lock, sleep, displays off, screen saver, restart, shut down, log out, quit all, empty trash, eject, toggle appearance, hidden files (Finder relaunches). Also the Automation prompt with its text in both languages, and the refusal notice after 不允许.
@@ -295,18 +321,19 @@ Automation can't cover these:
 
   No timer while a switch is off, nothing is ready or it relaunches; switching on re-arms it, as does a version becoming ready. Each timer carries `autoGen`, so one stopped after it fired, its post queued, does nothing. As the Mac wakes (`Power.OnResume`, or `sleptSince`: the wall clock ran ahead of the monotonic one since the timer was armed, which also catches a dark wake that sends no wake notification) it re-arms for a fresh 30 s and looks at the idle time again; a locked screen does not wait. Relaunching stops the next check's timer, and `schedule`/`check` do nothing until the quit is canceled, which re-arms both. Before `sysRelaunch` it saves `updatedTo`. `mygo.App.Relaunch` runs the normal quit sequence (`OnBeforeQuit`), so the notes are written as on Quit; the floating terminal's programs live in the terminal host and go on. A quit canceled clears `updatedTo` and waits `autoRetry` (10 min) before it may try again. A relaunch chosen (pill, row, tray, About) writes nothing.
 - **已更新到.** At launch `takeUpdated` keeps `updatedTo` for the search panel if it is the running version (both through `plainVersion`: no leading `v`, no `+build`), else clears it silently (the update didn't take). The panel says it through `sayAction` (the 已拷贝 capsule: `checkmark.circle` in `textOnGlass`, text in `text`, 4 s, announced) from `filter` (as it shows, expands or the query changes), not from the view, once the panel is taller than the bar (`targetHeight() > barHeight`): not in the clipboard view, with the search field alone only once expanded, and not over a notice showing, which keeps it for later. It clears `updatedTo` and saves through `win.Update`, outside the frame (`filter` may run as one builds).
-- **Tests.** `updates_test.go`, over `fakeUpdater` (helpers_test.go): fake checks, installs, relaunch, clock and timers, idle time (`f.idle`), windows showing (`f.showing`) and an alert or menu open (`f.modal`); `TestMain` makes the real updater unreachable. `GOCAST_SCREENS=… go test -run TestScreensUpdates ./internal/app` renders the pill, the row and About's states.
+- **Tests.** `updates_test.go`, over `fakeUpdater` (helpers_test.go): fake checks, installs, relaunch, clock and timers, idle time (`f.idle`), windows showing (`f.showing`) and an alert or menu open (`f.modal`); `TestMain` makes the real updater unreachable.
 - **What About says when 检查更新 is pressed:**
   - `go run` / `go build` (dev): the button is dimmed and the line says 开发版本不会自己更新。 (en: Development builds don’t update themselves.); a bundle that can't update itself says Gocast 没法在当前位置自己更新…
-  - `mygo build`, with the feed: it checks `https://github.com/xcc3641/gocast/releases/latest/download/update-darwin-arm64.json`. Until a release is published that is a 404, logged as `updates: …404 Not Found`, and the line says 现在检查不了更新，稍后会自动再试。
-- **Feed.** mygo.config.ts has `updates: { publicKey: "7xqUsSnSTZgGQ69hBuh+pm1jexm7Z3Ngl0lQ17EKPRQ=", github: "xcc3641/gocast" }`. The repository must be public, with releases tagged `v0.1.0` …; it doesn't exist yet. `mygo build` needs no key: without one it builds the app and the disk image and skips the update files.
+  - `mygo build`, with the feed: it checks `https://github.com/xcc3641/gocast/releases/latest/download/update-darwin-arm64.json`. When that fails it is logged as `updates: …`, and the line says 现在检查不了更新，稍后会自动再试。
+- **Feed.** mygo.config.ts has `updates: { publicKey: "7xqUsSnSTZgGQ69hBuh+pm1jexm7Z3Ngl0lQ17EKPRQ=", github: "xcc3641/gocast" }`. The repository must stay public, with releases tagged `v0.1.0` …. A GitHub prerelease is never the latest release, so installed apps don't get one: Gocast doesn't call `Updater.SetPrereleases`. `mygo build` needs no key: without one it builds the app and the disk image and skips the update files.
+- **The first start after an update**, and putting the previous version back: see "MyGo 1.0 basics".
 - **Releasing.** The update signing key and the release steps are in RELEASING.md.
 
 ## The terminal host (design.md 3.6, 5; copy.md 13)
 
 The floating terminal's programs run in a process of their own, so they go on while Gocast quits, crashes or updates; Gocast shows them again when it starts.
 
-- **Process.** The same executable, started as `Gocast --terminal-host <folder>` (`app.Run` branches on it before anything else: no NSApplication, no single-instance lock, no menu bar icon). Gocast starts it with the first terminal (`termhost.Ensure`): with `posix_spawn` (`startDetached`), in a session of its own, cwd `/`, output to `terminal-host.log`, Gocast's environment without `MYGO_AUTOMATION`, and none of Gocast's descriptors (`POSIX_SPAWN_CLOEXEC_DEFAULT`: Go's fork and exec pass on every one without close-on-exec, which the frameworks open all the time). No LaunchAgent, no login item. It first marks close-on-exec the descriptors that lack it (`noInherit`), for its programs not to get them, and never closes one: the process's own threads hold some by then (Metal opens its shader cache with `fopen` as package init compiles `plugins/glass`'s shader) and close them later themselves. The host used to close them; that close then hit the number's next owner (the socket, the lock, the runtime's signal pipe), and Gocast found the host gone (`connection refused`, while it ran on with its terminals) or the host crashed (`fatal error: signal_recv: inconsistent state`). It takes SIGHUP and SIGPIPE itself (`hostSignals`): never `signal.Ignore` them, as exec keeps a signal ignored and every shell and program would then ignore the hangup (a tab closed would end none of its background jobs). A `flock` on `terminal-host.lock` keeps it to one per folder; a host started while the one before is still ending its terminals waits for its lock (`lockWait`, 7.5 s). It exits 10 s after its last terminal ends, and right after 结束所有终端; from the moment it decides to, it takes no new terminal (the client sees it lost and starts another) and closes its socket. An update moves the bundle and deletes it; the host keeps running from the deleted files, and the next Gocast connects to it (its new tabs go there too, until it exits).
+- **Process.** The same executable, started as `Gocast --terminal-host <folder>` (`app.Run` branches on it before anything else: no NSApplication, no single-instance lock, no menu bar icon). Gocast starts it with the first terminal (`termhost.Ensure`): with `posix_spawn` (`startDetached`), in a session of its own, cwd `/`, output to `terminal-host.log`, Gocast's environment without `MYGO_AUTOMATION`, and none of Gocast's descriptors (`POSIX_SPAWN_CLOEXEC_DEFAULT`: Go's fork and exec pass on every one without close-on-exec, which the frameworks open all the time). No LaunchAgent, no login item. It first marks close-on-exec the descriptors that lack it (`noInherit`), for its programs not to get them, and never closes one: the process's own threads hold some by then (on MyGo before 1.0, Metal opened its shader cache with `fopen` as package init compiled `plugins/glass`'s shader; 1.0 compiles it at first use) and close them later themselves. The host used to close them; that close then hit the number's next owner (the socket, the lock, the runtime's signal pipe), and Gocast found the host gone (`connection refused`, while it ran on with its terminals) or the host crashed (`fatal error: signal_recv: inconsistent state`). It takes SIGHUP and SIGPIPE itself (`hostSignals`): never `signal.Ignore` them, as exec keeps a signal ignored and every shell and program would then ignore the hangup (a tab closed would end none of its background jobs). A `flock` on `terminal-host.lock` keeps it to one per folder; a host started while the one before is still ending its terminals waits for its lock (`lockWait`, 7.5 s). It exits 10 s after its last terminal ends, and right after 结束所有终端; from the moment it decides to, it takes no new terminal (the client sees it lost and starts another) and closes its socket. An update moves the bundle and deletes it; the host keeps running from the deleted files, and the next Gocast connects to it (its new tabs go there too, until it exits).
 - **Folder and socket.** The installed Gocast (identifier `com.hugo.gocast`, a release build: `sysBundleID`, `sysDevBuild`) uses the data folder itself. Any other build shares the data folder but never the terminals: `go run`/`go build` use `dev-terminals/unbundled/`, `mygo dev` `dev-terminals/com.hugo.gocast.dev-dev/`, a debug build `dev-terminals/com.hugo.gocast-dev/` (`termHostDir`). The socket is `<folder>/terminal.sock` (0600); a path of 100 bytes or more goes to `$TMPDIR/gocast-<uid>/t-<hash>.sock`, in a folder Gocast makes 0700 and refuses unless it is the user's, not a link and closed to others. The client dials only a socket the user owns.
 - **Protocol** (`internal/termhost/protocol.go`). A type byte, a uint32 length, the payload; requests and replies in JSON. Hello (proto 1, build, pid, capabilities), list, create, close, close all, set meta, set active, attach. An attached connection is a tab's stream: the host sends Mirror frames (`plugins/terminal`'s `NewMirror`) with the size they were made at, which resizes the tab's terminal first (`ResizeByConn`), then an exit; the tab sends input, its size, its colors, pastes with every format (5522), clears and whether it shows. Version 1 only grows: new requests come with a capability, so an older host still running its terminals keeps working with a newer Gocast.
 - **Frames.** A terminal no view shows has no change notification, so the host polls each stream's Mirror: 2 ms after input, 8 ms after a frame, backing off to 250 ms while the tab shows and 1 s while it doesn't. Measured with 5 idle shells (packaged build, Apple silicon, `ps` CPU time over 30 s): host 0.43 % and Gocast 0.56 % with the panel showing; host 0.33 % and Gocast 0.03 % hidden; host 0 % with Gocast quit.
@@ -319,14 +346,14 @@ The floating terminal's programs run in a process of their own, so they go on wh
 
 ## System and window actions (design.md 2.9, 4.4; copy.md 15)
 
-46 search rows: 24 system actions and 22 window actions, in `sysact.Actions` (copy.md's order, which Settings › 快捷键 keeps). Item IDs are `action:<id>` (usage.json scores them like apps); hotkeys are in `settings.json` under `actionHotkeys`, none by default.
+46 search rows: 24 system actions and 22 window actions, in `sysact.Actions` (copy.md's order, which Settings › 搜索与快捷键 keeps). Item IDs are `action:<id>` (usage.json scores them like apps); hotkeys are in `settings.json` under `actionHotkeys`, none by default.
 
-- **Search.** Each row is found by its name in both languages (pinyin too) and `sysact.Aliases`. The score is the kind of match (`search.Kind`, design.md 2.9): prefix; the name spelled by its words or syllables, from the first one or a later one alike (`RankTokens` and `RankWord` are one kind); contains; letters in order. Then frecency, then `search.Item.Tier`: apps, presets and Gocast's items 0, system 1, window 2. Actions tied there keep copy.md 15's table order (「三分之」: 左、中间、右、左二、右二; `TestActionTieOrder`, `TestFilterKind`); no split by title length or by which name matched. Apps tied there still go first-word match before later-word match, then title over other names, then shorter title, as before. The one change for apps: a first-word match no longer beats a more-used later-word match. Pinyin, for apps and actions alike: a Chinese character before the end of the query must be typed as its whole syllable or its initial ("weix" and "wx" find 微信, "sanf" and "sf" find 左三分之一). Only the last syllable can be cut short. Before, "saf" matched 左三分之一 as "sa" (from san) plus "f" (from fen), so the five thirds showed under Safari. English names still match by letters in order ("saf" finds Sleep Displays' alias "display off"), below the apps.
+- **Search.** Each row is found by its name in both languages (pinyin too) and `sysact.Aliases`. The score is the kind of match (`search.Kind`, design.md 2.9): prefix; the name spelled by its words or syllables, from the first one or a later one alike (`RankTokens` and `RankWord` are one kind); contains; letters in order. Then frecency, then `search.Item.Tier`: apps, presets and Gocast's items 0, system 1, window 2. Actions tied there keep copy.md 15's table order (「三分之」: 左、中间、右、左二、右二); no split by title length or by which name matched. Apps tied there still go first-word match before later-word match, then title over other names, then shorter title, as before. The one change for apps: a first-word match no longer beats a more-used later-word match. Pinyin, for apps and actions alike: a Chinese character before the end of the query must be typed as its whole syllable or its initial ("weix" and "wx" find 微信, "sanf" and "sf" find 左三分之一). Only the last syllable can be cut short. Before, "saf" matched 左三分之一 as "sa" (from san) plus "f" (from fen), so the five thirds showed under Safari. English names still match by letters in order ("saf" finds Sleep Displays' alias "display off"), below the apps.
 - **Running** (`gocast.runAction`): as design.md 2.9's table. Finder/System Events calls (`sysBackground`) run off the main thread. A hotkey runs the same code, with no notice; the five confirmations still ask (`confirmAction`: `mygo.Dialog.Message`, Cancel default, the action red). An Automation refusal (-1743, `sysact.AutomationError`) shows a notice with 打开系统设置 and ×, which stays until closed; other failures only go to the log.
 - **Window target.** From the panel: the app in front when the panel showed (`launcher.target`, its PID); from a hotkey: the app in front now, or the panel's target while it shows. `Arranger` sets the frame through AX (size, position, size), inside the screen's visible frame (MyGo's `WorkArea`, top-left coordinates like AX). It remembers the first frame of each window it moved (64 at most) for Restore, until the user moves the window.
 - **Permissions.** Window actions (and ⌃⌘Q for Lock Screen) need Accessibility, the one the clipboard uses. Without it, the banner shows over the list; from a hotkey the panel opens empty to show it. It is checked again on each show, then 现在可以摆放窗口了 shows for 3 s. Without Accessibility, Lock Screen falls back to `pmset displaysleepnow`. Restart, shut down, log out, appearance, quit all (System Events), and the Trash, eject and hidden files (Finder) ask the system's Automation prompt once. That needs `com.apple.security.automation.apple-events` in `entitlements.plist` and `NSAppleEventsUsageDescription` (mygo.config.ts; the Chinese text is in `resources/darwin/zh-Hans.lproj/InfoPlist.strings`). The volume uses Core Audio and needs no permission.
-- **Tests.** `internal/sysact/sysact_test.go` covers the geometry and Arranger on fake windows. `internal/app/actions_test.go` covers the search, order, rows, ⌘K, running, confirms, notices, the banner, hotkeys and Settings, over `fakeSystem` / `fakeWindows`. `TestMain` puts fakes in place, so no test can lock, sleep, restart, change the volume or move a window. `GOCAST_SCREENS=… go test -run TestScreensActions ./internal/app` renders the rows, notices, banner and Settings › 快捷键 › 系统与窗口 (zh and en), and the placeholders.
-- **Settings › 快捷键.** The filter's last segment is 系统与窗口 / System & Window (copy.md 15.0, 15.7). For the search field to keep design.md 4.4's 200 pt next to the English filter, the filter is built in `segmentTheme`: the window's theme with `Spacing` 2.4 instead of 4, which pads each label 7 pt per side instead of 12. The field is then 206.7 pt in English and 282.1 pt in Chinese (`TestHotkeyPrefsSearchWidth`). That leaves 174.7 pt for text in English and 250.1 pt in Chinese (32 pt go to the padding and the magnifying glass). The placeholders are MyGo's own, and MyGo cuts an input's placeholder off with no ellipsis, so each must fit whole. In Settings they are "Search apps or presets" (140.1 pt at 13 pt) and 搜索应用、预设或系统操作 (155.0 pt); the test checks this. The longer "Search apps, presets or actions" (191.5 pt) stays in the search panel, where it fits.
+- **Tests.** `internal/sysact/sysact_test.go` covers the geometry and Arranger on fake windows. `internal/app/actions_test.go` covers running, the confirmations, arranging and the hotkeys, over `fakeSystem` / `fakeWindows`. `TestMain` puts fakes in place, so no test can lock, sleep, restart, change the volume or move a window.
+- **Settings › 搜索与快捷键.** The actions are the group 系统与窗口 of the list; the filter over it is 全部 / 已设快捷键 / 已隐藏. The filter is built in `segmentTheme`, the window's theme with `Spacing` 2.4 instead of 4, which pads each label 7 pt per side instead of 12 and leaves the search field its 200 pt (design.md 4.4) in English too. MyGo cuts an input's placeholder off with no ellipsis, so each must fit whole: in Settings they are "Search apps or presets" (140.1 pt at 13 pt) and 搜索应用、预设或系统操作 (155.0 pt), and 32 pt of the field go to the padding and the magnifying glass. The longer "Search apps, presets or actions" (191.5 pt) stays in the search panel. No test checks this: measure again after changing a text.
 - **Dry run.** `GOCAST_ACTIONS_DRY=1` swaps the system actions for `sysact.DryRun`: it only logs `sysact (dry run): …`, the volume reads 50 %, and the Trash is never empty. Rows, confirmations and notices behave as usual and the Mac stays as it is. At start it logs `system actions: dry run`. Window actions are not covered and stay real. The captures of the five confirmations were made this way. Each run had its own `HOME` and `TMPDIR`. `GOCAST_CLIPBOARD_DIR` plus `GOCAST_CLIPBOARD_SEED=0` gave it an in-memory pasteboard, so the real one was never touched. For each confirmation: mygo-automation checked the panel's field had focus, filled in the name, checked that the action's row was chosen, and sent Return. The alert was then captured with `screencapture -o -l <its window>`, and the instance quit with SIGTERM while the alert was still up, so nothing was answered. In window captures a light alert looks gray, because its material has nothing behind it. An unbundled build shows a folder icon where a packaged build shows Gocast's.
 
 ### The 24 system actions: how each one works
@@ -397,15 +424,13 @@ Moving between two displays was not measured, because there was only one. It is 
 
 - **Platform:**
   - `minimumSystemVersion` is 13.0, MyGo's floor.
-  - `mygo build` makes arm64 only. A universal (Intel too) build is planned for a later release.
+  - Releases are arm64 only (`mygo build` builds for this Mac; `-platform darwin/universal` would add Intel). A universal (Intel too) build is planned for a later release.
 - **Signing.** Developer ID Application, hardened runtime, library validation on. The disk image is notarized and stapled after `mygo build` (RELEASING.md); `macos.notarize` is not used because it needs a notarytool keychain profile.
-- **`mygo build` locales warning.** It warns "The app does not import gocast/locales". This is a false positive and harmless: MyGo's `compiledDirs` splits `go list` output with `strings.Fields`, which breaks when the project's path has a space in it. It should be reported upstream.
-- **Screenshots of a window can show another window's shapes.** The windows share MyGo's glyph atlas. A mask that a frame draws for the first time goes in the atlas's transient room, and the next frame of any window draws over that room. `mygo-automation screenshot` (`Window.CapturePage`) renders the window's last frame again from the atlas. It builds a new frame only when the atlas moved (`ui/window.go` `windowHost.capture`), not when that frame used transient room (`rt.transient`, which `repaintParts` already checks). So a shot can show, say, spinner spokes in place of a Select's or Stepper's chevrons. The window on screen is drawn right. The fix is upstream: add `|| h.rt.transient` to that condition. Until then, compare with `screencapture -l <window number>`.
 - **Unbundled app names.** An unbundled binary gets app names in English from Launch Services; `Localized(App.Locale())` corrects them.
 
 ## Terminal theming options
 
-This is what `plugins/terminal` allows, at the MyGo version in go.mod. Sources: `plugins/terminal/{terminal.go,theme.go,ghostty.go,font.go,paint.go,view.go}` and `docs/plugins/terminal.md`.
+This is what `plugins/terminal` allows, at the MyGo version in go.mod, and what Gocast uses of it (termlook.go, theme.go). Sources: `plugins/terminal/{terminal.go,theme.go,ghostty.go,font.go,paint.go,view.go}` and `docs/plugins/terminal.md`.
 
 **Summary:**
 
@@ -414,9 +439,9 @@ This is what `plugins/terminal` allows, at the MyGo version in go.mod. Sources: 
 | Glass showing through the terminal | Yes | `Options.Transparent` |
 | A semi-transparent background (a tint) | Yes, indirectly | `Transparent` plus a translucent background on an element under the view. The theme's `Background` alpha is ignored. |
 | Foreground, background, cursor, cursor text, selection colors | Yes | `Theme` fields |
-| A custom 16-color palette | Yes | `Theme.Palette [16]ui.Color`. Colors 16–255 are always xterm's cube and grays. |
+| A custom 16-color palette | Yes | `Theme.Palette [16]style.Color`. Colors 16–255 are always xterm's cube and grays. |
 | Ghostty themes | Yes | `GhosttyTheme(name)`, `GhosttyThemes()`, `ParseGhosttyTheme(data)` |
-| Separate light and dark themes, switched live | Yes, automatically | `Options.Theme` + `Options.DarkTheme`, chosen each frame from the window's `c.Theme().Dark` |
+| Separate light and dark themes, switched live | Yes, automatically | `Options.Theme` + `Options.DarkTheme`, chosen by the window's appearance |
 | Change colors in a running terminal | Yes | `SetTheme(light, dark)`, `SetMinimumContrast(r)` |
 | Font family, size, weight, line height, cell width, features | Yes, live | `Font` + `SetFont` |
 | Padding | Only at `New` | `Options.Padding{X, Y}`. There is no setter. |
@@ -429,8 +454,8 @@ This is what `plugins/terminal` allows, at the MyGo version in go.mod. Sources: 
 `theme.apply` passes only RGB to libghostty-vt, so a translucent `Theme.Background` is not possible. For a tint, paint it under the view:
 
 ```go
-ui.Column(c).Grow(1).Background(k.glassTint).Children(func() { // e.g. rgba(246,246,248,0.88)
-	terminal.View(c, term).Grow(1)
+ui.Column().Style(style.Grow(1), style.Background(k.glassTint.Alpha(terminalTint))).Children(func() { // 0.88
+	terminal.View(term).Style(style.Grow(1))
 })
 // with
 terminal.New(terminal.Options{Transparent: true, Theme: light, DarkTheme: dark, …})
@@ -445,29 +470,29 @@ Still set `Theme.Background` to the color the terminal shows on: the tint over t
 
 ```go
 type Theme struct {
-	Foreground, Background ui.Color
-	Cursor, CursorText     ui.Color // zero: foreground / background
-	Selection, SelectionText ui.Color // zero: foreground at 0.3 alpha / the cell's own colors
-	Search, SearchText, SearchSelected, SearchSelectedText ui.Color // zero: Ghostty's amber/orange
-	Palette [16]ui.Color // black, red, green, yellow, blue, magenta, cyan, white, then bright
+	Foreground, Background style.Color
+	Cursor, CursorText     style.Color // zero: foreground / background
+	Selection, SelectionText style.Color // zero: the foreground, a third opaque / the cell's own colors
+	Search, SearchText, SearchSelected, SearchSelectedText style.Color // zero: Ghostty's amber/orange
+	Palette [16]style.Color // black, red, green, yellow, blue, magenta, cyan, white, then bright
 }
 ```
 
 `Selection` may be translucent: it is filled over the cells with its alpha. Programs can still change colors (OSC 4/10/11/12) until the terminal resets.
 
-The defaults are `terminal.LightTheme()` and `terminal.DarkTheme()`: MyGo's window background and text with VS Code's palette. Today Gocast uses these, through `Options.Theme == nil`.
+The defaults are `terminal.LightTheme()` and `terminal.DarkTheme()`: MyGo's window background and text with VS Code's palette. They apply when `Options.Theme` is nil. Gocast always gives its own: `terminalTheme` (theme.go) for its look, and for the Ghostty look, the default, the colors of the user's Ghostty configuration (`ghosttyTheme`, termlook.go).
 
-**Light and dark.** Give both themes. The view picks `DarkTheme` when the window's theme is dark, every frame, so `GOCAST_APPEARANCE` and a system switch apply live with no code:
+**Light and dark.** Give both themes. The view picks `DarkTheme` when the window's theme is dark, so `GOCAST_APPEARANCE` and a system switch apply live with no code:
 
 ```go
-opts.Theme, opts.DarkTheme = gocastLight(), gocastDark()
-// later, e.g. if the tokens change:
-term.SetTheme(gocastLight(), gocastDark())
+opts.Theme, opts.DarkTheme = terminalThemes(prefs)
+// later, as the accent color changes:
+term.SetTheme(terminalThemes(prefs))
 ```
 
 When the scheme flips, programs that asked (mode 2031) are told, as in Ghostty.
 
-**Minimum contrast.** `Options.MinimumContrast` (a WCAG ratio, 1–21; 0 = off) and `term.SetMinimumContrast(4.5)`. A cell's foreground is darkened or lightened toward black or white, keeping its hue, until it reaches the ratio against the cell's background (`Theme.Background` for cells without one). Faint text is then drawn at half alpha, so faint text stays below the ratio.
+**Minimum contrast.** `Options.MinimumContrast` (a WCAG ratio, 1–21; 0 = off) and `term.SetMinimumContrast(4.5)`. Gocast's look uses 4.5 (`terminalContrast`), the Ghostty look 1. A cell's foreground is darkened or lightened toward black or white, keeping its hue, until it reaches the ratio against the cell's background (`Theme.Background` for cells without one). Faint text is then drawn at half alpha, so faint text stays below the ratio.
 
 **Ghostty themes.**
 - `terminal.GhosttyTheme("Catppuccin Latte")` returns a new `*Theme`. Several hundred themes are embedded in `ghostty_themes.go` (iTerm2-Color-Schemes, MIT).
@@ -477,14 +502,14 @@ When the scheme flips, programs that asked (mode 2031) are told, as in Ghostty.
 
 The result is a plain `*Theme`, so it can be adjusted afterwards (e.g. `th.Cursor = accent`).
 
-**Font.** `terminal.Font{Family, Size, Weight, Features, CellWidth, LineHeight, Thicken}`:
+**Font.** `terminal.Font{Family, Size, Weight, Features, CellWidth, LineHeight, Thicken, Antialiased}`:
 - `Family` is a comma list as `ui.Element.Font` takes it ("monospace" by default; app fonts via `ui.RegisterFont`).
 - `Size` defaults to 13.
 - `LineHeight` is a multiplier (1.2 = Ghostty's adjust-cell-height 20%).
 - Features are OpenType tags ("-calt").
 - `term.SetFont(f)` applies live and resets zoom (Gocast already uses it for the font-size setting and ⌘+/−).
 
-**Padding.** `Options.Padding{X, Y}` in DIPs (default 6×4; negative = none). It is fixed at `New`: there is no `SetPadding`. `PaddingColor` (`PaddingBackground` / `PaddingExtend` / `PaddingExtendAlways`) extends cell backgrounds into the padding. With `Transparent` and `PaddingBackground` the padding shows the glass.
+**Padding.** `Options.Padding{X, Y}` in DIPs (default 6×4; negative = none). It is fixed at `New`: there is no `SetPadding`. `PaddingColor` (`PaddingBackground` / `PaddingExtend` / `PaddingExtendAlways`) extends cell backgrounds into the padding. With `Transparent` and `PaddingBackground` the padding shows the glass. Gocast sets none (`-1, -1`) and pads the element around the view.
 
 To change the room around the grid live (e.g. room for a floating capsule at the bottom), pad or margin the element around `terminal.View`. With `Transparent` it looks the same as terminal padding. The grid resizes either way, so programs get SIGWINCH.
 

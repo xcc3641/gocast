@@ -1,13 +1,13 @@
 # AGENTS.md
 
-Gocast is a macOS launcher written in Go with MyGo's native UI. Module `gocast`.
+Gocast is a macOS launcher written in Go with MyGo 1.0's native UI. Module `gocast`. Before changing a view, read "MyGo 1.0 basics" in `docs/dev-notes.md`: a view runs once, and only what is bound to state changes.
 
 ## Layout
 
 - `main.go`: the entry point. It only calls `app.Run()`.
-- `internal/app/`: the app (package `app`): search panel, floating terminal, clipboard history, calculator, Settings, tray, updates. `helpers_test.go` holds `TestMain` and the fakes the tests share.
-- `internal/`: the other packages: `apps`, `search`, `usage`, `presets`, `settings`, `shortcut`, `running`, `clipboard`, `calc`, `sysfmt`, `keepawake`, `uninstall`.
-- `locales/`: the UI text catalogs (`en.json` is the source, `zh-Hans.json`); `mygo generate` writes `catalog_gen.go`. mygo.config.ts's `i18n.dir` points here.
+- `internal/app/`: the app (package `app`): search panel, floating terminal, clipboard history, calculator, notes window, Settings, tray, updates. `notesweb/` is the notes editor's web page (TypeScript); its build, `dist/`, is committed. `helpers_test.go` holds `TestMain` and the fakes the tests share.
+- `internal/`: the other packages: `apps`, `search`, `usage`, `presets`, `settings`, `shortcut`, `running`, `clipboard`, `calc`, `notes`, `sysact` (the system and window actions), `sysfmt`, `keepawake`, `uninstall`, `termhost` (the process the terminals run in), `rex` and `herdr` (clients of other terminal servers), `ghosttyconf` and `termfonts` (the terminal's Ghostty look).
+- `locales/`: the UI text catalogs (`en.json` is the source, `zh-Hans.json`); `mygo generate` writes `catalog_gen.go`, with a `mygo` of the version in go.mod (CONTRIBUTING.md). mygo.config.ts's `i18n.dir` points here.
 - `icon/`: the icons, drawn by `make-icon.py`; `icon.go` embeds the PNGs the app draws. Never edit the PNGs by hand.
 - `scripts/`: `gen-third-party-notices.go`, which writes `THIRD_PARTY_NOTICES.md`, and the license texts it uses.
 - `docs/`: `design.md` (the design spec, wins on any conflict), `copy.md` (the UI text), `dev-notes.md`.
@@ -38,7 +38,7 @@ Only write a test for behaviour that can actually break. If the code under test 
 - Everything the app asks the system goes through a package variable (`sysIsRunning`, `sysOpen`, `globalShortcuts`, `fileExists`, the `clip*` functions, ...). Tests swap it for a fake (the clipboard store takes a `memPasteboard`) and restore the real one with `defer` or `t.Cleanup`. Fakes more than one test file needs go in `internal/app/helpers_test.go`, as the running apps (set up in `TestMain`) and `useFakeShortcuts` do. When you add a new call to the system, add its variable and its fake too.
 - Give every test its own data folder with `t.TempDir()`.
 - Build views with `ui.NewTester` (see `panelTester`, `testLauncher`), set the language with `inLocale`, and check the app's state afterwards.
-- Screenshots: the `TestScreens…` tests write PNGs into `GOCAST_SCREENS` (an absolute path; tests run in `internal/app`) and skip when it isn't set. Look at them; don't assert on pixels.
+- Look at UI changes in the running app (`docs/dev-notes.md`, Run); don't assert on screenshots.
 - Start each test with a one-sentence comment saying the behaviour it checks, in the style of the code.
 
 ## Before committing

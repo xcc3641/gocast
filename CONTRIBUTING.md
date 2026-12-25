@@ -18,9 +18,9 @@ Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
   It goes to `$(go env GOPATH)/bin` (usually `~/go/bin`), which needs to be
   on your `PATH`. Install it again whenever go.mod moves to another MyGo
-  version. Use this command rather than `@latest`: Gocast depends on a MyGo
-  commit that is newer than MyGo's latest release. `mygo doctor` checks the
-  setup.
+  version: `mygo` generates code for its own version. Use this command
+  rather than `@latest`, which can be another version than the beta of
+  MyGo 1.0 that Gocast uses. `mygo doctor` checks the setup.
 - Node.js 22.6 or later (or Bun), which `mygo` runs
   [mygo.config.ts](mygo.config.ts) with.
 
@@ -86,14 +86,15 @@ packages change, run the third-party notices script too (below).
 | `main.go` | The entry point; it only calls `app.Run` |
 | `internal/app/` | The app (package `app`) |
 | `internal/app/app.go` | App setup, single instance, global shortcuts, settings, quitting |
-| `internal/app/launcher.go` | The search panel: field, results, actions capsule, ⌘K menu |
-| `internal/app/termpanel.go` | The floating terminal: tabs, banners, show and hide |
-| `internal/app/prefs.go` | The Settings window |
+| `internal/app/launcher.go`, `suggest.go` | The search panel: field, results, actions capsule, ⌘K menu; its list under an empty query |
+| `internal/app/clip*.go`, `calc*.go`, `actions.go` | In the search panel: the clipboard history, the calculator, the system and window actions |
+| `internal/app/termpanel.go`, `term*.go` | The floating terminal: tabs, banners, show and hide; split panes, its look, where its tabs run |
+| `internal/app/prefs.go`, `hotkeyprefs.go`, `clipprefs.go` | The Settings window |
 | `internal/app/tray.go`, `updates.go` | The menu-bar icon and menu; updates without a window (checks, the new version pill, About's status line) |
 | `internal/app/kit.go`, `theme.go` | Shared components and the color tokens they draw with |
 | `internal/app/notes.go`, `note*.go` | The notes window; `notepage.go` hosts the editor page, `notesweb/` is its source |
 | `internal/app/helpers_test.go` | `TestMain` and the fakes the tests share |
-| `internal/` | Also: app scanning, search and pinyin matching, usage ranking, presets, settings, shortcuts, running apps, clipboard, calculator |
+| `internal/` | Also: app scanning, search and pinyin matching, usage ranking, presets, settings, shortcuts, running apps, clipboard, calculator, notes, system actions, the terminal host |
 | `locales/` | The UI text: `en.json` (source) and `zh-Hans.json`; `catalog_gen.go` is generated |
 | `icon/` | The icons, with `make-icon.py`, which draws them; `icon.go` embeds the ones the app draws |
 | `docs/` | `design.md` (the design spec), `copy.md` (the UI text), `dev-notes.md` |
@@ -101,7 +102,8 @@ packages change, run the third-party notices script too (below).
 | `install.sh` | The install script `mygo build` writes, kept here so people can read it; the release carries the same file |
 | `entitlements.plist` | The entitlements `mygo build` signs the app with (`macos.entitlements` in mygo.config.ts) |
 
-See [AGENTS.md](AGENTS.md) for how the tests are written.
+See [AGENTS.md](AGENTS.md) for how the tests are written, and "MyGo 1.0
+basics" in [docs/dev-notes.md](docs/dev-notes.md) before changing a view.
 
 ## UI and text
 
