@@ -38,7 +38,9 @@ func In(locale string) Messages { return Messages{locale} }
 // in the language the app shows.
 //
 // Tray menu: shows the search panel.
-func TraySearch() string { return In(i18n.Locale()).TraySearch() }
+func TraySearch() string {
+	return Catalog.Say("traySearch", nil)
+}
 
 // TraySearch says "Search…"
 // in the language of msgs.
@@ -52,7 +54,9 @@ func (msgs Messages) TraySearch() string {
 // in the language the app shows.
 //
 // Tray menu: shows or hides the floating terminal.
-func TrayTerminal() string { return In(i18n.Locale()).TrayTerminal() }
+func TrayTerminal() string {
+	return Catalog.Say("trayTerminal", nil)
+}
 
 // TrayTerminal says "Floating Terminal"
 // in the language of msgs.
@@ -66,7 +70,9 @@ func (msgs Messages) TrayTerminal() string {
 // in the language the app shows.
 //
 // Tray menu: opens Settings.
-func TraySettings() string { return In(i18n.Locale()).TraySettings() }
+func TraySettings() string {
+	return Catalog.Say("traySettings", nil)
+}
 
 // TraySettings says "Settings…"
 // in the language of msgs.
@@ -81,7 +87,9 @@ func (msgs Messages) TraySettings() string {
 //
 // Tray menu: opens Settings › About and checks there (copy.md 12.2);
 // replaced by updateRelaunchTo once a new version is ready.
-func TrayCheckUpdates() string { return In(i18n.Locale()).TrayCheckUpdates() }
+func TrayCheckUpdates() string {
+	return Catalog.Say("trayCheckUpdates", nil)
+}
 
 // TrayCheckUpdates says "Check for Updates…"
 // in the language of msgs.
@@ -96,7 +104,9 @@ func (msgs Messages) TrayCheckUpdates() string {
 // in the language the app shows.
 //
 // Tray menu: quits the app.
-func TrayQuit() string { return In(i18n.Locale()).TrayQuit() }
+func TrayQuit() string {
+	return Catalog.Say("trayQuit", nil)
+}
 
 // TrayQuit says "Quit Gocast"
 // in the language of msgs.
@@ -112,7 +122,9 @@ func (msgs Messages) TrayQuit() string {
 // Application menu, File: ⌘W, which closes the tab in the floating
 // terminal and hides other windows. Gocast shows no menu bar; the item
 // holds the key (copy.md 14).
-func AppMenuClose() string { return In(i18n.Locale()).AppMenuClose() }
+func AppMenuClose() string {
+	return Catalog.Say("appMenuClose", nil)
+}
 
 // AppMenuClose says "Close Window"
 // in the language of msgs.
@@ -129,7 +141,9 @@ func (msgs Messages) AppMenuClose() string {
 //
 // Tray menu, just above Quit, only while a terminal tab is open: ends every
 // terminal, after asking (copy.md 13, design.md 5).
-func TrayCloseAllTerminals() string { return In(i18n.Locale()).TrayCloseAllTerminals() }
+func TrayCloseAllTerminals() string {
+	return Catalog.Say("trayCloseAllTerminals", nil)
+}
 
 // TrayCloseAllTerminals says "Close All Terminals"
 // in the language of msgs.
@@ -144,7 +158,9 @@ func (msgs Messages) TrayCloseAllTerminals() string {
 // in the language the app shows.
 //
 // The title of the alert that Close All Terminals asks first (copy.md 13).
-func TermCloseAllTitle() string { return In(i18n.Locale()).TermCloseAllTitle() }
+func TermCloseAllTitle() string {
+	return Catalog.Say("termCloseAllTitle", nil)
+}
 
 // TermCloseAllTitle says "Close all terminals?"
 // in the language of msgs.
@@ -158,7 +174,9 @@ func (msgs Messages) TermCloseAllTitle() string {
 // in the language the app shows.
 //
 // The text under termCloseAllTitle (copy.md 13).
-func TermCloseAllDetail() string { return In(i18n.Locale()).TermCloseAllDetail() }
+func TermCloseAllDetail() string {
+	return Catalog.Say("termCloseAllDetail", nil)
+}
 
 // TermCloseAllDetail says "Running commands stop and every tab closes."
 // in the language of msgs.
@@ -173,7 +191,9 @@ func (msgs Messages) TermCloseAllDetail() string {
 //
 // The destructive button of the Close All Terminals alert; cancel is the
 // other (copy.md 13).
-func TermCloseAllConfirm() string { return In(i18n.Locale()).TermCloseAllConfirm() }
+func TermCloseAllConfirm() string {
+	return Catalog.Say("termCloseAllConfirm", nil)
+}
 
 // TermCloseAllConfirm says "Close"
 // in the language of msgs.
@@ -189,7 +209,9 @@ func (msgs Messages) TermCloseAllConfirm() string {
 //
 // Written dim into a terminal whose program stopped as the process keeping
 // it went away, above the new prompt (copy.md 13, design.md 3.6).
-func TermDisconnected() string { return In(i18n.Locale()).TermDisconnected() }
+func TermDisconnected() string {
+	return Catalog.Say("termDisconnected", nil)
+}
 
 // TermDisconnected says "This terminal was disconnected. Its command has stopped."
 // in the language of msgs.
@@ -204,7 +226,9 @@ func (msgs Messages) TermDisconnected() string {
 // in the language the app shows.
 //
 // The search field's placeholder.
-func SearchPlaceholder() string { return In(i18n.Locale()).SearchPlaceholder() }
+func SearchPlaceholder() string {
+	return Catalog.Say("searchPlaceholder", nil)
+}
 
 // SearchPlaceholder says "Search apps, presets or actions"
 // in the language of msgs.
@@ -218,7 +242,9 @@ func (msgs Messages) SearchPlaceholder() string {
 // in the language the app shows.
 //
 // Tag at the right of an app's result row.
-func SearchTagApp() string { return In(i18n.Locale()).SearchTagApp() }
+func SearchTagApp() string {
+	return Catalog.Say("searchTagApp", nil)
+}
 
 // SearchTagApp says "App"
 // in the language of msgs.
@@ -232,7 +258,9 @@ func (msgs Messages) SearchTagApp() string {
 // in the language the app shows.
 //
 // Tag at the right of a preset's result row.
-func SearchTagPreset() string { return In(i18n.Locale()).SearchTagPreset() }
+func SearchTagPreset() string {
+	return Catalog.Say("searchTagPreset", nil)
+}
 
 // SearchTagPreset says "Preset"
 // in the language of msgs.
@@ -247,7 +275,7 @@ func (msgs Messages) SearchTagPreset() string {
 //
 // Subtitle of a preset (search row, settings list).
 func PresetSubtitle(folder string, command string) string {
-	return In(i18n.Locale()).PresetSubtitle(folder, command)
+	return Catalog.Say("presetSubtitle", map[string]any{"folder": folder, "command": command})
 }
 
 // PresetSubtitle says "{folder} · {command}"
@@ -262,7 +290,9 @@ func (msgs Messages) PresetSubtitle(folder string, command string) string {
 // in the language the app shows.
 //
 // Subtitle of a preset without a command (a plain terminal).
-func PresetSubtitleShell(folder string) string { return In(i18n.Locale()).PresetSubtitleShell(folder) }
+func PresetSubtitleShell(folder string) string {
+	return Catalog.Say("presetSubtitleShell", map[string]any{"folder": folder})
+}
 
 // PresetSubtitleShell says "{folder} · Terminal"
 // in the language of msgs.
@@ -276,7 +306,9 @@ func (msgs Messages) PresetSubtitleShell(folder string) string {
 // in the language the app shows.
 //
 // Title when nothing matches.
-func SearchNoResults(query string) string { return In(i18n.Locale()).SearchNoResults(query) }
+func SearchNoResults(query string) string {
+	return Catalog.Say("searchNoResults", map[string]any{"query": query})
+}
 
 // SearchNoResults says "No results for “{query}”"
 // in the language of msgs.
@@ -290,7 +322,9 @@ func (msgs Messages) SearchNoResults(query string) string {
 // in the language the app shows.
 //
 // Under the no-results title.
-func SearchNoResultsHint() string { return In(i18n.Locale()).SearchNoResultsHint() }
+func SearchNoResultsHint() string {
+	return Catalog.Say("searchNoResultsHint", nil)
+}
 
 // SearchNoResultsHint says "Try another name for the app, like its English name or pinyin."
 // in the language of msgs.
@@ -304,7 +338,9 @@ func (msgs Messages) SearchNoResultsHint() string {
 // in the language the app shows.
 //
 // Added under no results when there is no preset at all.
-func SearchNoPresetsHint() string { return In(i18n.Locale()).SearchNoPresetsHint() }
+func SearchNoPresetsHint() string {
+	return Catalog.Say("searchNoPresetsHint", nil)
+}
 
 // SearchNoPresetsHint says "Want to run a command in a folder? Add a preset in Settings."
 // in the language of msgs.
@@ -318,7 +354,9 @@ func (msgs Messages) SearchNoPresetsHint() string {
 // in the language the app shows.
 //
 // Footer, when an app fails to open.
-func SearchOpenFailed(name string) string { return In(i18n.Locale()).SearchOpenFailed(name) }
+func SearchOpenFailed(name string) string {
+	return Catalog.Say("searchOpenFailed", map[string]any{"name": name})
+}
 
 // SearchOpenFailed says "Couldn’t open “{name}”. It may have been moved or deleted."
 // in the language of msgs.
@@ -332,7 +370,9 @@ func (msgs Messages) SearchOpenFailed(name string) string {
 // in the language the app shows.
 //
 // Footer: the primary action of an app (Enter).
-func FooterOpen() string { return In(i18n.Locale()).FooterOpen() }
+func FooterOpen() string {
+	return Catalog.Say("footerOpen", nil)
+}
 
 // FooterOpen says "Open"
 // in the language of msgs.
@@ -346,7 +386,9 @@ func (msgs Messages) FooterOpen() string {
 // in the language the app shows.
 //
 // Footer: the primary action of a preset (Enter).
-func FooterOpenInTerminal() string { return In(i18n.Locale()).FooterOpenInTerminal() }
+func FooterOpenInTerminal() string {
+	return Catalog.Say("footerOpenInTerminal", nil)
+}
 
 // FooterOpenInTerminal says "Open in Floating Terminal"
 // in the language of msgs.
@@ -361,7 +403,9 @@ func (msgs Messages) FooterOpenInTerminal() string {
 //
 // Actions capsule and Cmd-K: the primary action of the Quit Gocast row
 // (copy.md 2.2a).
-func FooterQuit() string { return In(i18n.Locale()).FooterQuit() }
+func FooterQuit() string {
+	return Catalog.Say("footerQuit", nil)
+}
 
 // FooterQuit says "Quit"
 // in the language of msgs.
@@ -377,7 +421,9 @@ func (msgs Messages) FooterQuit() string {
 //
 // Footer: opens the actions menu (Cmd-K). Also what screen readers read of
 // the notes top bar's Actions button (copy.md 16.5b).
-func FooterActions() string { return In(i18n.Locale()).FooterActions() }
+func FooterActions() string {
+	return Catalog.Say("footerActions", nil)
+}
 
 // FooterActions says "Actions"
 // in the language of msgs.
@@ -392,7 +438,9 @@ func (msgs Messages) FooterActions() string {
 // in the language the app shows.
 //
 // Footer: after Copy Path.
-func FooterPathCopied() string { return In(i18n.Locale()).FooterPathCopied() }
+func FooterPathCopied() string {
+	return Catalog.Say("footerPathCopied", nil)
+}
 
 // FooterPathCopied says "Path copied"
 // in the language of msgs.
@@ -406,7 +454,9 @@ func (msgs Messages) FooterPathCopied() string {
 // in the language the app shows.
 //
 // Placeholder of the actions menu's filter.
-func ActionsPlaceholder() string { return In(i18n.Locale()).ActionsPlaceholder() }
+func ActionsPlaceholder() string {
+	return Catalog.Say("actionsPlaceholder", nil)
+}
 
 // ActionsPlaceholder says "Search actions…"
 // in the language of msgs.
@@ -420,7 +470,9 @@ func (msgs Messages) ActionsPlaceholder() string {
 // in the language the app shows.
 //
 // Actions menu: nothing matches the filter.
-func ActionsNoMatch() string { return In(i18n.Locale()).ActionsNoMatch() }
+func ActionsNoMatch() string {
+	return Catalog.Say("actionsNoMatch", nil)
+}
 
 // ActionsNoMatch says "No matching actions"
 // in the language of msgs.
@@ -434,7 +486,9 @@ func (msgs Messages) ActionsNoMatch() string {
 // in the language the app shows.
 //
 // Action on an app.
-func ActionOpen() string { return In(i18n.Locale()).ActionOpen() }
+func ActionOpen() string {
+	return Catalog.Say("actionOpen", nil)
+}
 
 // ActionOpen says "Open"
 // in the language of msgs.
@@ -448,7 +502,9 @@ func (msgs Messages) ActionOpen() string {
 // in the language the app shows.
 //
 // Action on an app.
-func ActionShowInFinder() string { return In(i18n.Locale()).ActionShowInFinder() }
+func ActionShowInFinder() string {
+	return Catalog.Say("actionShowInFinder", nil)
+}
 
 // ActionShowInFinder says "Show in Finder"
 // in the language of msgs.
@@ -462,7 +518,9 @@ func (msgs Messages) ActionShowInFinder() string {
 // in the language the app shows.
 //
 // Action on an app.
-func ActionCopyPath() string { return In(i18n.Locale()).ActionCopyPath() }
+func ActionCopyPath() string {
+	return Catalog.Say("actionCopyPath", nil)
+}
 
 // ActionCopyPath says "Copy Path"
 // in the language of msgs.
@@ -476,7 +534,9 @@ func (msgs Messages) ActionCopyPath() string {
 // in the language the app shows.
 //
 // Action on a running app.
-func ActionQuitApp(app string) string { return In(i18n.Locale()).ActionQuitApp(app) }
+func ActionQuitApp(app string) string {
+	return Catalog.Say("actionQuitApp", map[string]any{"app": app})
+}
 
 // ActionQuitApp says "Quit {app}"
 // in the language of msgs.
@@ -490,7 +550,9 @@ func (msgs Messages) ActionQuitApp(app string) string {
 // in the language the app shows.
 //
 // Action on a preset.
-func ActionOpenInTerminal() string { return In(i18n.Locale()).ActionOpenInTerminal() }
+func ActionOpenInTerminal() string {
+	return Catalog.Say("actionOpenInTerminal", nil)
+}
 
 // ActionOpenInTerminal says "Open in Floating Terminal"
 // in the language of msgs.
@@ -504,7 +566,9 @@ func (msgs Messages) ActionOpenInTerminal() string {
 // in the language the app shows.
 //
 // Action on a preset: opens it in another tab.
-func ActionNewTab() string { return In(i18n.Locale()).ActionNewTab() }
+func ActionNewTab() string {
+	return Catalog.Say("actionNewTab", nil)
+}
 
 // ActionNewTab says "New Tab"
 // in the language of msgs.
@@ -519,7 +583,9 @@ func (msgs Messages) ActionNewTab() string {
 //
 // Action on a preset; also the button of a tab whose command is missing,
 // and the title of the preset editor.
-func ActionEditPreset() string { return In(i18n.Locale()).ActionEditPreset() }
+func ActionEditPreset() string {
+	return Catalog.Say("actionEditPreset", nil)
+}
 
 // ActionEditPreset says "Edit Preset"
 // in the language of msgs.
@@ -534,7 +600,9 @@ func (msgs Messages) ActionEditPreset() string {
 // in the language the app shows.
 //
 // Action on a preset.
-func ActionShowFolder() string { return In(i18n.Locale()).ActionShowFolder() }
+func ActionShowFolder() string {
+	return Catalog.Say("actionShowFolder", nil)
+}
 
 // ActionShowFolder says "Show Folder in Finder"
 // in the language of msgs.
@@ -548,7 +616,9 @@ func (msgs Messages) ActionShowFolder() string {
 // in the language the app shows.
 //
 // Title of a tab without a preset.
-func TermTabDefault() string { return In(i18n.Locale()).TermTabDefault() }
+func TermTabDefault() string {
+	return Catalog.Say("termTabDefault", nil)
+}
 
 // TermTabDefault says "Terminal"
 // in the language of msgs.
@@ -562,7 +632,9 @@ func (msgs Messages) TermTabDefault() string {
 // in the language the app shows.
 //
 // Tooltip of the new tab button.
-func TermNewTab() string { return In(i18n.Locale()).TermNewTab() }
+func TermNewTab() string {
+	return Catalog.Say("termNewTab", nil)
+}
 
 // TermNewTab says "New tab (⌘T)"
 // in the language of msgs.
@@ -576,7 +648,9 @@ func (msgs Messages) TermNewTab() string {
 // in the language the app shows.
 //
 // Title of the new tab menu.
-func TermNewTabMenu() string { return In(i18n.Locale()).TermNewTabMenu() }
+func TermNewTabMenu() string {
+	return Catalog.Say("termNewTabMenu", nil)
+}
 
 // TermNewTabMenu says "Open with preset"
 // in the language of msgs.
@@ -590,7 +664,9 @@ func (msgs Messages) TermNewTabMenu() string {
 // in the language the app shows.
 //
 // New tab menu: a terminal without a preset.
-func TermPlain() string { return In(i18n.Locale()).TermPlain() }
+func TermPlain() string {
+	return Catalog.Say("termPlain", nil)
+}
 
 // TermPlain says "Plain terminal"
 // in the language of msgs.
@@ -604,7 +680,9 @@ func (msgs Messages) TermPlain() string {
 // in the language the app shows.
 //
 // Tooltip of a tab's close button.
-func TermCloseTabTip() string { return In(i18n.Locale()).TermCloseTabTip() }
+func TermCloseTabTip() string {
+	return Catalog.Say("termCloseTabTip", nil)
+}
 
 // TermCloseTabTip says "Close tab (⌘W)"
 // in the language of msgs.
@@ -619,7 +697,9 @@ func (msgs Messages) TermCloseTabTip() string {
 //
 // Floating terminal, a tab's context menu: renames the tab in place, no
 // ellipsis as no window opens (copy.md 22).
-func TermRenameTab() string { return In(i18n.Locale()).TermRenameTab() }
+func TermRenameTab() string {
+	return Catalog.Say("termRenameTab", nil)
+}
 
 // TermRenameTab says "Rename Tab"
 // in the language of msgs.
@@ -635,7 +715,9 @@ func (msgs Messages) TermRenameTab() string {
 //
 // Floating terminal: what VoiceOver reads of the field a tab turns into
 // while it is renamed; VoiceOver adds “text field” itself (copy.md 22).
-func TermRenameField(name string) string { return In(i18n.Locale()).TermRenameField(name) }
+func TermRenameField(name string) string {
+	return Catalog.Say("termRenameField", map[string]any{"name": name})
+}
 
 // TermRenameField says "Rename “{name}”"
 // in the language of msgs.
@@ -650,7 +732,9 @@ func (msgs Messages) TermRenameField(name string) string {
 // in the language the app shows.
 //
 // Tooltip of the hide button.
-func TermHide(shortcut string) string { return In(i18n.Locale()).TermHide(shortcut) }
+func TermHide(shortcut string) string {
+	return Catalog.Say("termHide", map[string]any{"shortcut": shortcut})
+}
 
 // TermHide says "Hide (press {shortcut} to come back)"
 // in the language of msgs.
@@ -666,7 +750,9 @@ func (msgs Messages) TermHide(shortcut string) string {
 // A dim line in the terminal when a preset's command running in herdr
 // failed: herdr passes on no exit code, so the line says none (copy.md
 // 23.4; termEndedCode elsewhere).
-func TermEnded(name string) string { return In(i18n.Locale()).TermEnded(name) }
+func TermEnded(name string) string {
+	return Catalog.Say("termEnded", map[string]any{"name": name})
+}
 
 // TermEnded says "{name} finished"
 // in the language of msgs.
@@ -685,7 +771,7 @@ func (msgs Messages) TermEnded(name string) string {
 // code other than 0, 130 or 143; the tab goes on as a plain terminal
 // (design.md 3.6).
 func TermEndedCode(name string, code string) string {
-	return In(i18n.Locale()).TermEndedCode(name, code)
+	return Catalog.Say("termEndedCode", map[string]any{"name": name, "code": code})
 }
 
 // TermEndedCode says "{name} finished (exit code {code})"
@@ -703,7 +789,9 @@ func (msgs Messages) TermEndedCode(name string, code string) string {
 //
 // A dim line in the terminal when the preset's command is not found (exit
 // code 127); the tab goes on as a plain terminal (design.md 3.6).
-func TermCommandMissing(command string) string { return In(i18n.Locale()).TermCommandMissing(command) }
+func TermCommandMissing(command string) string {
+	return Catalog.Say("termCommandMissing", map[string]any{"command": command})
+}
 
 // TermCommandMissing says "Can’t find the command “{command}”. Check it in this preset, or just keep typing here."
 // in the language of msgs.
@@ -718,7 +806,9 @@ func (msgs Messages) TermCommandMissing(command string) string {
 // in the language the app shows.
 //
 // Notice above the terminal when the preset's folder is missing.
-func TermFolderMissing(folder string) string { return In(i18n.Locale()).TermFolderMissing(folder) }
+func TermFolderMissing(folder string) string {
+	return Catalog.Say("termFolderMissing", map[string]any{"folder": folder})
+}
 
 // TermFolderMissing says "Can’t find the folder {folder}. Opened in your default folder instead."
 // in the language of msgs.
@@ -732,7 +822,9 @@ func (msgs Messages) TermFolderMissing(folder string) string {
 // in the language the app shows.
 //
 // Tip over the first plain terminal when there is no preset.
-func TermPlainTip() string { return In(i18n.Locale()).TermPlainTip() }
+func TermPlainTip() string {
+	return Catalog.Say("termPlainTip", nil)
+}
 
 // TermPlainTip says "This is a plain terminal. To run a command in a folder with one key, add a preset in Settings."
 // in the language of msgs.
@@ -747,7 +839,9 @@ func (msgs Messages) TermPlainTip() string {
 //
 // Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
 // the row of ⌘T.
-func TermHintNewTab() string { return In(i18n.Locale()).TermHintNewTab() }
+func TermHintNewTab() string {
+	return Catalog.Say("termHintNewTab", nil)
+}
 
 // TermHintNewTab says "New Tab"
 // in the language of msgs.
@@ -763,7 +857,9 @@ func (msgs Messages) TermHintNewTab() string {
 //
 // Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
 // the row of ⌘W.
-func TermHintCloseTab() string { return In(i18n.Locale()).TermHintCloseTab() }
+func TermHintCloseTab() string {
+	return Catalog.Say("termHintCloseTab", nil)
+}
 
 // TermHintCloseTab says "Close Tab"
 // in the language of msgs.
@@ -780,7 +876,9 @@ func (msgs Messages) TermHintCloseTab() string {
 // Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
 // the row of ⌘W in place of Close Tab while the tab is split, as ⌘W
 // closes the focused pane first.
-func TermHintClosePane() string { return In(i18n.Locale()).TermHintClosePane() }
+func TermHintClosePane() string {
+	return Catalog.Say("termHintClosePane", nil)
+}
 
 // TermHintClosePane says "Close Pane"
 // in the language of msgs.
@@ -797,7 +895,9 @@ func (msgs Messages) TermHintClosePane() string {
 //
 // Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
 // the row of ⌘W pressed twice quickly, which hides the terminal.
-func TermHintHide() string { return In(i18n.Locale()).TermHintHide() }
+func TermHintHide() string {
+	return Catalog.Say("termHintHide", nil)
+}
 
 // TermHintHide says "Press Twice to Hide"
 // in the language of msgs.
@@ -813,7 +913,9 @@ func (msgs Messages) TermHintHide() string {
 //
 // Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
 // the row of ⌘⇧[.
-func TermHintPrevTab() string { return In(i18n.Locale()).TermHintPrevTab() }
+func TermHintPrevTab() string {
+	return Catalog.Say("termHintPrevTab", nil)
+}
 
 // TermHintPrevTab says "Previous Tab"
 // in the language of msgs.
@@ -829,7 +931,9 @@ func (msgs Messages) TermHintPrevTab() string {
 //
 // Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
 // the row of ⌘⇧].
-func TermHintNextTab() string { return In(i18n.Locale()).TermHintNextTab() }
+func TermHintNextTab() string {
+	return Catalog.Say("termHintNextTab", nil)
+}
 
 // TermHintNextTab says "Next Tab"
 // in the language of msgs.
@@ -845,7 +949,9 @@ func (msgs Messages) TermHintNextTab() string {
 //
 // Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
 // the row of ⌘1–9.
-func TermHintGoToTab() string { return In(i18n.Locale()).TermHintGoToTab() }
+func TermHintGoToTab() string {
+	return Catalog.Say("termHintGoToTab", nil)
+}
 
 // TermHintGoToTab says "Go to Tab"
 // in the language of msgs.
@@ -861,7 +967,9 @@ func (msgs Messages) TermHintGoToTab() string {
 //
 // Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
 // the row of ⌘D, which splits the pane focused in two, side by side.
-func TermHintSplitRight() string { return In(i18n.Locale()).TermHintSplitRight() }
+func TermHintSplitRight() string {
+	return Catalog.Say("termHintSplitRight", nil)
+}
 
 // TermHintSplitRight says "Split Right"
 // in the language of msgs.
@@ -878,7 +986,9 @@ func (msgs Messages) TermHintSplitRight() string {
 // Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
 // the row of ⌘⇧D, which splits the pane focused in two, one over the
 // other.
-func TermHintSplitDown() string { return In(i18n.Locale()).TermHintSplitDown() }
+func TermHintSplitDown() string {
+	return Catalog.Say("termHintSplitDown", nil)
+}
 
 // TermHintSplitDown says "Split Down"
 // in the language of msgs.
@@ -896,7 +1006,9 @@ func (msgs Messages) TermHintSplitDown() string {
 // Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
 // the row of ⌘⌥ and the arrow keys, which focus the split pane next to
 // the focused one.
-func TermHintSwitchPane() string { return In(i18n.Locale()).TermHintSwitchPane() }
+func TermHintSwitchPane() string {
+	return Catalog.Say("termHintSwitchPane", nil)
+}
 
 // TermHintSwitchPane says "Switch Pane"
 // in the language of msgs.
@@ -913,7 +1025,9 @@ func (msgs Messages) TermHintSwitchPane() string {
 //
 // Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
 // the row of ⌘C.
-func TermHintCopy() string { return In(i18n.Locale()).TermHintCopy() }
+func TermHintCopy() string {
+	return Catalog.Say("termHintCopy", nil)
+}
 
 // TermHintCopy says "Copy"
 // in the language of msgs.
@@ -929,7 +1043,9 @@ func (msgs Messages) TermHintCopy() string {
 //
 // Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
 // the row of ⌘V.
-func TermHintPaste() string { return In(i18n.Locale()).TermHintPaste() }
+func TermHintPaste() string {
+	return Catalog.Say("termHintPaste", nil)
+}
 
 // TermHintPaste says "Paste"
 // in the language of msgs.
@@ -945,7 +1061,9 @@ func (msgs Messages) TermHintPaste() string {
 //
 // Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
 // the row of ⌘+ / ⌘-.
-func TermHintTextSize() string { return In(i18n.Locale()).TermHintTextSize() }
+func TermHintTextSize() string {
+	return Catalog.Say("termHintTextSize", nil)
+}
 
 // TermHintTextSize says "Bigger / Smaller Text"
 // in the language of msgs.
@@ -961,7 +1079,9 @@ func (msgs Messages) TermHintTextSize() string {
 //
 // Shortcut hints while ⌘ is held in the floating terminal (copy.md 14):
 // the row of ⌘0.
-func TermHintActualSize() string { return In(i18n.Locale()).TermHintActualSize() }
+func TermHintActualSize() string {
+	return Catalog.Say("termHintActualSize", nil)
+}
 
 // TermHintActualSize says "Actual Size"
 // in the language of msgs.
@@ -976,7 +1096,9 @@ func (msgs Messages) TermHintActualSize() string {
 // in the language the app shows.
 //
 // Accessibility label of the × of a notice capsule (copy.md 3).
-func Dismiss() string { return In(i18n.Locale()).Dismiss() }
+func Dismiss() string {
+	return Catalog.Say("dismiss", nil)
+}
 
 // Dismiss says "Dismiss"
 // in the language of msgs.
@@ -990,7 +1112,9 @@ func (msgs Messages) Dismiss() string {
 // in the language the app shows.
 //
 // Title of the Settings window.
-func SettingsTitle() string { return In(i18n.Locale()).SettingsTitle() }
+func SettingsTitle() string {
+	return Catalog.Say("settingsTitle", nil)
+}
 
 // SettingsTitle says "Settings"
 // in the language of msgs.
@@ -1004,7 +1128,9 @@ func (msgs Messages) SettingsTitle() string {
 // in the language the app shows.
 //
 // Settings sidebar, and the page's title (copy.md 19.1).
-func PageShortcuts() string { return In(i18n.Locale()).PageShortcuts() }
+func PageShortcuts() string {
+	return Catalog.Say("pageShortcuts", nil)
+}
 
 // PageShortcuts says "Search & Shortcuts"
 // in the language of msgs.
@@ -1018,7 +1144,9 @@ func (msgs Messages) PageShortcuts() string {
 // in the language the app shows.
 //
 // Settings sidebar.
-func PagePresets() string { return In(i18n.Locale()).PagePresets() }
+func PagePresets() string {
+	return Catalog.Say("pagePresets", nil)
+}
 
 // PagePresets says "Floating Terminal"
 // in the language of msgs.
@@ -1032,7 +1160,9 @@ func (msgs Messages) PagePresets() string {
 // in the language the app shows.
 //
 // Settings sidebar.
-func PageGeneral() string { return In(i18n.Locale()).PageGeneral() }
+func PageGeneral() string {
+	return Catalog.Say("pageGeneral", nil)
+}
 
 // PageGeneral says "General"
 // in the language of msgs.
@@ -1046,7 +1176,9 @@ func (msgs Messages) PageGeneral() string {
 // in the language the app shows.
 //
 // Settings sidebar.
-func PageAbout() string { return In(i18n.Locale()).PageAbout() }
+func PageAbout() string {
+	return Catalog.Say("pageAbout", nil)
+}
 
 // PageAbout says "About"
 // in the language of msgs.
@@ -1060,7 +1192,9 @@ func (msgs Messages) PageAbout() string {
 // in the language the app shows.
 //
 // Shortcuts: row label.
-func ShortcutLauncher() string { return In(i18n.Locale()).ShortcutLauncher() }
+func ShortcutLauncher() string {
+	return Catalog.Say("shortcutLauncher", nil)
+}
 
 // ShortcutLauncher says "Open search panel"
 // in the language of msgs.
@@ -1074,7 +1208,9 @@ func (msgs Messages) ShortcutLauncher() string {
 // in the language the app shows.
 //
 // Shortcuts: row label.
-func ShortcutTerminal() string { return In(i18n.Locale()).ShortcutTerminal() }
+func ShortcutTerminal() string {
+	return Catalog.Say("shortcutTerminal", nil)
+}
 
 // ShortcutTerminal says "Show or hide floating terminal"
 // in the language of msgs.
@@ -1088,7 +1224,9 @@ func (msgs Messages) ShortcutTerminal() string {
 // in the language the app shows.
 //
 // Shortcut recorder while recording.
-func ShortcutRecording() string { return In(i18n.Locale()).ShortcutRecording() }
+func ShortcutRecording() string {
+	return Catalog.Say("shortcutRecording", nil)
+}
 
 // ShortcutRecording says "Press the new shortcut"
 // in the language of msgs.
@@ -1102,7 +1240,9 @@ func (msgs Messages) ShortcutRecording() string {
 // in the language the app shows.
 //
 // Row note while recording.
-func ShortcutRecordingHint() string { return In(i18n.Locale()).ShortcutRecordingHint() }
+func ShortcutRecordingHint() string {
+	return Catalog.Say("shortcutRecordingHint", nil)
+}
 
 // ShortcutRecordingHint says "Press esc to cancel"
 // in the language of msgs.
@@ -1116,7 +1256,9 @@ func (msgs Messages) ShortcutRecordingHint() string {
 // in the language the app shows.
 //
 // Shortcuts: puts the default back.
-func ShortcutReset() string { return In(i18n.Locale()).ShortcutReset() }
+func ShortcutReset() string {
+	return Catalog.Say("shortcutReset", nil)
+}
 
 // ShortcutReset says "Reset to Default"
 // in the language of msgs.
@@ -1130,7 +1272,9 @@ func (msgs Messages) ShortcutReset() string {
 // in the language the app shows.
 //
 // Shortcuts: the system refused it.
-func ShortcutTaken() string { return In(i18n.Locale()).ShortcutTaken() }
+func ShortcutTaken() string {
+	return Catalog.Say("shortcutTaken", nil)
+}
 
 // ShortcutTaken says "Another app already uses this shortcut. Try a different one."
 // in the language of msgs.
@@ -1144,7 +1288,9 @@ func (msgs Messages) ShortcutTaken() string {
 // in the language the app shows.
 //
 // Shortcuts: the other row has it.
-func ShortcutUsedFor(other string) string { return In(i18n.Locale()).ShortcutUsedFor(other) }
+func ShortcutUsedFor(other string) string {
+	return Catalog.Say("shortcutUsedFor", map[string]any{"other": other})
+}
 
 // ShortcutUsedFor says "This shortcut is already used for “{other}”."
 // in the language of msgs.
@@ -1159,7 +1305,9 @@ func (msgs Messages) ShortcutUsedFor(other string) string {
 //
 // Settings › Floating Terminal: title of the presets group, under the
 // terminal's settings.
-func PresetsGroup() string { return In(i18n.Locale()).PresetsGroup() }
+func PresetsGroup() string {
+	return Catalog.Say("presetsGroup", nil)
+}
 
 // PresetsGroup says "Presets"
 // in the language of msgs.
@@ -1174,7 +1322,9 @@ func (msgs Messages) PresetsGroup() string {
 // in the language the app shows.
 //
 // Terminal Presets: intro.
-func PresetsIntro() string { return In(i18n.Locale()).PresetsIntro() }
+func PresetsIntro() string {
+	return Catalog.Say("presetsIntro", nil)
+}
 
 // PresetsIntro says "A preset remembers which command to run in which folder. Type its name in the search panel to open it."
 // in the language of msgs.
@@ -1188,7 +1338,9 @@ func (msgs Messages) PresetsIntro() string {
 // in the language the app shows.
 //
 // Terminal Presets: empty state.
-func PresetsEmptyTitle() string { return In(i18n.Locale()).PresetsEmptyTitle() }
+func PresetsEmptyTitle() string {
+	return Catalog.Say("presetsEmptyTitle", nil)
+}
 
 // PresetsEmptyTitle says "No presets yet"
 // in the language of msgs.
@@ -1202,7 +1354,9 @@ func (msgs Messages) PresetsEmptyTitle() string {
 // in the language the app shows.
 //
 // Terminal Presets: empty state.
-func PresetsEmptyExample() string { return In(i18n.Locale()).PresetsEmptyExample() }
+func PresetsEmptyExample() string {
+	return Catalog.Say("presetsEmptyExample", nil)
+}
 
 // PresetsEmptyExample says "For example: start pi right inside your my-app folder."
 // in the language of msgs.
@@ -1216,7 +1370,9 @@ func (msgs Messages) PresetsEmptyExample() string {
 // in the language the app shows.
 //
 // Button; also the title of the new preset editor.
-func PresetsAdd() string { return In(i18n.Locale()).PresetsAdd() }
+func PresetsAdd() string {
+	return Catalog.Say("presetsAdd", nil)
+}
 
 // PresetsAdd says "Add Preset"
 // in the language of msgs.
@@ -1230,7 +1386,9 @@ func (msgs Messages) PresetsAdd() string {
 // in the language the app shows.
 //
 // Preset editor field.
-func PresetName() string { return In(i18n.Locale()).PresetName() }
+func PresetName() string {
+	return Catalog.Say("presetName", nil)
+}
 
 // PresetName says "Name"
 // in the language of msgs.
@@ -1244,7 +1402,9 @@ func (msgs Messages) PresetName() string {
 // in the language the app shows.
 //
 // Preset editor placeholder.
-func PresetNamePlaceholder() string { return In(i18n.Locale()).PresetNamePlaceholder() }
+func PresetNamePlaceholder() string {
+	return Catalog.Say("presetNamePlaceholder", nil)
+}
 
 // PresetNamePlaceholder says "e.g. my-app · pi"
 // in the language of msgs.
@@ -1258,7 +1418,9 @@ func (msgs Messages) PresetNamePlaceholder() string {
 // in the language the app shows.
 //
 // Preset editor field.
-func PresetFolder() string { return In(i18n.Locale()).PresetFolder() }
+func PresetFolder() string {
+	return Catalog.Say("presetFolder", nil)
+}
 
 // PresetFolder says "Folder"
 // in the language of msgs.
@@ -1272,7 +1434,9 @@ func (msgs Messages) PresetFolder() string {
 // in the language the app shows.
 //
 // Preset editor: picks the folder.
-func PresetChoose() string { return In(i18n.Locale()).PresetChoose() }
+func PresetChoose() string {
+	return Catalog.Say("presetChoose", nil)
+}
 
 // PresetChoose says "Choose…"
 // in the language of msgs.
@@ -1287,7 +1451,9 @@ func (msgs Messages) PresetChoose() string {
 //
 // Placeholder of a preset's empty folder field: it starts in the default
 // folder of Settings (copy.md 4.3).
-func PresetFolderDefault(path string) string { return In(i18n.Locale()).PresetFolderDefault(path) }
+func PresetFolderDefault(path string) string {
+	return Catalog.Say("presetFolderDefault", map[string]any{"path": path})
+}
 
 // PresetFolderDefault says "Default folder ({path})"
 // in the language of msgs.
@@ -1302,7 +1468,9 @@ func (msgs Messages) PresetFolderDefault(path string) string {
 // in the language the app shows.
 //
 // Confirm button of the system dialog that chooses a folder.
-func DialogChoose() string { return In(i18n.Locale()).DialogChoose() }
+func DialogChoose() string {
+	return Catalog.Say("dialogChoose", nil)
+}
 
 // DialogChoose says "Choose"
 // in the language of msgs.
@@ -1316,7 +1484,9 @@ func (msgs Messages) DialogChoose() string {
 // in the language the app shows.
 //
 // Preset editor field.
-func PresetCommand() string { return In(i18n.Locale()).PresetCommand() }
+func PresetCommand() string {
+	return Catalog.Say("presetCommand", nil)
+}
 
 // PresetCommand says "Command"
 // in the language of msgs.
@@ -1330,7 +1500,9 @@ func (msgs Messages) PresetCommand() string {
 // in the language the app shows.
 //
 // Preset editor placeholder.
-func PresetCommandPlaceholder() string { return In(i18n.Locale()).PresetCommandPlaceholder() }
+func PresetCommandPlaceholder() string {
+	return Catalog.Say("presetCommandPlaceholder", nil)
+}
 
 // PresetCommandPlaceholder says "Leave empty for a plain terminal"
 // in the language of msgs.
@@ -1344,7 +1516,9 @@ func (msgs Messages) PresetCommandPlaceholder() string {
 // in the language the app shows.
 //
 // Preset editor: collapsed section.
-func PresetEnv() string { return In(i18n.Locale()).PresetEnv() }
+func PresetEnv() string {
+	return Catalog.Say("presetEnv", nil)
+}
 
 // PresetEnv says "Environment variables (optional)"
 // in the language of msgs.
@@ -1358,7 +1532,9 @@ func (msgs Messages) PresetEnv() string {
 // in the language the app shows.
 //
 // Preset editor: env format.
-func PresetEnvHint() string { return In(i18n.Locale()).PresetEnvHint() }
+func PresetEnvHint() string {
+	return Catalog.Say("presetEnvHint", nil)
+}
 
 // PresetEnvHint says "One per line, like NAME=value"
 // in the language of msgs.
@@ -1372,7 +1548,9 @@ func (msgs Messages) PresetEnvHint() string {
 // in the language the app shows.
 //
 // Preset editor check box.
-func PresetMakeDefault() string { return In(i18n.Locale()).PresetMakeDefault() }
+func PresetMakeDefault() string {
+	return Catalog.Say("presetMakeDefault", nil)
+}
 
 // PresetMakeDefault says "Make Default"
 // in the language of msgs.
@@ -1386,7 +1564,9 @@ func (msgs Messages) PresetMakeDefault() string {
 // in the language the app shows.
 //
 // Badge of the default preset.
-func PresetDefaultBadge() string { return In(i18n.Locale()).PresetDefaultBadge() }
+func PresetDefaultBadge() string {
+	return Catalog.Say("presetDefaultBadge", nil)
+}
 
 // PresetDefaultBadge says "Default"
 // in the language of msgs.
@@ -1400,7 +1580,9 @@ func (msgs Messages) PresetDefaultBadge() string {
 // in the language the app shows.
 //
 // Under Make Default.
-func PresetDefaultHint() string { return In(i18n.Locale()).PresetDefaultHint() }
+func PresetDefaultHint() string {
+	return Catalog.Say("presetDefaultHint", nil)
+}
 
 // PresetDefaultHint says "The first time you press the terminal shortcut, this preset opens."
 // in the language of msgs.
@@ -1414,7 +1596,9 @@ func (msgs Messages) PresetDefaultHint() string {
 // in the language the app shows.
 //
 // Button.
-func Save() string { return In(i18n.Locale()).Save() }
+func Save() string {
+	return Catalog.Say("save", nil)
+}
 
 // Save says "Save"
 // in the language of msgs.
@@ -1428,7 +1612,9 @@ func (msgs Messages) Save() string {
 // in the language the app shows.
 //
 // Button.
-func Cancel() string { return In(i18n.Locale()).Cancel() }
+func Cancel() string {
+	return Catalog.Say("cancel", nil)
+}
 
 // Cancel says "Cancel"
 // in the language of msgs.
@@ -1442,7 +1628,9 @@ func (msgs Messages) Cancel() string {
 // in the language the app shows.
 //
 // Preset editor button.
-func PresetDelete() string { return In(i18n.Locale()).PresetDelete() }
+func PresetDelete() string {
+	return Catalog.Say("presetDelete", nil)
+}
 
 // PresetDelete says "Delete Preset"
 // in the language of msgs.
@@ -1456,7 +1644,9 @@ func (msgs Messages) PresetDelete() string {
 // in the language the app shows.
 //
 // Delete confirmation title.
-func PresetDeleteTitle(name string) string { return In(i18n.Locale()).PresetDeleteTitle(name) }
+func PresetDeleteTitle(name string) string {
+	return Catalog.Say("presetDeleteTitle", map[string]any{"name": name})
+}
 
 // PresetDeleteTitle says "Delete “{name}”?"
 // in the language of msgs.
@@ -1470,7 +1660,9 @@ func (msgs Messages) PresetDeleteTitle(name string) string {
 // in the language the app shows.
 //
 // Delete confirmation message.
-func PresetDeleteMessage() string { return In(i18n.Locale()).PresetDeleteMessage() }
+func PresetDeleteMessage() string {
+	return Catalog.Say("presetDeleteMessage", nil)
+}
 
 // PresetDeleteMessage says "Tabs you already have open stay open, but you won’t find this preset in search anymore."
 // in the language of msgs.
@@ -1484,7 +1676,9 @@ func (msgs Messages) PresetDeleteMessage() string {
 // in the language the app shows.
 //
 // Delete confirmation button (not in copy.md, from design.md).
-func Delete() string { return In(i18n.Locale()).Delete() }
+func Delete() string {
+	return Catalog.Say("delete", nil)
+}
 
 // Delete says "Delete"
 // in the language of msgs.
@@ -1498,7 +1692,9 @@ func (msgs Messages) Delete() string {
 // in the language the app shows.
 //
 // Preset editor error.
-func PresetNameEmpty() string { return In(i18n.Locale()).PresetNameEmpty() }
+func PresetNameEmpty() string {
+	return Catalog.Say("presetNameEmpty", nil)
+}
 
 // PresetNameEmpty says "Give this preset a name."
 // in the language of msgs.
@@ -1512,7 +1708,9 @@ func (msgs Messages) PresetNameEmpty() string {
 // in the language the app shows.
 //
 // Preset editor error.
-func PresetNameTaken(name string) string { return In(i18n.Locale()).PresetNameTaken(name) }
+func PresetNameTaken(name string) string {
+	return Catalog.Say("presetNameTaken", map[string]any{"name": name})
+}
 
 // PresetNameTaken says "A preset named “{name}” already exists."
 // in the language of msgs.
@@ -1526,7 +1724,9 @@ func (msgs Messages) PresetNameTaken(name string) string {
 // in the language the app shows.
 //
 // General: switch.
-func GeneralLogin() string { return In(i18n.Locale()).GeneralLogin() }
+func GeneralLogin() string {
+	return Catalog.Say("generalLogin", nil)
+}
 
 // GeneralLogin says "Open Gocast at login"
 // in the language of msgs.
@@ -1540,7 +1740,9 @@ func (msgs Messages) GeneralLogin() string {
 // in the language the app shows.
 //
 // General: under the switch.
-func GeneralLoginHint() string { return In(i18n.Locale()).GeneralLoginHint() }
+func GeneralLoginHint() string {
+	return Catalog.Say("generalLoginHint", nil)
+}
 
 // GeneralLoginHint says "Then your shortcuts work right after you log in."
 // in the language of msgs.
@@ -1554,7 +1756,9 @@ func (msgs Messages) GeneralLoginHint() string {
 // in the language the app shows.
 //
 // General: switch; off by default. Not “compact mode” (copy.md 4.3).
-func GeneralSearchOnly() string { return In(i18n.Locale()).GeneralSearchOnly() }
+func GeneralSearchOnly() string {
+	return Catalog.Say("generalSearchOnly", nil)
+}
 
 // GeneralSearchOnly says "Show only the search field"
 // in the language of msgs.
@@ -1569,7 +1773,7 @@ func (msgs Messages) GeneralSearchOnly() string {
 //
 // General: under the switch.
 func GeneralSearchOnlyHint(shortcut string) string {
-	return In(i18n.Locale()).GeneralSearchOnlyHint(shortcut)
+	return Catalog.Say("generalSearchOnlyHint", map[string]any{"shortcut": shortcut})
 }
 
 // GeneralSearchOnlyHint says "When on, {shortcut} shows just the search field. Results appear as you type."
@@ -1586,7 +1790,9 @@ func (msgs Messages) GeneralSearchOnlyHint(shortcut string) string {
 // General: switch, in the first group under Open at login: checks for
 // updates in the background and downloads them (copy.md 12.3); kept in
 // settings.json.
-func GeneralAutoUpdate() string { return In(i18n.Locale()).GeneralAutoUpdate() }
+func GeneralAutoUpdate() string {
+	return Catalog.Say("generalAutoUpdate", nil)
+}
 
 // GeneralAutoUpdate says "Check for updates automatically"
 // in the language of msgs.
@@ -1603,7 +1809,9 @@ func (msgs Messages) GeneralAutoUpdate() string {
 //
 // Settings › General: note under Check for updates automatically (copy.md
 // 12.3).
-func GeneralAutoUpdateHint() string { return In(i18n.Locale()).GeneralAutoUpdateHint() }
+func GeneralAutoUpdateHint() string {
+	return Catalog.Say("generalAutoUpdateHint", nil)
+}
 
 // GeneralAutoUpdateHint says "Gocast downloads new versions in the background and switches to them next time it opens. Turn this off to check only …"
 // in the language of msgs.
@@ -1622,7 +1830,9 @@ func (msgs Messages) GeneralAutoUpdateHint() string {
 // itself while the user is away and none of its windows is open (copy.md
 // 24.1); kept in settings.json. Dimmed while automatic checks are off or
 // Gocast can't update itself.
-func GeneralAutoRelaunch() string { return In(i18n.Locale()).GeneralAutoRelaunch() }
+func GeneralAutoRelaunch() string {
+	return Catalog.Say("generalAutoRelaunch", nil)
+}
 
 // GeneralAutoRelaunch says "Relaunch automatically to update"
 // in the language of msgs.
@@ -1641,7 +1851,9 @@ func (msgs Messages) GeneralAutoRelaunch() string {
 //
 // Settings › General: note under Relaunch automatically to update
 // (copy.md 24.1).
-func GeneralAutoRelaunchHint() string { return In(i18n.Locale()).GeneralAutoRelaunchHint() }
+func GeneralAutoRelaunchHint() string {
+	return Catalog.Say("generalAutoRelaunchHint", nil)
+}
 
 // GeneralAutoRelaunchHint says "When a new version is ready, Gocast relaunches to switch to it while you’re away and it isn’t open. Turn this off…"
 // in the language of msgs.
@@ -1657,7 +1869,9 @@ func (msgs Messages) GeneralAutoRelaunchHint() string {
 //
 // Settings › General › Floating Terminal: the folder new terminals
 // start in.
-func GeneralDefaultFolder() string { return In(i18n.Locale()).GeneralDefaultFolder() }
+func GeneralDefaultFolder() string {
+	return Catalog.Say("generalDefaultFolder", nil)
+}
 
 // GeneralDefaultFolder says "Default folder"
 // in the language of msgs.
@@ -1672,7 +1886,9 @@ func (msgs Messages) GeneralDefaultFolder() string {
 // in the language the app shows.
 //
 // Value of Default folder when it is the home folder.
-func GeneralDefaultFolderHome() string { return In(i18n.Locale()).GeneralDefaultFolderHome() }
+func GeneralDefaultFolderHome() string {
+	return Catalog.Say("generalDefaultFolderHome", nil)
+}
 
 // GeneralDefaultFolderHome says "Home"
 // in the language of msgs.
@@ -1686,7 +1902,9 @@ func (msgs Messages) GeneralDefaultFolderHome() string {
 // in the language the app shows.
 //
 // Description under Default folder.
-func GeneralDefaultFolderHint() string { return In(i18n.Locale()).GeneralDefaultFolderHint() }
+func GeneralDefaultFolderHint() string {
+	return Catalog.Say("generalDefaultFolderHint", nil)
+}
 
 // GeneralDefaultFolderHint says "New terminals start here. Presets still use their own folder; if that one is gone, they start here instead."
 // in the language of msgs.
@@ -1701,7 +1919,9 @@ func (msgs Messages) GeneralDefaultFolderHint() string {
 //
 // Description under Default folder, in warning color, when the folder is
 // not there.
-func GeneralDefaultFolderMissing() string { return In(i18n.Locale()).GeneralDefaultFolderMissing() }
+func GeneralDefaultFolderMissing() string {
+	return Catalog.Say("generalDefaultFolderMissing", nil)
+}
 
 // GeneralDefaultFolderMissing says "This folder is gone. New terminals will start in your home folder."
 // in the language of msgs.
@@ -1716,7 +1936,9 @@ func (msgs Messages) GeneralDefaultFolderMissing() string {
 // in the language the app shows.
 //
 // General: stepper.
-func GeneralFontSize() string { return In(i18n.Locale()).GeneralFontSize() }
+func GeneralFontSize() string {
+	return Catalog.Say("generalFontSize", nil)
+}
 
 // GeneralFontSize says "Font size"
 // in the language of msgs.
@@ -1732,7 +1954,9 @@ func (msgs Messages) GeneralFontSize() string {
 // Settings › Floating Terminal: the name of the row choosing what the
 // floating terminal looks like, over Font size, and of its two segments
 // (copy.md 20). Not Gocast's light or dark appearance, which is General's.
-func GeneralTermLook() string { return In(i18n.Locale()).GeneralTermLook() }
+func GeneralTermLook() string {
+	return Catalog.Say("generalTermLook", nil)
+}
 
 // GeneralTermLook says "Appearance"
 // in the language of msgs.
@@ -1750,7 +1974,9 @@ func (msgs Messages) GeneralTermLook() string {
 // Settings › Floating Terminal › Appearance: the first segment, the
 // default: the terminal looks like Ghostty (copy.md 20). A name: not
 // translated.
-func GeneralTermLookGhostty() string { return In(i18n.Locale()).GeneralTermLookGhostty() }
+func GeneralTermLookGhostty() string {
+	return Catalog.Say("generalTermLookGhostty", nil)
+}
 
 // GeneralTermLookGhostty says "Ghostty"
 // in the language of msgs.
@@ -1767,7 +1993,9 @@ func (msgs Messages) GeneralTermLookGhostty() string {
 //
 // Settings › Floating Terminal › Appearance: the second segment:
 // Gocast's own frosted glass look (copy.md 20). A name: not translated.
-func GeneralTermLookGocast() string { return In(i18n.Locale()).GeneralTermLookGocast() }
+func GeneralTermLookGocast() string {
+	return Catalog.Say("generalTermLookGocast", nil)
+}
 
 // GeneralTermLookGocast says "Gocast"
 // in the language of msgs.
@@ -1783,7 +2011,9 @@ func (msgs Messages) GeneralTermLookGocast() string {
 //
 // Settings › Floating Terminal › Appearance: the note under it while
 // Ghostty is chosen (copy.md 20).
-func GeneralTermLookGhosttyHint() string { return In(i18n.Locale()).GeneralTermLookGhosttyHint() }
+func GeneralTermLookGhosttyHint() string {
+	return Catalog.Say("generalTermLookGhosttyHint", nil)
+}
 
 // GeneralTermLookGhosttyHint says "Looks like Ghostty out of the box: dark gray background, JetBrains Mono."
 // in the language of msgs.
@@ -1800,7 +2030,9 @@ func (msgs Messages) GeneralTermLookGhosttyHint() string {
 // Settings › Floating Terminal › Appearance: the note under it while
 // Ghostty is chosen and the user's Ghostty config sets some of the
 // terminal's appearance (copy.md 20).
-func GeneralTermLookConfigHint() string { return In(i18n.Locale()).GeneralTermLookConfigHint() }
+func GeneralTermLookConfigHint() string {
+	return Catalog.Say("generalTermLookConfigHint", nil)
+}
 
 // GeneralTermLookConfigHint says "Font, colors and cursor come from your Ghostty config."
 // in the language of msgs.
@@ -1819,7 +2051,7 @@ func (msgs Messages) GeneralTermLookConfigHint() string {
 // with the sentence added when some of the appearance settings of the
 // user's Ghostty config could not be used (copy.md 20).
 func GeneralTermLookConfigPartlyHint() string {
-	return In(i18n.Locale()).GeneralTermLookConfigPartlyHint()
+	return Catalog.Say("generalTermLookConfigPartlyHint", nil)
 }
 
 // GeneralTermLookConfigPartlyHint says "Font, colors and cursor come from your Ghostty config. A few settings weren’t recognized and use the defaults."
@@ -1840,7 +2072,7 @@ func (msgs Messages) GeneralTermLookConfigPartlyHint() string {
 // Ghostty config has appearance settings that could not be used, and none
 // that could (copy.md 20).
 func GeneralTermLookGhosttyPartlyHint() string {
-	return In(i18n.Locale()).GeneralTermLookGhosttyPartlyHint()
+	return Catalog.Say("generalTermLookGhosttyPartlyHint", nil)
 }
 
 // GeneralTermLookGhosttyPartlyHint says "Looks like Ghostty out of the box: dark gray background, JetBrains Mono. A few settings weren’t recognized and use …"
@@ -1859,7 +2091,9 @@ func (msgs Messages) GeneralTermLookGhosttyPartlyHint() string {
 //
 // Settings › Floating Terminal › Appearance: the note under it while
 // Gocast is chosen (copy.md 20).
-func GeneralTermLookGocastHint() string { return In(i18n.Locale()).GeneralTermLookGocastHint() }
+func GeneralTermLookGocastHint() string {
+	return Catalog.Say("generalTermLookGocastHint", nil)
+}
 
 // GeneralTermLookGocastHint says "Frosted glass that follows light or dark appearance."
 // in the language of msgs.
@@ -1875,7 +2109,9 @@ func (msgs Messages) GeneralTermLookGocastHint() string {
 //
 // Settings › Floating Terminal: the name of the row of six pictures of
 // where the floating terminal shows, and of their radio group (copy.md 17).
-func GeneralPosition() string { return In(i18n.Locale()).GeneralPosition() }
+func GeneralPosition() string {
+	return Catalog.Say("generalPosition", nil)
+}
 
 // GeneralPosition says "Position"
 // in the language of msgs.
@@ -1890,7 +2126,9 @@ func (msgs Messages) GeneralPosition() string {
 // in the language the app shows.
 //
 // Settings › Floating Terminal: under Position, over its pictures.
-func GeneralPositionHint() string { return In(i18n.Locale()).GeneralPositionHint() }
+func GeneralPositionHint() string {
+	return Catalog.Say("generalPositionHint", nil)
+}
 
 // GeneralPositionHint says "On the display with the pointer."
 // in the language of msgs.
@@ -1905,7 +2143,9 @@ func (msgs Messages) GeneralPositionHint() string {
 //
 // Settings › Floating Terminal: under Position, in place of
 // generalPositionHint while At Pointer is chosen.
-func GeneralPositionPointerHint() string { return In(i18n.Locale()).GeneralPositionPointerHint() }
+func GeneralPositionPointerHint() string {
+	return Catalog.Say("generalPositionPointerHint", nil)
+}
 
 // GeneralPositionPointerHint says "The line you’re typing on lines up with the pointer."
 // in the language of msgs.
@@ -1921,7 +2161,9 @@ func (msgs Messages) GeneralPositionPointerHint() string {
 //
 // Settings › Floating Terminal: under the first picture of Position, the
 // default. Short: six names share a row.
-func GeneralPositionTop() string { return In(i18n.Locale()).GeneralPositionTop() }
+func GeneralPositionTop() string {
+	return Catalog.Say("generalPositionTop", nil)
+}
 
 // GeneralPositionTop says "Top"
 // in the language of msgs.
@@ -1937,7 +2179,9 @@ func (msgs Messages) GeneralPositionTop() string {
 //
 // Settings › Floating Terminal: under a picture of Position. Short: six
 // names share a row.
-func GeneralPositionCenter() string { return In(i18n.Locale()).GeneralPositionCenter() }
+func GeneralPositionCenter() string {
+	return Catalog.Say("generalPositionCenter", nil)
+}
 
 // GeneralPositionCenter says "Center"
 // in the language of msgs.
@@ -1953,7 +2197,9 @@ func (msgs Messages) GeneralPositionCenter() string {
 //
 // Settings › Floating Terminal: under a picture of Position. Short: six
 // names share a row.
-func GeneralPositionBottom() string { return In(i18n.Locale()).GeneralPositionBottom() }
+func GeneralPositionBottom() string {
+	return Catalog.Say("generalPositionBottom", nil)
+}
 
 // GeneralPositionBottom says "Bottom"
 // in the language of msgs.
@@ -1969,7 +2215,9 @@ func (msgs Messages) GeneralPositionBottom() string {
 //
 // Settings › Floating Terminal: under a picture of Position. Short: six
 // names share a row.
-func GeneralPositionLeft() string { return In(i18n.Locale()).GeneralPositionLeft() }
+func GeneralPositionLeft() string {
+	return Catalog.Say("generalPositionLeft", nil)
+}
 
 // GeneralPositionLeft says "Left"
 // in the language of msgs.
@@ -1985,7 +2233,9 @@ func (msgs Messages) GeneralPositionLeft() string {
 //
 // Settings › Floating Terminal: under a picture of Position. Short: six
 // names share a row.
-func GeneralPositionRight() string { return In(i18n.Locale()).GeneralPositionRight() }
+func GeneralPositionRight() string {
+	return Catalog.Say("generalPositionRight", nil)
+}
 
 // GeneralPositionRight says "Right"
 // in the language of msgs.
@@ -2002,7 +2252,9 @@ func (msgs Messages) GeneralPositionRight() string {
 // Settings › Floating Terminal: under the last picture of Position; the
 // line typed on in the terminal shows at the pointer, placed once as it
 // shows, not following the pointer.
-func GeneralPositionPointer() string { return In(i18n.Locale()).GeneralPositionPointer() }
+func GeneralPositionPointer() string {
+	return Catalog.Say("generalPositionPointer", nil)
+}
 
 // GeneralPositionPointer says "At Pointer"
 // in the language of msgs.
@@ -2018,7 +2270,9 @@ func (msgs Messages) GeneralPositionPointer() string {
 // in the language the app shows.
 //
 // General: slider, the floating terminal's width.
-func GeneralWidth() string { return In(i18n.Locale()).GeneralWidth() }
+func GeneralWidth() string {
+	return Catalog.Say("generalWidth", nil)
+}
 
 // GeneralWidth says "Width"
 // in the language of msgs.
@@ -2032,7 +2286,9 @@ func (msgs Messages) GeneralWidth() string {
 // in the language the app shows.
 //
 // General: slider, the floating terminal's height.
-func GeneralHeight() string { return In(i18n.Locale()).GeneralHeight() }
+func GeneralHeight() string {
+	return Catalog.Say("generalHeight", nil)
+}
 
 // GeneralHeight says "Height"
 // in the language of msgs.
@@ -2046,7 +2302,9 @@ func (msgs Messages) GeneralHeight() string {
 // in the language the app shows.
 //
 // General: under the width and height sliders.
-func GeneralSizeHint() string { return In(i18n.Locale()).GeneralSizeHint() }
+func GeneralSizeHint() string {
+	return Catalog.Say("generalSizeHint", nil)
+}
 
 // GeneralSizeHint says "Percent of the current screen."
 // in the language of msgs.
@@ -2060,7 +2318,9 @@ func (msgs Messages) GeneralSizeHint() string {
 // in the language the app shows.
 //
 // General: under the floating terminal group title, over the group.
-func GeneralTerminalGroupHint() string { return In(i18n.Locale()).GeneralTerminalGroupHint() }
+func GeneralTerminalGroupHint() string {
+	return Catalog.Say("generalTerminalGroupHint", nil)
+}
 
 // GeneralTerminalGroupHint says "You can also drag the terminal's edges. These values update as you do."
 // in the language of msgs.
@@ -2074,7 +2334,9 @@ func (msgs Messages) GeneralTerminalGroupHint() string {
 // in the language the app shows.
 //
 // General: a slider's value, beside it.
-func GeneralPercent(n int) string { return In(i18n.Locale()).GeneralPercent(n) }
+func GeneralPercent(n int) string {
+	return Catalog.Say("generalPercent", map[string]any{"n": n})
+}
 
 // GeneralPercent says "{n}%"
 // in the language of msgs.
@@ -2088,7 +2350,9 @@ func (msgs Messages) GeneralPercent(n int) string {
 // in the language the app shows.
 //
 // General: switch.
-func GeneralHideOnBlur() string { return In(i18n.Locale()).GeneralHideOnBlur() }
+func GeneralHideOnBlur() string {
+	return Catalog.Say("generalHideOnBlur", nil)
+}
 
 // GeneralHideOnBlur says "Hide floating terminal when you click away"
 // in the language of msgs.
@@ -2102,7 +2366,9 @@ func (msgs Messages) GeneralHideOnBlur() string {
 // in the language the app shows.
 //
 // General: under the switch.
-func GeneralHideOnBlurHint() string { return In(i18n.Locale()).GeneralHideOnBlurHint() }
+func GeneralHideOnBlurHint() string {
+	return Catalog.Say("generalHideOnBlurHint", nil)
+}
 
 // GeneralHideOnBlurHint says "When off, the terminal stays on screen while you work in other windows."
 // in the language of msgs.
@@ -2116,7 +2382,9 @@ func (msgs Messages) GeneralHideOnBlurHint() string {
 // in the language the app shows.
 //
 // General: row label.
-func GeneralAppearance() string { return In(i18n.Locale()).GeneralAppearance() }
+func GeneralAppearance() string {
+	return Catalog.Say("generalAppearance", nil)
+}
 
 // GeneralAppearance says "Appearance"
 // in the language of msgs.
@@ -2130,7 +2398,9 @@ func (msgs Messages) GeneralAppearance() string {
 // in the language the app shows.
 //
 // General: appearance note.
-func GeneralAppearanceHint() string { return In(i18n.Locale()).GeneralAppearanceHint() }
+func GeneralAppearanceHint() string {
+	return Catalog.Say("generalAppearanceHint", nil)
+}
 
 // GeneralAppearanceHint says "Light or dark follows your Mac."
 // in the language of msgs.
@@ -2144,7 +2414,9 @@ func (msgs Messages) GeneralAppearanceHint() string {
 // in the language the app shows.
 //
 // About: the one-liner.
-func AboutTagline() string { return In(i18n.Locale()).AboutTagline() }
+func AboutTagline() string {
+	return Catalog.Say("aboutTagline", nil)
+}
 
 // AboutTagline says "One key. Apps and terminal, right there."
 // in the language of msgs.
@@ -2158,7 +2430,9 @@ func (msgs Messages) AboutTagline() string {
 // in the language the app shows.
 //
 // About.
-func AboutVersion(version string) string { return In(i18n.Locale()).AboutVersion(version) }
+func AboutVersion(version string) string {
+	return Catalog.Say("aboutVersion", map[string]any{"version": version})
+}
 
 // AboutVersion says "Version {version}"
 // in the language of msgs.
@@ -2173,7 +2447,9 @@ func (msgs Messages) AboutVersion(version string) string {
 //
 // About: button. Checks for updates on the page, the status line under it
 // saying what it found (copy.md 12.2).
-func AboutCheck() string { return In(i18n.Locale()).AboutCheck() }
+func AboutCheck() string {
+	return Catalog.Say("aboutCheck", nil)
+}
 
 // AboutCheck says "Check for Updates"
 // in the language of msgs.
@@ -2188,7 +2464,9 @@ func (msgs Messages) AboutCheck() string {
 // in the language the app shows.
 //
 // Spotlight notice: title, at the top of Shortcuts.
-func ShortcutSpotlightTitle() string { return In(i18n.Locale()).ShortcutSpotlightTitle() }
+func ShortcutSpotlightTitle() string {
+	return Catalog.Say("shortcutSpotlightTitle", nil)
+}
 
 // ShortcutSpotlightTitle says "Spotlight is using ⌘Space"
 // in the language of msgs.
@@ -2202,7 +2480,9 @@ func (msgs Messages) ShortcutSpotlightTitle() string {
 // in the language the app shows.
 //
 // Spotlight notice: under the title.
-func ShortcutSpotlightBody() string { return In(i18n.Locale()).ShortcutSpotlightBody() }
+func ShortcutSpotlightBody() string {
+	return Catalog.Say("shortcutSpotlightBody", nil)
+}
 
 // ShortcutSpotlightBody says "Both would open at once. Turn off “Show Spotlight search” in System Settings. For now, using ⌥⇧Space."
 // in the language of msgs.
@@ -2216,7 +2496,9 @@ func (msgs Messages) ShortcutSpotlightBody() string {
 // in the language the app shows.
 //
 // Spotlight notice: opens System Settings › Keyboard.
-func ShortcutSpotlightOpen() string { return In(i18n.Locale()).ShortcutSpotlightOpen() }
+func ShortcutSpotlightOpen() string {
+	return Catalog.Say("shortcutSpotlightOpen", nil)
+}
 
 // ShortcutSpotlightOpen says "Open System Settings"
 // in the language of msgs.
@@ -2230,7 +2512,9 @@ func (msgs Messages) ShortcutSpotlightOpen() string {
 // in the language the app shows.
 //
 // Spotlight notice: keeps ⌥⇧Space as the default.
-func ShortcutSpotlightKeep() string { return In(i18n.Locale()).ShortcutSpotlightKeep() }
+func ShortcutSpotlightKeep() string {
+	return Catalog.Say("shortcutSpotlightKeep", nil)
+}
 
 // ShortcutSpotlightKeep says "Use ⌥⇧Space"
 // in the language of msgs.
@@ -2244,7 +2528,9 @@ func (msgs Messages) ShortcutSpotlightKeep() string {
 // in the language the app shows.
 //
 // Spotlight notice: ⌘Space was freed and is used now.
-func ShortcutSpotlightSolved() string { return In(i18n.Locale()).ShortcutSpotlightSolved() }
+func ShortcutSpotlightSolved() string {
+	return Catalog.Say("shortcutSpotlightSolved", nil)
+}
 
 // ShortcutSpotlightSolved says "Now using ⌘Space"
 // in the language of msgs.
@@ -2258,7 +2544,9 @@ func (msgs Messages) ShortcutSpotlightSolved() string {
 // in the language the app shows.
 //
 // Shortcuts: note under the search panel row while Spotlight has ⌘Space.
-func ShortcutSpotlightBusy() string { return In(i18n.Locale()).ShortcutSpotlightBusy() }
+func ShortcutSpotlightBusy() string {
+	return Catalog.Say("shortcutSpotlightBusy", nil)
+}
 
 // ShortcutSpotlightBusy says "Spotlight is using ⌘Space"
 // in the language of msgs.
@@ -2273,7 +2561,9 @@ func (msgs Messages) ShortcutSpotlightBusy() string {
 //
 // Search panel, under an empty query: the Gocast group's row that shows the
 // floating terminal (copy.md 2.2a).
-func MenuTerminal() string { return In(i18n.Locale()).MenuTerminal() }
+func MenuTerminal() string {
+	return Catalog.Say("menuTerminal", nil)
+}
 
 // MenuTerminal says "Open Floating Terminal"
 // in the language of msgs.
@@ -2290,7 +2580,9 @@ func (msgs Messages) MenuTerminal() string {
 // Search panel: the new version pill at the bottom left, before its
 // Relaunch button (copy.md 12.1). No middle dot: the button's own
 // background sets it apart.
-func UpdateReadyPill(version string) string { return In(i18n.Locale()).UpdateReadyPill(version) }
+func UpdateReadyPill(version string) string {
+	return Catalog.Say("updateReadyPill", map[string]any{"version": version})
+}
 
 // UpdateReadyPill says "Version {version} is ready"
 // in the language of msgs.
@@ -2308,7 +2600,9 @@ func (msgs Messages) UpdateReadyPill(version string) string {
 // Search panel: the notice capsule at the bottom left, the first time the
 // panel shows after Gocast relaunched by itself to update; fades after a
 // few seconds, read out as it shows (copy.md 24.2). No period.
-func UpdateUpdatedPill(version string) string { return In(i18n.Locale()).UpdateUpdatedPill(version) }
+func UpdateUpdatedPill(version string) string {
+	return Catalog.Say("updateUpdatedPill", map[string]any{"version": version})
+}
 
 // UpdateUpdatedPill says "Updated to {version}"
 // in the language of msgs.
@@ -2326,7 +2620,9 @@ func (msgs Messages) UpdateUpdatedPill(version string) string {
 // The new version pill's button, the primary action of the Gocast group's
 // update row, and About's primary button once a new version is ready
 // (copy.md 12.1, 12.2).
-func UpdateRelaunch() string { return In(i18n.Locale()).UpdateRelaunch() }
+func UpdateRelaunch() string {
+	return Catalog.Say("updateRelaunch", nil)
+}
 
 // UpdateRelaunch says "Relaunch"
 // in the language of msgs.
@@ -2343,7 +2639,9 @@ func (msgs Messages) UpdateRelaunch() string {
 //
 // The Gocast group's first row, and the tray menu's line in place of Check
 // for Updates…, once a new version is ready (copy.md 12.1).
-func UpdateRelaunchTo(version string) string { return In(i18n.Locale()).UpdateRelaunchTo(version) }
+func UpdateRelaunchTo(version string) string {
+	return Catalog.Say("updateRelaunchTo", map[string]any{"version": version})
+}
 
 // UpdateRelaunchTo says "Relaunch to Update to {version}"
 // in the language of msgs.
@@ -2359,7 +2657,9 @@ func (msgs Messages) UpdateRelaunchTo(version string) string {
 //
 // Search panel: the new version pill once Relaunch was chosen, until Gocast
 // quits (copy.md 12.1).
-func UpdateRelaunching() string { return In(i18n.Locale()).UpdateRelaunching() }
+func UpdateRelaunching() string {
+	return Catalog.Say("updateRelaunching", nil)
+}
 
 // UpdateRelaunching says "Relaunching…"
 // in the language of msgs.
@@ -2374,7 +2674,9 @@ func (msgs Messages) UpdateRelaunching() string {
 // in the language the app shows.
 //
 // About: the status line while checking (copy.md 12.2).
-func UpdateChecking() string { return In(i18n.Locale()).UpdateChecking() }
+func UpdateChecking() string {
+	return Catalog.Say("updateChecking", nil)
+}
 
 // UpdateChecking says "Checking…"
 // in the language of msgs.
@@ -2389,7 +2691,9 @@ func (msgs Messages) UpdateChecking() string {
 //
 // About: the status line after a check found no newer version; fades after
 // a few seconds (copy.md 12.2).
-func UpdateUpToDate() string { return In(i18n.Locale()).UpdateUpToDate() }
+func UpdateUpToDate() string {
+	return Catalog.Say("updateUpToDate", nil)
+}
 
 // UpdateUpToDate says "You’re up to date"
 // in the language of msgs.
@@ -2404,7 +2708,9 @@ func (msgs Messages) UpdateUpToDate() string {
 // in the language the app shows.
 //
 // About: the status line while the new version downloads (copy.md 12.2).
-func UpdateDownloading(version string) string { return In(i18n.Locale()).UpdateDownloading(version) }
+func UpdateDownloading(version string) string {
+	return Catalog.Say("updateDownloading", map[string]any{"version": version})
+}
 
 // UpdateDownloading says "Downloading {version}…"
 // in the language of msgs.
@@ -2419,7 +2725,9 @@ func (msgs Messages) UpdateDownloading(version string) string {
 //
 // About: the status line once the new version is downloaded, before
 // What’s New (copy.md 12.2).
-func UpdateReady(version string) string { return In(i18n.Locale()).UpdateReady(version) }
+func UpdateReady(version string) string {
+	return Catalog.Say("updateReady", map[string]any{"version": version})
+}
 
 // UpdateReady says "{version} is ready"
 // in the language of msgs.
@@ -2435,7 +2743,9 @@ func (msgs Messages) UpdateReady(version string) string {
 //
 // About: the status line when a check the user asked for failed (copy.md
 // 12.2).
-func UpdateCheckFailed() string { return In(i18n.Locale()).UpdateCheckFailed() }
+func UpdateCheckFailed() string {
+	return Catalog.Say("updateCheckFailed", nil)
+}
 
 // UpdateCheckFailed says "Couldn’t check for updates. Gocast will try again later."
 // in the language of msgs.
@@ -2451,7 +2761,9 @@ func (msgs Messages) UpdateCheckFailed() string {
 //
 // About: the status line when downloading the new version failed (copy.md
 // 12.2).
-func UpdateDownloadFailed() string { return In(i18n.Locale()).UpdateDownloadFailed() }
+func UpdateDownloadFailed() string {
+	return Catalog.Say("updateDownloadFailed", nil)
+}
 
 // UpdateDownloadFailed says "Couldn’t finish downloading. Gocast will try again later."
 // in the language of msgs.
@@ -2466,7 +2778,9 @@ func (msgs Messages) UpdateDownloadFailed() string {
 // in the language the app shows.
 //
 // About: the status line in a development build (copy.md 12.2).
-func UpdateDevBuild() string { return In(i18n.Locale()).UpdateDevBuild() }
+func UpdateDevBuild() string {
+	return Catalog.Say("updateDevBuild", nil)
+}
 
 // UpdateDevBuild says "Development builds don’t update themselves."
 // in the language of msgs.
@@ -2481,7 +2795,9 @@ func (msgs Messages) UpdateDevBuild() string {
 //
 // About: the status line when Gocast can't replace itself where it is
 // installed (copy.md 12.2).
-func UpdateUnavailable() string { return In(i18n.Locale()).UpdateUnavailable() }
+func UpdateUnavailable() string {
+	return Catalog.Say("updateUnavailable", nil)
+}
 
 // UpdateUnavailable says "Gocast can’t update itself here. If you installed it another way, update it there."
 // in the language of msgs.
@@ -2497,7 +2813,9 @@ func (msgs Messages) UpdateUnavailable() string {
 //
 // About: link after the downloading or ready status, to the website's
 // changelog of that version (copy.md 12.2).
-func UpdateWhatsNew() string { return In(i18n.Locale()).UpdateWhatsNew() }
+func UpdateWhatsNew() string {
+	return Catalog.Say("updateWhatsNew", nil)
+}
 
 // UpdateWhatsNew says "What’s New"
 // in the language of msgs.
@@ -2513,7 +2831,9 @@ func (msgs Messages) UpdateWhatsNew() string {
 //
 // The clipboard history: the tray menu's item, the search row, the
 // empty-query Cmd-K row, the clip view's list (for assistive technology).
-func ClipboardHistory() string { return In(i18n.Locale()).ClipboardHistory() }
+func ClipboardHistory() string {
+	return Catalog.Say("clipboardHistory", nil)
+}
 
 // ClipboardHistory says "Clipboard History"
 // in the language of msgs.
@@ -2528,7 +2848,9 @@ func (msgs Messages) ClipboardHistory() string {
 // in the language the app shows.
 //
 // Tag at the right of the Clipboard History search row.
-func SearchTagGocast() string { return In(i18n.Locale()).SearchTagGocast() }
+func SearchTagGocast() string {
+	return Catalog.Say("searchTagGocast", nil)
+}
 
 // SearchTagGocast says "Gocast"
 // in the language of msgs.
@@ -2542,7 +2864,9 @@ func (msgs Messages) SearchTagGocast() string {
 // in the language the app shows.
 //
 // Settings sidebar and page title: the clipboard history.
-func PageClipboard() string { return In(i18n.Locale()).PageClipboard() }
+func PageClipboard() string {
+	return Catalog.Say("pageClipboard", nil)
+}
 
 // PageClipboard says "Clipboard"
 // in the language of msgs.
@@ -2556,7 +2880,9 @@ func (msgs Messages) PageClipboard() string {
 // in the language the app shows.
 //
 // Shortcuts: the third row's label.
-func ShortcutClipboard() string { return In(i18n.Locale()).ShortcutClipboard() }
+func ShortcutClipboard() string {
+	return Catalog.Say("shortcutClipboard", nil)
+}
 
 // ShortcutClipboard says "Open clipboard history"
 // in the language of msgs.
@@ -2570,7 +2896,9 @@ func (msgs Messages) ShortcutClipboard() string {
 // in the language the app shows.
 //
 // The clip view's search field placeholder.
-func ClipPlaceholder() string { return In(i18n.Locale()).ClipPlaceholder() }
+func ClipPlaceholder() string {
+	return Catalog.Say("clipPlaceholder", nil)
+}
 
 // ClipPlaceholder says "Search clipboard history"
 // in the language of msgs.
@@ -2584,7 +2912,9 @@ func (msgs Messages) ClipPlaceholder() string {
 // in the language the app shows.
 //
 // Type filter: every kind.
-func ClipFilterAll() string { return In(i18n.Locale()).ClipFilterAll() }
+func ClipFilterAll() string {
+	return Catalog.Say("clipFilterAll", nil)
+}
 
 // ClipFilterAll says "All Types"
 // in the language of msgs.
@@ -2598,7 +2928,9 @@ func (msgs Messages) ClipFilterAll() string {
 // in the language the app shows.
 //
 // Type filter: text.
-func ClipFilterText() string { return In(i18n.Locale()).ClipFilterText() }
+func ClipFilterText() string {
+	return Catalog.Say("clipFilterText", nil)
+}
 
 // ClipFilterText says "Text"
 // in the language of msgs.
@@ -2612,7 +2944,9 @@ func (msgs Messages) ClipFilterText() string {
 // in the language the app shows.
 //
 // Type filter: links.
-func ClipFilterLinks() string { return In(i18n.Locale()).ClipFilterLinks() }
+func ClipFilterLinks() string {
+	return Catalog.Say("clipFilterLinks", nil)
+}
 
 // ClipFilterLinks says "Links"
 // in the language of msgs.
@@ -2626,7 +2960,9 @@ func (msgs Messages) ClipFilterLinks() string {
 // in the language the app shows.
 //
 // Type filter: images.
-func ClipFilterImages() string { return In(i18n.Locale()).ClipFilterImages() }
+func ClipFilterImages() string {
+	return Catalog.Say("clipFilterImages", nil)
+}
 
 // ClipFilterImages says "Images"
 // in the language of msgs.
@@ -2640,7 +2976,9 @@ func (msgs Messages) ClipFilterImages() string {
 // in the language the app shows.
 //
 // Type filter: files.
-func ClipFilterFiles() string { return In(i18n.Locale()).ClipFilterFiles() }
+func ClipFilterFiles() string {
+	return Catalog.Say("clipFilterFiles", nil)
+}
 
 // ClipFilterFiles says "Files"
 // in the language of msgs.
@@ -2654,7 +2992,9 @@ func (msgs Messages) ClipFilterFiles() string {
 // in the language the app shows.
 //
 // Clip list section: pinned items.
-func ClipSectionPinned() string { return In(i18n.Locale()).ClipSectionPinned() }
+func ClipSectionPinned() string {
+	return Catalog.Say("clipSectionPinned", nil)
+}
 
 // ClipSectionPinned says "Pinned"
 // in the language of msgs.
@@ -2668,7 +3008,9 @@ func (msgs Messages) ClipSectionPinned() string {
 // in the language the app shows.
 //
 // Clip list section.
-func ClipSectionToday() string { return In(i18n.Locale()).ClipSectionToday() }
+func ClipSectionToday() string {
+	return Catalog.Say("clipSectionToday", nil)
+}
 
 // ClipSectionToday says "Today"
 // in the language of msgs.
@@ -2682,7 +3024,9 @@ func (msgs Messages) ClipSectionToday() string {
 // in the language the app shows.
 //
 // Clip list section.
-func ClipSectionYesterday() string { return In(i18n.Locale()).ClipSectionYesterday() }
+func ClipSectionYesterday() string {
+	return Catalog.Say("clipSectionYesterday", nil)
+}
 
 // ClipSectionYesterday says "Yesterday"
 // in the language of msgs.
@@ -2696,7 +3040,9 @@ func (msgs Messages) ClipSectionYesterday() string {
 // in the language the app shows.
 //
 // Clip list section.
-func ClipSectionEarlier() string { return In(i18n.Locale()).ClipSectionEarlier() }
+func ClipSectionEarlier() string {
+	return Catalog.Say("clipSectionEarlier", nil)
+}
 
 // ClipSectionEarlier says "Earlier"
 // in the language of msgs.
@@ -2710,7 +3056,9 @@ func (msgs Messages) ClipSectionEarlier() string {
 // in the language the app shows.
 //
 // Clip row title of an image, in pixels.
-func ClipImageTitle(w int, h int) string { return In(i18n.Locale()).ClipImageTitle(w, h) }
+func ClipImageTitle(w int, h int) string {
+	return Catalog.Say("clipImageTitle", map[string]any{"w": w, "h": h})
+}
 
 // ClipImageTitle says "Image {w}×{h}"
 // in the language of msgs.
@@ -2724,7 +3072,9 @@ func (msgs Messages) ClipImageTitle(w int, h int) string {
 // in the language the app shows.
 //
 // Clip row title of several files; n is how many files there are.
-func ClipFilesTitle(first string, n int) string { return In(i18n.Locale()).ClipFilesTitle(first, n) }
+func ClipFilesTitle(first string, n int) string {
+	return Catalog.Say("clipFilesTitle", map[string]any{"first": first, "n": n})
+}
 
 // ClipFilesTitle says "{n, plural, offset:1 one {{first} and # more} other {{first} and # more}}"
 // in the language of msgs.
@@ -2738,7 +3088,9 @@ func (msgs Messages) ClipFilesTitle(first string, n int) string {
 // in the language the app shows.
 //
 // Info: the app copied from is not known.
-func ClipUnknownApp() string { return In(i18n.Locale()).ClipUnknownApp() }
+func ClipUnknownApp() string {
+	return Catalog.Say("clipUnknownApp", nil)
+}
 
 // ClipUnknownApp says "Unknown app"
 // in the language of msgs.
@@ -2752,7 +3104,9 @@ func (msgs Messages) ClipUnknownApp() string {
 // in the language the app shows.
 //
 // Info row label.
-func ClipInfoSource() string { return In(i18n.Locale()).ClipInfoSource() }
+func ClipInfoSource() string {
+	return Catalog.Say("clipInfoSource", nil)
+}
 
 // ClipInfoSource says "Source"
 // in the language of msgs.
@@ -2766,7 +3120,9 @@ func (msgs Messages) ClipInfoSource() string {
 // in the language the app shows.
 //
 // Info row label: when it was last copied.
-func ClipInfoCopied() string { return In(i18n.Locale()).ClipInfoCopied() }
+func ClipInfoCopied() string {
+	return Catalog.Say("clipInfoCopied", nil)
+}
 
 // ClipInfoCopied says "Copied"
 // in the language of msgs.
@@ -2780,7 +3136,9 @@ func (msgs Messages) ClipInfoCopied() string {
 // in the language the app shows.
 //
 // Info row label.
-func ClipInfoCharacters() string { return In(i18n.Locale()).ClipInfoCharacters() }
+func ClipInfoCharacters() string {
+	return Catalog.Say("clipInfoCharacters", nil)
+}
 
 // ClipInfoCharacters says "Characters"
 // in the language of msgs.
@@ -2794,7 +3152,9 @@ func (msgs Messages) ClipInfoCharacters() string {
 // in the language the app shows.
 //
 // Info row label of an image.
-func ClipInfoDimensions() string { return In(i18n.Locale()).ClipInfoDimensions() }
+func ClipInfoDimensions() string {
+	return Catalog.Say("clipInfoDimensions", nil)
+}
 
 // ClipInfoDimensions says "Dimensions"
 // in the language of msgs.
@@ -2808,7 +3168,9 @@ func (msgs Messages) ClipInfoDimensions() string {
 // in the language the app shows.
 //
 // Info row label.
-func ClipInfoSize() string { return In(i18n.Locale()).ClipInfoSize() }
+func ClipInfoSize() string {
+	return Catalog.Say("clipInfoSize", nil)
+}
 
 // ClipInfoSize says "Size"
 // in the language of msgs.
@@ -2822,7 +3184,9 @@ func (msgs Messages) ClipInfoSize() string {
 // in the language the app shows.
 //
 // Info row label of files: their folder.
-func ClipInfoLocation() string { return In(i18n.Locale()).ClipInfoLocation() }
+func ClipInfoLocation() string {
+	return Catalog.Say("clipInfoLocation", nil)
+}
 
 // ClipInfoLocation says "Location"
 // in the language of msgs.
@@ -2836,7 +3200,9 @@ func (msgs Messages) ClipInfoLocation() string {
 // in the language the app shows.
 //
 // Info row label of a link: its domain.
-func ClipInfoLink() string { return In(i18n.Locale()).ClipInfoLink() }
+func ClipInfoLink() string {
+	return Catalog.Say("clipInfoLink", nil)
+}
 
 // ClipInfoLink says "Link"
 // in the language of msgs.
@@ -2850,7 +3216,9 @@ func (msgs Messages) ClipInfoLink() string {
 // in the language the app shows.
 //
 // Info value: an image's size in pixels.
-func ClipDimensions(w int, h int) string { return In(i18n.Locale()).ClipDimensions(w, h) }
+func ClipDimensions(w int, h int) string {
+	return Catalog.Say("clipDimensions", map[string]any{"w": w, "h": h})
+}
 
 // ClipDimensions says "{w} × {h}"
 // in the language of msgs.
@@ -2864,7 +3232,9 @@ func (msgs Messages) ClipDimensions(w int, h int) string {
 // in the language the app shows.
 //
 // Preview and notice: a file of the item is gone.
-func ClipFileMissing() string { return In(i18n.Locale()).ClipFileMissing() }
+func ClipFileMissing() string {
+	return Catalog.Say("clipFileMissing", nil)
+}
 
 // ClipFileMissing says "This file has been moved or deleted."
 // in the language of msgs.
@@ -2878,7 +3248,9 @@ func (msgs Messages) ClipFileMissing() string {
 // in the language the app shows.
 //
 // Empty state title.
-func ClipEmptyTitle() string { return In(i18n.Locale()).ClipEmptyTitle() }
+func ClipEmptyTitle() string {
+	return Catalog.Say("clipEmptyTitle", nil)
+}
 
 // ClipEmptyTitle says "No clipboard history yet"
 // in the language of msgs.
@@ -2892,7 +3264,9 @@ func (msgs Messages) ClipEmptyTitle() string {
 // in the language the app shows.
 //
 // Empty state description.
-func ClipEmptyBody() string { return In(i18n.Locale()).ClipEmptyBody() }
+func ClipEmptyBody() string {
+	return Catalog.Say("clipEmptyBody", nil)
+}
 
 // ClipEmptyBody says "Copy something and it shows up here."
 // in the language of msgs.
@@ -2906,7 +3280,9 @@ func (msgs Messages) ClipEmptyBody() string {
 // in the language the app shows.
 //
 // Recording is off: title (empty state and banner).
-func ClipOffTitle() string { return In(i18n.Locale()).ClipOffTitle() }
+func ClipOffTitle() string {
+	return Catalog.Say("clipOffTitle", nil)
+}
 
 // ClipOffTitle says "Clipboard history is off"
 // in the language of msgs.
@@ -2920,7 +3296,9 @@ func (msgs Messages) ClipOffTitle() string {
 // in the language the app shows.
 //
 // Recording is off: description.
-func ClipOffBody() string { return In(i18n.Locale()).ClipOffBody() }
+func ClipOffBody() string {
+	return Catalog.Say("clipOffBody", nil)
+}
 
 // ClipOffBody says "Turn it on and what you copy is kept here."
 // in the language of msgs.
@@ -2934,7 +3312,9 @@ func (msgs Messages) ClipOffBody() string {
 // in the language the app shows.
 //
 // Recording is off: the button turning it on.
-func ClipTurnOn() string { return In(i18n.Locale()).ClipTurnOn() }
+func ClipTurnOn() string {
+	return Catalog.Say("clipTurnOn", nil)
+}
 
 // ClipTurnOn says "Turn On"
 // in the language of msgs.
@@ -2948,7 +3328,9 @@ func (msgs Messages) ClipTurnOn() string {
 // in the language the app shows.
 //
 // Under the clip view's no-results title.
-func ClipNoResultsHint() string { return In(i18n.Locale()).ClipNoResultsHint() }
+func ClipNoResultsHint() string {
+	return Catalog.Say("clipNoResultsHint", nil)
+}
 
 // ClipNoResultsHint says "Try words from the item itself. Pinyin isn’t matched here."
 // in the language of msgs.
@@ -2962,7 +3344,9 @@ func (msgs Messages) ClipNoResultsHint() string {
 // in the language the app shows.
 //
 // The type filter leaves nothing: text.
-func ClipNoText() string { return In(i18n.Locale()).ClipNoText() }
+func ClipNoText() string {
+	return Catalog.Say("clipNoText", nil)
+}
 
 // ClipNoText says "No text"
 // in the language of msgs.
@@ -2976,7 +3360,9 @@ func (msgs Messages) ClipNoText() string {
 // in the language the app shows.
 //
 // The type filter leaves nothing: links.
-func ClipNoLinks() string { return In(i18n.Locale()).ClipNoLinks() }
+func ClipNoLinks() string {
+	return Catalog.Say("clipNoLinks", nil)
+}
 
 // ClipNoLinks says "No links"
 // in the language of msgs.
@@ -2990,7 +3376,9 @@ func (msgs Messages) ClipNoLinks() string {
 // in the language the app shows.
 //
 // The type filter leaves nothing: images.
-func ClipNoImages() string { return In(i18n.Locale()).ClipNoImages() }
+func ClipNoImages() string {
+	return Catalog.Say("clipNoImages", nil)
+}
 
 // ClipNoImages says "No images"
 // in the language of msgs.
@@ -3004,7 +3392,9 @@ func (msgs Messages) ClipNoImages() string {
 // in the language the app shows.
 //
 // The type filter leaves nothing: files.
-func ClipNoFiles() string { return In(i18n.Locale()).ClipNoFiles() }
+func ClipNoFiles() string {
+	return Catalog.Say("clipNoFiles", nil)
+}
 
 // ClipNoFiles says "No files"
 // in the language of msgs.
@@ -3018,7 +3408,9 @@ func (msgs Messages) ClipNoFiles() string {
 // in the language the app shows.
 //
 // The saved history can't be opened: title.
-func ClipUnreadableTitle() string { return In(i18n.Locale()).ClipUnreadableTitle() }
+func ClipUnreadableTitle() string {
+	return Catalog.Say("clipUnreadableTitle", nil)
+}
 
 // ClipUnreadableTitle says "Can’t read clipboard history"
 // in the language of msgs.
@@ -3032,7 +3424,9 @@ func (msgs Messages) ClipUnreadableTitle() string {
 // in the language the app shows.
 //
 // The saved history can't be opened: description.
-func ClipUnreadableBody() string { return In(i18n.Locale()).ClipUnreadableBody() }
+func ClipUnreadableBody() string {
+	return Catalog.Say("clipUnreadableBody", nil)
+}
 
 // ClipUnreadableBody says "Your saved history can’t be opened. Go to Settings › Clipboard and click Clear History… to start fresh."
 // in the language of msgs.
@@ -3046,7 +3440,9 @@ func (msgs Messages) ClipUnreadableBody() string {
 // in the language the app shows.
 //
 // Primary action: paste into the app the user was in.
-func ClipPasteTo(app string) string { return In(i18n.Locale()).ClipPasteTo(app) }
+func ClipPasteTo(app string) string {
+	return Catalog.Say("clipPasteTo", map[string]any{"app": app})
+}
 
 // ClipPasteTo says "Paste to {app}"
 // in the language of msgs.
@@ -3061,7 +3457,9 @@ func (msgs Messages) ClipPasteTo(app string) string {
 //
 // Primary action: paste into Gocast's floating terminal, which the user was
 // in.
-func ClipPasteToTerminal() string { return In(i18n.Locale()).ClipPasteToTerminal() }
+func ClipPasteToTerminal() string {
+	return Catalog.Say("clipPasteToTerminal", nil)
+}
 
 // ClipPasteToTerminal says "Paste to Floating Terminal"
 // in the language of msgs.
@@ -3076,7 +3474,9 @@ func (msgs Messages) ClipPasteToTerminal() string {
 // in the language the app shows.
 //
 // Primary action: paste, the app not known.
-func ClipPaste() string { return In(i18n.Locale()).ClipPaste() }
+func ClipPaste() string {
+	return Catalog.Say("clipPaste", nil)
+}
 
 // ClipPaste says "Paste"
 // in the language of msgs.
@@ -3090,7 +3490,9 @@ func (msgs Messages) ClipPaste() string {
 // in the language the app shows.
 //
 // Action: put the item on the clipboard.
-func ClipCopy() string { return In(i18n.Locale()).ClipCopy() }
+func ClipCopy() string {
+	return Catalog.Say("clipCopy", nil)
+}
 
 // ClipCopy says "Copy to Clipboard"
 // in the language of msgs.
@@ -3104,7 +3506,9 @@ func (msgs Messages) ClipCopy() string {
 // in the language the app shows.
 //
 // Action (text only).
-func ClipPastePlain() string { return In(i18n.Locale()).ClipPastePlain() }
+func ClipPastePlain() string {
+	return Catalog.Say("clipPastePlain", nil)
+}
 
 // ClipPastePlain says "Paste as Plain Text"
 // in the language of msgs.
@@ -3118,7 +3522,9 @@ func (msgs Messages) ClipPastePlain() string {
 // in the language the app shows.
 //
 // Action (links only).
-func ClipOpenLink() string { return In(i18n.Locale()).ClipOpenLink() }
+func ClipOpenLink() string {
+	return Catalog.Say("clipOpenLink", nil)
+}
 
 // ClipOpenLink says "Open Link"
 // in the language of msgs.
@@ -3132,7 +3538,9 @@ func (msgs Messages) ClipOpenLink() string {
 // in the language the app shows.
 //
 // Action.
-func ClipPin() string { return In(i18n.Locale()).ClipPin() }
+func ClipPin() string {
+	return Catalog.Say("clipPin", nil)
+}
 
 // ClipPin says "Pin"
 // in the language of msgs.
@@ -3146,7 +3554,9 @@ func (msgs Messages) ClipPin() string {
 // in the language the app shows.
 //
 // Action.
-func ClipUnpin() string { return In(i18n.Locale()).ClipUnpin() }
+func ClipUnpin() string {
+	return Catalog.Say("clipUnpin", nil)
+}
 
 // ClipUnpin says "Unpin"
 // in the language of msgs.
@@ -3160,7 +3570,9 @@ func (msgs Messages) ClipUnpin() string {
 // in the language the app shows.
 //
 // Action and Settings button: clear the history, after a confirmation.
-func ClipClear() string { return In(i18n.Locale()).ClipClear() }
+func ClipClear() string {
+	return Catalog.Say("clipClear", nil)
+}
 
 // ClipClear says "Clear History…"
 // in the language of msgs.
@@ -3174,7 +3586,9 @@ func (msgs Messages) ClipClear() string {
 // in the language the app shows.
 //
 // Notice: Return copied, as Gocast may not paste yet.
-func ClipCopiedPressCmdV() string { return In(i18n.Locale()).ClipCopiedPressCmdV() }
+func ClipCopiedPressCmdV() string {
+	return Catalog.Say("clipCopiedPressCmdV", nil)
+}
 
 // ClipCopiedPressCmdV says "Copied. Press ⌘V to paste."
 // in the language of msgs.
@@ -3188,7 +3602,9 @@ func (msgs Messages) ClipCopiedPressCmdV() string {
 // in the language the app shows.
 //
 // Notice.
-func ClipDeleted() string { return In(i18n.Locale()).ClipDeleted() }
+func ClipDeleted() string {
+	return Catalog.Say("clipDeleted", nil)
+}
 
 // ClipDeleted says "Deleted"
 // in the language of msgs.
@@ -3202,7 +3618,9 @@ func (msgs Messages) ClipDeleted() string {
 // in the language the app shows.
 //
 // Notice.
-func ClipPinned() string { return In(i18n.Locale()).ClipPinned() }
+func ClipPinned() string {
+	return Catalog.Say("clipPinned", nil)
+}
 
 // ClipPinned says "Pinned"
 // in the language of msgs.
@@ -3216,7 +3634,9 @@ func (msgs Messages) ClipPinned() string {
 // in the language the app shows.
 //
 // Notice.
-func ClipUnpinned() string { return In(i18n.Locale()).ClipUnpinned() }
+func ClipUnpinned() string {
+	return Catalog.Say("clipUnpinned", nil)
+}
 
 // ClipUnpinned says "Unpinned"
 // in the language of msgs.
@@ -3230,7 +3650,9 @@ func (msgs Messages) ClipUnpinned() string {
 // in the language the app shows.
 //
 // Accessibility banner: title.
-func ClipAXTitle() string { return In(i18n.Locale()).ClipAXTitle() }
+func ClipAXTitle() string {
+	return Catalog.Say("clipAXTitle", nil)
+}
 
 // ClipAXTitle says "Allow Gocast to paste for you"
 // in the language of msgs.
@@ -3244,7 +3666,9 @@ func (msgs Messages) ClipAXTitle() string {
 // in the language the app shows.
 //
 // Accessibility banner: description.
-func ClipAXBody() string { return In(i18n.Locale()).ClipAXBody() }
+func ClipAXBody() string {
+	return Catalog.Say("clipAXBody", nil)
+}
 
 // ClipAXBody says "Gocast presses ⌘V for you. macOS asks you to turn on Gocast in Accessibility first. It’s only used to paste and a…"
 // in the language of msgs.
@@ -3258,7 +3682,9 @@ func (msgs Messages) ClipAXBody() string {
 // in the language the app shows.
 //
 // Opens System Settings › Privacy & Security › Accessibility.
-func ClipOpenSettings() string { return In(i18n.Locale()).ClipOpenSettings() }
+func ClipOpenSettings() string {
+	return Catalog.Say("clipOpenSettings", nil)
+}
 
 // ClipOpenSettings says "Open System Settings"
 // in the language of msgs.
@@ -3272,7 +3698,9 @@ func (msgs Messages) ClipOpenSettings() string {
 // in the language the app shows.
 //
 // Accessibility banner: turns Press Return to paste off.
-func ClipJustCopy() string { return In(i18n.Locale()).ClipJustCopy() }
+func ClipJustCopy() string {
+	return Catalog.Say("clipJustCopy", nil)
+}
 
 // ClipJustCopy says "Just Copy"
 // in the language of msgs.
@@ -3286,7 +3714,9 @@ func (msgs Messages) ClipJustCopy() string {
 // in the language the app shows.
 //
 // Accessibility banner, once allowed.
-func ClipAXReady() string { return In(i18n.Locale()).ClipAXReady() }
+func ClipAXReady() string {
+	return Catalog.Say("clipAXReady", nil)
+}
 
 // ClipAXReady says "Ready to paste"
 // in the language of msgs.
@@ -3300,7 +3730,9 @@ func (msgs Messages) ClipAXReady() string {
 // in the language the app shows.
 //
 // Settings › Clipboard: switch.
-func ClipKeep() string { return In(i18n.Locale()).ClipKeep() }
+func ClipKeep() string {
+	return Catalog.Say("clipKeep", nil)
+}
 
 // ClipKeep says "Keep clipboard history"
 // in the language of msgs.
@@ -3314,7 +3746,9 @@ func (msgs Messages) ClipKeep() string {
 // in the language the app shows.
 //
 // Settings › Clipboard: the switch's description.
-func ClipKeepHint() string { return In(i18n.Locale()).ClipKeepHint() }
+func ClipKeepHint() string {
+	return Catalog.Say("clipKeepHint", nil)
+}
 
 // ClipKeepHint says "Stored only on this Mac, never uploaded."
 // in the language of msgs.
@@ -3328,7 +3762,9 @@ func (msgs Messages) ClipKeepHint() string {
 // in the language the app shows.
 //
 // Settings › Clipboard: how long items are kept.
-func ClipRetention() string { return In(i18n.Locale()).ClipRetention() }
+func ClipRetention() string {
+	return Catalog.Say("clipRetention", nil)
+}
 
 // ClipRetention says "Keep for"
 // in the language of msgs.
@@ -3342,7 +3778,9 @@ func (msgs Messages) ClipRetention() string {
 // in the language the app shows.
 //
 // Retention option.
-func ClipRetentionDay() string { return In(i18n.Locale()).ClipRetentionDay() }
+func ClipRetentionDay() string {
+	return Catalog.Say("clipRetentionDay", nil)
+}
 
 // ClipRetentionDay says "1 Day"
 // in the language of msgs.
@@ -3356,7 +3794,9 @@ func (msgs Messages) ClipRetentionDay() string {
 // in the language the app shows.
 //
 // Retention option.
-func ClipRetentionWeek() string { return In(i18n.Locale()).ClipRetentionWeek() }
+func ClipRetentionWeek() string {
+	return Catalog.Say("clipRetentionWeek", nil)
+}
 
 // ClipRetentionWeek says "1 Week"
 // in the language of msgs.
@@ -3370,7 +3810,9 @@ func (msgs Messages) ClipRetentionWeek() string {
 // in the language the app shows.
 //
 // Retention option.
-func ClipRetentionMonth() string { return In(i18n.Locale()).ClipRetentionMonth() }
+func ClipRetentionMonth() string {
+	return Catalog.Say("clipRetentionMonth", nil)
+}
 
 // ClipRetentionMonth says "1 Month"
 // in the language of msgs.
@@ -3384,7 +3826,9 @@ func (msgs Messages) ClipRetentionMonth() string {
 // in the language the app shows.
 //
 // Retention option.
-func ClipRetention3Months() string { return In(i18n.Locale()).ClipRetention3Months() }
+func ClipRetention3Months() string {
+	return Catalog.Say("clipRetention3Months", nil)
+}
 
 // ClipRetention3Months says "3 Months"
 // in the language of msgs.
@@ -3398,7 +3842,9 @@ func (msgs Messages) ClipRetention3Months() string {
 // in the language the app shows.
 //
 // Retention option.
-func ClipRetentionForever() string { return In(i18n.Locale()).ClipRetentionForever() }
+func ClipRetentionForever() string {
+	return Catalog.Say("clipRetentionForever", nil)
+}
 
 // ClipRetentionForever says "Forever"
 // in the language of msgs.
@@ -3412,7 +3858,9 @@ func (msgs Messages) ClipRetentionForever() string {
 // in the language the app shows.
 //
 // Settings › Clipboard: the retention's description.
-func ClipRetentionHint() string { return In(i18n.Locale()).ClipRetentionHint() }
+func ClipRetentionHint() string {
+	return Catalog.Say("clipRetentionHint", nil)
+}
 
 // ClipRetentionHint says "Pinned items never expire."
 // in the language of msgs.
@@ -3426,7 +3874,9 @@ func (msgs Messages) ClipRetentionHint() string {
 // in the language the app shows.
 //
 // Settings › Clipboard: switch.
-func ClipPasteOnEnter() string { return In(i18n.Locale()).ClipPasteOnEnter() }
+func ClipPasteOnEnter() string {
+	return Catalog.Say("clipPasteOnEnter", nil)
+}
 
 // ClipPasteOnEnter says "Press Return to paste"
 // in the language of msgs.
@@ -3440,7 +3890,9 @@ func (msgs Messages) ClipPasteOnEnter() string {
 // in the language the app shows.
 //
 // Settings › Clipboard: the switch's description.
-func ClipPasteOnEnterHint() string { return In(i18n.Locale()).ClipPasteOnEnterHint() }
+func ClipPasteOnEnterHint() string {
+	return Catalog.Say("clipPasteOnEnterHint", nil)
+}
 
 // ClipPasteOnEnterHint says "Needs Gocast turned on in Accessibility. When off, Return only copies."
 // in the language of msgs.
@@ -3455,7 +3907,9 @@ func (msgs Messages) ClipPasteOnEnterHint() string {
 //
 // Settings › Clipboard: the switch's description while Gocast may not
 // paste.
-func ClipNoAXHint() string { return In(i18n.Locale()).ClipNoAXHint() }
+func ClipNoAXHint() string {
+	return Catalog.Say("clipNoAXHint", nil)
+}
 
 // ClipNoAXHint says "Gocast isn’t turned on in Accessibility yet."
 // in the language of msgs.
@@ -3470,7 +3924,9 @@ func (msgs Messages) ClipNoAXHint() string {
 // in the language the app shows.
 //
 // Settings › Clipboard: group title.
-func ClipIgnoredTitle() string { return In(i18n.Locale()).ClipIgnoredTitle() }
+func ClipIgnoredTitle() string {
+	return Catalog.Say("clipIgnoredTitle", nil)
+}
 
 // ClipIgnoredTitle says "Don’t keep from these apps"
 // in the language of msgs.
@@ -3484,7 +3940,9 @@ func (msgs Messages) ClipIgnoredTitle() string {
 // in the language the app shows.
 //
 // Settings › Clipboard: group description.
-func ClipIgnoredHint() string { return In(i18n.Locale()).ClipIgnoredHint() }
+func ClipIgnoredHint() string {
+	return Catalog.Say("clipIgnoredHint", nil)
+}
 
 // ClipIgnoredHint says "Nothing you copy in these apps is kept. Passwords from password managers are never kept anyway."
 // in the language of msgs.
@@ -3498,7 +3956,9 @@ func (msgs Messages) ClipIgnoredHint() string {
 // in the language the app shows.
 //
 // Settings › Clipboard: the + button (for assistive technology).
-func ClipAddApp() string { return In(i18n.Locale()).ClipAddApp() }
+func ClipAddApp() string {
+	return Catalog.Say("clipAddApp", nil)
+}
 
 // ClipAddApp says "Add App…"
 // in the language of msgs.
@@ -3512,7 +3972,9 @@ func (msgs Messages) ClipAddApp() string {
 // in the language the app shows.
 //
 // Settings › Clipboard: the − button (for assistive technology).
-func ClipRemoveApp() string { return In(i18n.Locale()).ClipRemoveApp() }
+func ClipRemoveApp() string {
+	return Catalog.Say("clipRemoveApp", nil)
+}
 
 // ClipRemoveApp says "Remove"
 // in the language of msgs.
@@ -3526,7 +3988,9 @@ func (msgs Messages) ClipRemoveApp() string {
 // in the language the app shows.
 //
 // The app chooser's confirm button.
-func ClipAddButton() string { return In(i18n.Locale()).ClipAddButton() }
+func ClipAddButton() string {
+	return Catalog.Say("clipAddButton", nil)
+}
 
 // ClipAddButton says "Add"
 // in the language of msgs.
@@ -3540,7 +4004,9 @@ func (msgs Messages) ClipAddButton() string {
 // in the language the app shows.
 //
 // Clear confirmation: title.
-func ClipClearTitle() string { return In(i18n.Locale()).ClipClearTitle() }
+func ClipClearTitle() string {
+	return Catalog.Say("clipClearTitle", nil)
+}
 
 // ClipClearTitle says "Clear clipboard history?"
 // in the language of msgs.
@@ -3554,7 +4020,9 @@ func (msgs Messages) ClipClearTitle() string {
 // in the language the app shows.
 //
 // Clear confirmation: description.
-func ClipClearBody() string { return In(i18n.Locale()).ClipClearBody() }
+func ClipClearBody() string {
+	return Catalog.Say("clipClearBody", nil)
+}
 
 // ClipClearBody says "Pinned items stay. Everything else is deleted for good."
 // in the language of msgs.
@@ -3568,7 +4036,9 @@ func (msgs Messages) ClipClearBody() string {
 // in the language the app shows.
 //
 // Clear confirmation while the history can't be read.
-func ClipClearBodyUnreadable() string { return In(i18n.Locale()).ClipClearBodyUnreadable() }
+func ClipClearBodyUnreadable() string {
+	return Catalog.Say("clipClearBodyUnreadable", nil)
+}
 
 // ClipClearBodyUnreadable says "All saved history is deleted, including pinned items. This can’t be undone."
 // in the language of msgs.
@@ -3582,7 +4052,9 @@ func (msgs Messages) ClipClearBodyUnreadable() string {
 // in the language the app shows.
 //
 // Clear confirmation: the button clearing.
-func ClipClearConfirm() string { return In(i18n.Locale()).ClipClearConfirm() }
+func ClipClearConfirm() string {
+	return Catalog.Say("clipClearConfirm", nil)
+}
 
 // ClipClearConfirm says "Clear"
 // in the language of msgs.
@@ -3596,7 +4068,9 @@ func (msgs Messages) ClipClearConfirm() string {
 // in the language the app shows.
 //
 // Screen reader: a text row's kind.
-func ClipLabelText() string { return In(i18n.Locale()).ClipLabelText() }
+func ClipLabelText() string {
+	return Catalog.Say("clipLabelText", nil)
+}
 
 // ClipLabelText says "Text"
 // in the language of msgs.
@@ -3610,7 +4084,9 @@ func (msgs Messages) ClipLabelText() string {
 // in the language the app shows.
 //
 // Screen reader: a link row's kind.
-func ClipLabelLink() string { return In(i18n.Locale()).ClipLabelLink() }
+func ClipLabelLink() string {
+	return Catalog.Say("clipLabelLink", nil)
+}
 
 // ClipLabelLink says "Link"
 // in the language of msgs.
@@ -3624,7 +4100,9 @@ func (msgs Messages) ClipLabelLink() string {
 // in the language the app shows.
 //
 // Screen reader: an image row.
-func ClipLabelImage(w int, h int) string { return In(i18n.Locale()).ClipLabelImage(w, h) }
+func ClipLabelImage(w int, h int) string {
+	return Catalog.Say("clipLabelImage", map[string]any{"w": w, "h": h})
+}
 
 // ClipLabelImage says "Image, {w} by {h}"
 // in the language of msgs.
@@ -3638,7 +4116,9 @@ func (msgs Messages) ClipLabelImage(w int, h int) string {
 // in the language the app shows.
 //
 // Screen reader: a file row's kind.
-func ClipLabelFile() string { return In(i18n.Locale()).ClipLabelFile() }
+func ClipLabelFile() string {
+	return Catalog.Say("clipLabelFile", nil)
+}
 
 // ClipLabelFile says "File"
 // in the language of msgs.
@@ -3654,7 +4134,7 @@ func (msgs Messages) ClipLabelFile() string {
 // Screen reader: a row of one image file, such as a screenshot a tool
 // copied as a file (copy.md 13).
 func ClipLabelImageFile(name string, w int, h int) string {
-	return In(i18n.Locale()).ClipLabelImageFile(name, w, h)
+	return Catalog.Say("clipLabelImageFile", map[string]any{"name": name, "w": w, "h": h})
 }
 
 // ClipLabelImageFile says "{name}, Image file, {w} by {h}"
@@ -3670,7 +4150,9 @@ func (msgs Messages) ClipLabelImageFile(name string, w int, h int) string {
 // in the language the app shows.
 //
 // Screen reader: a row of several files; n is how many.
-func ClipLabelFiles(first string, n int) string { return In(i18n.Locale()).ClipLabelFiles(first, n) }
+func ClipLabelFiles(first string, n int) string {
+	return Catalog.Say("clipLabelFiles", map[string]any{"first": first, "n": n})
+}
 
 // ClipLabelFiles says "{n, plural, offset:1 one {{first} and # more, Files} other {{first} and # more, Files}}"
 // in the language of msgs.
@@ -3684,7 +4166,9 @@ func (msgs Messages) ClipLabelFiles(first string, n int) string {
 // in the language the app shows.
 //
 // Screen reader: after a pinned row.
-func ClipLabelPinned() string { return In(i18n.Locale()).ClipLabelPinned() }
+func ClipLabelPinned() string {
+	return Catalog.Say("clipLabelPinned", nil)
+}
 
 // ClipLabelPinned says "Pinned"
 // in the language of msgs.
@@ -3698,7 +4182,9 @@ func (msgs Messages) ClipLabelPinned() string {
 // in the language the app shows.
 //
 // Screen reader: a section title of the clip list.
-func ClipHeading(name string) string { return In(i18n.Locale()).ClipHeading(name) }
+func ClipHeading(name string) string {
+	return Catalog.Say("clipHeading", map[string]any{"name": name})
+}
 
 // ClipHeading says "{name}, heading"
 // in the language of msgs.
@@ -3712,7 +4198,9 @@ func (msgs Messages) ClipHeading(name string) string {
 // in the language the app shows.
 //
 // Screen reader: the preview.
-func ClipPreview() string { return In(i18n.Locale()).ClipPreview() }
+func ClipPreview() string {
+	return Catalog.Say("clipPreview", nil)
+}
 
 // ClipPreview says "Preview"
 // in the language of msgs.
@@ -3726,7 +4214,9 @@ func (msgs Messages) ClipPreview() string {
 // in the language the app shows.
 //
 // Screen reader: the type filter button.
-func ClipTypeLabel(current string) string { return In(i18n.Locale()).ClipTypeLabel(current) }
+func ClipTypeLabel(current string) string {
+	return Catalog.Say("clipTypeLabel", map[string]any{"current": current})
+}
 
 // ClipTypeLabel says "Type, {current}"
 // in the language of msgs.
@@ -3741,7 +4231,7 @@ func (msgs Messages) ClipTypeLabel(current string) string {
 //
 // Screen reader: an info row.
 func ClipInfoLabel(label string, value string) string {
-	return In(i18n.Locale()).ClipInfoLabel(label, value)
+	return Catalog.Say("clipInfoLabel", map[string]any{"label": label, "value": value})
 }
 
 // ClipInfoLabel says "{label}, {value}"
@@ -3757,7 +4247,9 @@ func (msgs Messages) ClipInfoLabel(label string, value string) string {
 //
 // Calculator card (copy.md 7.2): the primary action (↵) in the actions
 // capsule, and the first row of ⌘K.
-func CalcCopyAnswer() string { return In(i18n.Locale()).CalcCopyAnswer() }
+func CalcCopyAnswer() string {
+	return Catalog.Say("calcCopyAnswer", nil)
+}
 
 // CalcCopyAnswer says "Copy Answer"
 // in the language of msgs.
@@ -3772,7 +4264,9 @@ func (msgs Messages) CalcCopyAnswer() string {
 // in the language the app shows.
 //
 // Calculator ⌘K, third row: copies “100 USD = 15,432 JPY”.
-func CalcCopyEquation() string { return In(i18n.Locale()).CalcCopyEquation() }
+func CalcCopyEquation() string {
+	return Catalog.Say("calcCopyEquation", nil)
+}
 
 // CalcCopyEquation says "Copy Expression and Answer"
 // in the language of msgs.
@@ -3787,7 +4281,9 @@ func (msgs Messages) CalcCopyEquation() string {
 //
 // Calculator ⌘K, fourth row: copies the bare number, “15432.12”, no
 // grouping, no unit.
-func CalcCopyNumber() string { return In(i18n.Locale()).CalcCopyNumber() }
+func CalcCopyNumber() string {
+	return Catalog.Say("calcCopyNumber", nil)
+}
 
 // CalcCopyNumber says "Copy Number Only"
 // in the language of msgs.
@@ -3805,7 +4301,7 @@ func (msgs Messages) CalcCopyNumber() string {
 // (copy.md 7.1). date is the system's relative day: Today, Yesterday, Nov
 // 10.
 func CalcRatesFrom(currency string, date string) string {
-	return In(i18n.Locale()).CalcRatesFrom(currency, date)
+	return Catalog.Say("calcRatesFrom", map[string]any{"currency": currency, "date": date})
 }
 
 // CalcRatesFrom says "{currency} · Rates from {date}"
@@ -3823,7 +4319,9 @@ func (msgs Messages) CalcRatesFrom(currency string, date string) string {
 //
 // Calculator card, right side: a currency conversion with no rates yet,
 // offline (copy.md 7.1).
-func CalcNeedsRates() string { return In(i18n.Locale()).CalcNeedsRates() }
+func CalcNeedsRates() string {
+	return Catalog.Say("calcNeedsRates", nil)
+}
 
 // CalcNeedsRates says "Go online once to get exchange rates"
 // in the language of msgs.
@@ -3839,7 +4337,9 @@ func (msgs Messages) CalcNeedsRates() string {
 //
 // Calculator card, right side: the first fetch of the rates under way
 // (copy.md 7.1).
-func CalcGettingRates() string { return In(i18n.Locale()).CalcGettingRates() }
+func CalcGettingRates() string {
+	return Catalog.Say("calcGettingRates", nil)
+}
 
 // CalcGettingRates says "Getting exchange rates…"
 // in the language of msgs.
@@ -3855,7 +4355,9 @@ func (msgs Messages) CalcGettingRates() string {
 //
 // Calculator card, right side: division by zero, units that don't convert
 // (copy.md 7.1).
-func CalcCantCalculate() string { return In(i18n.Locale()).CalcCantCalculate() }
+func CalcCantCalculate() string {
+	return Catalog.Say("calcCantCalculate", nil)
+}
 
 // CalcCantCalculate says "Can’t calculate this"
 // in the language of msgs.
@@ -3872,7 +4374,7 @@ func (msgs Messages) CalcCantCalculate() string {
 // Screen reader: the calculator card (copy.md 7.4), units and currencies by
 // their full names.
 func CalcLabel(expression string, answer string) string {
-	return In(i18n.Locale()).CalcLabel(expression, answer)
+	return Catalog.Say("calcLabel", map[string]any{"expression": expression, "answer": answer})
 }
 
 // CalcLabel says "{expression} equals {answer}, Calculator"
@@ -3890,7 +4392,7 @@ func (msgs Messages) CalcLabel(expression string, answer string) string {
 // Screen reader: the calculator card's label with the date of the exchange
 // rates appended (copy.md 7.4).
 func CalcLabelRates(label string, date string) string {
-	return In(i18n.Locale()).CalcLabelRates(label, date)
+	return Catalog.Say("calcLabelRates", map[string]any{"label": label, "date": date})
 }
 
 // CalcLabelRates says "{label}, rates from {date}"
@@ -3907,7 +4409,7 @@ func (msgs Messages) CalcLabelRates(label string, date string) string {
 //
 // Screen reader: the calculator card without rates, offline (copy.md 7.4).
 func CalcLabelNeedsRates(expression string) string {
-	return In(i18n.Locale()).CalcLabelNeedsRates(expression)
+	return Catalog.Say("calcLabelNeedsRates", map[string]any{"expression": expression})
 }
 
 // CalcLabelNeedsRates says "{expression}, go online once to get exchange rates, Calculator"
@@ -3924,7 +4426,7 @@ func (msgs Messages) CalcLabelNeedsRates(expression string) string {
 // Screen reader: the calculator card while the rates are first fetched
 // (copy.md 7.4).
 func CalcLabelGettingRates(expression string) string {
-	return In(i18n.Locale()).CalcLabelGettingRates(expression)
+	return Catalog.Say("calcLabelGettingRates", map[string]any{"expression": expression})
 }
 
 // CalcLabelGettingRates says "{expression}, getting exchange rates, Calculator"
@@ -3941,7 +4443,7 @@ func (msgs Messages) CalcLabelGettingRates(expression string) string {
 //
 // Screen reader: the calculator card when it can't calculate (copy.md 7.4).
 func CalcLabelCantCalculate(expression string) string {
-	return In(i18n.Locale()).CalcLabelCantCalculate(expression)
+	return Catalog.Say("calcLabelCantCalculate", map[string]any{"expression": expression})
 }
 
 // CalcLabelCantCalculate says "{expression}, can’t calculate this, Calculator"
@@ -3958,7 +4460,7 @@ func (msgs Messages) CalcLabelCantCalculate(expression string) string {
 // Screen reader: the calculator card while the expression is half typed,
 // the last answer kept greyed (design.md 2.3a). Not in copy.md: to check.
 func CalcLabelIncomplete(expression string, answer string) string {
-	return In(i18n.Locale()).CalcLabelIncomplete(expression, answer)
+	return Catalog.Say("calcLabelIncomplete", map[string]any{"expression": expression, "answer": answer})
 }
 
 // CalcLabelIncomplete says "{expression}, not finished, previous answer {answer}, Calculator"
@@ -3974,7 +4476,9 @@ func (msgs Messages) CalcLabelIncomplete(expression string, answer string) strin
 // in the language the app shows.
 //
 // Screen reader: × in an expression (copy.md 7.4).
-func CalcSpokenTimes() string { return In(i18n.Locale()).CalcSpokenTimes() }
+func CalcSpokenTimes() string {
+	return Catalog.Say("calcSpokenTimes", nil)
+}
 
 // CalcSpokenTimes says "times"
 // in the language of msgs.
@@ -3988,7 +4492,9 @@ func (msgs Messages) CalcSpokenTimes() string {
 // in the language the app shows.
 //
 // Screen reader: ÷ in an expression (copy.md 7.4).
-func CalcSpokenDividedBy() string { return In(i18n.Locale()).CalcSpokenDividedBy() }
+func CalcSpokenDividedBy() string {
+	return Catalog.Say("calcSpokenDividedBy", nil)
+}
 
 // CalcSpokenDividedBy says "divided by"
 // in the language of msgs.
@@ -4003,7 +4509,7 @@ func (msgs Messages) CalcSpokenDividedBy() string {
 //
 // Screen reader: ^ in an expression (copy.md 7.4).
 func CalcSpokenPower(base string, exponent string) string {
-	return In(i18n.Locale()).CalcSpokenPower(base, exponent)
+	return Catalog.Say("calcSpokenPower", map[string]any{"base": base, "exponent": exponent})
 }
 
 // CalcSpokenPower says "{base} to the power of {exponent}"
@@ -4018,7 +4524,9 @@ func (msgs Messages) CalcSpokenPower(base string, exponent string) string {
 // in the language the app shows.
 //
 // Screen reader: % in an expression (copy.md 7.4).
-func CalcSpokenPercent(number string) string { return In(i18n.Locale()).CalcSpokenPercent(number) }
+func CalcSpokenPercent(number string) string {
+	return Catalog.Say("calcSpokenPercent", map[string]any{"number": number})
+}
 
 // CalcSpokenPercent says "{number} percent"
 // in the language of msgs.
@@ -4033,7 +4541,9 @@ func (msgs Messages) CalcSpokenPercent(number string) string {
 //
 // Calculator answer: the unit of days in a time, “1 d 4 h” (copy.md
 // 7.1).
-func CalcSymbolDay() string { return In(i18n.Locale()).CalcSymbolDay() }
+func CalcSymbolDay() string {
+	return Catalog.Say("calcSymbolDay", nil)
+}
 
 // CalcSymbolDay says "d"
 // in the language of msgs.
@@ -4049,7 +4559,9 @@ func (msgs Messages) CalcSymbolDay() string {
 //
 // Calculator answer: the unit of hours in a time, “2 h 25 min” (copy.md
 // 7.1).
-func CalcSymbolHour() string { return In(i18n.Locale()).CalcSymbolHour() }
+func CalcSymbolHour() string {
+	return Catalog.Say("calcSymbolHour", nil)
+}
 
 // CalcSymbolHour says "h"
 // in the language of msgs.
@@ -4065,7 +4577,9 @@ func (msgs Messages) CalcSymbolHour() string {
 //
 // Calculator answer: the unit of minutes in a time, “2 h 25 min”
 // (copy.md 7.1).
-func CalcSymbolMinute() string { return In(i18n.Locale()).CalcSymbolMinute() }
+func CalcSymbolMinute() string {
+	return Catalog.Say("calcSymbolMinute", nil)
+}
 
 // CalcSymbolMinute says "min"
 // in the language of msgs.
@@ -4080,7 +4594,9 @@ func (msgs Messages) CalcSymbolMinute() string {
 // in the language the app shows.
 //
 // Calculator answer: the unit of seconds in a time, “45 s”.
-func CalcSymbolSecond() string { return In(i18n.Locale()).CalcSymbolSecond() }
+func CalcSymbolSecond() string {
+	return Catalog.Say("calcSymbolSecond", nil)
+}
 
 // CalcSymbolSecond says "s"
 // in the language of msgs.
@@ -4094,7 +4610,9 @@ func (msgs Messages) CalcSymbolSecond() string {
 // in the language the app shows.
 //
 // Calculator answer: the unit of weeks.
-func CalcSymbolWeek() string { return In(i18n.Locale()).CalcSymbolWeek() }
+func CalcSymbolWeek() string {
+	return Catalog.Say("calcSymbolWeek", nil)
+}
 
 // CalcSymbolWeek says "wk"
 // in the language of msgs.
@@ -4108,7 +4626,9 @@ func (msgs Messages) CalcSymbolWeek() string {
 // in the language the app shows.
 //
 // Calculator answer: the unit of milliseconds.
-func CalcSymbolMillisecond() string { return In(i18n.Locale()).CalcSymbolMillisecond() }
+func CalcSymbolMillisecond() string {
+	return Catalog.Say("calcSymbolMillisecond", nil)
+}
 
 // CalcSymbolMillisecond says "ms"
 // in the language of msgs.
@@ -4123,7 +4643,9 @@ func (msgs Messages) CalcSymbolMillisecond() string {
 //
 // General: switch, the first group's fourth row; on by default (copy.md
 // 7.3).
-func GeneralCalculator() string { return In(i18n.Locale()).GeneralCalculator() }
+func GeneralCalculator() string {
+	return Catalog.Say("generalCalculator", nil)
+}
 
 // GeneralCalculator says "Calculate in search"
 // in the language of msgs.
@@ -4138,7 +4660,9 @@ func (msgs Messages) GeneralCalculator() string {
 // in the language the app shows.
 //
 // General: under Calculate in search (copy.md 7.3).
-func GeneralCalculatorHint() string { return In(i18n.Locale()).GeneralCalculatorHint() }
+func GeneralCalculatorHint() string {
+	return Catalog.Say("generalCalculatorHint", nil)
+}
 
 // GeneralCalculatorHint says "Type math, units or currencies in the search panel to get the answer on top. Exchange rates are fetched once a day."
 // in the language of msgs.
@@ -4153,7 +4677,9 @@ func (msgs Messages) GeneralCalculatorHint() string {
 //
 // Calculator card: the full name of the unit nm, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitNm() string { return In(i18n.Locale()).CalcUnitNm() }
+func CalcUnitNm() string {
+	return Catalog.Say("calcUnitNm", nil)
+}
 
 // CalcUnitNm says "nanometers"
 // in the language of msgs.
@@ -4169,7 +4695,9 @@ func (msgs Messages) CalcUnitNm() string {
 //
 // Calculator card: the full name of the unit um, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitUm() string { return In(i18n.Locale()).CalcUnitUm() }
+func CalcUnitUm() string {
+	return Catalog.Say("calcUnitUm", nil)
+}
 
 // CalcUnitUm says "micrometers"
 // in the language of msgs.
@@ -4185,7 +4713,9 @@ func (msgs Messages) CalcUnitUm() string {
 //
 // Calculator card: the full name of the unit mm, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitMm() string { return In(i18n.Locale()).CalcUnitMm() }
+func CalcUnitMm() string {
+	return Catalog.Say("calcUnitMm", nil)
+}
 
 // CalcUnitMm says "millimeters"
 // in the language of msgs.
@@ -4201,7 +4731,9 @@ func (msgs Messages) CalcUnitMm() string {
 //
 // Calculator card: the full name of the unit cm, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitCm() string { return In(i18n.Locale()).CalcUnitCm() }
+func CalcUnitCm() string {
+	return Catalog.Say("calcUnitCm", nil)
+}
 
 // CalcUnitCm says "centimeters"
 // in the language of msgs.
@@ -4217,7 +4749,9 @@ func (msgs Messages) CalcUnitCm() string {
 //
 // Calculator card: the full name of the unit dm, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitDm() string { return In(i18n.Locale()).CalcUnitDm() }
+func CalcUnitDm() string {
+	return Catalog.Say("calcUnitDm", nil)
+}
 
 // CalcUnitDm says "decimeters"
 // in the language of msgs.
@@ -4233,7 +4767,9 @@ func (msgs Messages) CalcUnitDm() string {
 //
 // Calculator card: the full name of the unit m, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitM() string { return In(i18n.Locale()).CalcUnitM() }
+func CalcUnitM() string {
+	return Catalog.Say("calcUnitM", nil)
+}
 
 // CalcUnitM says "meters"
 // in the language of msgs.
@@ -4249,7 +4785,9 @@ func (msgs Messages) CalcUnitM() string {
 //
 // Calculator card: the full name of the unit km, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitKm() string { return In(i18n.Locale()).CalcUnitKm() }
+func CalcUnitKm() string {
+	return Catalog.Say("calcUnitKm", nil)
+}
 
 // CalcUnitKm says "kilometers"
 // in the language of msgs.
@@ -4265,7 +4803,9 @@ func (msgs Messages) CalcUnitKm() string {
 //
 // Calculator card: the full name of the unit in, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitIn() string { return In(i18n.Locale()).CalcUnitIn() }
+func CalcUnitIn() string {
+	return Catalog.Say("calcUnitIn", nil)
+}
 
 // CalcUnitIn says "inches"
 // in the language of msgs.
@@ -4281,7 +4821,9 @@ func (msgs Messages) CalcUnitIn() string {
 //
 // Calculator card: the full name of the unit ft, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitFt() string { return In(i18n.Locale()).CalcUnitFt() }
+func CalcUnitFt() string {
+	return Catalog.Say("calcUnitFt", nil)
+}
 
 // CalcUnitFt says "feet"
 // in the language of msgs.
@@ -4297,7 +4839,9 @@ func (msgs Messages) CalcUnitFt() string {
 //
 // Calculator card: the full name of the unit yd, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitYd() string { return In(i18n.Locale()).CalcUnitYd() }
+func CalcUnitYd() string {
+	return Catalog.Say("calcUnitYd", nil)
+}
 
 // CalcUnitYd says "yards"
 // in the language of msgs.
@@ -4313,7 +4857,9 @@ func (msgs Messages) CalcUnitYd() string {
 //
 // Calculator card: the full name of the unit mi, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitMi() string { return In(i18n.Locale()).CalcUnitMi() }
+func CalcUnitMi() string {
+	return Catalog.Say("calcUnitMi", nil)
+}
 
 // CalcUnitMi says "miles"
 // in the language of msgs.
@@ -4329,7 +4875,9 @@ func (msgs Messages) CalcUnitMi() string {
 //
 // Calculator card: the full name of the unit nmi, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitNmi() string { return In(i18n.Locale()).CalcUnitNmi() }
+func CalcUnitNmi() string {
+	return Catalog.Say("calcUnitNmi", nil)
+}
 
 // CalcUnitNmi says "nautical miles"
 // in the language of msgs.
@@ -4345,7 +4893,9 @@ func (msgs Messages) CalcUnitNmi() string {
 //
 // Calculator card: the full name of the unit chi, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitChi() string { return In(i18n.Locale()).CalcUnitChi() }
+func CalcUnitChi() string {
+	return Catalog.Say("calcUnitChi", nil)
+}
 
 // CalcUnitChi says "chi"
 // in the language of msgs.
@@ -4361,7 +4911,9 @@ func (msgs Messages) CalcUnitChi() string {
 //
 // Calculator card: the full name of the unit cun, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitCun() string { return In(i18n.Locale()).CalcUnitCun() }
+func CalcUnitCun() string {
+	return Catalog.Say("calcUnitCun", nil)
+}
 
 // CalcUnitCun says "cun"
 // in the language of msgs.
@@ -4377,7 +4929,9 @@ func (msgs Messages) CalcUnitCun() string {
 //
 // Calculator card: the full name of the unit mg, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitMg() string { return In(i18n.Locale()).CalcUnitMg() }
+func CalcUnitMg() string {
+	return Catalog.Say("calcUnitMg", nil)
+}
 
 // CalcUnitMg says "milligrams"
 // in the language of msgs.
@@ -4393,7 +4947,9 @@ func (msgs Messages) CalcUnitMg() string {
 //
 // Calculator card: the full name of the unit g, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitG() string { return In(i18n.Locale()).CalcUnitG() }
+func CalcUnitG() string {
+	return Catalog.Say("calcUnitG", nil)
+}
 
 // CalcUnitG says "grams"
 // in the language of msgs.
@@ -4409,7 +4965,9 @@ func (msgs Messages) CalcUnitG() string {
 //
 // Calculator card: the full name of the unit kg, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitKg() string { return In(i18n.Locale()).CalcUnitKg() }
+func CalcUnitKg() string {
+	return Catalog.Say("calcUnitKg", nil)
+}
 
 // CalcUnitKg says "kilograms"
 // in the language of msgs.
@@ -4425,7 +4983,9 @@ func (msgs Messages) CalcUnitKg() string {
 //
 // Calculator card: the full name of the unit t, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitT() string { return In(i18n.Locale()).CalcUnitT() }
+func CalcUnitT() string {
+	return Catalog.Say("calcUnitT", nil)
+}
 
 // CalcUnitT says "metric tons"
 // in the language of msgs.
@@ -4441,7 +5001,9 @@ func (msgs Messages) CalcUnitT() string {
 //
 // Calculator card: the full name of the unit oz, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitOz() string { return In(i18n.Locale()).CalcUnitOz() }
+func CalcUnitOz() string {
+	return Catalog.Say("calcUnitOz", nil)
+}
 
 // CalcUnitOz says "ounces"
 // in the language of msgs.
@@ -4457,7 +5019,9 @@ func (msgs Messages) CalcUnitOz() string {
 //
 // Calculator card: the full name of the unit lb, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitLb() string { return In(i18n.Locale()).CalcUnitLb() }
+func CalcUnitLb() string {
+	return Catalog.Say("calcUnitLb", nil)
+}
 
 // CalcUnitLb says "pounds"
 // in the language of msgs.
@@ -4473,7 +5037,9 @@ func (msgs Messages) CalcUnitLb() string {
 //
 // Calculator card: the full name of the unit st, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitSt() string { return In(i18n.Locale()).CalcUnitSt() }
+func CalcUnitSt() string {
+	return Catalog.Say("calcUnitSt", nil)
+}
 
 // CalcUnitSt says "stone"
 // in the language of msgs.
@@ -4489,7 +5055,9 @@ func (msgs Messages) CalcUnitSt() string {
 //
 // Calculator card: the full name of the unit ct, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitCt() string { return In(i18n.Locale()).CalcUnitCt() }
+func CalcUnitCt() string {
+	return Catalog.Say("calcUnitCt", nil)
+}
 
 // CalcUnitCt says "carats"
 // in the language of msgs.
@@ -4505,7 +5073,9 @@ func (msgs Messages) CalcUnitCt() string {
 //
 // Calculator card: the full name of the unit jin, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitJin() string { return In(i18n.Locale()).CalcUnitJin() }
+func CalcUnitJin() string {
+	return Catalog.Say("calcUnitJin", nil)
+}
 
 // CalcUnitJin says "jin"
 // in the language of msgs.
@@ -4521,7 +5091,9 @@ func (msgs Messages) CalcUnitJin() string {
 //
 // Calculator card: the full name of the unit liang, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcUnitLiang() string { return In(i18n.Locale()).CalcUnitLiang() }
+func CalcUnitLiang() string {
+	return Catalog.Say("calcUnitLiang", nil)
+}
 
 // CalcUnitLiang says "liang"
 // in the language of msgs.
@@ -4537,7 +5109,9 @@ func (msgs Messages) CalcUnitLiang() string {
 //
 // Calculator card: the full name of the unit degC, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitDegC() string { return In(i18n.Locale()).CalcUnitDegC() }
+func CalcUnitDegC() string {
+	return Catalog.Say("calcUnitDegC", nil)
+}
 
 // CalcUnitDegC says "degrees Celsius"
 // in the language of msgs.
@@ -4553,7 +5127,9 @@ func (msgs Messages) CalcUnitDegC() string {
 //
 // Calculator card: the full name of the unit degF, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitDegF() string { return In(i18n.Locale()).CalcUnitDegF() }
+func CalcUnitDegF() string {
+	return Catalog.Say("calcUnitDegF", nil)
+}
 
 // CalcUnitDegF says "degrees Fahrenheit"
 // in the language of msgs.
@@ -4569,7 +5145,9 @@ func (msgs Messages) CalcUnitDegF() string {
 //
 // Calculator card: the full name of the unit K, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitK() string { return In(i18n.Locale()).CalcUnitK() }
+func CalcUnitK() string {
+	return Catalog.Say("calcUnitK", nil)
+}
 
 // CalcUnitK says "kelvins"
 // in the language of msgs.
@@ -4585,7 +5163,9 @@ func (msgs Messages) CalcUnitK() string {
 //
 // Calculator card: the full name of the unit mm2, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitMm2() string { return In(i18n.Locale()).CalcUnitMm2() }
+func CalcUnitMm2() string {
+	return Catalog.Say("calcUnitMm2", nil)
+}
 
 // CalcUnitMm2 says "square millimeters"
 // in the language of msgs.
@@ -4601,7 +5181,9 @@ func (msgs Messages) CalcUnitMm2() string {
 //
 // Calculator card: the full name of the unit cm2, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitCm2() string { return In(i18n.Locale()).CalcUnitCm2() }
+func CalcUnitCm2() string {
+	return Catalog.Say("calcUnitCm2", nil)
+}
 
 // CalcUnitCm2 says "square centimeters"
 // in the language of msgs.
@@ -4617,7 +5199,9 @@ func (msgs Messages) CalcUnitCm2() string {
 //
 // Calculator card: the full name of the unit m2, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitM2() string { return In(i18n.Locale()).CalcUnitM2() }
+func CalcUnitM2() string {
+	return Catalog.Say("calcUnitM2", nil)
+}
 
 // CalcUnitM2 says "square meters"
 // in the language of msgs.
@@ -4633,7 +5217,9 @@ func (msgs Messages) CalcUnitM2() string {
 //
 // Calculator card: the full name of the unit km2, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitKm2() string { return In(i18n.Locale()).CalcUnitKm2() }
+func CalcUnitKm2() string {
+	return Catalog.Say("calcUnitKm2", nil)
+}
 
 // CalcUnitKm2 says "square kilometers"
 // in the language of msgs.
@@ -4649,7 +5235,9 @@ func (msgs Messages) CalcUnitKm2() string {
 //
 // Calculator card: the full name of the unit in2, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitIn2() string { return In(i18n.Locale()).CalcUnitIn2() }
+func CalcUnitIn2() string {
+	return Catalog.Say("calcUnitIn2", nil)
+}
 
 // CalcUnitIn2 says "square inches"
 // in the language of msgs.
@@ -4665,7 +5253,9 @@ func (msgs Messages) CalcUnitIn2() string {
 //
 // Calculator card: the full name of the unit ft2, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitFt2() string { return In(i18n.Locale()).CalcUnitFt2() }
+func CalcUnitFt2() string {
+	return Catalog.Say("calcUnitFt2", nil)
+}
 
 // CalcUnitFt2 says "square feet"
 // in the language of msgs.
@@ -4681,7 +5271,9 @@ func (msgs Messages) CalcUnitFt2() string {
 //
 // Calculator card: the full name of the unit yd2, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitYd2() string { return In(i18n.Locale()).CalcUnitYd2() }
+func CalcUnitYd2() string {
+	return Catalog.Say("calcUnitYd2", nil)
+}
 
 // CalcUnitYd2 says "square yards"
 // in the language of msgs.
@@ -4697,7 +5289,9 @@ func (msgs Messages) CalcUnitYd2() string {
 //
 // Calculator card: the full name of the unit mi2, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitMi2() string { return In(i18n.Locale()).CalcUnitMi2() }
+func CalcUnitMi2() string {
+	return Catalog.Say("calcUnitMi2", nil)
+}
 
 // CalcUnitMi2 says "square miles"
 // in the language of msgs.
@@ -4713,7 +5307,9 @@ func (msgs Messages) CalcUnitMi2() string {
 //
 // Calculator card: the full name of the unit ha, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitHa() string { return In(i18n.Locale()).CalcUnitHa() }
+func CalcUnitHa() string {
+	return Catalog.Say("calcUnitHa", nil)
+}
 
 // CalcUnitHa says "hectares"
 // in the language of msgs.
@@ -4729,7 +5325,9 @@ func (msgs Messages) CalcUnitHa() string {
 //
 // Calculator card: the full name of the unit acre, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitAcre() string { return In(i18n.Locale()).CalcUnitAcre() }
+func CalcUnitAcre() string {
+	return Catalog.Say("calcUnitAcre", nil)
+}
 
 // CalcUnitAcre says "acres"
 // in the language of msgs.
@@ -4745,7 +5343,9 @@ func (msgs Messages) CalcUnitAcre() string {
 //
 // Calculator card: the full name of the unit mu, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitMu() string { return In(i18n.Locale()).CalcUnitMu() }
+func CalcUnitMu() string {
+	return Catalog.Say("calcUnitMu", nil)
+}
 
 // CalcUnitMu says "mu"
 // in the language of msgs.
@@ -4761,7 +5361,9 @@ func (msgs Messages) CalcUnitMu() string {
 //
 // Calculator card: the full name of the unit ml, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitMl() string { return In(i18n.Locale()).CalcUnitMl() }
+func CalcUnitMl() string {
+	return Catalog.Say("calcUnitMl", nil)
+}
 
 // CalcUnitMl says "milliliters"
 // in the language of msgs.
@@ -4777,7 +5379,9 @@ func (msgs Messages) CalcUnitMl() string {
 //
 // Calculator card: the full name of the unit cm3, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitCm3() string { return In(i18n.Locale()).CalcUnitCm3() }
+func CalcUnitCm3() string {
+	return Catalog.Say("calcUnitCm3", nil)
+}
 
 // CalcUnitCm3 says "cubic centimeters"
 // in the language of msgs.
@@ -4793,7 +5397,9 @@ func (msgs Messages) CalcUnitCm3() string {
 //
 // Calculator card: the full name of the unit cl, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitCl() string { return In(i18n.Locale()).CalcUnitCl() }
+func CalcUnitCl() string {
+	return Catalog.Say("calcUnitCl", nil)
+}
 
 // CalcUnitCl says "centiliters"
 // in the language of msgs.
@@ -4809,7 +5415,9 @@ func (msgs Messages) CalcUnitCl() string {
 //
 // Calculator card: the full name of the unit dl, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitDl() string { return In(i18n.Locale()).CalcUnitDl() }
+func CalcUnitDl() string {
+	return Catalog.Say("calcUnitDl", nil)
+}
 
 // CalcUnitDl says "deciliters"
 // in the language of msgs.
@@ -4825,7 +5433,9 @@ func (msgs Messages) CalcUnitDl() string {
 //
 // Calculator card: the full name of the unit l, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitL() string { return In(i18n.Locale()).CalcUnitL() }
+func CalcUnitL() string {
+	return Catalog.Say("calcUnitL", nil)
+}
 
 // CalcUnitL says "liters"
 // in the language of msgs.
@@ -4841,7 +5451,9 @@ func (msgs Messages) CalcUnitL() string {
 //
 // Calculator card: the full name of the unit m3, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitM3() string { return In(i18n.Locale()).CalcUnitM3() }
+func CalcUnitM3() string {
+	return Catalog.Say("calcUnitM3", nil)
+}
 
 // CalcUnitM3 says "cubic meters"
 // in the language of msgs.
@@ -4857,7 +5469,9 @@ func (msgs Messages) CalcUnitM3() string {
 //
 // Calculator card: the full name of the unit gal, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitGal() string { return In(i18n.Locale()).CalcUnitGal() }
+func CalcUnitGal() string {
+	return Catalog.Say("calcUnitGal", nil)
+}
 
 // CalcUnitGal says "US gallons"
 // in the language of msgs.
@@ -4873,7 +5487,9 @@ func (msgs Messages) CalcUnitGal() string {
 //
 // Calculator card: the full name of the unit qt, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitQt() string { return In(i18n.Locale()).CalcUnitQt() }
+func CalcUnitQt() string {
+	return Catalog.Say("calcUnitQt", nil)
+}
 
 // CalcUnitQt says "US quarts"
 // in the language of msgs.
@@ -4889,7 +5505,9 @@ func (msgs Messages) CalcUnitQt() string {
 //
 // Calculator card: the full name of the unit pt, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitPt() string { return In(i18n.Locale()).CalcUnitPt() }
+func CalcUnitPt() string {
+	return Catalog.Say("calcUnitPt", nil)
+}
 
 // CalcUnitPt says "US pints"
 // in the language of msgs.
@@ -4905,7 +5523,9 @@ func (msgs Messages) CalcUnitPt() string {
 //
 // Calculator card: the full name of the unit cup, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitCup() string { return In(i18n.Locale()).CalcUnitCup() }
+func CalcUnitCup() string {
+	return Catalog.Say("calcUnitCup", nil)
+}
 
 // CalcUnitCup says "US cups"
 // in the language of msgs.
@@ -4921,7 +5541,9 @@ func (msgs Messages) CalcUnitCup() string {
 //
 // Calculator card: the full name of the unit floz, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitFloz() string { return In(i18n.Locale()).CalcUnitFloz() }
+func CalcUnitFloz() string {
+	return Catalog.Say("calcUnitFloz", nil)
+}
 
 // CalcUnitFloz says "US fluid ounces"
 // in the language of msgs.
@@ -4937,7 +5559,9 @@ func (msgs Messages) CalcUnitFloz() string {
 //
 // Calculator card: the full name of the unit tbsp, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitTbsp() string { return In(i18n.Locale()).CalcUnitTbsp() }
+func CalcUnitTbsp() string {
+	return Catalog.Say("calcUnitTbsp", nil)
+}
 
 // CalcUnitTbsp says "tablespoons"
 // in the language of msgs.
@@ -4953,7 +5577,9 @@ func (msgs Messages) CalcUnitTbsp() string {
 //
 // Calculator card: the full name of the unit tsp, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitTsp() string { return In(i18n.Locale()).CalcUnitTsp() }
+func CalcUnitTsp() string {
+	return Catalog.Say("calcUnitTsp", nil)
+}
 
 // CalcUnitTsp says "teaspoons"
 // in the language of msgs.
@@ -4969,7 +5595,9 @@ func (msgs Messages) CalcUnitTsp() string {
 //
 // Calculator card: the full name of the unit in3, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitIn3() string { return In(i18n.Locale()).CalcUnitIn3() }
+func CalcUnitIn3() string {
+	return Catalog.Say("calcUnitIn3", nil)
+}
 
 // CalcUnitIn3 says "cubic inches"
 // in the language of msgs.
@@ -4985,7 +5613,9 @@ func (msgs Messages) CalcUnitIn3() string {
 //
 // Calculator card: the full name of the unit ft3, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitFt3() string { return In(i18n.Locale()).CalcUnitFt3() }
+func CalcUnitFt3() string {
+	return Catalog.Say("calcUnitFt3", nil)
+}
 
 // CalcUnitFt3 says "cubic feet"
 // in the language of msgs.
@@ -5001,7 +5631,9 @@ func (msgs Messages) CalcUnitFt3() string {
 //
 // Calculator card: the full name of the unit km/h, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitKmPerH() string { return In(i18n.Locale()).CalcUnitKmPerH() }
+func CalcUnitKmPerH() string {
+	return Catalog.Say("calcUnitKmPerH", nil)
+}
 
 // CalcUnitKmPerH says "kilometers per hour"
 // in the language of msgs.
@@ -5017,7 +5649,9 @@ func (msgs Messages) CalcUnitKmPerH() string {
 //
 // Calculator card: the full name of the unit mph, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitMph() string { return In(i18n.Locale()).CalcUnitMph() }
+func CalcUnitMph() string {
+	return Catalog.Say("calcUnitMph", nil)
+}
 
 // CalcUnitMph says "miles per hour"
 // in the language of msgs.
@@ -5033,7 +5667,9 @@ func (msgs Messages) CalcUnitMph() string {
 //
 // Calculator card: the full name of the unit m/s, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitMPerS() string { return In(i18n.Locale()).CalcUnitMPerS() }
+func CalcUnitMPerS() string {
+	return Catalog.Say("calcUnitMPerS", nil)
+}
 
 // CalcUnitMPerS says "meters per second"
 // in the language of msgs.
@@ -5049,7 +5685,9 @@ func (msgs Messages) CalcUnitMPerS() string {
 //
 // Calculator card: the full name of the unit ft/s, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitFtPerS() string { return In(i18n.Locale()).CalcUnitFtPerS() }
+func CalcUnitFtPerS() string {
+	return Catalog.Say("calcUnitFtPerS", nil)
+}
 
 // CalcUnitFtPerS says "feet per second"
 // in the language of msgs.
@@ -5065,7 +5703,9 @@ func (msgs Messages) CalcUnitFtPerS() string {
 //
 // Calculator card: the full name of the unit kn, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitKn() string { return In(i18n.Locale()).CalcUnitKn() }
+func CalcUnitKn() string {
+	return Catalog.Say("calcUnitKn", nil)
+}
 
 // CalcUnitKn says "knots"
 // in the language of msgs.
@@ -5081,7 +5721,9 @@ func (msgs Messages) CalcUnitKn() string {
 //
 // Calculator card: the full name of the unit bit, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitBit() string { return In(i18n.Locale()).CalcUnitBit() }
+func CalcUnitBit() string {
+	return Catalog.Say("calcUnitBit", nil)
+}
 
 // CalcUnitBit says "bits"
 // in the language of msgs.
@@ -5097,7 +5739,9 @@ func (msgs Messages) CalcUnitBit() string {
 //
 // Calculator card: the full name of the unit B, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitB() string { return In(i18n.Locale()).CalcUnitB() }
+func CalcUnitB() string {
+	return Catalog.Say("calcUnitB", nil)
+}
 
 // CalcUnitB says "bytes"
 // in the language of msgs.
@@ -5113,7 +5757,9 @@ func (msgs Messages) CalcUnitB() string {
 //
 // Calculator card: the full name of the unit kB, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitKB() string { return In(i18n.Locale()).CalcUnitKB() }
+func CalcUnitKB() string {
+	return Catalog.Say("calcUnitKB", nil)
+}
 
 // CalcUnitKB says "kilobytes"
 // in the language of msgs.
@@ -5129,7 +5775,9 @@ func (msgs Messages) CalcUnitKB() string {
 //
 // Calculator card: the full name of the unit MB, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitMB() string { return In(i18n.Locale()).CalcUnitMB() }
+func CalcUnitMB() string {
+	return Catalog.Say("calcUnitMB", nil)
+}
 
 // CalcUnitMB says "megabytes"
 // in the language of msgs.
@@ -5145,7 +5793,9 @@ func (msgs Messages) CalcUnitMB() string {
 //
 // Calculator card: the full name of the unit GB, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitGB() string { return In(i18n.Locale()).CalcUnitGB() }
+func CalcUnitGB() string {
+	return Catalog.Say("calcUnitGB", nil)
+}
 
 // CalcUnitGB says "gigabytes"
 // in the language of msgs.
@@ -5161,7 +5811,9 @@ func (msgs Messages) CalcUnitGB() string {
 //
 // Calculator card: the full name of the unit TB, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitTB() string { return In(i18n.Locale()).CalcUnitTB() }
+func CalcUnitTB() string {
+	return Catalog.Say("calcUnitTB", nil)
+}
 
 // CalcUnitTB says "terabytes"
 // in the language of msgs.
@@ -5177,7 +5829,9 @@ func (msgs Messages) CalcUnitTB() string {
 //
 // Calculator card: the full name of the unit PB, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitPB() string { return In(i18n.Locale()).CalcUnitPB() }
+func CalcUnitPB() string {
+	return Catalog.Say("calcUnitPB", nil)
+}
 
 // CalcUnitPB says "petabytes"
 // in the language of msgs.
@@ -5193,7 +5847,9 @@ func (msgs Messages) CalcUnitPB() string {
 //
 // Calculator card: the full name of the unit KiB, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitKiB() string { return In(i18n.Locale()).CalcUnitKiB() }
+func CalcUnitKiB() string {
+	return Catalog.Say("calcUnitKiB", nil)
+}
 
 // CalcUnitKiB says "kibibytes"
 // in the language of msgs.
@@ -5209,7 +5865,9 @@ func (msgs Messages) CalcUnitKiB() string {
 //
 // Calculator card: the full name of the unit MiB, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitMiB() string { return In(i18n.Locale()).CalcUnitMiB() }
+func CalcUnitMiB() string {
+	return Catalog.Say("calcUnitMiB", nil)
+}
 
 // CalcUnitMiB says "mebibytes"
 // in the language of msgs.
@@ -5225,7 +5883,9 @@ func (msgs Messages) CalcUnitMiB() string {
 //
 // Calculator card: the full name of the unit GiB, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitGiB() string { return In(i18n.Locale()).CalcUnitGiB() }
+func CalcUnitGiB() string {
+	return Catalog.Say("calcUnitGiB", nil)
+}
 
 // CalcUnitGiB says "gibibytes"
 // in the language of msgs.
@@ -5241,7 +5901,9 @@ func (msgs Messages) CalcUnitGiB() string {
 //
 // Calculator card: the full name of the unit TiB, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitTiB() string { return In(i18n.Locale()).CalcUnitTiB() }
+func CalcUnitTiB() string {
+	return Catalog.Say("calcUnitTiB", nil)
+}
 
 // CalcUnitTiB says "tebibytes"
 // in the language of msgs.
@@ -5257,7 +5919,9 @@ func (msgs Messages) CalcUnitTiB() string {
 //
 // Calculator card: the full name of the unit PiB, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitPiB() string { return In(i18n.Locale()).CalcUnitPiB() }
+func CalcUnitPiB() string {
+	return Catalog.Say("calcUnitPiB", nil)
+}
 
 // CalcUnitPiB says "pebibytes"
 // in the language of msgs.
@@ -5273,7 +5937,9 @@ func (msgs Messages) CalcUnitPiB() string {
 //
 // Calculator card: the full name of the unit ms, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitMs() string { return In(i18n.Locale()).CalcUnitMs() }
+func CalcUnitMs() string {
+	return Catalog.Say("calcUnitMs", nil)
+}
 
 // CalcUnitMs says "milliseconds"
 // in the language of msgs.
@@ -5289,7 +5955,9 @@ func (msgs Messages) CalcUnitMs() string {
 //
 // Calculator card: the full name of the unit s, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitS() string { return In(i18n.Locale()).CalcUnitS() }
+func CalcUnitS() string {
+	return Catalog.Say("calcUnitS", nil)
+}
 
 // CalcUnitS says "seconds"
 // in the language of msgs.
@@ -5305,7 +5973,9 @@ func (msgs Messages) CalcUnitS() string {
 //
 // Calculator card: the full name of the unit min, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitMin() string { return In(i18n.Locale()).CalcUnitMin() }
+func CalcUnitMin() string {
+	return Catalog.Say("calcUnitMin", nil)
+}
 
 // CalcUnitMin says "minutes"
 // in the language of msgs.
@@ -5321,7 +5991,9 @@ func (msgs Messages) CalcUnitMin() string {
 //
 // Calculator card: the full name of the unit h, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitH() string { return In(i18n.Locale()).CalcUnitH() }
+func CalcUnitH() string {
+	return Catalog.Say("calcUnitH", nil)
+}
 
 // CalcUnitH says "hours"
 // in the language of msgs.
@@ -5337,7 +6009,9 @@ func (msgs Messages) CalcUnitH() string {
 //
 // Calculator card: the full name of the unit day, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitDay() string { return In(i18n.Locale()).CalcUnitDay() }
+func CalcUnitDay() string {
+	return Catalog.Say("calcUnitDay", nil)
+}
 
 // CalcUnitDay says "days"
 // in the language of msgs.
@@ -5353,7 +6027,9 @@ func (msgs Messages) CalcUnitDay() string {
 //
 // Calculator card: the full name of the unit week, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitWeek() string { return In(i18n.Locale()).CalcUnitWeek() }
+func CalcUnitWeek() string {
+	return Catalog.Say("calcUnitWeek", nil)
+}
 
 // CalcUnitWeek says "weeks"
 // in the language of msgs.
@@ -5369,7 +6045,9 @@ func (msgs Messages) CalcUnitWeek() string {
 //
 // Calculator card: the full name of the unit px, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitPx() string { return In(i18n.Locale()).CalcUnitPx() }
+func CalcUnitPx() string {
+	return Catalog.Say("calcUnitPx", nil)
+}
 
 // CalcUnitPx says "pixels"
 // in the language of msgs.
@@ -5385,7 +6063,9 @@ func (msgs Messages) CalcUnitPx() string {
 //
 // Calculator card: the full name of the unit rem, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitRem() string { return In(i18n.Locale()).CalcUnitRem() }
+func CalcUnitRem() string {
+	return Catalog.Say("calcUnitRem", nil)
+}
 
 // CalcUnitRem says "rem"
 // in the language of msgs.
@@ -5401,7 +6081,9 @@ func (msgs Messages) CalcUnitRem() string {
 //
 // Calculator card: the full name of the unit em, in its notes and for the
 // screen reader (copy.md 7.1).
-func CalcUnitEm() string { return In(i18n.Locale()).CalcUnitEm() }
+func CalcUnitEm() string {
+	return Catalog.Say("calcUnitEm", nil)
+}
 
 // CalcUnitEm says "em"
 // in the language of msgs.
@@ -5417,7 +6099,9 @@ func (msgs Messages) CalcUnitEm() string {
 //
 // Calculator card: the full name of the currency AED, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyAED() string { return In(i18n.Locale()).CalcCurrencyAED() }
+func CalcCurrencyAED() string {
+	return Catalog.Say("calcCurrencyAED", nil)
+}
 
 // CalcCurrencyAED says "UAE dirhams"
 // in the language of msgs.
@@ -5433,7 +6117,9 @@ func (msgs Messages) CalcCurrencyAED() string {
 //
 // Calculator card: the full name of the currency AFN, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyAFN() string { return In(i18n.Locale()).CalcCurrencyAFN() }
+func CalcCurrencyAFN() string {
+	return Catalog.Say("calcCurrencyAFN", nil)
+}
 
 // CalcCurrencyAFN says "Afghan afghanis"
 // in the language of msgs.
@@ -5449,7 +6135,9 @@ func (msgs Messages) CalcCurrencyAFN() string {
 //
 // Calculator card: the full name of the currency ALL, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyALL() string { return In(i18n.Locale()).CalcCurrencyALL() }
+func CalcCurrencyALL() string {
+	return Catalog.Say("calcCurrencyALL", nil)
+}
 
 // CalcCurrencyALL says "Albanian lekë"
 // in the language of msgs.
@@ -5465,7 +6153,9 @@ func (msgs Messages) CalcCurrencyALL() string {
 //
 // Calculator card: the full name of the currency AMD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyAMD() string { return In(i18n.Locale()).CalcCurrencyAMD() }
+func CalcCurrencyAMD() string {
+	return Catalog.Say("calcCurrencyAMD", nil)
+}
 
 // CalcCurrencyAMD says "Armenian drams"
 // in the language of msgs.
@@ -5481,7 +6171,9 @@ func (msgs Messages) CalcCurrencyAMD() string {
 //
 // Calculator card: the full name of the currency ANG, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyANG() string { return In(i18n.Locale()).CalcCurrencyANG() }
+func CalcCurrencyANG() string {
+	return Catalog.Say("calcCurrencyANG", nil)
+}
 
 // CalcCurrencyANG says "Netherlands Antillean guilders"
 // in the language of msgs.
@@ -5497,7 +6189,9 @@ func (msgs Messages) CalcCurrencyANG() string {
 //
 // Calculator card: the full name of the currency AOA, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyAOA() string { return In(i18n.Locale()).CalcCurrencyAOA() }
+func CalcCurrencyAOA() string {
+	return Catalog.Say("calcCurrencyAOA", nil)
+}
 
 // CalcCurrencyAOA says "Angolan kwanzas"
 // in the language of msgs.
@@ -5513,7 +6207,9 @@ func (msgs Messages) CalcCurrencyAOA() string {
 //
 // Calculator card: the full name of the currency ARS, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyARS() string { return In(i18n.Locale()).CalcCurrencyARS() }
+func CalcCurrencyARS() string {
+	return Catalog.Say("calcCurrencyARS", nil)
+}
 
 // CalcCurrencyARS says "Argentine pesos"
 // in the language of msgs.
@@ -5529,7 +6225,9 @@ func (msgs Messages) CalcCurrencyARS() string {
 //
 // Calculator card: the full name of the currency AUD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyAUD() string { return In(i18n.Locale()).CalcCurrencyAUD() }
+func CalcCurrencyAUD() string {
+	return Catalog.Say("calcCurrencyAUD", nil)
+}
 
 // CalcCurrencyAUD says "Australian dollars"
 // in the language of msgs.
@@ -5545,7 +6243,9 @@ func (msgs Messages) CalcCurrencyAUD() string {
 //
 // Calculator card: the full name of the currency AWG, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyAWG() string { return In(i18n.Locale()).CalcCurrencyAWG() }
+func CalcCurrencyAWG() string {
+	return Catalog.Say("calcCurrencyAWG", nil)
+}
 
 // CalcCurrencyAWG says "Aruban florin"
 // in the language of msgs.
@@ -5561,7 +6261,9 @@ func (msgs Messages) CalcCurrencyAWG() string {
 //
 // Calculator card: the full name of the currency AZN, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyAZN() string { return In(i18n.Locale()).CalcCurrencyAZN() }
+func CalcCurrencyAZN() string {
+	return Catalog.Say("calcCurrencyAZN", nil)
+}
 
 // CalcCurrencyAZN says "Azerbaijani manats"
 // in the language of msgs.
@@ -5577,7 +6279,9 @@ func (msgs Messages) CalcCurrencyAZN() string {
 //
 // Calculator card: the full name of the currency BAM, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyBAM() string { return In(i18n.Locale()).CalcCurrencyBAM() }
+func CalcCurrencyBAM() string {
+	return Catalog.Say("calcCurrencyBAM", nil)
+}
 
 // CalcCurrencyBAM says "Bosnia-Herzegovina convertible marks"
 // in the language of msgs.
@@ -5593,7 +6297,9 @@ func (msgs Messages) CalcCurrencyBAM() string {
 //
 // Calculator card: the full name of the currency BBD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyBBD() string { return In(i18n.Locale()).CalcCurrencyBBD() }
+func CalcCurrencyBBD() string {
+	return Catalog.Say("calcCurrencyBBD", nil)
+}
 
 // CalcCurrencyBBD says "Barbadian dollars"
 // in the language of msgs.
@@ -5609,7 +6315,9 @@ func (msgs Messages) CalcCurrencyBBD() string {
 //
 // Calculator card: the full name of the currency BDT, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyBDT() string { return In(i18n.Locale()).CalcCurrencyBDT() }
+func CalcCurrencyBDT() string {
+	return Catalog.Say("calcCurrencyBDT", nil)
+}
 
 // CalcCurrencyBDT says "Bangladeshi takas"
 // in the language of msgs.
@@ -5625,7 +6333,9 @@ func (msgs Messages) CalcCurrencyBDT() string {
 //
 // Calculator card: the full name of the currency BGN, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyBGN() string { return In(i18n.Locale()).CalcCurrencyBGN() }
+func CalcCurrencyBGN() string {
+	return Catalog.Say("calcCurrencyBGN", nil)
+}
 
 // CalcCurrencyBGN says "Bulgarian leva"
 // in the language of msgs.
@@ -5641,7 +6351,9 @@ func (msgs Messages) CalcCurrencyBGN() string {
 //
 // Calculator card: the full name of the currency BHD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyBHD() string { return In(i18n.Locale()).CalcCurrencyBHD() }
+func CalcCurrencyBHD() string {
+	return Catalog.Say("calcCurrencyBHD", nil)
+}
 
 // CalcCurrencyBHD says "Bahraini dinars"
 // in the language of msgs.
@@ -5657,7 +6369,9 @@ func (msgs Messages) CalcCurrencyBHD() string {
 //
 // Calculator card: the full name of the currency BIF, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyBIF() string { return In(i18n.Locale()).CalcCurrencyBIF() }
+func CalcCurrencyBIF() string {
+	return Catalog.Say("calcCurrencyBIF", nil)
+}
 
 // CalcCurrencyBIF says "Burundian francs"
 // in the language of msgs.
@@ -5673,7 +6387,9 @@ func (msgs Messages) CalcCurrencyBIF() string {
 //
 // Calculator card: the full name of the currency BMD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyBMD() string { return In(i18n.Locale()).CalcCurrencyBMD() }
+func CalcCurrencyBMD() string {
+	return Catalog.Say("calcCurrencyBMD", nil)
+}
 
 // CalcCurrencyBMD says "Bermudan dollars"
 // in the language of msgs.
@@ -5689,7 +6405,9 @@ func (msgs Messages) CalcCurrencyBMD() string {
 //
 // Calculator card: the full name of the currency BND, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyBND() string { return In(i18n.Locale()).CalcCurrencyBND() }
+func CalcCurrencyBND() string {
+	return Catalog.Say("calcCurrencyBND", nil)
+}
 
 // CalcCurrencyBND says "Brunei dollars"
 // in the language of msgs.
@@ -5705,7 +6423,9 @@ func (msgs Messages) CalcCurrencyBND() string {
 //
 // Calculator card: the full name of the currency BOB, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyBOB() string { return In(i18n.Locale()).CalcCurrencyBOB() }
+func CalcCurrencyBOB() string {
+	return Catalog.Say("calcCurrencyBOB", nil)
+}
 
 // CalcCurrencyBOB says "Bolivian bolivianos"
 // in the language of msgs.
@@ -5721,7 +6441,9 @@ func (msgs Messages) CalcCurrencyBOB() string {
 //
 // Calculator card: the full name of the currency BRL, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyBRL() string { return In(i18n.Locale()).CalcCurrencyBRL() }
+func CalcCurrencyBRL() string {
+	return Catalog.Say("calcCurrencyBRL", nil)
+}
 
 // CalcCurrencyBRL says "Brazilian reals"
 // in the language of msgs.
@@ -5737,7 +6459,9 @@ func (msgs Messages) CalcCurrencyBRL() string {
 //
 // Calculator card: the full name of the currency BSD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyBSD() string { return In(i18n.Locale()).CalcCurrencyBSD() }
+func CalcCurrencyBSD() string {
+	return Catalog.Say("calcCurrencyBSD", nil)
+}
 
 // CalcCurrencyBSD says "Bahamian dollars"
 // in the language of msgs.
@@ -5753,7 +6477,9 @@ func (msgs Messages) CalcCurrencyBSD() string {
 //
 // Calculator card: the full name of the currency BTN, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyBTN() string { return In(i18n.Locale()).CalcCurrencyBTN() }
+func CalcCurrencyBTN() string {
+	return Catalog.Say("calcCurrencyBTN", nil)
+}
 
 // CalcCurrencyBTN says "Bhutanese ngultrums"
 // in the language of msgs.
@@ -5769,7 +6495,9 @@ func (msgs Messages) CalcCurrencyBTN() string {
 //
 // Calculator card: the full name of the currency BWP, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyBWP() string { return In(i18n.Locale()).CalcCurrencyBWP() }
+func CalcCurrencyBWP() string {
+	return Catalog.Say("calcCurrencyBWP", nil)
+}
 
 // CalcCurrencyBWP says "Botswanan pulas"
 // in the language of msgs.
@@ -5785,7 +6513,9 @@ func (msgs Messages) CalcCurrencyBWP() string {
 //
 // Calculator card: the full name of the currency BYN, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyBYN() string { return In(i18n.Locale()).CalcCurrencyBYN() }
+func CalcCurrencyBYN() string {
+	return Catalog.Say("calcCurrencyBYN", nil)
+}
 
 // CalcCurrencyBYN says "Belarusian rubles"
 // in the language of msgs.
@@ -5801,7 +6531,9 @@ func (msgs Messages) CalcCurrencyBYN() string {
 //
 // Calculator card: the full name of the currency BZD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyBZD() string { return In(i18n.Locale()).CalcCurrencyBZD() }
+func CalcCurrencyBZD() string {
+	return Catalog.Say("calcCurrencyBZD", nil)
+}
 
 // CalcCurrencyBZD says "Belize dollars"
 // in the language of msgs.
@@ -5817,7 +6549,9 @@ func (msgs Messages) CalcCurrencyBZD() string {
 //
 // Calculator card: the full name of the currency CAD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyCAD() string { return In(i18n.Locale()).CalcCurrencyCAD() }
+func CalcCurrencyCAD() string {
+	return Catalog.Say("calcCurrencyCAD", nil)
+}
 
 // CalcCurrencyCAD says "Canadian dollars"
 // in the language of msgs.
@@ -5833,7 +6567,9 @@ func (msgs Messages) CalcCurrencyCAD() string {
 //
 // Calculator card: the full name of the currency CDF, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyCDF() string { return In(i18n.Locale()).CalcCurrencyCDF() }
+func CalcCurrencyCDF() string {
+	return Catalog.Say("calcCurrencyCDF", nil)
+}
 
 // CalcCurrencyCDF says "Congolese francs"
 // in the language of msgs.
@@ -5849,7 +6585,9 @@ func (msgs Messages) CalcCurrencyCDF() string {
 //
 // Calculator card: the full name of the currency CHF, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyCHF() string { return In(i18n.Locale()).CalcCurrencyCHF() }
+func CalcCurrencyCHF() string {
+	return Catalog.Say("calcCurrencyCHF", nil)
+}
 
 // CalcCurrencyCHF says "Swiss francs"
 // in the language of msgs.
@@ -5865,7 +6603,9 @@ func (msgs Messages) CalcCurrencyCHF() string {
 //
 // Calculator card: the full name of the currency CLP, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyCLP() string { return In(i18n.Locale()).CalcCurrencyCLP() }
+func CalcCurrencyCLP() string {
+	return Catalog.Say("calcCurrencyCLP", nil)
+}
 
 // CalcCurrencyCLP says "Chilean pesos"
 // in the language of msgs.
@@ -5881,7 +6621,9 @@ func (msgs Messages) CalcCurrencyCLP() string {
 //
 // Calculator card: the full name of the currency CNY, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyCNY() string { return In(i18n.Locale()).CalcCurrencyCNY() }
+func CalcCurrencyCNY() string {
+	return Catalog.Say("calcCurrencyCNY", nil)
+}
 
 // CalcCurrencyCNY says "Chinese yuan"
 // in the language of msgs.
@@ -5897,7 +6639,9 @@ func (msgs Messages) CalcCurrencyCNY() string {
 //
 // Calculator card: the full name of the currency COP, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyCOP() string { return In(i18n.Locale()).CalcCurrencyCOP() }
+func CalcCurrencyCOP() string {
+	return Catalog.Say("calcCurrencyCOP", nil)
+}
 
 // CalcCurrencyCOP says "Colombian pesos"
 // in the language of msgs.
@@ -5913,7 +6657,9 @@ func (msgs Messages) CalcCurrencyCOP() string {
 //
 // Calculator card: the full name of the currency CRC, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyCRC() string { return In(i18n.Locale()).CalcCurrencyCRC() }
+func CalcCurrencyCRC() string {
+	return Catalog.Say("calcCurrencyCRC", nil)
+}
 
 // CalcCurrencyCRC says "Costa Rican colóns"
 // in the language of msgs.
@@ -5929,7 +6675,9 @@ func (msgs Messages) CalcCurrencyCRC() string {
 //
 // Calculator card: the full name of the currency CUP, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyCUP() string { return In(i18n.Locale()).CalcCurrencyCUP() }
+func CalcCurrencyCUP() string {
+	return Catalog.Say("calcCurrencyCUP", nil)
+}
 
 // CalcCurrencyCUP says "Cuban pesos"
 // in the language of msgs.
@@ -5945,7 +6693,9 @@ func (msgs Messages) CalcCurrencyCUP() string {
 //
 // Calculator card: the full name of the currency CVE, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyCVE() string { return In(i18n.Locale()).CalcCurrencyCVE() }
+func CalcCurrencyCVE() string {
+	return Catalog.Say("calcCurrencyCVE", nil)
+}
 
 // CalcCurrencyCVE says "Cape Verdean escudos"
 // in the language of msgs.
@@ -5961,7 +6711,9 @@ func (msgs Messages) CalcCurrencyCVE() string {
 //
 // Calculator card: the full name of the currency CZK, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyCZK() string { return In(i18n.Locale()).CalcCurrencyCZK() }
+func CalcCurrencyCZK() string {
+	return Catalog.Say("calcCurrencyCZK", nil)
+}
 
 // CalcCurrencyCZK says "Czech korunas"
 // in the language of msgs.
@@ -5977,7 +6729,9 @@ func (msgs Messages) CalcCurrencyCZK() string {
 //
 // Calculator card: the full name of the currency DJF, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyDJF() string { return In(i18n.Locale()).CalcCurrencyDJF() }
+func CalcCurrencyDJF() string {
+	return Catalog.Say("calcCurrencyDJF", nil)
+}
 
 // CalcCurrencyDJF says "Djiboutian francs"
 // in the language of msgs.
@@ -5993,7 +6747,9 @@ func (msgs Messages) CalcCurrencyDJF() string {
 //
 // Calculator card: the full name of the currency DKK, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyDKK() string { return In(i18n.Locale()).CalcCurrencyDKK() }
+func CalcCurrencyDKK() string {
+	return Catalog.Say("calcCurrencyDKK", nil)
+}
 
 // CalcCurrencyDKK says "Danish kroner"
 // in the language of msgs.
@@ -6009,7 +6765,9 @@ func (msgs Messages) CalcCurrencyDKK() string {
 //
 // Calculator card: the full name of the currency DOP, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyDOP() string { return In(i18n.Locale()).CalcCurrencyDOP() }
+func CalcCurrencyDOP() string {
+	return Catalog.Say("calcCurrencyDOP", nil)
+}
 
 // CalcCurrencyDOP says "Dominican pesos"
 // in the language of msgs.
@@ -6025,7 +6783,9 @@ func (msgs Messages) CalcCurrencyDOP() string {
 //
 // Calculator card: the full name of the currency DZD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyDZD() string { return In(i18n.Locale()).CalcCurrencyDZD() }
+func CalcCurrencyDZD() string {
+	return Catalog.Say("calcCurrencyDZD", nil)
+}
 
 // CalcCurrencyDZD says "Algerian dinars"
 // in the language of msgs.
@@ -6041,7 +6801,9 @@ func (msgs Messages) CalcCurrencyDZD() string {
 //
 // Calculator card: the full name of the currency EGP, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyEGP() string { return In(i18n.Locale()).CalcCurrencyEGP() }
+func CalcCurrencyEGP() string {
+	return Catalog.Say("calcCurrencyEGP", nil)
+}
 
 // CalcCurrencyEGP says "Egyptian pounds"
 // in the language of msgs.
@@ -6057,7 +6819,9 @@ func (msgs Messages) CalcCurrencyEGP() string {
 //
 // Calculator card: the full name of the currency ERN, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyERN() string { return In(i18n.Locale()).CalcCurrencyERN() }
+func CalcCurrencyERN() string {
+	return Catalog.Say("calcCurrencyERN", nil)
+}
 
 // CalcCurrencyERN says "Eritrean nakfas"
 // in the language of msgs.
@@ -6073,7 +6837,9 @@ func (msgs Messages) CalcCurrencyERN() string {
 //
 // Calculator card: the full name of the currency ETB, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyETB() string { return In(i18n.Locale()).CalcCurrencyETB() }
+func CalcCurrencyETB() string {
+	return Catalog.Say("calcCurrencyETB", nil)
+}
 
 // CalcCurrencyETB says "Ethiopian birrs"
 // in the language of msgs.
@@ -6089,7 +6855,9 @@ func (msgs Messages) CalcCurrencyETB() string {
 //
 // Calculator card: the full name of the currency EUR, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyEUR() string { return In(i18n.Locale()).CalcCurrencyEUR() }
+func CalcCurrencyEUR() string {
+	return Catalog.Say("calcCurrencyEUR", nil)
+}
 
 // CalcCurrencyEUR says "euros"
 // in the language of msgs.
@@ -6105,7 +6873,9 @@ func (msgs Messages) CalcCurrencyEUR() string {
 //
 // Calculator card: the full name of the currency FJD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyFJD() string { return In(i18n.Locale()).CalcCurrencyFJD() }
+func CalcCurrencyFJD() string {
+	return Catalog.Say("calcCurrencyFJD", nil)
+}
 
 // CalcCurrencyFJD says "Fijian dollars"
 // in the language of msgs.
@@ -6121,7 +6891,9 @@ func (msgs Messages) CalcCurrencyFJD() string {
 //
 // Calculator card: the full name of the currency FKP, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyFKP() string { return In(i18n.Locale()).CalcCurrencyFKP() }
+func CalcCurrencyFKP() string {
+	return Catalog.Say("calcCurrencyFKP", nil)
+}
 
 // CalcCurrencyFKP says "Falkland Islands pounds"
 // in the language of msgs.
@@ -6137,7 +6909,9 @@ func (msgs Messages) CalcCurrencyFKP() string {
 //
 // Calculator card: the full name of the currency GBP, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyGBP() string { return In(i18n.Locale()).CalcCurrencyGBP() }
+func CalcCurrencyGBP() string {
+	return Catalog.Say("calcCurrencyGBP", nil)
+}
 
 // CalcCurrencyGBP says "British pounds"
 // in the language of msgs.
@@ -6153,7 +6927,9 @@ func (msgs Messages) CalcCurrencyGBP() string {
 //
 // Calculator card: the full name of the currency GEL, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyGEL() string { return In(i18n.Locale()).CalcCurrencyGEL() }
+func CalcCurrencyGEL() string {
+	return Catalog.Say("calcCurrencyGEL", nil)
+}
 
 // CalcCurrencyGEL says "Georgian laris"
 // in the language of msgs.
@@ -6169,7 +6945,9 @@ func (msgs Messages) CalcCurrencyGEL() string {
 //
 // Calculator card: the full name of the currency GHS, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyGHS() string { return In(i18n.Locale()).CalcCurrencyGHS() }
+func CalcCurrencyGHS() string {
+	return Catalog.Say("calcCurrencyGHS", nil)
+}
 
 // CalcCurrencyGHS says "Ghanaian cedis"
 // in the language of msgs.
@@ -6185,7 +6963,9 @@ func (msgs Messages) CalcCurrencyGHS() string {
 //
 // Calculator card: the full name of the currency GIP, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyGIP() string { return In(i18n.Locale()).CalcCurrencyGIP() }
+func CalcCurrencyGIP() string {
+	return Catalog.Say("calcCurrencyGIP", nil)
+}
 
 // CalcCurrencyGIP says "Gibraltar pounds"
 // in the language of msgs.
@@ -6201,7 +6981,9 @@ func (msgs Messages) CalcCurrencyGIP() string {
 //
 // Calculator card: the full name of the currency GMD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyGMD() string { return In(i18n.Locale()).CalcCurrencyGMD() }
+func CalcCurrencyGMD() string {
+	return Catalog.Say("calcCurrencyGMD", nil)
+}
 
 // CalcCurrencyGMD says "Gambian dalasis"
 // in the language of msgs.
@@ -6217,7 +6999,9 @@ func (msgs Messages) CalcCurrencyGMD() string {
 //
 // Calculator card: the full name of the currency GNF, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyGNF() string { return In(i18n.Locale()).CalcCurrencyGNF() }
+func CalcCurrencyGNF() string {
+	return Catalog.Say("calcCurrencyGNF", nil)
+}
 
 // CalcCurrencyGNF says "Guinean francs"
 // in the language of msgs.
@@ -6233,7 +7017,9 @@ func (msgs Messages) CalcCurrencyGNF() string {
 //
 // Calculator card: the full name of the currency GTQ, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyGTQ() string { return In(i18n.Locale()).CalcCurrencyGTQ() }
+func CalcCurrencyGTQ() string {
+	return Catalog.Say("calcCurrencyGTQ", nil)
+}
 
 // CalcCurrencyGTQ says "Guatemalan quetzals"
 // in the language of msgs.
@@ -6249,7 +7035,9 @@ func (msgs Messages) CalcCurrencyGTQ() string {
 //
 // Calculator card: the full name of the currency GYD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyGYD() string { return In(i18n.Locale()).CalcCurrencyGYD() }
+func CalcCurrencyGYD() string {
+	return Catalog.Say("calcCurrencyGYD", nil)
+}
 
 // CalcCurrencyGYD says "Guyanaese dollars"
 // in the language of msgs.
@@ -6265,7 +7053,9 @@ func (msgs Messages) CalcCurrencyGYD() string {
 //
 // Calculator card: the full name of the currency HKD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyHKD() string { return In(i18n.Locale()).CalcCurrencyHKD() }
+func CalcCurrencyHKD() string {
+	return Catalog.Say("calcCurrencyHKD", nil)
+}
 
 // CalcCurrencyHKD says "Hong Kong dollars"
 // in the language of msgs.
@@ -6281,7 +7071,9 @@ func (msgs Messages) CalcCurrencyHKD() string {
 //
 // Calculator card: the full name of the currency HNL, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyHNL() string { return In(i18n.Locale()).CalcCurrencyHNL() }
+func CalcCurrencyHNL() string {
+	return Catalog.Say("calcCurrencyHNL", nil)
+}
 
 // CalcCurrencyHNL says "Honduran lempiras"
 // in the language of msgs.
@@ -6297,7 +7089,9 @@ func (msgs Messages) CalcCurrencyHNL() string {
 //
 // Calculator card: the full name of the currency HTG, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyHTG() string { return In(i18n.Locale()).CalcCurrencyHTG() }
+func CalcCurrencyHTG() string {
+	return Catalog.Say("calcCurrencyHTG", nil)
+}
 
 // CalcCurrencyHTG says "Haitian gourdes"
 // in the language of msgs.
@@ -6313,7 +7107,9 @@ func (msgs Messages) CalcCurrencyHTG() string {
 //
 // Calculator card: the full name of the currency HUF, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyHUF() string { return In(i18n.Locale()).CalcCurrencyHUF() }
+func CalcCurrencyHUF() string {
+	return Catalog.Say("calcCurrencyHUF", nil)
+}
 
 // CalcCurrencyHUF says "Hungarian forints"
 // in the language of msgs.
@@ -6329,7 +7125,9 @@ func (msgs Messages) CalcCurrencyHUF() string {
 //
 // Calculator card: the full name of the currency IDR, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyIDR() string { return In(i18n.Locale()).CalcCurrencyIDR() }
+func CalcCurrencyIDR() string {
+	return Catalog.Say("calcCurrencyIDR", nil)
+}
 
 // CalcCurrencyIDR says "Indonesian rupiahs"
 // in the language of msgs.
@@ -6345,7 +7143,9 @@ func (msgs Messages) CalcCurrencyIDR() string {
 //
 // Calculator card: the full name of the currency ILS, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyILS() string { return In(i18n.Locale()).CalcCurrencyILS() }
+func CalcCurrencyILS() string {
+	return Catalog.Say("calcCurrencyILS", nil)
+}
 
 // CalcCurrencyILS says "Israeli new shekels"
 // in the language of msgs.
@@ -6361,7 +7161,9 @@ func (msgs Messages) CalcCurrencyILS() string {
 //
 // Calculator card: the full name of the currency INR, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyINR() string { return In(i18n.Locale()).CalcCurrencyINR() }
+func CalcCurrencyINR() string {
+	return Catalog.Say("calcCurrencyINR", nil)
+}
 
 // CalcCurrencyINR says "Indian rupees"
 // in the language of msgs.
@@ -6377,7 +7179,9 @@ func (msgs Messages) CalcCurrencyINR() string {
 //
 // Calculator card: the full name of the currency IQD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyIQD() string { return In(i18n.Locale()).CalcCurrencyIQD() }
+func CalcCurrencyIQD() string {
+	return Catalog.Say("calcCurrencyIQD", nil)
+}
 
 // CalcCurrencyIQD says "Iraqi dinars"
 // in the language of msgs.
@@ -6393,7 +7197,9 @@ func (msgs Messages) CalcCurrencyIQD() string {
 //
 // Calculator card: the full name of the currency IRR, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyIRR() string { return In(i18n.Locale()).CalcCurrencyIRR() }
+func CalcCurrencyIRR() string {
+	return Catalog.Say("calcCurrencyIRR", nil)
+}
 
 // CalcCurrencyIRR says "Iranian rials"
 // in the language of msgs.
@@ -6409,7 +7215,9 @@ func (msgs Messages) CalcCurrencyIRR() string {
 //
 // Calculator card: the full name of the currency ISK, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyISK() string { return In(i18n.Locale()).CalcCurrencyISK() }
+func CalcCurrencyISK() string {
+	return Catalog.Say("calcCurrencyISK", nil)
+}
 
 // CalcCurrencyISK says "Icelandic krónur"
 // in the language of msgs.
@@ -6425,7 +7233,9 @@ func (msgs Messages) CalcCurrencyISK() string {
 //
 // Calculator card: the full name of the currency JMD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyJMD() string { return In(i18n.Locale()).CalcCurrencyJMD() }
+func CalcCurrencyJMD() string {
+	return Catalog.Say("calcCurrencyJMD", nil)
+}
 
 // CalcCurrencyJMD says "Jamaican dollars"
 // in the language of msgs.
@@ -6441,7 +7251,9 @@ func (msgs Messages) CalcCurrencyJMD() string {
 //
 // Calculator card: the full name of the currency JOD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyJOD() string { return In(i18n.Locale()).CalcCurrencyJOD() }
+func CalcCurrencyJOD() string {
+	return Catalog.Say("calcCurrencyJOD", nil)
+}
 
 // CalcCurrencyJOD says "Jordanian dinars"
 // in the language of msgs.
@@ -6457,7 +7269,9 @@ func (msgs Messages) CalcCurrencyJOD() string {
 //
 // Calculator card: the full name of the currency JPY, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyJPY() string { return In(i18n.Locale()).CalcCurrencyJPY() }
+func CalcCurrencyJPY() string {
+	return Catalog.Say("calcCurrencyJPY", nil)
+}
 
 // CalcCurrencyJPY says "Japanese yen"
 // in the language of msgs.
@@ -6473,7 +7287,9 @@ func (msgs Messages) CalcCurrencyJPY() string {
 //
 // Calculator card: the full name of the currency KES, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyKES() string { return In(i18n.Locale()).CalcCurrencyKES() }
+func CalcCurrencyKES() string {
+	return Catalog.Say("calcCurrencyKES", nil)
+}
 
 // CalcCurrencyKES says "Kenyan shillings"
 // in the language of msgs.
@@ -6489,7 +7305,9 @@ func (msgs Messages) CalcCurrencyKES() string {
 //
 // Calculator card: the full name of the currency KGS, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyKGS() string { return In(i18n.Locale()).CalcCurrencyKGS() }
+func CalcCurrencyKGS() string {
+	return Catalog.Say("calcCurrencyKGS", nil)
+}
 
 // CalcCurrencyKGS says "Kyrgystani soms"
 // in the language of msgs.
@@ -6505,7 +7323,9 @@ func (msgs Messages) CalcCurrencyKGS() string {
 //
 // Calculator card: the full name of the currency KHR, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyKHR() string { return In(i18n.Locale()).CalcCurrencyKHR() }
+func CalcCurrencyKHR() string {
+	return Catalog.Say("calcCurrencyKHR", nil)
+}
 
 // CalcCurrencyKHR says "Cambodian riels"
 // in the language of msgs.
@@ -6521,7 +7341,9 @@ func (msgs Messages) CalcCurrencyKHR() string {
 //
 // Calculator card: the full name of the currency KMF, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyKMF() string { return In(i18n.Locale()).CalcCurrencyKMF() }
+func CalcCurrencyKMF() string {
+	return Catalog.Say("calcCurrencyKMF", nil)
+}
 
 // CalcCurrencyKMF says "Comorian francs"
 // in the language of msgs.
@@ -6537,7 +7359,9 @@ func (msgs Messages) CalcCurrencyKMF() string {
 //
 // Calculator card: the full name of the currency KPW, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyKPW() string { return In(i18n.Locale()).CalcCurrencyKPW() }
+func CalcCurrencyKPW() string {
+	return Catalog.Say("calcCurrencyKPW", nil)
+}
 
 // CalcCurrencyKPW says "North Korean won"
 // in the language of msgs.
@@ -6553,7 +7377,9 @@ func (msgs Messages) CalcCurrencyKPW() string {
 //
 // Calculator card: the full name of the currency KRW, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyKRW() string { return In(i18n.Locale()).CalcCurrencyKRW() }
+func CalcCurrencyKRW() string {
+	return Catalog.Say("calcCurrencyKRW", nil)
+}
 
 // CalcCurrencyKRW says "South Korean won"
 // in the language of msgs.
@@ -6569,7 +7395,9 @@ func (msgs Messages) CalcCurrencyKRW() string {
 //
 // Calculator card: the full name of the currency KWD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyKWD() string { return In(i18n.Locale()).CalcCurrencyKWD() }
+func CalcCurrencyKWD() string {
+	return Catalog.Say("calcCurrencyKWD", nil)
+}
 
 // CalcCurrencyKWD says "Kuwaiti dinars"
 // in the language of msgs.
@@ -6585,7 +7413,9 @@ func (msgs Messages) CalcCurrencyKWD() string {
 //
 // Calculator card: the full name of the currency KYD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyKYD() string { return In(i18n.Locale()).CalcCurrencyKYD() }
+func CalcCurrencyKYD() string {
+	return Catalog.Say("calcCurrencyKYD", nil)
+}
 
 // CalcCurrencyKYD says "Cayman Islands dollars"
 // in the language of msgs.
@@ -6601,7 +7431,9 @@ func (msgs Messages) CalcCurrencyKYD() string {
 //
 // Calculator card: the full name of the currency KZT, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyKZT() string { return In(i18n.Locale()).CalcCurrencyKZT() }
+func CalcCurrencyKZT() string {
+	return Catalog.Say("calcCurrencyKZT", nil)
+}
 
 // CalcCurrencyKZT says "Kazakhstani tenges"
 // in the language of msgs.
@@ -6617,7 +7449,9 @@ func (msgs Messages) CalcCurrencyKZT() string {
 //
 // Calculator card: the full name of the currency LAK, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyLAK() string { return In(i18n.Locale()).CalcCurrencyLAK() }
+func CalcCurrencyLAK() string {
+	return Catalog.Say("calcCurrencyLAK", nil)
+}
 
 // CalcCurrencyLAK says "Laotian kips"
 // in the language of msgs.
@@ -6633,7 +7467,9 @@ func (msgs Messages) CalcCurrencyLAK() string {
 //
 // Calculator card: the full name of the currency LBP, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyLBP() string { return In(i18n.Locale()).CalcCurrencyLBP() }
+func CalcCurrencyLBP() string {
+	return Catalog.Say("calcCurrencyLBP", nil)
+}
 
 // CalcCurrencyLBP says "Lebanese pounds"
 // in the language of msgs.
@@ -6649,7 +7485,9 @@ func (msgs Messages) CalcCurrencyLBP() string {
 //
 // Calculator card: the full name of the currency LKR, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyLKR() string { return In(i18n.Locale()).CalcCurrencyLKR() }
+func CalcCurrencyLKR() string {
+	return Catalog.Say("calcCurrencyLKR", nil)
+}
 
 // CalcCurrencyLKR says "Sri Lankan rupees"
 // in the language of msgs.
@@ -6665,7 +7503,9 @@ func (msgs Messages) CalcCurrencyLKR() string {
 //
 // Calculator card: the full name of the currency LRD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyLRD() string { return In(i18n.Locale()).CalcCurrencyLRD() }
+func CalcCurrencyLRD() string {
+	return Catalog.Say("calcCurrencyLRD", nil)
+}
 
 // CalcCurrencyLRD says "Liberian dollars"
 // in the language of msgs.
@@ -6681,7 +7521,9 @@ func (msgs Messages) CalcCurrencyLRD() string {
 //
 // Calculator card: the full name of the currency LSL, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyLSL() string { return In(i18n.Locale()).CalcCurrencyLSL() }
+func CalcCurrencyLSL() string {
+	return Catalog.Say("calcCurrencyLSL", nil)
+}
 
 // CalcCurrencyLSL says "Lesotho lotis"
 // in the language of msgs.
@@ -6697,7 +7539,9 @@ func (msgs Messages) CalcCurrencyLSL() string {
 //
 // Calculator card: the full name of the currency LYD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyLYD() string { return In(i18n.Locale()).CalcCurrencyLYD() }
+func CalcCurrencyLYD() string {
+	return Catalog.Say("calcCurrencyLYD", nil)
+}
 
 // CalcCurrencyLYD says "Libyan dinars"
 // in the language of msgs.
@@ -6713,7 +7557,9 @@ func (msgs Messages) CalcCurrencyLYD() string {
 //
 // Calculator card: the full name of the currency MAD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyMAD() string { return In(i18n.Locale()).CalcCurrencyMAD() }
+func CalcCurrencyMAD() string {
+	return Catalog.Say("calcCurrencyMAD", nil)
+}
 
 // CalcCurrencyMAD says "Moroccan dirhams"
 // in the language of msgs.
@@ -6729,7 +7575,9 @@ func (msgs Messages) CalcCurrencyMAD() string {
 //
 // Calculator card: the full name of the currency MDL, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyMDL() string { return In(i18n.Locale()).CalcCurrencyMDL() }
+func CalcCurrencyMDL() string {
+	return Catalog.Say("calcCurrencyMDL", nil)
+}
 
 // CalcCurrencyMDL says "Moldovan lei"
 // in the language of msgs.
@@ -6745,7 +7593,9 @@ func (msgs Messages) CalcCurrencyMDL() string {
 //
 // Calculator card: the full name of the currency MGA, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyMGA() string { return In(i18n.Locale()).CalcCurrencyMGA() }
+func CalcCurrencyMGA() string {
+	return Catalog.Say("calcCurrencyMGA", nil)
+}
 
 // CalcCurrencyMGA says "Malagasy ariaries"
 // in the language of msgs.
@@ -6761,7 +7611,9 @@ func (msgs Messages) CalcCurrencyMGA() string {
 //
 // Calculator card: the full name of the currency MKD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyMKD() string { return In(i18n.Locale()).CalcCurrencyMKD() }
+func CalcCurrencyMKD() string {
+	return Catalog.Say("calcCurrencyMKD", nil)
+}
 
 // CalcCurrencyMKD says "Macedonian denari"
 // in the language of msgs.
@@ -6777,7 +7629,9 @@ func (msgs Messages) CalcCurrencyMKD() string {
 //
 // Calculator card: the full name of the currency MMK, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyMMK() string { return In(i18n.Locale()).CalcCurrencyMMK() }
+func CalcCurrencyMMK() string {
+	return Catalog.Say("calcCurrencyMMK", nil)
+}
 
 // CalcCurrencyMMK says "Myanmar kyats"
 // in the language of msgs.
@@ -6793,7 +7647,9 @@ func (msgs Messages) CalcCurrencyMMK() string {
 //
 // Calculator card: the full name of the currency MNT, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyMNT() string { return In(i18n.Locale()).CalcCurrencyMNT() }
+func CalcCurrencyMNT() string {
+	return Catalog.Say("calcCurrencyMNT", nil)
+}
 
 // CalcCurrencyMNT says "Mongolian tugriks"
 // in the language of msgs.
@@ -6809,7 +7665,9 @@ func (msgs Messages) CalcCurrencyMNT() string {
 //
 // Calculator card: the full name of the currency MOP, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyMOP() string { return In(i18n.Locale()).CalcCurrencyMOP() }
+func CalcCurrencyMOP() string {
+	return Catalog.Say("calcCurrencyMOP", nil)
+}
 
 // CalcCurrencyMOP says "Macanese patacas"
 // in the language of msgs.
@@ -6825,7 +7683,9 @@ func (msgs Messages) CalcCurrencyMOP() string {
 //
 // Calculator card: the full name of the currency MRU, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyMRU() string { return In(i18n.Locale()).CalcCurrencyMRU() }
+func CalcCurrencyMRU() string {
+	return Catalog.Say("calcCurrencyMRU", nil)
+}
 
 // CalcCurrencyMRU says "Mauritanian ouguiyas"
 // in the language of msgs.
@@ -6841,7 +7701,9 @@ func (msgs Messages) CalcCurrencyMRU() string {
 //
 // Calculator card: the full name of the currency MUR, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyMUR() string { return In(i18n.Locale()).CalcCurrencyMUR() }
+func CalcCurrencyMUR() string {
+	return Catalog.Say("calcCurrencyMUR", nil)
+}
 
 // CalcCurrencyMUR says "Mauritian rupees"
 // in the language of msgs.
@@ -6857,7 +7719,9 @@ func (msgs Messages) CalcCurrencyMUR() string {
 //
 // Calculator card: the full name of the currency MVR, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyMVR() string { return In(i18n.Locale()).CalcCurrencyMVR() }
+func CalcCurrencyMVR() string {
+	return Catalog.Say("calcCurrencyMVR", nil)
+}
 
 // CalcCurrencyMVR says "Maldivian rufiyaas"
 // in the language of msgs.
@@ -6873,7 +7737,9 @@ func (msgs Messages) CalcCurrencyMVR() string {
 //
 // Calculator card: the full name of the currency MWK, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyMWK() string { return In(i18n.Locale()).CalcCurrencyMWK() }
+func CalcCurrencyMWK() string {
+	return Catalog.Say("calcCurrencyMWK", nil)
+}
 
 // CalcCurrencyMWK says "Malawian kwachas"
 // in the language of msgs.
@@ -6889,7 +7755,9 @@ func (msgs Messages) CalcCurrencyMWK() string {
 //
 // Calculator card: the full name of the currency MXN, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyMXN() string { return In(i18n.Locale()).CalcCurrencyMXN() }
+func CalcCurrencyMXN() string {
+	return Catalog.Say("calcCurrencyMXN", nil)
+}
 
 // CalcCurrencyMXN says "Mexican pesos"
 // in the language of msgs.
@@ -6905,7 +7773,9 @@ func (msgs Messages) CalcCurrencyMXN() string {
 //
 // Calculator card: the full name of the currency MYR, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyMYR() string { return In(i18n.Locale()).CalcCurrencyMYR() }
+func CalcCurrencyMYR() string {
+	return Catalog.Say("calcCurrencyMYR", nil)
+}
 
 // CalcCurrencyMYR says "Malaysian ringgits"
 // in the language of msgs.
@@ -6921,7 +7791,9 @@ func (msgs Messages) CalcCurrencyMYR() string {
 //
 // Calculator card: the full name of the currency MZN, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyMZN() string { return In(i18n.Locale()).CalcCurrencyMZN() }
+func CalcCurrencyMZN() string {
+	return Catalog.Say("calcCurrencyMZN", nil)
+}
 
 // CalcCurrencyMZN says "Mozambican meticals"
 // in the language of msgs.
@@ -6937,7 +7809,9 @@ func (msgs Messages) CalcCurrencyMZN() string {
 //
 // Calculator card: the full name of the currency NAD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyNAD() string { return In(i18n.Locale()).CalcCurrencyNAD() }
+func CalcCurrencyNAD() string {
+	return Catalog.Say("calcCurrencyNAD", nil)
+}
 
 // CalcCurrencyNAD says "Namibian dollars"
 // in the language of msgs.
@@ -6953,7 +7827,9 @@ func (msgs Messages) CalcCurrencyNAD() string {
 //
 // Calculator card: the full name of the currency NGN, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyNGN() string { return In(i18n.Locale()).CalcCurrencyNGN() }
+func CalcCurrencyNGN() string {
+	return Catalog.Say("calcCurrencyNGN", nil)
+}
 
 // CalcCurrencyNGN says "Nigerian nairas"
 // in the language of msgs.
@@ -6969,7 +7845,9 @@ func (msgs Messages) CalcCurrencyNGN() string {
 //
 // Calculator card: the full name of the currency NIO, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyNIO() string { return In(i18n.Locale()).CalcCurrencyNIO() }
+func CalcCurrencyNIO() string {
+	return Catalog.Say("calcCurrencyNIO", nil)
+}
 
 // CalcCurrencyNIO says "Nicaraguan córdobas"
 // in the language of msgs.
@@ -6985,7 +7863,9 @@ func (msgs Messages) CalcCurrencyNIO() string {
 //
 // Calculator card: the full name of the currency NOK, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyNOK() string { return In(i18n.Locale()).CalcCurrencyNOK() }
+func CalcCurrencyNOK() string {
+	return Catalog.Say("calcCurrencyNOK", nil)
+}
 
 // CalcCurrencyNOK says "Norwegian kroner"
 // in the language of msgs.
@@ -7001,7 +7881,9 @@ func (msgs Messages) CalcCurrencyNOK() string {
 //
 // Calculator card: the full name of the currency NPR, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyNPR() string { return In(i18n.Locale()).CalcCurrencyNPR() }
+func CalcCurrencyNPR() string {
+	return Catalog.Say("calcCurrencyNPR", nil)
+}
 
 // CalcCurrencyNPR says "Nepalese rupees"
 // in the language of msgs.
@@ -7017,7 +7899,9 @@ func (msgs Messages) CalcCurrencyNPR() string {
 //
 // Calculator card: the full name of the currency NZD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyNZD() string { return In(i18n.Locale()).CalcCurrencyNZD() }
+func CalcCurrencyNZD() string {
+	return Catalog.Say("calcCurrencyNZD", nil)
+}
 
 // CalcCurrencyNZD says "New Zealand dollars"
 // in the language of msgs.
@@ -7033,7 +7917,9 @@ func (msgs Messages) CalcCurrencyNZD() string {
 //
 // Calculator card: the full name of the currency OMR, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyOMR() string { return In(i18n.Locale()).CalcCurrencyOMR() }
+func CalcCurrencyOMR() string {
+	return Catalog.Say("calcCurrencyOMR", nil)
+}
 
 // CalcCurrencyOMR says "Omani rials"
 // in the language of msgs.
@@ -7049,7 +7935,9 @@ func (msgs Messages) CalcCurrencyOMR() string {
 //
 // Calculator card: the full name of the currency PAB, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyPAB() string { return In(i18n.Locale()).CalcCurrencyPAB() }
+func CalcCurrencyPAB() string {
+	return Catalog.Say("calcCurrencyPAB", nil)
+}
 
 // CalcCurrencyPAB says "Panamanian balboas"
 // in the language of msgs.
@@ -7065,7 +7953,9 @@ func (msgs Messages) CalcCurrencyPAB() string {
 //
 // Calculator card: the full name of the currency PEN, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyPEN() string { return In(i18n.Locale()).CalcCurrencyPEN() }
+func CalcCurrencyPEN() string {
+	return Catalog.Say("calcCurrencyPEN", nil)
+}
 
 // CalcCurrencyPEN says "Peruvian soles"
 // in the language of msgs.
@@ -7081,7 +7971,9 @@ func (msgs Messages) CalcCurrencyPEN() string {
 //
 // Calculator card: the full name of the currency PGK, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyPGK() string { return In(i18n.Locale()).CalcCurrencyPGK() }
+func CalcCurrencyPGK() string {
+	return Catalog.Say("calcCurrencyPGK", nil)
+}
 
 // CalcCurrencyPGK says "Papua New Guinean kina"
 // in the language of msgs.
@@ -7097,7 +7989,9 @@ func (msgs Messages) CalcCurrencyPGK() string {
 //
 // Calculator card: the full name of the currency PHP, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyPHP() string { return In(i18n.Locale()).CalcCurrencyPHP() }
+func CalcCurrencyPHP() string {
+	return Catalog.Say("calcCurrencyPHP", nil)
+}
 
 // CalcCurrencyPHP says "Philippine pesos"
 // in the language of msgs.
@@ -7113,7 +8007,9 @@ func (msgs Messages) CalcCurrencyPHP() string {
 //
 // Calculator card: the full name of the currency PKR, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyPKR() string { return In(i18n.Locale()).CalcCurrencyPKR() }
+func CalcCurrencyPKR() string {
+	return Catalog.Say("calcCurrencyPKR", nil)
+}
 
 // CalcCurrencyPKR says "Pakistani rupees"
 // in the language of msgs.
@@ -7129,7 +8025,9 @@ func (msgs Messages) CalcCurrencyPKR() string {
 //
 // Calculator card: the full name of the currency PLN, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyPLN() string { return In(i18n.Locale()).CalcCurrencyPLN() }
+func CalcCurrencyPLN() string {
+	return Catalog.Say("calcCurrencyPLN", nil)
+}
 
 // CalcCurrencyPLN says "Polish zlotys"
 // in the language of msgs.
@@ -7145,7 +8043,9 @@ func (msgs Messages) CalcCurrencyPLN() string {
 //
 // Calculator card: the full name of the currency PYG, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyPYG() string { return In(i18n.Locale()).CalcCurrencyPYG() }
+func CalcCurrencyPYG() string {
+	return Catalog.Say("calcCurrencyPYG", nil)
+}
 
 // CalcCurrencyPYG says "Paraguayan guaranis"
 // in the language of msgs.
@@ -7161,7 +8061,9 @@ func (msgs Messages) CalcCurrencyPYG() string {
 //
 // Calculator card: the full name of the currency QAR, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyQAR() string { return In(i18n.Locale()).CalcCurrencyQAR() }
+func CalcCurrencyQAR() string {
+	return Catalog.Say("calcCurrencyQAR", nil)
+}
 
 // CalcCurrencyQAR says "Qatari riyals"
 // in the language of msgs.
@@ -7177,7 +8079,9 @@ func (msgs Messages) CalcCurrencyQAR() string {
 //
 // Calculator card: the full name of the currency RON, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyRON() string { return In(i18n.Locale()).CalcCurrencyRON() }
+func CalcCurrencyRON() string {
+	return Catalog.Say("calcCurrencyRON", nil)
+}
 
 // CalcCurrencyRON says "Romanian lei"
 // in the language of msgs.
@@ -7193,7 +8097,9 @@ func (msgs Messages) CalcCurrencyRON() string {
 //
 // Calculator card: the full name of the currency RSD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyRSD() string { return In(i18n.Locale()).CalcCurrencyRSD() }
+func CalcCurrencyRSD() string {
+	return Catalog.Say("calcCurrencyRSD", nil)
+}
 
 // CalcCurrencyRSD says "Serbian dinars"
 // in the language of msgs.
@@ -7209,7 +8115,9 @@ func (msgs Messages) CalcCurrencyRSD() string {
 //
 // Calculator card: the full name of the currency RUB, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyRUB() string { return In(i18n.Locale()).CalcCurrencyRUB() }
+func CalcCurrencyRUB() string {
+	return Catalog.Say("calcCurrencyRUB", nil)
+}
 
 // CalcCurrencyRUB says "Russian rubles"
 // in the language of msgs.
@@ -7225,7 +8133,9 @@ func (msgs Messages) CalcCurrencyRUB() string {
 //
 // Calculator card: the full name of the currency RWF, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyRWF() string { return In(i18n.Locale()).CalcCurrencyRWF() }
+func CalcCurrencyRWF() string {
+	return Catalog.Say("calcCurrencyRWF", nil)
+}
 
 // CalcCurrencyRWF says "Rwandan francs"
 // in the language of msgs.
@@ -7241,7 +8151,9 @@ func (msgs Messages) CalcCurrencyRWF() string {
 //
 // Calculator card: the full name of the currency SAR, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencySAR() string { return In(i18n.Locale()).CalcCurrencySAR() }
+func CalcCurrencySAR() string {
+	return Catalog.Say("calcCurrencySAR", nil)
+}
 
 // CalcCurrencySAR says "Saudi riyals"
 // in the language of msgs.
@@ -7257,7 +8169,9 @@ func (msgs Messages) CalcCurrencySAR() string {
 //
 // Calculator card: the full name of the currency SBD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencySBD() string { return In(i18n.Locale()).CalcCurrencySBD() }
+func CalcCurrencySBD() string {
+	return Catalog.Say("calcCurrencySBD", nil)
+}
 
 // CalcCurrencySBD says "Solomon Islands dollars"
 // in the language of msgs.
@@ -7273,7 +8187,9 @@ func (msgs Messages) CalcCurrencySBD() string {
 //
 // Calculator card: the full name of the currency SCR, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencySCR() string { return In(i18n.Locale()).CalcCurrencySCR() }
+func CalcCurrencySCR() string {
+	return Catalog.Say("calcCurrencySCR", nil)
+}
 
 // CalcCurrencySCR says "Seychellois rupees"
 // in the language of msgs.
@@ -7289,7 +8205,9 @@ func (msgs Messages) CalcCurrencySCR() string {
 //
 // Calculator card: the full name of the currency SDG, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencySDG() string { return In(i18n.Locale()).CalcCurrencySDG() }
+func CalcCurrencySDG() string {
+	return Catalog.Say("calcCurrencySDG", nil)
+}
 
 // CalcCurrencySDG says "Sudanese pounds"
 // in the language of msgs.
@@ -7305,7 +8223,9 @@ func (msgs Messages) CalcCurrencySDG() string {
 //
 // Calculator card: the full name of the currency SEK, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencySEK() string { return In(i18n.Locale()).CalcCurrencySEK() }
+func CalcCurrencySEK() string {
+	return Catalog.Say("calcCurrencySEK", nil)
+}
 
 // CalcCurrencySEK says "Swedish kronor"
 // in the language of msgs.
@@ -7321,7 +8241,9 @@ func (msgs Messages) CalcCurrencySEK() string {
 //
 // Calculator card: the full name of the currency SGD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencySGD() string { return In(i18n.Locale()).CalcCurrencySGD() }
+func CalcCurrencySGD() string {
+	return Catalog.Say("calcCurrencySGD", nil)
+}
 
 // CalcCurrencySGD says "Singapore dollars"
 // in the language of msgs.
@@ -7337,7 +8259,9 @@ func (msgs Messages) CalcCurrencySGD() string {
 //
 // Calculator card: the full name of the currency SHP, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencySHP() string { return In(i18n.Locale()).CalcCurrencySHP() }
+func CalcCurrencySHP() string {
+	return Catalog.Say("calcCurrencySHP", nil)
+}
 
 // CalcCurrencySHP says "St. Helena pounds"
 // in the language of msgs.
@@ -7353,7 +8277,9 @@ func (msgs Messages) CalcCurrencySHP() string {
 //
 // Calculator card: the full name of the currency SLE, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencySLE() string { return In(i18n.Locale()).CalcCurrencySLE() }
+func CalcCurrencySLE() string {
+	return Catalog.Say("calcCurrencySLE", nil)
+}
 
 // CalcCurrencySLE says "Sierra Leonean leones"
 // in the language of msgs.
@@ -7369,7 +8295,9 @@ func (msgs Messages) CalcCurrencySLE() string {
 //
 // Calculator card: the full name of the currency SLL, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencySLL() string { return In(i18n.Locale()).CalcCurrencySLL() }
+func CalcCurrencySLL() string {
+	return Catalog.Say("calcCurrencySLL", nil)
+}
 
 // CalcCurrencySLL says "Sierra Leonean leones (1964–2022)"
 // in the language of msgs.
@@ -7385,7 +8313,9 @@ func (msgs Messages) CalcCurrencySLL() string {
 //
 // Calculator card: the full name of the currency SOS, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencySOS() string { return In(i18n.Locale()).CalcCurrencySOS() }
+func CalcCurrencySOS() string {
+	return Catalog.Say("calcCurrencySOS", nil)
+}
 
 // CalcCurrencySOS says "Somali shillings"
 // in the language of msgs.
@@ -7401,7 +8331,9 @@ func (msgs Messages) CalcCurrencySOS() string {
 //
 // Calculator card: the full name of the currency SRD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencySRD() string { return In(i18n.Locale()).CalcCurrencySRD() }
+func CalcCurrencySRD() string {
+	return Catalog.Say("calcCurrencySRD", nil)
+}
 
 // CalcCurrencySRD says "Surinamese dollars"
 // in the language of msgs.
@@ -7417,7 +8349,9 @@ func (msgs Messages) CalcCurrencySRD() string {
 //
 // Calculator card: the full name of the currency SSP, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencySSP() string { return In(i18n.Locale()).CalcCurrencySSP() }
+func CalcCurrencySSP() string {
+	return Catalog.Say("calcCurrencySSP", nil)
+}
 
 // CalcCurrencySSP says "South Sudanese pounds"
 // in the language of msgs.
@@ -7433,7 +8367,9 @@ func (msgs Messages) CalcCurrencySSP() string {
 //
 // Calculator card: the full name of the currency STN, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencySTN() string { return In(i18n.Locale()).CalcCurrencySTN() }
+func CalcCurrencySTN() string {
+	return Catalog.Say("calcCurrencySTN", nil)
+}
 
 // CalcCurrencySTN says "São Tomé & Príncipe dobras"
 // in the language of msgs.
@@ -7449,7 +8385,9 @@ func (msgs Messages) CalcCurrencySTN() string {
 //
 // Calculator card: the full name of the currency SVC, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencySVC() string { return In(i18n.Locale()).CalcCurrencySVC() }
+func CalcCurrencySVC() string {
+	return Catalog.Say("calcCurrencySVC", nil)
+}
 
 // CalcCurrencySVC says "Salvadoran colones"
 // in the language of msgs.
@@ -7465,7 +8403,9 @@ func (msgs Messages) CalcCurrencySVC() string {
 //
 // Calculator card: the full name of the currency SYP, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencySYP() string { return In(i18n.Locale()).CalcCurrencySYP() }
+func CalcCurrencySYP() string {
+	return Catalog.Say("calcCurrencySYP", nil)
+}
 
 // CalcCurrencySYP says "Syrian pounds"
 // in the language of msgs.
@@ -7481,7 +8421,9 @@ func (msgs Messages) CalcCurrencySYP() string {
 //
 // Calculator card: the full name of the currency SZL, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencySZL() string { return In(i18n.Locale()).CalcCurrencySZL() }
+func CalcCurrencySZL() string {
+	return Catalog.Say("calcCurrencySZL", nil)
+}
 
 // CalcCurrencySZL says "Swazi emalangeni"
 // in the language of msgs.
@@ -7497,7 +8439,9 @@ func (msgs Messages) CalcCurrencySZL() string {
 //
 // Calculator card: the full name of the currency THB, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyTHB() string { return In(i18n.Locale()).CalcCurrencyTHB() }
+func CalcCurrencyTHB() string {
+	return Catalog.Say("calcCurrencyTHB", nil)
+}
 
 // CalcCurrencyTHB says "Thai baht"
 // in the language of msgs.
@@ -7513,7 +8457,9 @@ func (msgs Messages) CalcCurrencyTHB() string {
 //
 // Calculator card: the full name of the currency TJS, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyTJS() string { return In(i18n.Locale()).CalcCurrencyTJS() }
+func CalcCurrencyTJS() string {
+	return Catalog.Say("calcCurrencyTJS", nil)
+}
 
 // CalcCurrencyTJS says "Tajikistani somonis"
 // in the language of msgs.
@@ -7529,7 +8475,9 @@ func (msgs Messages) CalcCurrencyTJS() string {
 //
 // Calculator card: the full name of the currency TMT, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyTMT() string { return In(i18n.Locale()).CalcCurrencyTMT() }
+func CalcCurrencyTMT() string {
+	return Catalog.Say("calcCurrencyTMT", nil)
+}
 
 // CalcCurrencyTMT says "Turkmenistani manat"
 // in the language of msgs.
@@ -7545,7 +8493,9 @@ func (msgs Messages) CalcCurrencyTMT() string {
 //
 // Calculator card: the full name of the currency TND, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyTND() string { return In(i18n.Locale()).CalcCurrencyTND() }
+func CalcCurrencyTND() string {
+	return Catalog.Say("calcCurrencyTND", nil)
+}
 
 // CalcCurrencyTND says "Tunisian dinars"
 // in the language of msgs.
@@ -7561,7 +8511,9 @@ func (msgs Messages) CalcCurrencyTND() string {
 //
 // Calculator card: the full name of the currency TOP, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyTOP() string { return In(i18n.Locale()).CalcCurrencyTOP() }
+func CalcCurrencyTOP() string {
+	return Catalog.Say("calcCurrencyTOP", nil)
+}
 
 // CalcCurrencyTOP says "Tongan paʻanga"
 // in the language of msgs.
@@ -7577,7 +8529,9 @@ func (msgs Messages) CalcCurrencyTOP() string {
 //
 // Calculator card: the full name of the currency TRY, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyTRY() string { return In(i18n.Locale()).CalcCurrencyTRY() }
+func CalcCurrencyTRY() string {
+	return Catalog.Say("calcCurrencyTRY", nil)
+}
 
 // CalcCurrencyTRY says "Turkish lira"
 // in the language of msgs.
@@ -7593,7 +8547,9 @@ func (msgs Messages) CalcCurrencyTRY() string {
 //
 // Calculator card: the full name of the currency TTD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyTTD() string { return In(i18n.Locale()).CalcCurrencyTTD() }
+func CalcCurrencyTTD() string {
+	return Catalog.Say("calcCurrencyTTD", nil)
+}
 
 // CalcCurrencyTTD says "Trinidad & Tobago dollars"
 // in the language of msgs.
@@ -7609,7 +8565,9 @@ func (msgs Messages) CalcCurrencyTTD() string {
 //
 // Calculator card: the full name of the currency TWD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyTWD() string { return In(i18n.Locale()).CalcCurrencyTWD() }
+func CalcCurrencyTWD() string {
+	return Catalog.Say("calcCurrencyTWD", nil)
+}
 
 // CalcCurrencyTWD says "New Taiwan dollars"
 // in the language of msgs.
@@ -7625,7 +8583,9 @@ func (msgs Messages) CalcCurrencyTWD() string {
 //
 // Calculator card: the full name of the currency TZS, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyTZS() string { return In(i18n.Locale()).CalcCurrencyTZS() }
+func CalcCurrencyTZS() string {
+	return Catalog.Say("calcCurrencyTZS", nil)
+}
 
 // CalcCurrencyTZS says "Tanzanian shillings"
 // in the language of msgs.
@@ -7641,7 +8601,9 @@ func (msgs Messages) CalcCurrencyTZS() string {
 //
 // Calculator card: the full name of the currency UAH, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyUAH() string { return In(i18n.Locale()).CalcCurrencyUAH() }
+func CalcCurrencyUAH() string {
+	return Catalog.Say("calcCurrencyUAH", nil)
+}
 
 // CalcCurrencyUAH says "Ukrainian hryvnias"
 // in the language of msgs.
@@ -7657,7 +8619,9 @@ func (msgs Messages) CalcCurrencyUAH() string {
 //
 // Calculator card: the full name of the currency UGX, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyUGX() string { return In(i18n.Locale()).CalcCurrencyUGX() }
+func CalcCurrencyUGX() string {
+	return Catalog.Say("calcCurrencyUGX", nil)
+}
 
 // CalcCurrencyUGX says "Ugandan shillings"
 // in the language of msgs.
@@ -7673,7 +8637,9 @@ func (msgs Messages) CalcCurrencyUGX() string {
 //
 // Calculator card: the full name of the currency USD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyUSD() string { return In(i18n.Locale()).CalcCurrencyUSD() }
+func CalcCurrencyUSD() string {
+	return Catalog.Say("calcCurrencyUSD", nil)
+}
 
 // CalcCurrencyUSD says "US dollars"
 // in the language of msgs.
@@ -7689,7 +8655,9 @@ func (msgs Messages) CalcCurrencyUSD() string {
 //
 // Calculator card: the full name of the currency UYU, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyUYU() string { return In(i18n.Locale()).CalcCurrencyUYU() }
+func CalcCurrencyUYU() string {
+	return Catalog.Say("calcCurrencyUYU", nil)
+}
 
 // CalcCurrencyUYU says "Uruguayan pesos"
 // in the language of msgs.
@@ -7705,7 +8673,9 @@ func (msgs Messages) CalcCurrencyUYU() string {
 //
 // Calculator card: the full name of the currency UZS, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyUZS() string { return In(i18n.Locale()).CalcCurrencyUZS() }
+func CalcCurrencyUZS() string {
+	return Catalog.Say("calcCurrencyUZS", nil)
+}
 
 // CalcCurrencyUZS says "Uzbekistani som"
 // in the language of msgs.
@@ -7721,7 +8691,9 @@ func (msgs Messages) CalcCurrencyUZS() string {
 //
 // Calculator card: the full name of the currency VES, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyVES() string { return In(i18n.Locale()).CalcCurrencyVES() }
+func CalcCurrencyVES() string {
+	return Catalog.Say("calcCurrencyVES", nil)
+}
 
 // CalcCurrencyVES says "Venezuelan bolívars"
 // in the language of msgs.
@@ -7737,7 +8709,9 @@ func (msgs Messages) CalcCurrencyVES() string {
 //
 // Calculator card: the full name of the currency VND, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyVND() string { return In(i18n.Locale()).CalcCurrencyVND() }
+func CalcCurrencyVND() string {
+	return Catalog.Say("calcCurrencyVND", nil)
+}
 
 // CalcCurrencyVND says "Vietnamese dong"
 // in the language of msgs.
@@ -7753,7 +8727,9 @@ func (msgs Messages) CalcCurrencyVND() string {
 //
 // Calculator card: the full name of the currency VUV, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyVUV() string { return In(i18n.Locale()).CalcCurrencyVUV() }
+func CalcCurrencyVUV() string {
+	return Catalog.Say("calcCurrencyVUV", nil)
+}
 
 // CalcCurrencyVUV says "Vanuatu vatus"
 // in the language of msgs.
@@ -7769,7 +8745,9 @@ func (msgs Messages) CalcCurrencyVUV() string {
 //
 // Calculator card: the full name of the currency WST, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyWST() string { return In(i18n.Locale()).CalcCurrencyWST() }
+func CalcCurrencyWST() string {
+	return Catalog.Say("calcCurrencyWST", nil)
+}
 
 // CalcCurrencyWST says "Samoan tala"
 // in the language of msgs.
@@ -7785,7 +8763,9 @@ func (msgs Messages) CalcCurrencyWST() string {
 //
 // Calculator card: the full name of the currency XAF, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyXAF() string { return In(i18n.Locale()).CalcCurrencyXAF() }
+func CalcCurrencyXAF() string {
+	return Catalog.Say("calcCurrencyXAF", nil)
+}
 
 // CalcCurrencyXAF says "Central African CFA francs"
 // in the language of msgs.
@@ -7801,7 +8781,9 @@ func (msgs Messages) CalcCurrencyXAF() string {
 //
 // Calculator card: the full name of the currency XCD, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyXCD() string { return In(i18n.Locale()).CalcCurrencyXCD() }
+func CalcCurrencyXCD() string {
+	return Catalog.Say("calcCurrencyXCD", nil)
+}
 
 // CalcCurrencyXCD says "East Caribbean dollars"
 // in the language of msgs.
@@ -7817,7 +8799,9 @@ func (msgs Messages) CalcCurrencyXCD() string {
 //
 // Calculator card: the full name of the currency XOF, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyXOF() string { return In(i18n.Locale()).CalcCurrencyXOF() }
+func CalcCurrencyXOF() string {
+	return Catalog.Say("calcCurrencyXOF", nil)
+}
 
 // CalcCurrencyXOF says "West African CFA francs"
 // in the language of msgs.
@@ -7833,7 +8817,9 @@ func (msgs Messages) CalcCurrencyXOF() string {
 //
 // Calculator card: the full name of the currency XPF, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyXPF() string { return In(i18n.Locale()).CalcCurrencyXPF() }
+func CalcCurrencyXPF() string {
+	return Catalog.Say("calcCurrencyXPF", nil)
+}
 
 // CalcCurrencyXPF says "CFP francs"
 // in the language of msgs.
@@ -7849,7 +8835,9 @@ func (msgs Messages) CalcCurrencyXPF() string {
 //
 // Calculator card: the full name of the currency YER, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyYER() string { return In(i18n.Locale()).CalcCurrencyYER() }
+func CalcCurrencyYER() string {
+	return Catalog.Say("calcCurrencyYER", nil)
+}
 
 // CalcCurrencyYER says "Yemeni rials"
 // in the language of msgs.
@@ -7865,7 +8853,9 @@ func (msgs Messages) CalcCurrencyYER() string {
 //
 // Calculator card: the full name of the currency ZAR, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyZAR() string { return In(i18n.Locale()).CalcCurrencyZAR() }
+func CalcCurrencyZAR() string {
+	return Catalog.Say("calcCurrencyZAR", nil)
+}
 
 // CalcCurrencyZAR says "South African rand"
 // in the language of msgs.
@@ -7881,7 +8871,9 @@ func (msgs Messages) CalcCurrencyZAR() string {
 //
 // Calculator card: the full name of the currency ZMW, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyZMW() string { return In(i18n.Locale()).CalcCurrencyZMW() }
+func CalcCurrencyZMW() string {
+	return Catalog.Say("calcCurrencyZMW", nil)
+}
 
 // CalcCurrencyZMW says "Zambian kwachas"
 // in the language of msgs.
@@ -7897,7 +8889,9 @@ func (msgs Messages) CalcCurrencyZMW() string {
 //
 // Calculator card: the full name of the currency ZWG, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyZWG() string { return In(i18n.Locale()).CalcCurrencyZWG() }
+func CalcCurrencyZWG() string {
+	return Catalog.Say("calcCurrencyZWG", nil)
+}
 
 // CalcCurrencyZWG says "Zimbabwean gold"
 // in the language of msgs.
@@ -7913,7 +8907,9 @@ func (msgs Messages) CalcCurrencyZWG() string {
 //
 // Calculator card: the full name of the currency ZWL, in its notes and for
 // the screen reader (copy.md 7.1).
-func CalcCurrencyZWL() string { return In(i18n.Locale()).CalcCurrencyZWL() }
+func CalcCurrencyZWL() string {
+	return Catalog.Say("calcCurrencyZWL", nil)
+}
 
 // CalcCurrencyZWL says "Zimbabwean dollars (2009)"
 // in the language of msgs.
@@ -7928,7 +8924,9 @@ func (msgs Messages) CalcCurrencyZWL() string {
 // in the language the app shows.
 //
 // Cmd-K menu: give the app or preset a shortcut (copy.md 11.1).
-func ActionSetShortcut() string { return In(i18n.Locale()).ActionSetShortcut() }
+func ActionSetShortcut() string {
+	return Catalog.Say("actionSetShortcut", nil)
+}
 
 // ActionSetShortcut says "Set Shortcut…"
 // in the language of msgs.
@@ -7942,7 +8940,9 @@ func (msgs Messages) ActionSetShortcut() string {
 // in the language the app shows.
 //
 // Cmd-K menu: when the app or preset has a shortcut (copy.md 11.1).
-func ActionChangeShortcut() string { return In(i18n.Locale()).ActionChangeShortcut() }
+func ActionChangeShortcut() string {
+	return Catalog.Say("actionChangeShortcut", nil)
+}
 
 // ActionChangeShortcut says "Change Shortcut…"
 // in the language of msgs.
@@ -7956,7 +8956,9 @@ func (msgs Messages) ActionChangeShortcut() string {
 // in the language the app shows.
 //
 // Cmd-K menu: removes its shortcut at once (copy.md 11.1).
-func ActionRemoveShortcut() string { return In(i18n.Locale()).ActionRemoveShortcut() }
+func ActionRemoveShortcut() string {
+	return Catalog.Say("actionRemoveShortcut", nil)
+}
 
 // ActionRemoveShortcut says "Remove Shortcut"
 // in the language of msgs.
@@ -7970,7 +8972,9 @@ func (msgs Messages) ActionRemoveShortcut() string {
 // in the language the app shows.
 //
 // Search panel: title of the shortcut recorder card (copy.md 11.2).
-func HotkeyRecordTitle(name string) string { return In(i18n.Locale()).HotkeyRecordTitle(name) }
+func HotkeyRecordTitle(name string) string {
+	return Catalog.Say("hotkeyRecordTitle", map[string]any{"name": name})
+}
 
 // HotkeyRecordTitle says "Shortcut for “{name}”"
 // in the language of msgs.
@@ -7984,7 +8988,9 @@ func (msgs Messages) HotkeyRecordTitle(name string) string {
 // in the language the app shows.
 //
 // Shortcut recorder: only Shift or a plain key pressed (copy.md 11.2).
-func HotkeyNeedsModifier() string { return In(i18n.Locale()).HotkeyNeedsModifier() }
+func HotkeyNeedsModifier() string {
+	return Catalog.Say("hotkeyNeedsModifier", nil)
+}
 
 // HotkeyNeedsModifier says "Include ⌘, ⌥ or ⌃, or use F1–F19 on its own."
 // in the language of msgs.
@@ -7999,7 +9005,9 @@ func (msgs Messages) HotkeyNeedsModifier() string {
 //
 // Shortcut recorder of an app or preset: the system refused it (copy.md
 // 11.2).
-func HotkeyInUse() string { return In(i18n.Locale()).HotkeyInUse() }
+func HotkeyInUse() string {
+	return Catalog.Say("hotkeyInUse", nil)
+}
 
 // HotkeyInUse says "Another app already uses this shortcut. If you set it in another launcher, remove it there first."
 // in the language of msgs.
@@ -8014,7 +9022,9 @@ func (msgs Messages) HotkeyInUse() string {
 // in the language the app shows.
 //
 // Search panel notice after a shortcut was recorded (copy.md 11.2).
-func HotkeySetTo(shortcut string) string { return In(i18n.Locale()).HotkeySetTo(shortcut) }
+func HotkeySetTo(shortcut string) string {
+	return Catalog.Say("hotkeySetTo", map[string]any{"shortcut": shortcut})
+}
 
 // HotkeySetTo says "Shortcut set to {shortcut}"
 // in the language of msgs.
@@ -8028,7 +9038,9 @@ func (msgs Messages) HotkeySetTo(shortcut string) string {
 // in the language the app shows.
 //
 // Search panel notice after Remove Shortcut (copy.md 11.2).
-func HotkeyRemoved() string { return In(i18n.Locale()).HotkeyRemoved() }
+func HotkeyRemoved() string {
+	return Catalog.Say("hotkeyRemoved", nil)
+}
 
 // HotkeyRemoved says "Shortcut removed"
 // in the language of msgs.
@@ -8043,7 +9055,9 @@ func (msgs Messages) HotkeyRemoved() string {
 //
 // Screen reader: after a row's label when it has a shortcut; keys are
 // English key names (copy.md 11.4).
-func HotkeySpoken(keys string) string { return In(i18n.Locale()).HotkeySpoken(keys) }
+func HotkeySpoken(keys string) string {
+	return Catalog.Say("hotkeySpoken", map[string]any{"keys": keys})
+}
 
 // HotkeySpoken says "shortcut {keys}"
 // in the language of msgs.
@@ -8058,7 +9072,9 @@ func (msgs Messages) HotkeySpoken(keys string) string {
 // in the language the app shows.
 //
 // Settings › Search & Shortcuts: line over the list (copy.md 19.1).
-func HotkeysIntro() string { return In(i18n.Locale()).HotkeysIntro() }
+func HotkeysIntro() string {
+	return Catalog.Say("hotkeysIntro", nil)
+}
 
 // HotkeysIntro says "Give anything a shortcut, or hide what you don’t need from search. Hidden items still work with their shortcuts."
 // in the language of msgs.
@@ -8072,7 +9088,9 @@ func (msgs Messages) HotkeysIntro() string {
 // in the language the app shows.
 //
 // Settings › Shortcuts: placeholder of the search field (copy.md 11.3).
-func HotkeysSearch() string { return In(i18n.Locale()).HotkeysSearch() }
+func HotkeysSearch() string {
+	return Catalog.Say("hotkeysSearch", nil)
+}
 
 // HotkeysSearch says "Search apps or presets"
 // in the language of msgs.
@@ -8086,7 +9104,9 @@ func (msgs Messages) HotkeysSearch() string {
 // in the language the app shows.
 //
 // Settings › Shortcuts: filter (copy.md 11.3).
-func HotkeysFilterAll() string { return In(i18n.Locale()).HotkeysFilterAll() }
+func HotkeysFilterAll() string {
+	return Catalog.Say("hotkeysFilterAll", nil)
+}
 
 // HotkeysFilterAll says "All"
 // in the language of msgs.
@@ -8100,7 +9120,9 @@ func (msgs Messages) HotkeysFilterAll() string {
 // in the language the app shows.
 //
 // Settings › Shortcuts: filter, the rows with a shortcut (copy.md 11.3).
-func HotkeysFilterSet() string { return In(i18n.Locale()).HotkeysFilterSet() }
+func HotkeysFilterSet() string {
+	return Catalog.Say("hotkeysFilterSet", nil)
+}
 
 // HotkeysFilterSet says "With Shortcut"
 // in the language of msgs.
@@ -8114,7 +9136,9 @@ func (msgs Messages) HotkeysFilterSet() string {
 // in the language the app shows.
 //
 // Settings › Shortcuts: screen reader name of the filter.
-func HotkeysFilter() string { return In(i18n.Locale()).HotkeysFilter() }
+func HotkeysFilter() string {
+	return Catalog.Say("hotkeysFilter", nil)
+}
 
 // HotkeysFilter says "Show"
 // in the language of msgs.
@@ -8129,7 +9153,9 @@ func (msgs Messages) HotkeysFilter() string {
 //
 // Settings › Shortcuts: grey text in the recorder of a row without one
 // (copy.md 11.3).
-func HotkeysSetShortcut() string { return In(i18n.Locale()).HotkeysSetShortcut() }
+func HotkeysSetShortcut() string {
+	return Catalog.Say("hotkeysSetShortcut", nil)
+}
 
 // HotkeysSetShortcut says "Set Shortcut"
 // in the language of msgs.
@@ -8145,7 +9171,9 @@ func (msgs Messages) HotkeysSetShortcut() string {
 //
 // Settings › Shortcuts: the × in a recorder, for the screen reader
 // (copy.md 11.3).
-func HotkeysRemoveFor(name string) string { return In(i18n.Locale()).HotkeysRemoveFor(name) }
+func HotkeysRemoveFor(name string) string {
+	return Catalog.Say("hotkeysRemoveFor", map[string]any{"name": name})
+}
 
 // HotkeysRemoveFor says "Remove shortcut for “{name}”"
 // in the language of msgs.
@@ -8160,7 +9188,9 @@ func (msgs Messages) HotkeysRemoveFor(name string) string {
 // in the language the app shows.
 //
 // Settings › Shortcuts: nothing matches the search (copy.md 11.3).
-func HotkeysNoMatch() string { return In(i18n.Locale()).HotkeysNoMatch() }
+func HotkeysNoMatch() string {
+	return Catalog.Say("hotkeysNoMatch", nil)
+}
 
 // HotkeysNoMatch says "No matches"
 // in the language of msgs.
@@ -8175,7 +9205,9 @@ func (msgs Messages) HotkeysNoMatch() string {
 //
 // Settings › Shortcuts, With Shortcut filter: nothing but Gocast's own
 // has one (copy.md 15.7).
-func HotkeysNoneSet() string { return In(i18n.Locale()).HotkeysNoneSet() }
+func HotkeysNoneSet() string {
+	return Catalog.Say("hotkeysNoneSet", nil)
+}
 
 // HotkeysNoneSet says "No shortcuts yet. In All, click the right side of any row to set one."
 // in the language of msgs.
@@ -8191,7 +9223,9 @@ func (msgs Messages) HotkeysNoneSet() string {
 //
 // Settings › Shortcuts: an app with a shortcut that is not installed
 // (copy.md 11.3).
-func HotkeysAppMissing() string { return In(i18n.Locale()).HotkeysAppMissing() }
+func HotkeysAppMissing() string {
+	return Catalog.Say("hotkeysAppMissing", nil)
+}
 
 // HotkeysAppMissing says "Can’t find this app"
 // in the language of msgs.
@@ -8206,7 +9240,9 @@ func (msgs Messages) HotkeysAppMissing() string {
 // in the language the app shows.
 //
 // Settings › Shortcuts: tooltip of a missing app's row (copy.md 11.3).
-func HotkeysAppMissingTip() string { return In(i18n.Locale()).HotkeysAppMissingTip() }
+func HotkeysAppMissingTip() string {
+	return Catalog.Say("hotkeysAppMissingTip", nil)
+}
 
 // HotkeysAppMissingTip says "The shortcut works again once the app is back."
 // in the language of msgs.
@@ -8221,7 +9257,9 @@ func (msgs Messages) HotkeysAppMissingTip() string {
 //
 // Settings › Shortcuts: moves the shortcut from the other item to this
 // row (copy.md 11.3).
-func HotkeysUseHere() string { return In(i18n.Locale()).HotkeysUseHere() }
+func HotkeysUseHere() string {
+	return Catalog.Say("hotkeysUseHere", nil)
+}
 
 // HotkeysUseHere says "Use Here"
 // in the language of msgs.
@@ -8237,7 +9275,9 @@ func (msgs Messages) HotkeysUseHere() string {
 //
 // Settings › Shortcuts: conflict with one of Gocast's own shortcuts
 // (copy.md 11.3).
-func HotkeysUsedByGocast(other string) string { return In(i18n.Locale()).HotkeysUsedByGocast(other) }
+func HotkeysUsedByGocast(other string) string {
+	return Catalog.Say("hotkeysUsedByGocast", map[string]any{"other": other})
+}
 
 // HotkeysUsedByGocast says "This shortcut is already used for “{other}”. Try a different one."
 // in the language of msgs.
@@ -8253,7 +9293,9 @@ func (msgs Messages) HotkeysUsedByGocast(other string) string {
 //
 // Screen reader: a row of Settings › Shortcuts without one (copy.md
 // 11.4).
-func HotkeysNoShortcut() string { return In(i18n.Locale()).HotkeysNoShortcut() }
+func HotkeysNoShortcut() string {
+	return Catalog.Say("hotkeysNoShortcut", nil)
+}
 
 // HotkeysNoShortcut says "no shortcut"
 // in the language of msgs.
@@ -8268,7 +9310,9 @@ func (msgs Messages) HotkeysNoShortcut() string {
 // in the language the app shows.
 //
 // Screen reader: a missing app's row (copy.md 11.4).
-func HotkeysAppMissingSpoken() string { return In(i18n.Locale()).HotkeysAppMissingSpoken() }
+func HotkeysAppMissingSpoken() string {
+	return Catalog.Say("hotkeysAppMissingSpoken", nil)
+}
 
 // HotkeysAppMissingSpoken says "can’t find this app"
 // in the language of msgs.
@@ -8282,7 +9326,9 @@ func (msgs Messages) HotkeysAppMissingSpoken() string {
 // in the language the app shows.
 //
 // Screen reader: a row recording (copy.md 11.4).
-func HotkeysRecordingSpoken() string { return In(i18n.Locale()).HotkeysRecordingSpoken() }
+func HotkeysRecordingSpoken() string {
+	return Catalog.Say("hotkeysRecordingSpoken", nil)
+}
 
 // HotkeysRecordingSpoken says "press the new shortcut"
 // in the language of msgs.
@@ -8296,7 +9342,9 @@ func (msgs Messages) HotkeysRecordingSpoken() string {
 // in the language the app shows.
 //
 // Screen reader: a row in conflict (copy.md 11.4).
-func HotkeysUsedForSpoken(other string) string { return In(i18n.Locale()).HotkeysUsedForSpoken(other) }
+func HotkeysUsedForSpoken(other string) string {
+	return Catalog.Say("hotkeysUsedForSpoken", map[string]any{"other": other})
+}
 
 // HotkeysUsedForSpoken says "this shortcut is already used for “{other}”"
 // in the language of msgs.
@@ -8311,7 +9359,9 @@ func (msgs Messages) HotkeysUsedForSpoken(other string) string {
 //
 // Settings › Search & Shortcuts: filter, the rows hidden in the search
 // (copy.md 19.1).
-func HotkeysFilterHidden() string { return In(i18n.Locale()).HotkeysFilterHidden() }
+func HotkeysFilterHidden() string {
+	return Catalog.Say("hotkeysFilterHidden", nil)
+}
 
 // HotkeysFilterHidden says "Hidden"
 // in the language of msgs.
@@ -8327,7 +9377,9 @@ func (msgs Messages) HotkeysFilterHidden() string {
 //
 // Settings › Search & Shortcuts: the group of Gocast's own items (copy.md
 // 19.2).
-func GroupGocast() string { return In(i18n.Locale()).GroupGocast() }
+func GroupGocast() string {
+	return Catalog.Say("groupGocast", nil)
+}
 
 // GroupGocast says "Gocast"
 // in the language of msgs.
@@ -8343,7 +9395,9 @@ func (msgs Messages) GroupGocast() string {
 //
 // Settings › Search & Shortcuts: the group of the system's and the
 // window's actions, Keep Awake too (copy.md 19.2).
-func GroupSystem() string { return In(i18n.Locale()).GroupSystem() }
+func GroupSystem() string {
+	return Catalog.Say("groupSystem", nil)
+}
 
 // GroupSystem says "System & Window"
 // in the language of msgs.
@@ -8359,7 +9413,9 @@ func (msgs Messages) GroupSystem() string {
 //
 // Settings › Search & Shortcuts: the group of the terminal presets
 // (copy.md 19.2).
-func GroupPresets() string { return In(i18n.Locale()).GroupPresets() }
+func GroupPresets() string {
+	return Catalog.Say("groupPresets", nil)
+}
 
 // GroupPresets says "Presets"
 // in the language of msgs.
@@ -8375,7 +9431,9 @@ func (msgs Messages) GroupPresets() string {
 //
 // Settings › Search & Shortcuts: the group of the apps in
 // /System/Applications (copy.md 19.2).
-func GroupSystemApps() string { return In(i18n.Locale()).GroupSystemApps() }
+func GroupSystemApps() string {
+	return Catalog.Say("groupSystemApps", nil)
+}
 
 // GroupSystemApps says "System Apps"
 // in the language of msgs.
@@ -8391,7 +9449,9 @@ func (msgs Messages) GroupSystemApps() string {
 //
 // Settings › Search & Shortcuts: the group of the other apps (copy.md
 // 19.2).
-func GroupOtherApps() string { return In(i18n.Locale()).GroupOtherApps() }
+func GroupOtherApps() string {
+	return Catalog.Say("groupOtherApps", nil)
+}
 
 // GroupOtherApps says "Other Apps"
 // in the language of msgs.
@@ -8407,7 +9467,9 @@ func (msgs Messages) GroupOtherApps() string {
 //
 // Settings › Search & Shortcuts: after a group's count, while some of its
 // rows are hidden (copy.md 19.2).
-func GroupHiddenCount(m int) string { return In(i18n.Locale()).GroupHiddenCount(m) }
+func GroupHiddenCount(m int) string {
+	return Catalog.Say("groupHiddenCount", map[string]any{"m": m})
+}
 
 // GroupHiddenCount says "{m} hidden"
 // in the language of msgs.
@@ -8423,7 +9485,9 @@ func (msgs Messages) GroupHiddenCount(m int) string {
 //
 // Settings › Search & Shortcuts: tooltip of a group's switch (copy.md
 // 19.2).
-func GroupShowTip() string { return In(i18n.Locale()).GroupShowTip() }
+func GroupShowTip() string {
+	return Catalog.Say("groupShowTip", nil)
+}
 
 // GroupShowTip says "Show this group in search"
 // in the language of msgs.
@@ -8439,7 +9503,9 @@ func (msgs Messages) GroupShowTip() string {
 //
 // Settings › Search & Shortcuts: tooltip of a row's switch (copy.md
 // 19.3).
-func RowShowTip() string { return In(i18n.Locale()).RowShowTip() }
+func RowShowTip() string {
+	return Catalog.Say("rowShowTip", nil)
+}
 
 // RowShowTip says "Show in search"
 // in the language of msgs.
@@ -8455,7 +9521,9 @@ func (msgs Messages) RowShowTip() string {
 //
 // Settings › Search & Shortcuts: the filter Hidden with no rows (copy.md
 // 19.4).
-func HiddenEmpty() string { return In(i18n.Locale()).HiddenEmpty() }
+func HiddenEmpty() string {
+	return Catalog.Say("hiddenEmpty", nil)
+}
 
 // HiddenEmpty says "Nothing is hidden. Turn off the switch on any row to keep it out of search."
 // in the language of msgs.
@@ -8470,7 +9538,9 @@ func (msgs Messages) HiddenEmpty() string {
 // in the language the app shows.
 //
 // Screen reader: a group's title row, its name and count (copy.md 19.5).
-func GroupSpoken(group string, n int) string { return In(i18n.Locale()).GroupSpoken(group, n) }
+func GroupSpoken(group string, n int) string {
+	return Catalog.Say("groupSpoken", map[string]any{"group": group, "n": n})
+}
 
 // GroupSpoken says "{group}, {n, plural, one {# item} other {# items}}"
 // in the language of msgs.
@@ -8484,7 +9554,9 @@ func (msgs Messages) GroupSpoken(group string, n int) string {
 // in the language the app shows.
 //
 // Screen reader: a group's title row, expanded (copy.md 19.5).
-func GroupExpanded() string { return In(i18n.Locale()).GroupExpanded() }
+func GroupExpanded() string {
+	return Catalog.Say("groupExpanded", nil)
+}
 
 // GroupExpanded says "expanded"
 // in the language of msgs.
@@ -8498,7 +9570,9 @@ func (msgs Messages) GroupExpanded() string {
 // in the language the app shows.
 //
 // Screen reader: a group's title row, collapsed (copy.md 19.5).
-func GroupCollapsed() string { return In(i18n.Locale()).GroupCollapsed() }
+func GroupCollapsed() string {
+	return Catalog.Say("groupCollapsed", nil)
+}
 
 // GroupCollapsed says "collapsed"
 // in the language of msgs.
@@ -8513,7 +9587,9 @@ func (msgs Messages) GroupCollapsed() string {
 //
 // Screen reader: a group's switch; the system adds "switch, on/off"
 // (copy.md 19.5).
-func GroupSwitchSpoken(group string) string { return In(i18n.Locale()).GroupSwitchSpoken(group) }
+func GroupSwitchSpoken(group string) string {
+	return Catalog.Say("groupSwitchSpoken", map[string]any{"group": group})
+}
 
 // GroupSwitchSpoken says "Show “{group}” in search"
 // in the language of msgs.
@@ -8529,7 +9605,9 @@ func (msgs Messages) GroupSwitchSpoken(group string) string {
 //
 // Screen reader: a row's switch; the system adds "switch, on/off" (copy.md
 // 19.5).
-func RowSwitchSpoken(name string) string { return In(i18n.Locale()).RowSwitchSpoken(name) }
+func RowSwitchSpoken(name string) string {
+	return Catalog.Say("rowSwitchSpoken", map[string]any{"name": name})
+}
 
 // RowSwitchSpoken says "Show “{name}” in search"
 // in the language of msgs.
@@ -8544,7 +9622,9 @@ func (msgs Messages) RowSwitchSpoken(name string) string {
 // in the language the app shows.
 //
 // Screen reader: after a row hidden in the search (copy.md 19.5).
-func RowHiddenSpoken() string { return In(i18n.Locale()).RowHiddenSpoken() }
+func RowHiddenSpoken() string {
+	return Catalog.Say("rowHiddenSpoken", nil)
+}
 
 // RowHiddenSpoken says "hidden from search"
 // in the language of msgs.
@@ -8560,7 +9640,9 @@ func (msgs Messages) RowHiddenSpoken() string {
 // Search panel, Cmd-K menu: the last of the usual items (an app's
 // Uninstall… alone after it), hides the row's item in the search (copy.md
 // 19.6).
-func ActionHideFromSearch() string { return In(i18n.Locale()).ActionHideFromSearch() }
+func ActionHideFromSearch() string {
+	return Catalog.Say("actionHideFromSearch", nil)
+}
 
 // ActionHideFromSearch says "Hide from Search"
 // in the language of msgs.
@@ -8577,7 +9659,9 @@ func (msgs Messages) ActionHideFromSearch() string {
 //
 // Search panel: the notice after Hide from Search, for 6 seconds (copy.md
 // 19.6).
-func HiddenFromSearchNotice() string { return In(i18n.Locale()).HiddenFromSearchNotice() }
+func HiddenFromSearchNotice() string {
+	return Catalog.Say("hiddenFromSearchNotice", nil)
+}
 
 // HiddenFromSearchNotice says "Hidden from search. Undo in Settings."
 // in the language of msgs.
@@ -8593,7 +9677,9 @@ func (msgs Messages) HiddenFromSearchNotice() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActLockScreen() string { return In(i18n.Locale()).ActLockScreen() }
+func ActLockScreen() string {
+	return Catalog.Say("actLockScreen", nil)
+}
 
 // ActLockScreen says "Lock Screen"
 // in the language of msgs.
@@ -8609,7 +9695,9 @@ func (msgs Messages) ActLockScreen() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActSleep() string { return In(i18n.Locale()).ActSleep() }
+func ActSleep() string {
+	return Catalog.Say("actSleep", nil)
+}
 
 // ActSleep says "Sleep"
 // in the language of msgs.
@@ -8625,7 +9713,9 @@ func (msgs Messages) ActSleep() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActSleepDisplays() string { return In(i18n.Locale()).ActSleepDisplays() }
+func ActSleepDisplays() string {
+	return Catalog.Say("actSleepDisplays", nil)
+}
 
 // ActSleepDisplays says "Sleep Displays"
 // in the language of msgs.
@@ -8641,7 +9731,9 @@ func (msgs Messages) ActSleepDisplays() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActScreenSaver() string { return In(i18n.Locale()).ActScreenSaver() }
+func ActScreenSaver() string {
+	return Catalog.Say("actScreenSaver", nil)
+}
 
 // ActScreenSaver says "Start Screen Saver"
 // in the language of msgs.
@@ -8657,7 +9749,9 @@ func (msgs Messages) ActScreenSaver() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActRestart() string { return In(i18n.Locale()).ActRestart() }
+func ActRestart() string {
+	return Catalog.Say("actRestart", nil)
+}
 
 // ActRestart says "Restart"
 // in the language of msgs.
@@ -8673,7 +9767,9 @@ func (msgs Messages) ActRestart() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActShutDown() string { return In(i18n.Locale()).ActShutDown() }
+func ActShutDown() string {
+	return Catalog.Say("actShutDown", nil)
+}
 
 // ActShutDown says "Shut Down"
 // in the language of msgs.
@@ -8689,7 +9785,9 @@ func (msgs Messages) ActShutDown() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActLogOut() string { return In(i18n.Locale()).ActLogOut() }
+func ActLogOut() string {
+	return Catalog.Say("actLogOut", nil)
+}
 
 // ActLogOut says "Log Out"
 // in the language of msgs.
@@ -8705,7 +9803,9 @@ func (msgs Messages) ActLogOut() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActToggleMute() string { return In(i18n.Locale()).ActToggleMute() }
+func ActToggleMute() string {
+	return Catalog.Say("actToggleMute", nil)
+}
 
 // ActToggleMute says "Toggle Mute"
 // in the language of msgs.
@@ -8721,7 +9821,9 @@ func (msgs Messages) ActToggleMute() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActVolumeUp() string { return In(i18n.Locale()).ActVolumeUp() }
+func ActVolumeUp() string {
+	return Catalog.Say("actVolumeUp", nil)
+}
 
 // ActVolumeUp says "Volume Up"
 // in the language of msgs.
@@ -8737,7 +9839,9 @@ func (msgs Messages) ActVolumeUp() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActVolumeDown() string { return In(i18n.Locale()).ActVolumeDown() }
+func ActVolumeDown() string {
+	return Catalog.Say("actVolumeDown", nil)
+}
 
 // ActVolumeDown says "Volume Down"
 // in the language of msgs.
@@ -8753,7 +9857,9 @@ func (msgs Messages) ActVolumeDown() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActToggleAppearance() string { return In(i18n.Locale()).ActToggleAppearance() }
+func ActToggleAppearance() string {
+	return Catalog.Say("actToggleAppearance", nil)
+}
 
 // ActToggleAppearance says "Toggle Appearance"
 // in the language of msgs.
@@ -8769,7 +9875,9 @@ func (msgs Messages) ActToggleAppearance() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActShowDesktop() string { return In(i18n.Locale()).ActShowDesktop() }
+func ActShowDesktop() string {
+	return Catalog.Say("actShowDesktop", nil)
+}
 
 // ActShowDesktop says "Show Desktop"
 // in the language of msgs.
@@ -8785,7 +9893,9 @@ func (msgs Messages) ActShowDesktop() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActHideOthers() string { return In(i18n.Locale()).ActHideOthers() }
+func ActHideOthers() string {
+	return Catalog.Say("actHideOthers", nil)
+}
 
 // ActHideOthers says "Hide Other Apps"
 // in the language of msgs.
@@ -8801,7 +9911,9 @@ func (msgs Messages) ActHideOthers() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActUnhideAll() string { return In(i18n.Locale()).ActUnhideAll() }
+func ActUnhideAll() string {
+	return Catalog.Say("actUnhideAll", nil)
+}
 
 // ActUnhideAll says "Show All Hidden Apps"
 // in the language of msgs.
@@ -8817,7 +9929,9 @@ func (msgs Messages) ActUnhideAll() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActQuitAll() string { return In(i18n.Locale()).ActQuitAll() }
+func ActQuitAll() string {
+	return Catalog.Say("actQuitAll", nil)
+}
 
 // ActQuitAll says "Quit All Apps"
 // in the language of msgs.
@@ -8833,7 +9947,9 @@ func (msgs Messages) ActQuitAll() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActOpenTrash() string { return In(i18n.Locale()).ActOpenTrash() }
+func ActOpenTrash() string {
+	return Catalog.Say("actOpenTrash", nil)
+}
 
 // ActOpenTrash says "Open Trash"
 // in the language of msgs.
@@ -8849,7 +9965,9 @@ func (msgs Messages) ActOpenTrash() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActEmptyTrash() string { return In(i18n.Locale()).ActEmptyTrash() }
+func ActEmptyTrash() string {
+	return Catalog.Say("actEmptyTrash", nil)
+}
 
 // ActEmptyTrash says "Empty Trash"
 // in the language of msgs.
@@ -8865,7 +9983,9 @@ func (msgs Messages) ActEmptyTrash() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActEjectAll() string { return In(i18n.Locale()).ActEjectAll() }
+func ActEjectAll() string {
+	return Catalog.Say("actEjectAll", nil)
+}
 
 // ActEjectAll says "Eject All Disks"
 // in the language of msgs.
@@ -8881,7 +10001,9 @@ func (msgs Messages) ActEjectAll() string {
 //
 // The name of a system action, in search and Settings › Shortcuts
 // (copy.md 15).
-func ActToggleHiddenFiles() string { return In(i18n.Locale()).ActToggleHiddenFiles() }
+func ActToggleHiddenFiles() string {
+	return Catalog.Say("actToggleHiddenFiles", nil)
+}
 
 // ActToggleHiddenFiles says "Toggle Hidden Files"
 // in the language of msgs.
@@ -8897,7 +10019,9 @@ func (msgs Messages) ActToggleHiddenFiles() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinLeftHalf() string { return In(i18n.Locale()).WinLeftHalf() }
+func WinLeftHalf() string {
+	return Catalog.Say("winLeftHalf", nil)
+}
 
 // WinLeftHalf says "Left Half"
 // in the language of msgs.
@@ -8913,7 +10037,9 @@ func (msgs Messages) WinLeftHalf() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinRightHalf() string { return In(i18n.Locale()).WinRightHalf() }
+func WinRightHalf() string {
+	return Catalog.Say("winRightHalf", nil)
+}
 
 // WinRightHalf says "Right Half"
 // in the language of msgs.
@@ -8929,7 +10055,9 @@ func (msgs Messages) WinRightHalf() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinTopHalf() string { return In(i18n.Locale()).WinTopHalf() }
+func WinTopHalf() string {
+	return Catalog.Say("winTopHalf", nil)
+}
 
 // WinTopHalf says "Top Half"
 // in the language of msgs.
@@ -8945,7 +10073,9 @@ func (msgs Messages) WinTopHalf() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinBottomHalf() string { return In(i18n.Locale()).WinBottomHalf() }
+func WinBottomHalf() string {
+	return Catalog.Say("winBottomHalf", nil)
+}
 
 // WinBottomHalf says "Bottom Half"
 // in the language of msgs.
@@ -8961,7 +10091,9 @@ func (msgs Messages) WinBottomHalf() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinTopLeft() string { return In(i18n.Locale()).WinTopLeft() }
+func WinTopLeft() string {
+	return Catalog.Say("winTopLeft", nil)
+}
 
 // WinTopLeft says "Top Left Quarter"
 // in the language of msgs.
@@ -8977,7 +10109,9 @@ func (msgs Messages) WinTopLeft() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinTopRight() string { return In(i18n.Locale()).WinTopRight() }
+func WinTopRight() string {
+	return Catalog.Say("winTopRight", nil)
+}
 
 // WinTopRight says "Top Right Quarter"
 // in the language of msgs.
@@ -8993,7 +10127,9 @@ func (msgs Messages) WinTopRight() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinBottomLeft() string { return In(i18n.Locale()).WinBottomLeft() }
+func WinBottomLeft() string {
+	return Catalog.Say("winBottomLeft", nil)
+}
 
 // WinBottomLeft says "Bottom Left Quarter"
 // in the language of msgs.
@@ -9009,7 +10145,9 @@ func (msgs Messages) WinBottomLeft() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinBottomRight() string { return In(i18n.Locale()).WinBottomRight() }
+func WinBottomRight() string {
+	return Catalog.Say("winBottomRight", nil)
+}
 
 // WinBottomRight says "Bottom Right Quarter"
 // in the language of msgs.
@@ -9025,7 +10163,9 @@ func (msgs Messages) WinBottomRight() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinLeftThird() string { return In(i18n.Locale()).WinLeftThird() }
+func WinLeftThird() string {
+	return Catalog.Say("winLeftThird", nil)
+}
 
 // WinLeftThird says "Left Third"
 // in the language of msgs.
@@ -9041,7 +10181,9 @@ func (msgs Messages) WinLeftThird() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinCenterThird() string { return In(i18n.Locale()).WinCenterThird() }
+func WinCenterThird() string {
+	return Catalog.Say("winCenterThird", nil)
+}
 
 // WinCenterThird says "Center Third"
 // in the language of msgs.
@@ -9057,7 +10199,9 @@ func (msgs Messages) WinCenterThird() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinRightThird() string { return In(i18n.Locale()).WinRightThird() }
+func WinRightThird() string {
+	return Catalog.Say("winRightThird", nil)
+}
 
 // WinRightThird says "Right Third"
 // in the language of msgs.
@@ -9073,7 +10217,9 @@ func (msgs Messages) WinRightThird() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinLeftTwoThirds() string { return In(i18n.Locale()).WinLeftTwoThirds() }
+func WinLeftTwoThirds() string {
+	return Catalog.Say("winLeftTwoThirds", nil)
+}
 
 // WinLeftTwoThirds says "Left Two Thirds"
 // in the language of msgs.
@@ -9089,7 +10235,9 @@ func (msgs Messages) WinLeftTwoThirds() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinRightTwoThirds() string { return In(i18n.Locale()).WinRightTwoThirds() }
+func WinRightTwoThirds() string {
+	return Catalog.Say("winRightTwoThirds", nil)
+}
 
 // WinRightTwoThirds says "Right Two Thirds"
 // in the language of msgs.
@@ -9105,7 +10253,9 @@ func (msgs Messages) WinRightTwoThirds() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinMaximize() string { return In(i18n.Locale()).WinMaximize() }
+func WinMaximize() string {
+	return Catalog.Say("winMaximize", nil)
+}
 
 // WinMaximize says "Maximize"
 // in the language of msgs.
@@ -9121,7 +10271,9 @@ func (msgs Messages) WinMaximize() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinAlmostMaximize() string { return In(i18n.Locale()).WinAlmostMaximize() }
+func WinAlmostMaximize() string {
+	return Catalog.Say("winAlmostMaximize", nil)
+}
 
 // WinAlmostMaximize says "Almost Maximize"
 // in the language of msgs.
@@ -9137,7 +10289,9 @@ func (msgs Messages) WinAlmostMaximize() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinReasonableSize() string { return In(i18n.Locale()).WinReasonableSize() }
+func WinReasonableSize() string {
+	return Catalog.Say("winReasonableSize", nil)
+}
 
 // WinReasonableSize says "Reasonable Size"
 // in the language of msgs.
@@ -9153,7 +10307,9 @@ func (msgs Messages) WinReasonableSize() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinCenter() string { return In(i18n.Locale()).WinCenter() }
+func WinCenter() string {
+	return Catalog.Say("winCenter", nil)
+}
 
 // WinCenter says "Center"
 // in the language of msgs.
@@ -9169,7 +10325,9 @@ func (msgs Messages) WinCenter() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinMakeLarger() string { return In(i18n.Locale()).WinMakeLarger() }
+func WinMakeLarger() string {
+	return Catalog.Say("winMakeLarger", nil)
+}
 
 // WinMakeLarger says "Make Larger"
 // in the language of msgs.
@@ -9185,7 +10343,9 @@ func (msgs Messages) WinMakeLarger() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinMakeSmaller() string { return In(i18n.Locale()).WinMakeSmaller() }
+func WinMakeSmaller() string {
+	return Catalog.Say("winMakeSmaller", nil)
+}
 
 // WinMakeSmaller says "Make Smaller"
 // in the language of msgs.
@@ -9201,7 +10361,9 @@ func (msgs Messages) WinMakeSmaller() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinRestore() string { return In(i18n.Locale()).WinRestore() }
+func WinRestore() string {
+	return Catalog.Say("winRestore", nil)
+}
 
 // WinRestore says "Restore"
 // in the language of msgs.
@@ -9217,7 +10379,9 @@ func (msgs Messages) WinRestore() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinNextDisplay() string { return In(i18n.Locale()).WinNextDisplay() }
+func WinNextDisplay() string {
+	return Catalog.Say("winNextDisplay", nil)
+}
 
 // WinNextDisplay says "Move to Next Display"
 // in the language of msgs.
@@ -9233,7 +10397,9 @@ func (msgs Messages) WinNextDisplay() string {
 //
 // The name of a window action, in search and Settings › Shortcuts
 // (copy.md 15).
-func WinPreviousDisplay() string { return In(i18n.Locale()).WinPreviousDisplay() }
+func WinPreviousDisplay() string {
+	return Catalog.Say("winPreviousDisplay", nil)
+}
 
 // WinPreviousDisplay says "Move to Previous Display"
 // in the language of msgs.
@@ -9249,7 +10415,9 @@ func (msgs Messages) WinPreviousDisplay() string {
 //
 // The name of the system actions setting the volume to 0, 25, 50, 75 or
 // 100% (copy.md 15.1).
-func ActVolumeSet(n int) string { return In(i18n.Locale()).ActVolumeSet(n) }
+func ActVolumeSet(n int) string {
+	return Catalog.Say("actVolumeSet", map[string]any{"n": n})
+}
 
 // ActVolumeSet says "Set Volume to {n}%"
 // in the language of msgs.
@@ -9265,7 +10433,9 @@ func (msgs Messages) ActVolumeSet(n int) string {
 //
 // Tag at the right of a system action's row, and its type in Settings ›
 // Shortcuts (copy.md 15.0).
-func SearchTagSystem() string { return In(i18n.Locale()).SearchTagSystem() }
+func SearchTagSystem() string {
+	return Catalog.Say("searchTagSystem", nil)
+}
 
 // SearchTagSystem says "System"
 // in the language of msgs.
@@ -9281,7 +10451,9 @@ func (msgs Messages) SearchTagSystem() string {
 //
 // Tag at the right of a window action's row, and its type in Settings ›
 // Shortcuts (copy.md 15.0).
-func SearchTagWindow() string { return In(i18n.Locale()).SearchTagWindow() }
+func SearchTagWindow() string {
+	return Catalog.Say("searchTagWindow", nil)
+}
 
 // SearchTagWindow says "Window"
 // in the language of msgs.
@@ -9297,7 +10469,9 @@ func (msgs Messages) SearchTagWindow() string {
 //
 // Footer and Cmd-K: the primary action of the system and window actions
 // (copy.md 15.6).
-func FooterRun() string { return In(i18n.Locale()).FooterRun() }
+func FooterRun() string {
+	return Catalog.Say("footerRun", nil)
+}
 
 // FooterRun says "Run"
 // in the language of msgs.
@@ -9312,7 +10486,9 @@ func (msgs Messages) FooterRun() string {
 // in the language the app shows.
 //
 // Notice after the volume changed (copy.md 15.4).
-func NoticeVolume(n int) string { return In(i18n.Locale()).NoticeVolume(n) }
+func NoticeVolume(n int) string {
+	return Catalog.Say("noticeVolume", map[string]any{"n": n})
+}
 
 // NoticeVolume says "Volume {n}%"
 // in the language of msgs.
@@ -9326,7 +10502,9 @@ func (msgs Messages) NoticeVolume(n int) string {
 // in the language the app shows.
 //
 // Notice after Toggle Mute muted (copy.md 15.4).
-func NoticeMuted() string { return In(i18n.Locale()).NoticeMuted() }
+func NoticeMuted() string {
+	return Catalog.Say("noticeMuted", nil)
+}
 
 // NoticeMuted says "Muted"
 // in the language of msgs.
@@ -9340,7 +10518,9 @@ func (msgs Messages) NoticeMuted() string {
 // in the language the app shows.
 //
 // Notice after Toggle Mute unmuted (copy.md 15.4).
-func NoticeUnmuted() string { return In(i18n.Locale()).NoticeUnmuted() }
+func NoticeUnmuted() string {
+	return Catalog.Say("noticeUnmuted", nil)
+}
 
 // NoticeUnmuted says "Unmuted"
 // in the language of msgs.
@@ -9354,7 +10534,9 @@ func (msgs Messages) NoticeUnmuted() string {
 // in the language the app shows.
 //
 // Notice after Toggle Hidden Files showed them (copy.md 15.4).
-func NoticeHiddenShown() string { return In(i18n.Locale()).NoticeHiddenShown() }
+func NoticeHiddenShown() string {
+	return Catalog.Say("noticeHiddenShown", nil)
+}
 
 // NoticeHiddenShown says "Showing hidden files"
 // in the language of msgs.
@@ -9368,7 +10550,9 @@ func (msgs Messages) NoticeHiddenShown() string {
 // in the language the app shows.
 //
 // Notice after Toggle Hidden Files hid them (copy.md 15.4).
-func NoticeHiddenHidden() string { return In(i18n.Locale()).NoticeHiddenHidden() }
+func NoticeHiddenHidden() string {
+	return Catalog.Say("noticeHiddenHidden", nil)
+}
 
 // NoticeHiddenHidden says "Hidden files are hidden again"
 // in the language of msgs.
@@ -9382,7 +10566,9 @@ func (msgs Messages) NoticeHiddenHidden() string {
 // in the language the app shows.
 //
 // Notice of Empty Trash with nothing in the Trash (copy.md 15.4).
-func NoticeTrashEmpty() string { return In(i18n.Locale()).NoticeTrashEmpty() }
+func NoticeTrashEmpty() string {
+	return Catalog.Say("noticeTrashEmpty", nil)
+}
 
 // NoticeTrashEmpty says "The Trash is already empty"
 // in the language of msgs.
@@ -9396,7 +10582,9 @@ func (msgs Messages) NoticeTrashEmpty() string {
 // in the language the app shows.
 //
 // Notice of Eject All Disks with none (copy.md 15.4).
-func NoticeNoDisks() string { return In(i18n.Locale()).NoticeNoDisks() }
+func NoticeNoDisks() string {
+	return Catalog.Say("noticeNoDisks", nil)
+}
 
 // NoticeNoDisks says "No disks to eject"
 // in the language of msgs.
@@ -9410,7 +10598,9 @@ func (msgs Messages) NoticeNoDisks() string {
 // in the language the app shows.
 //
 // Notice of Eject All Disks when one is in use (copy.md 15.4).
-func NoticeDiskBusy(disk string) string { return In(i18n.Locale()).NoticeDiskBusy(disk) }
+func NoticeDiskBusy(disk string) string {
+	return Catalog.Say("noticeDiskBusy", map[string]any{"disk": disk})
+}
 
 // NoticeDiskBusy says "“{disk}” is in use and wasn’t ejected"
 // in the language of msgs.
@@ -9424,7 +10614,9 @@ func (msgs Messages) NoticeDiskBusy(disk string) string {
 // in the language the app shows.
 //
 // Notice of Eject All Disks: how many it ejected (copy.md 15.4).
-func NoticeEjected(n int) string { return In(i18n.Locale()).NoticeEjected(n) }
+func NoticeEjected(n int) string {
+	return Catalog.Say("noticeEjected", map[string]any{"n": n})
+}
 
 // NoticeEjected says "{n, plural, one {Ejected 1 disk} other {Ejected # disks}}"
 // in the language of msgs.
@@ -9438,7 +10630,9 @@ func (msgs Messages) NoticeEjected(n int) string {
 // in the language the app shows.
 //
 // Notice of a window action with no window in front (copy.md 15.4).
-func NoticeNoWindow() string { return In(i18n.Locale()).NoticeNoWindow() }
+func NoticeNoWindow() string {
+	return Catalog.Say("noticeNoWindow", nil)
+}
 
 // NoticeNoWindow says "No window to arrange"
 // in the language of msgs.
@@ -9452,7 +10646,9 @@ func (msgs Messages) NoticeNoWindow() string {
 // in the language the app shows.
 //
 // Notice of Move to Next/Previous Display with one display (copy.md 15.4).
-func NoticeOneDisplay() string { return In(i18n.Locale()).NoticeOneDisplay() }
+func NoticeOneDisplay() string {
+	return Catalog.Say("noticeOneDisplay", nil)
+}
 
 // NoticeOneDisplay says "Only one display is connected"
 // in the language of msgs.
@@ -9466,7 +10662,9 @@ func (msgs Messages) NoticeOneDisplay() string {
 // in the language the app shows.
 //
 // Notice of Restore on a window Gocast has not moved (copy.md 15.4).
-func NoticeNotMoved() string { return In(i18n.Locale()).NoticeNotMoved() }
+func NoticeNotMoved() string {
+	return Catalog.Say("noticeNotMoved", nil)
+}
 
 // NoticeNotMoved says "This window hasn’t been moved yet"
 // in the language of msgs.
@@ -9480,7 +10678,9 @@ func (msgs Messages) NoticeNotMoved() string {
 // in the language the app shows.
 //
 // Notice of a window action on a full-screen window (copy.md 15.4).
-func NoticeFullScreen() string { return In(i18n.Locale()).NoticeFullScreen() }
+func NoticeFullScreen() string {
+	return Catalog.Say("noticeFullScreen", nil)
+}
 
 // NoticeFullScreen says "Can’t arrange a full-screen window. Exit full screen first."
 // in the language of msgs.
@@ -9495,7 +10695,9 @@ func (msgs Messages) NoticeFullScreen() string {
 //
 // Notice when the user did not allow Gocast to control Finder or System
 // Events (copy.md 15.4).
-func NoticeNoAutomation(app string) string { return In(i18n.Locale()).NoticeNoAutomation(app) }
+func NoticeNoAutomation(app string) string {
+	return Catalog.Say("noticeNoAutomation", map[string]any{"app": app})
+}
 
 // NoticeNoAutomation says "Gocast isn’t allowed to control “{app}”"
 // in the language of msgs.
@@ -9510,7 +10712,9 @@ func (msgs Messages) NoticeNoAutomation(app string) string {
 // in the language the app shows.
 //
 // Title of the alert Restart asks first (copy.md 15.3).
-func ConfirmRestartTitle() string { return In(i18n.Locale()).ConfirmRestartTitle() }
+func ConfirmRestartTitle() string {
+	return Catalog.Say("confirmRestartTitle", nil)
+}
 
 // ConfirmRestartTitle says "Restart this Mac?"
 // in the language of msgs.
@@ -9524,7 +10728,9 @@ func (msgs Messages) ConfirmRestartTitle() string {
 // in the language the app shows.
 //
 // Title of the alert Shut Down asks first (copy.md 15.3).
-func ConfirmShutDownTitle() string { return In(i18n.Locale()).ConfirmShutDownTitle() }
+func ConfirmShutDownTitle() string {
+	return Catalog.Say("confirmShutDownTitle", nil)
+}
 
 // ConfirmShutDownTitle says "Shut down this Mac?"
 // in the language of msgs.
@@ -9538,7 +10744,9 @@ func (msgs Messages) ConfirmShutDownTitle() string {
 // in the language the app shows.
 //
 // Title of the alert Log Out asks first (copy.md 15.3).
-func ConfirmLogOutTitle() string { return In(i18n.Locale()).ConfirmLogOutTitle() }
+func ConfirmLogOutTitle() string {
+	return Catalog.Say("confirmLogOutTitle", nil)
+}
 
 // ConfirmLogOutTitle says "Log out?"
 // in the language of msgs.
@@ -9552,7 +10760,9 @@ func (msgs Messages) ConfirmLogOutTitle() string {
 // in the language the app shows.
 //
 // Title of the alert Quit All Apps asks first (copy.md 15.3).
-func ConfirmQuitAllTitle() string { return In(i18n.Locale()).ConfirmQuitAllTitle() }
+func ConfirmQuitAllTitle() string {
+	return Catalog.Say("confirmQuitAllTitle", nil)
+}
 
 // ConfirmQuitAllTitle says "Quit all apps?"
 // in the language of msgs.
@@ -9566,7 +10776,9 @@ func (msgs Messages) ConfirmQuitAllTitle() string {
 // in the language the app shows.
 //
 // Title of the alert Empty Trash asks first (copy.md 15.3).
-func ConfirmEmptyTrashTitle() string { return In(i18n.Locale()).ConfirmEmptyTrashTitle() }
+func ConfirmEmptyTrashTitle() string {
+	return Catalog.Say("confirmEmptyTrashTitle", nil)
+}
 
 // ConfirmEmptyTrashTitle says "Empty the Trash?"
 // in the language of msgs.
@@ -9580,7 +10792,9 @@ func (msgs Messages) ConfirmEmptyTrashTitle() string {
 // in the language the app shows.
 //
 // Alert of Restart and Shut Down, only when terminals run (copy.md 15.3).
-func ConfirmTerminalsStop() string { return In(i18n.Locale()).ConfirmTerminalsStop() }
+func ConfirmTerminalsStop() string {
+	return Catalog.Say("confirmTerminalsStop", nil)
+}
 
 // ConfirmTerminalsStop says "Commands running in the floating terminal will stop."
 // in the language of msgs.
@@ -9594,7 +10808,9 @@ func (msgs Messages) ConfirmTerminalsStop() string {
 // in the language the app shows.
 //
 // Alert of Log Out (copy.md 15.3).
-func ConfirmLogOutDetail() string { return In(i18n.Locale()).ConfirmLogOutDetail() }
+func ConfirmLogOutDetail() string {
+	return Catalog.Say("confirmLogOutDetail", nil)
+}
 
 // ConfirmLogOutDetail says "All apps will quit."
 // in the language of msgs.
@@ -9609,7 +10825,9 @@ func (msgs Messages) ConfirmLogOutDetail() string {
 //
 // Alert of Log Out, after its first sentence, when terminals run (copy.md
 // 15.3).
-func ConfirmLogOutTerminals() string { return In(i18n.Locale()).ConfirmLogOutTerminals() }
+func ConfirmLogOutTerminals() string {
+	return Catalog.Say("confirmLogOutTerminals", nil)
+}
 
 // ConfirmLogOutTerminals says "Commands running in the floating terminal will stop too."
 // in the language of msgs.
@@ -9624,7 +10842,9 @@ func (msgs Messages) ConfirmLogOutTerminals() string {
 // in the language the app shows.
 //
 // Alert of Quit All Apps (copy.md 15.3).
-func ConfirmQuitAllDetail() string { return In(i18n.Locale()).ConfirmQuitAllDetail() }
+func ConfirmQuitAllDetail() string {
+	return Catalog.Say("confirmQuitAllDetail", nil)
+}
 
 // ConfirmQuitAllDetail says "Gocast and Finder stay open. Apps with unsaved documents will ask you first."
 // in the language of msgs.
@@ -9638,7 +10858,9 @@ func (msgs Messages) ConfirmQuitAllDetail() string {
 // in the language the app shows.
 //
 // Alert of Empty Trash (copy.md 15.3).
-func ConfirmEmptyTrashDetail() string { return In(i18n.Locale()).ConfirmEmptyTrashDetail() }
+func ConfirmEmptyTrashDetail() string {
+	return Catalog.Say("confirmEmptyTrashDetail", nil)
+}
 
 // ConfirmEmptyTrashDetail says "Everything in it will be deleted for good. This can’t be undone."
 // in the language of msgs.
@@ -9652,7 +10874,9 @@ func (msgs Messages) ConfirmEmptyTrashDetail() string {
 // in the language the app shows.
 //
 // The button of the Restart alert (copy.md 15.3).
-func ConfirmRestart() string { return In(i18n.Locale()).ConfirmRestart() }
+func ConfirmRestart() string {
+	return Catalog.Say("confirmRestart", nil)
+}
 
 // ConfirmRestart says "Restart"
 // in the language of msgs.
@@ -9666,7 +10890,9 @@ func (msgs Messages) ConfirmRestart() string {
 // in the language the app shows.
 //
 // The button of the Shut Down alert (copy.md 15.3).
-func ConfirmShutDown() string { return In(i18n.Locale()).ConfirmShutDown() }
+func ConfirmShutDown() string {
+	return Catalog.Say("confirmShutDown", nil)
+}
 
 // ConfirmShutDown says "Shut Down"
 // in the language of msgs.
@@ -9680,7 +10906,9 @@ func (msgs Messages) ConfirmShutDown() string {
 // in the language the app shows.
 //
 // The button of the Log Out alert (copy.md 15.3).
-func ConfirmLogOut() string { return In(i18n.Locale()).ConfirmLogOut() }
+func ConfirmLogOut() string {
+	return Catalog.Say("confirmLogOut", nil)
+}
 
 // ConfirmLogOut says "Log Out"
 // in the language of msgs.
@@ -9694,7 +10922,9 @@ func (msgs Messages) ConfirmLogOut() string {
 // in the language the app shows.
 //
 // The button of the Quit All Apps alert (copy.md 15.3).
-func ConfirmQuitAll() string { return In(i18n.Locale()).ConfirmQuitAll() }
+func ConfirmQuitAll() string {
+	return Catalog.Say("confirmQuitAll", nil)
+}
 
 // ConfirmQuitAll says "Quit All"
 // in the language of msgs.
@@ -9708,7 +10938,9 @@ func (msgs Messages) ConfirmQuitAll() string {
 // in the language the app shows.
 //
 // The button of the Empty Trash alert (copy.md 15.3).
-func ConfirmEmptyTrash() string { return In(i18n.Locale()).ConfirmEmptyTrash() }
+func ConfirmEmptyTrash() string {
+	return Catalog.Say("confirmEmptyTrash", nil)
+}
 
 // ConfirmEmptyTrash says "Empty"
 // in the language of msgs.
@@ -9723,7 +10955,9 @@ func (msgs Messages) ConfirmEmptyTrash() string {
 //
 // Banner over the search panel the first time a window action runs without
 // Accessibility (copy.md 15.5).
-func WinAXTitle() string { return In(i18n.Locale()).WinAXTitle() }
+func WinAXTitle() string {
+	return Catalog.Say("winAXTitle", nil)
+}
 
 // WinAXTitle says "Allow Gocast to arrange windows"
 // in the language of msgs.
@@ -9738,7 +10972,9 @@ func (msgs Messages) WinAXTitle() string {
 // in the language the app shows.
 //
 // The window actions' Accessibility banner: description (copy.md 15.5).
-func WinAXBody() string { return In(i18n.Locale()).WinAXBody() }
+func WinAXBody() string {
+	return Catalog.Say("winAXBody", nil)
+}
 
 // WinAXBody says "Gocast moves other apps’ windows for you. macOS asks you to turn on Gocast in Accessibility first. It’s only used…"
 // in the language of msgs.
@@ -9752,7 +10988,9 @@ func (msgs Messages) WinAXBody() string {
 // in the language the app shows.
 //
 // The banner once Accessibility is allowed (copy.md 15.5).
-func WinAXReady() string { return In(i18n.Locale()).WinAXReady() }
+func WinAXReady() string {
+	return Catalog.Say("winAXReady", nil)
+}
 
 // WinAXReady says "Ready to arrange windows"
 // in the language of msgs.
@@ -9767,7 +11005,9 @@ func (msgs Messages) WinAXReady() string {
 //
 // Finder, as the notice that Gocast may not control it names it (copy.md
 // 15.4).
-func AppFinder() string { return In(i18n.Locale()).AppFinder() }
+func AppFinder() string {
+	return Catalog.Say("appFinder", nil)
+}
 
 // AppFinder says "Finder"
 // in the language of msgs.
@@ -9783,7 +11023,9 @@ func (msgs Messages) AppFinder() string {
 //
 // The search panel's row that shows the notes window, and its name in
 // Settings › Shortcuts (copy.md 16.1, 16.8).
-func NotesItem() string { return In(i18n.Locale()).NotesItem() }
+func NotesItem() string {
+	return Catalog.Say("notesItem", nil)
+}
 
 // NotesItem says "Notes"
 // in the language of msgs.
@@ -9799,7 +11041,9 @@ func (msgs Messages) NotesItem() string {
 //
 // The search panel's row that opens a new note; the notes window's ⌘K row
 // and the empty state's button (copy.md 16.1, 16.3, 16.5).
-func NotesNewItem() string { return In(i18n.Locale()).NotesNewItem() }
+func NotesNewItem() string {
+	return Catalog.Say("notesNewItem", nil)
+}
 
 // NotesNewItem says "New Note"
 // in the language of msgs.
@@ -9815,7 +11059,9 @@ func (msgs Messages) NotesNewItem() string {
 //
 // The search panel's row that opens the notes window with Browse Notes
 // (copy.md 16.1).
-func NotesSearchItem() string { return In(i18n.Locale()).NotesSearchItem() }
+func NotesSearchItem() string {
+	return Catalog.Say("notesSearchItem", nil)
+}
 
 // NotesSearchItem says "Search Notes"
 // in the language of msgs.
@@ -9830,7 +11076,9 @@ func (msgs Messages) NotesSearchItem() string {
 // in the language the app shows.
 //
 // Search panel: the primary action of New Note (copy.md 16.1).
-func FooterCreate() string { return In(i18n.Locale()).FooterCreate() }
+func FooterCreate() string {
+	return Catalog.Say("footerCreate", nil)
+}
 
 // FooterCreate says "Create"
 // in the language of msgs.
@@ -9845,7 +11093,9 @@ func (msgs Messages) FooterCreate() string {
 //
 // Notes: the title of a note whose first line is empty, in the top bar and
 // Browse Notes (copy.md 16.2, 16.4).
-func NotesUntitled() string { return In(i18n.Locale()).NotesUntitled() }
+func NotesUntitled() string {
+	return Catalog.Say("notesUntitled", nil)
+}
 
 // NotesUntitled says "Untitled"
 // in the language of msgs.
@@ -9860,7 +11110,9 @@ func (msgs Messages) NotesUntitled() string {
 // in the language the app shows.
 //
 // Notes: the tooltip of the top bar's New button (copy.md 16.2).
-func NotesNewTip() string { return In(i18n.Locale()).NotesNewTip() }
+func NotesNewTip() string {
+	return Catalog.Say("notesNewTip", nil)
+}
 
 // NotesNewTip says "New Note ⌘N"
 // in the language of msgs.
@@ -9875,7 +11127,9 @@ func (msgs Messages) NotesNewTip() string {
 //
 // Notes: the tooltip and VoiceOver label of a code block's copy button
 // (copy.md 16.9a).
-func NotesCopyCode() string { return In(i18n.Locale()).NotesCopyCode() }
+func NotesCopyCode() string {
+	return Catalog.Say("notesCopyCode", nil)
+}
 
 // NotesCopyCode says "Copy Code"
 // in the language of msgs.
@@ -9891,7 +11145,9 @@ func (msgs Messages) NotesCopyCode() string {
 //
 // Notes: the copy button's tooltip and VoiceOver label while its check
 // shows, 1.5 seconds after a click (copy.md 16.9a).
-func NotesCodeCopied() string { return In(i18n.Locale()).NotesCodeCopied() }
+func NotesCodeCopied() string {
+	return Catalog.Say("notesCodeCopied", nil)
+}
 
 // NotesCodeCopied says "Copied"
 // in the language of msgs.
@@ -9907,7 +11163,9 @@ func (msgs Messages) NotesCodeCopied() string {
 //
 // Notes: an empty heading's row in the contents card at the top right
 // (copy.md 16.9b).
-func NotesUntitledHeading() string { return In(i18n.Locale()).NotesUntitledHeading() }
+func NotesUntitledHeading() string {
+	return Catalog.Say("notesUntitledHeading", nil)
+}
 
 // NotesUntitledHeading says "Untitled Heading"
 // in the language of msgs.
@@ -9923,7 +11181,9 @@ func (msgs Messages) NotesUntitledHeading() string {
 //
 // Notes: the contents at the top right, its dashes and its card, as
 // assistive technology reads them (copy.md 16.9b).
-func NotesContentsLabel(n int) string { return In(i18n.Locale()).NotesContentsLabel(n) }
+func NotesContentsLabel(n int) string {
+	return Catalog.Say("notesContentsLabel", map[string]any{"n": n})
+}
 
 // NotesContentsLabel says "{n, plural, one {Contents, # heading} other {Contents, # headings}}"
 // in the language of msgs.
@@ -9940,7 +11200,7 @@ func (msgs Messages) NotesContentsLabel(n int) string {
 // Notes: a row of the contents card, a heading, as assistive technology
 // reads it (copy.md 16.9b).
 func NotesContentsItem(heading string, level string) string {
-	return In(i18n.Locale()).NotesContentsItem(heading, level)
+	return Catalog.Say("notesContentsItem", map[string]any{"heading": heading, "level": level})
 }
 
 // NotesContentsItem says "{heading}, heading level {level}"
@@ -9958,7 +11218,7 @@ func (msgs Messages) NotesContentsItem(heading string, level string) string {
 // Notes: the row of the contents card of the section in view, as assistive
 // technology reads it (copy.md 16.9b).
 func NotesContentsItemCurrent(heading string, level string) string {
-	return In(i18n.Locale()).NotesContentsItemCurrent(heading, level)
+	return Catalog.Say("notesContentsItemCurrent", map[string]any{"heading": heading, "level": level})
 }
 
 // NotesContentsItemCurrent says "{heading}, heading level {level}, current"
@@ -9974,7 +11234,9 @@ func (msgs Messages) NotesContentsItemCurrent(heading string, level string) stri
 // in the language the app shows.
 //
 // Notes: the tooltip of the top bar's Browse button (copy.md 16.2).
-func NotesBrowseTip() string { return In(i18n.Locale()).NotesBrowseTip() }
+func NotesBrowseTip() string {
+	return Catalog.Say("notesBrowseTip", nil)
+}
 
 // NotesBrowseTip says "Browse Notes ⌘P"
 // in the language of msgs.
@@ -9989,7 +11251,9 @@ func (msgs Messages) NotesBrowseTip() string {
 //
 // Notes: the tooltip of the top bar's Actions button (…), which opens the
 // actions menu; screen readers read footerActions (copy.md 16.5b).
-func NotesActionsTip() string { return In(i18n.Locale()).NotesActionsTip() }
+func NotesActionsTip() string {
+	return Catalog.Say("notesActionsTip", nil)
+}
 
 // NotesActionsTip says "Actions ⌘K"
 // in the language of msgs.
@@ -10004,7 +11268,9 @@ func (msgs Messages) NotesActionsTip() string {
 // in the language the app shows.
 //
 // Notes: the Browse button's label, and the ⌘K row (copy.md 16.5, 16.9).
-func NotesBrowse() string { return In(i18n.Locale()).NotesBrowse() }
+func NotesBrowse() string {
+	return Catalog.Say("notesBrowse", nil)
+}
 
 // NotesBrowse says "Browse Notes"
 // in the language of msgs.
@@ -10019,7 +11285,9 @@ func (msgs Messages) NotesBrowse() string {
 //
 // Notes: the tooltip of the pin before the title of a pinned note (copy.md
 // 16.2).
-func NotesPinnedTip() string { return In(i18n.Locale()).NotesPinnedTip() }
+func NotesPinnedTip() string {
+	return Catalog.Say("notesPinnedTip", nil)
+}
 
 // NotesPinnedTip says "Pinned. Press ⇧⌘P to unpin."
 // in the language of msgs.
@@ -10034,7 +11302,9 @@ func (msgs Messages) NotesPinnedTip() string {
 // in the language the app shows.
 //
 // Notes: the placeholder of an empty note (copy.md 16.2).
-func NotesPlaceholder() string { return In(i18n.Locale()).NotesPlaceholder() }
+func NotesPlaceholder() string {
+	return Catalog.Say("notesPlaceholder", nil)
+}
 
 // NotesPlaceholder says "Start writing. The first line is the title."
 // in the language of msgs.
@@ -10049,7 +11319,9 @@ func (msgs Messages) NotesPlaceholder() string {
 //
 // Notes: the title of the empty state, once the last note is deleted
 // (copy.md 16.3).
-func NotesEmptyTitle() string { return In(i18n.Locale()).NotesEmptyTitle() }
+func NotesEmptyTitle() string {
+	return Catalog.Say("notesEmptyTitle", nil)
+}
 
 // NotesEmptyTitle says "No notes yet"
 // in the language of msgs.
@@ -10064,7 +11336,9 @@ func (msgs Messages) NotesEmptyTitle() string {
 // in the language the app shows.
 //
 // Notes: the empty state's line (copy.md 16.3).
-func NotesEmptyBody() string { return In(i18n.Locale()).NotesEmptyBody() }
+func NotesEmptyBody() string {
+	return Catalog.Say("notesEmptyBody", nil)
+}
 
 // NotesEmptyBody says "Jot something down. It’s saved automatically on this Mac."
 // in the language of msgs.
@@ -10078,7 +11352,9 @@ func (msgs Messages) NotesEmptyBody() string {
 // in the language the app shows.
 //
 // Notes: the placeholder of Browse Notes' search field (copy.md 16.4).
-func NotesSearchPlaceholder() string { return In(i18n.Locale()).NotesSearchPlaceholder() }
+func NotesSearchPlaceholder() string {
+	return Catalog.Say("notesSearchPlaceholder", nil)
+}
 
 // NotesSearchPlaceholder says "Search notes"
 // in the language of msgs.
@@ -10092,7 +11368,9 @@ func (msgs Messages) NotesSearchPlaceholder() string {
 // in the language the app shows.
 //
 // Browse Notes: the line when the search finds nothing (copy.md 16.4).
-func NotesNoMatch() string { return In(i18n.Locale()).NotesNoMatch() }
+func NotesNoMatch() string {
+	return Catalog.Say("notesNoMatch", nil)
+}
 
 // NotesNoMatch says "No matching notes"
 // in the language of msgs.
@@ -10106,7 +11384,9 @@ func (msgs Messages) NotesNoMatch() string {
 // in the language the app shows.
 //
 // Notes: the ⌘K row that pins the note (copy.md 16.5).
-func NotesPin() string { return In(i18n.Locale()).NotesPin() }
+func NotesPin() string {
+	return Catalog.Say("notesPin", nil)
+}
 
 // NotesPin says "Pin"
 // in the language of msgs.
@@ -10120,7 +11400,9 @@ func (msgs Messages) NotesPin() string {
 // in the language the app shows.
 //
 // Notes: the ⌘K row that unpins the note (copy.md 16.5).
-func NotesUnpin() string { return In(i18n.Locale()).NotesUnpin() }
+func NotesUnpin() string {
+	return Catalog.Say("notesUnpin", nil)
+}
 
 // NotesUnpin says "Unpin"
 // in the language of msgs.
@@ -10134,7 +11416,9 @@ func (msgs Messages) NotesUnpin() string {
 // in the language the app shows.
 //
 // Notes: the ⌘K row that copies the note as Markdown (copy.md 16.5).
-func NotesCopyMarkdown() string { return In(i18n.Locale()).NotesCopyMarkdown() }
+func NotesCopyMarkdown() string {
+	return Catalog.Say("notesCopyMarkdown", nil)
+}
 
 // NotesCopyMarkdown says "Copy as Markdown"
 // in the language of msgs.
@@ -10148,7 +11432,9 @@ func (msgs Messages) NotesCopyMarkdown() string {
 // in the language the app shows.
 //
 // Notes: the ⌘K row that moves the note to the Trash (copy.md 16.5).
-func NotesDelete() string { return In(i18n.Locale()).NotesDelete() }
+func NotesDelete() string {
+	return Catalog.Say("notesDelete", nil)
+}
 
 // NotesDelete says "Delete Note"
 // in the language of msgs.
@@ -10162,7 +11448,9 @@ func (msgs Messages) NotesDelete() string {
 // in the language the app shows.
 //
 // Notes: the find bar's placeholder and label (copy.md 16.5a).
-func NotesFindPlaceholder() string { return In(i18n.Locale()).NotesFindPlaceholder() }
+func NotesFindPlaceholder() string {
+	return Catalog.Say("notesFindPlaceholder", nil)
+}
 
 // NotesFindPlaceholder says "Find in this note"
 // in the language of msgs.
@@ -10177,7 +11465,9 @@ func (msgs Messages) NotesFindPlaceholder() string {
 //
 // Notes: the find bar's count, the match shown of the matches (copy.md
 // 16.5a).
-func NotesFindCount(n string, total string) string { return In(i18n.Locale()).NotesFindCount(n, total) }
+func NotesFindCount(n string, total string) string {
+	return Catalog.Say("notesFindCount", map[string]any{"n": n, "total": total})
+}
 
 // NotesFindCount says "{n} / {total}"
 // in the language of msgs.
@@ -10194,7 +11484,7 @@ func (msgs Messages) NotesFindCount(n string, total string) string {
 // Notes: the find bar's count as assistive technology reads it (copy.md
 // 16.9).
 func NotesFindCountSpoken(n string, total string) string {
-	return In(i18n.Locale()).NotesFindCountSpoken(n, total)
+	return Catalog.Say("notesFindCountSpoken", map[string]any{"n": n, "total": total})
 }
 
 // NotesFindCountSpoken says "{n} of {total}"
@@ -10210,7 +11500,9 @@ func (msgs Messages) NotesFindCountSpoken(n string, total string) string {
 // in the language the app shows.
 //
 // Notes: the find bar's count when nothing is found (copy.md 16.5a).
-func NotesFindNone() string { return In(i18n.Locale()).NotesFindNone() }
+func NotesFindNone() string {
+	return Catalog.Say("notesFindNone", nil)
+}
 
 // NotesFindNone says "Not found"
 // in the language of msgs.
@@ -10224,7 +11516,9 @@ func (msgs Messages) NotesFindNone() string {
 // in the language the app shows.
 //
 // Notes: the find bar's previous button (copy.md 16.5a).
-func NotesFindPrevious() string { return In(i18n.Locale()).NotesFindPrevious() }
+func NotesFindPrevious() string {
+	return Catalog.Say("notesFindPrevious", nil)
+}
 
 // NotesFindPrevious says "Previous"
 // in the language of msgs.
@@ -10238,7 +11532,9 @@ func (msgs Messages) NotesFindPrevious() string {
 // in the language the app shows.
 //
 // Notes: the find bar's next button (copy.md 16.5a).
-func NotesFindNext() string { return In(i18n.Locale()).NotesFindNext() }
+func NotesFindNext() string {
+	return Catalog.Say("notesFindNext", nil)
+}
 
 // NotesFindNext says "Next"
 // in the language of msgs.
@@ -10252,7 +11548,9 @@ func (msgs Messages) NotesFindNext() string {
 // in the language the app shows.
 //
 // Notes: the find bar's close button (copy.md 16.5a).
-func NotesFindClose() string { return In(i18n.Locale()).NotesFindClose() }
+func NotesFindClose() string {
+	return Catalog.Say("notesFindClose", nil)
+}
 
 // NotesFindClose says "Close"
 // in the language of msgs.
@@ -10266,7 +11564,9 @@ func (msgs Messages) NotesFindClose() string {
 // in the language the app shows.
 //
 // Notes: the notice once the note is copied as Markdown (copy.md 16.6).
-func NotesCopied() string { return In(i18n.Locale()).NotesCopied() }
+func NotesCopied() string {
+	return Catalog.Say("notesCopied", nil)
+}
 
 // NotesCopied says "Markdown copied"
 // in the language of msgs.
@@ -10280,7 +11580,9 @@ func (msgs Messages) NotesCopied() string {
 // in the language the app shows.
 //
 // Notes: the notice once the note is pinned (copy.md 16.6).
-func NotesPinned() string { return In(i18n.Locale()).NotesPinned() }
+func NotesPinned() string {
+	return Catalog.Say("notesPinned", nil)
+}
 
 // NotesPinned says "Pinned"
 // in the language of msgs.
@@ -10294,7 +11596,9 @@ func (msgs Messages) NotesPinned() string {
 // in the language the app shows.
 //
 // Notes: the notice once the note is unpinned (copy.md 16.6).
-func NotesUnpinned() string { return In(i18n.Locale()).NotesUnpinned() }
+func NotesUnpinned() string {
+	return Catalog.Say("notesUnpinned", nil)
+}
 
 // NotesUnpinned says "Unpinned"
 // in the language of msgs.
@@ -10308,7 +11612,9 @@ func (msgs Messages) NotesUnpinned() string {
 // in the language the app shows.
 //
 // Notes: the notice once a note is deleted (copy.md 16.6).
-func NotesTrashed() string { return In(i18n.Locale()).NotesTrashed() }
+func NotesTrashed() string {
+	return Catalog.Say("notesTrashed", nil)
+}
 
 // NotesTrashed says "Moved to Trash"
 // in the language of msgs.
@@ -10323,7 +11629,9 @@ func (msgs Messages) NotesTrashed() string {
 //
 // Notes: the notice as ⌘+, ⌘- or ⌘0 changes the text size (copy.md
 // 16.6).
-func NotesZoom(n string) string { return In(i18n.Locale()).NotesZoom(n) }
+func NotesZoom(n string) string {
+	return Catalog.Say("notesZoom", map[string]any{"n": n})
+}
 
 // NotesZoom says "Zoom {n}%"
 // in the language of msgs.
@@ -10338,7 +11646,9 @@ func (msgs Messages) NotesZoom(n string) string {
 // in the language the app shows.
 //
 // Notes: the notice when ⌘n has no nth pinned note (copy.md 16.6).
-func NotesNoPinned(n string) string { return In(i18n.Locale()).NotesNoPinned(n) }
+func NotesNoPinned(n string) string {
+	return Catalog.Say("notesNoPinned", map[string]any{"n": n})
+}
 
 // NotesNoPinned says "No pinned note {n}"
 // in the language of msgs.
@@ -10352,7 +11662,9 @@ func (msgs Messages) NotesNoPinned(n string) string {
 // in the language the app shows.
 //
 // Notes: the banner when the note could not be written (copy.md 16.7).
-func NotesSaveFailed() string { return In(i18n.Locale()).NotesSaveFailed() }
+func NotesSaveFailed() string {
+	return Catalog.Say("notesSaveFailed", nil)
+}
 
 // NotesSaveFailed says "This note couldn’t be saved. Your text is still here, so don’t quit Gocast yet."
 // in the language of msgs.
@@ -10366,7 +11678,9 @@ func (msgs Messages) NotesSaveFailed() string {
 // in the language the app shows.
 //
 // Notes: the save banner's button (copy.md 16.7).
-func NotesTryAgain() string { return In(i18n.Locale()).NotesTryAgain() }
+func NotesTryAgain() string {
+	return Catalog.Say("notesTryAgain", nil)
+}
 
 // NotesTryAgain says "Try Again"
 // in the language of msgs.
@@ -10380,7 +11694,9 @@ func (msgs Messages) NotesTryAgain() string {
 // in the language the app shows.
 //
 // Notes: the notice once a save that failed succeeds (copy.md 16.7).
-func NotesSaved() string { return In(i18n.Locale()).NotesSaved() }
+func NotesSaved() string {
+	return Catalog.Say("notesSaved", nil)
+}
 
 // NotesSaved says "Saved"
 // in the language of msgs.
@@ -10394,7 +11710,9 @@ func (msgs Messages) NotesSaved() string {
 // in the language the app shows.
 //
 // The alert when Gocast quits with a note not saved (copy.md 16.7).
-func NotesQuitTitle() string { return In(i18n.Locale()).NotesQuitTitle() }
+func NotesQuitTitle() string {
+	return Catalog.Say("notesQuitTitle", nil)
+}
 
 // NotesQuitTitle says "A note hasn’t been saved"
 // in the language of msgs.
@@ -10408,7 +11726,9 @@ func (msgs Messages) NotesQuitTitle() string {
 // in the language the app shows.
 //
 // The quit alert's line (copy.md 16.7).
-func NotesQuitDetail() string { return In(i18n.Locale()).NotesQuitDetail() }
+func NotesQuitDetail() string {
+	return Catalog.Say("notesQuitDetail", nil)
+}
 
 // NotesQuitDetail says "If you quit now, your latest changes will be lost."
 // in the language of msgs.
@@ -10422,7 +11742,9 @@ func (msgs Messages) NotesQuitDetail() string {
 // in the language the app shows.
 //
 // The quit alert's button that quits (copy.md 16.7).
-func NotesQuitAnyway() string { return In(i18n.Locale()).NotesQuitAnyway() }
+func NotesQuitAnyway() string {
+	return Catalog.Say("notesQuitAnyway", nil)
+}
 
 // NotesQuitAnyway says "Quit Anyway"
 // in the language of msgs.
@@ -10436,7 +11758,9 @@ func (msgs Messages) NotesQuitAnyway() string {
 // in the language the app shows.
 //
 // Notes: the editor as assistive technology reads it (copy.md 16.9).
-func NotesEditorLabel(title string) string { return In(i18n.Locale()).NotesEditorLabel(title) }
+func NotesEditorLabel(title string) string {
+	return Catalog.Say("notesEditorLabel", map[string]any{"title": title})
+}
 
 // NotesEditorLabel says "Note, {title}"
 // in the language of msgs.
@@ -10451,7 +11775,9 @@ func (msgs Messages) NotesEditorLabel(title string) string {
 //
 // Notes: a ticked task's box as assistive technology reads it (copy.md
 // 16.9).
-func NotesTodoDone() string { return In(i18n.Locale()).NotesTodoDone() }
+func NotesTodoDone() string {
+	return Catalog.Say("notesTodoDone", nil)
+}
 
 // NotesTodoDone says "To-do, done"
 // in the language of msgs.
@@ -10467,7 +11793,9 @@ func (msgs Messages) NotesTodoDone() string {
 //
 // Notes: an unticked task's box as assistive technology reads it (copy.md
 // 16.9).
-func NotesTodoOpen() string { return In(i18n.Locale()).NotesTodoOpen() }
+func NotesTodoOpen() string {
+	return Catalog.Say("notesTodoOpen", nil)
+}
 
 // NotesTodoOpen says "To-do, not done"
 // in the language of msgs.
@@ -10483,7 +11811,7 @@ func (msgs Messages) NotesTodoOpen() string {
 //
 // Browse Notes: a row as assistive technology reads it (copy.md 16.9).
 func NotesRowLabel(title string, modified string) string {
-	return In(i18n.Locale()).NotesRowLabel(title, modified)
+	return Catalog.Say("notesRowLabel", map[string]any{"title": title, "modified": modified})
 }
 
 // NotesRowLabel says "{title}, {modified}"
@@ -10500,7 +11828,7 @@ func (msgs Messages) NotesRowLabel(title string, modified string) string {
 // Browse Notes: a pinned note's row as assistive technology reads it
 // (copy.md 16.9).
 func NotesRowLabelPinned(title string, modified string) string {
-	return In(i18n.Locale()).NotesRowLabelPinned(title, modified)
+	return Catalog.Say("notesRowLabelPinned", map[string]any{"title": title, "modified": modified})
 }
 
 // NotesRowLabelPinned says "{title}, Pinned, {modified}"
@@ -10517,7 +11845,9 @@ func (msgs Messages) NotesRowLabelPinned(title string, modified string) string {
 //
 // Keep Awake's search row while it is off, and the tray submenu's name then
 // (copy.md 18.1, 18.3).
-func AwakeTitle() string { return In(i18n.Locale()).AwakeTitle() }
+func AwakeTitle() string {
+	return Catalog.Say("awakeTitle", nil)
+}
 
 // AwakeTitle says "Keep Awake"
 // in the language of msgs.
@@ -10533,7 +11863,9 @@ func (msgs Messages) AwakeTitle() string {
 //
 // Keep Awake's search row while it is on, and the tray menu's second line
 // then (copy.md 18.1, 18.3).
-func AwakeStop() string { return In(i18n.Locale()).AwakeStop() }
+func AwakeStop() string {
+	return Catalog.Say("awakeStop", nil)
+}
 
 // AwakeStop says "Stop Keeping Awake"
 // in the language of msgs.
@@ -10549,7 +11881,9 @@ func (msgs Messages) AwakeStop() string {
 //
 // Search row of a preset or a typed duration: duration is awakeHours,
 // awakeMinutes or awakeHoursMinutes (copy.md 18.1).
-func AwakeFor(duration string) string { return In(i18n.Locale()).AwakeFor(duration) }
+func AwakeFor(duration string) string {
+	return Catalog.Say("awakeFor", map[string]any{"duration": duration})
+}
 
 // AwakeFor says "Keep Awake for {duration}"
 // in the language of msgs.
@@ -10565,7 +11899,9 @@ func (msgs Messages) AwakeFor(duration string) string {
 //
 // Search row of a typed time of day, later today; time on the system's
 // clock (copy.md 18.1).
-func AwakeUntil(time_ string) string { return In(i18n.Locale()).AwakeUntil(time_) }
+func AwakeUntil(time_ string) string {
+	return Catalog.Say("awakeUntil", map[string]any{"time": time_})
+}
 
 // AwakeUntil says "Keep Awake Until {time}"
 // in the language of msgs.
@@ -10580,7 +11916,9 @@ func (msgs Messages) AwakeUntil(time_ string) string {
 // in the language the app shows.
 //
 // Search row of a typed time of day already past today (copy.md 18.1).
-func AwakeUntilTomorrow(time_ string) string { return In(i18n.Locale()).AwakeUntilTomorrow(time_) }
+func AwakeUntilTomorrow(time_ string) string {
+	return Catalog.Say("awakeUntilTomorrow", map[string]any{"time": time_})
+}
 
 // AwakeUntilTomorrow says "Keep Awake Until Tomorrow {time}"
 // in the language of msgs.
@@ -10595,7 +11933,9 @@ func (msgs Messages) AwakeUntilTomorrow(time_ string) string {
 //
 // Search row while only “keep awake until” is typed, dimmed;
 // awakeTypeTime is its hint (copy.md 18.1).
-func AwakeUntilBare() string { return In(i18n.Locale()).AwakeUntilBare() }
+func AwakeUntilBare() string {
+	return Catalog.Say("awakeUntilBare", nil)
+}
 
 // AwakeUntilBare says "Keep Awake Until"
 // in the language of msgs.
@@ -10610,7 +11950,9 @@ func (msgs Messages) AwakeUntilBare() string {
 // in the language the app shows.
 //
 // The dim hint beside awakeUntilBare (copy.md 18.1).
-func AwakeTypeTime() string { return In(i18n.Locale()).AwakeTypeTime() }
+func AwakeTypeTime() string {
+	return Catalog.Say("awakeTypeTime", nil)
+}
 
 // AwakeTypeTime says "Type a time, like 17:30 or 5pm"
 // in the language of msgs.
@@ -10625,7 +11967,9 @@ func (msgs Messages) AwakeTypeTime() string {
 //
 // A length in whole hours, in titles and the tray submenu (copy.md 18.1,
 // 18.3).
-func AwakeHours(h int) string { return In(i18n.Locale()).AwakeHours(h) }
+func AwakeHours(h int) string {
+	return Catalog.Say("awakeHours", map[string]any{"h": h})
+}
 
 // AwakeHours says "{h, plural, one {# Hour} other {# Hours}}"
 // in the language of msgs.
@@ -10641,7 +11985,9 @@ func (msgs Messages) AwakeHours(h int) string {
 //
 // A length in minutes, under an hour, in titles and the tray submenu
 // (copy.md 18.1, 18.3).
-func AwakeMinutes(m int) string { return In(i18n.Locale()).AwakeMinutes(m) }
+func AwakeMinutes(m int) string {
+	return Catalog.Say("awakeMinutes", map[string]any{"m": m})
+}
 
 // AwakeMinutes says "{m, plural, one {# Minute} other {# Minutes}}"
 // in the language of msgs.
@@ -10656,7 +12002,9 @@ func (msgs Messages) AwakeMinutes(m int) string {
 // in the language the app shows.
 //
 // A length in hours and minutes, in titles (copy.md 18.1).
-func AwakeHoursMinutes(h int, m int) string { return In(i18n.Locale()).AwakeHoursMinutes(h, m) }
+func AwakeHoursMinutes(h int, m int) string {
+	return Catalog.Say("awakeHoursMinutes", map[string]any{"h": h, "m": m})
+}
 
 // AwakeHoursMinutes says "{h, plural, one {# Hour} other {# Hours}} {m, plural, one {# Minute} other {# Minutes}}"
 // in the language of msgs.
@@ -10670,7 +12018,9 @@ func (msgs Messages) AwakeHoursMinutes(h int, m int) string {
 // in the language the app shows.
 //
 // Time left in whole hours, inside awakeLeft and the like (copy.md 18.0).
-func AwakeLeftHours(h int) string { return In(i18n.Locale()).AwakeLeftHours(h) }
+func AwakeLeftHours(h int) string {
+	return Catalog.Say("awakeLeftHours", map[string]any{"h": h})
+}
 
 // AwakeLeftHours says "{h} hr"
 // in the language of msgs.
@@ -10684,7 +12034,9 @@ func (msgs Messages) AwakeLeftHours(h int) string {
 // in the language the app shows.
 //
 // Time left under an hour, inside awakeLeft and the like (copy.md 18.0).
-func AwakeLeftMinutes(m int) string { return In(i18n.Locale()).AwakeLeftMinutes(m) }
+func AwakeLeftMinutes(m int) string {
+	return Catalog.Say("awakeLeftMinutes", map[string]any{"m": m})
+}
 
 // AwakeLeftMinutes says "{m} min"
 // in the language of msgs.
@@ -10699,7 +12051,9 @@ func (msgs Messages) AwakeLeftMinutes(m int) string {
 //
 // Time left in hours and minutes, inside awakeLeft and the like (copy.md
 // 18.0).
-func AwakeLeftHoursMinutes(h int, m int) string { return In(i18n.Locale()).AwakeLeftHoursMinutes(h, m) }
+func AwakeLeftHoursMinutes(h int, m int) string {
+	return Catalog.Say("awakeLeftHoursMinutes", map[string]any{"h": h, "m": m})
+}
 
 // AwakeLeftHoursMinutes says "{h} hr {m} min"
 // in the language of msgs.
@@ -10715,7 +12069,9 @@ func (msgs Messages) AwakeLeftHoursMinutes(h int, m int) string {
 //
 // The small text of Stop Keeping Awake's search row for a length of time
 // (copy.md 18.1).
-func AwakeLeft(duration string) string { return In(i18n.Locale()).AwakeLeft(duration) }
+func AwakeLeft(duration string) string {
+	return Catalog.Say("awakeLeft", map[string]any{"duration": duration})
+}
 
 // AwakeLeft says "{duration} left"
 // in the language of msgs.
@@ -10731,7 +12087,9 @@ func (msgs Messages) AwakeLeft(duration string) string {
 //
 // The small text of Stop Keeping Awake's search row in its last minute
 // (copy.md 18.3).
-func AwakeLastMinute() string { return In(i18n.Locale()).AwakeLastMinute() }
+func AwakeLastMinute() string {
+	return Catalog.Say("awakeLastMinute", nil)
+}
 
 // AwakeLastMinute says "Less than a minute left"
 // in the language of msgs.
@@ -10747,7 +12105,9 @@ func (msgs Messages) AwakeLastMinute() string {
 //
 // The small text of Stop Keeping Awake's search row for a time of day
 // (copy.md 18.1).
-func AwakeLeftUntil(time_ string) string { return In(i18n.Locale()).AwakeLeftUntil(time_) }
+func AwakeLeftUntil(time_ string) string {
+	return Catalog.Say("awakeLeftUntil", map[string]any{"time": time_})
+}
 
 // AwakeLeftUntil says "Until {time}"
 // in the language of msgs.
@@ -10764,7 +12124,7 @@ func (msgs Messages) AwakeLeftUntil(time_ string) string {
 // The small text of Stop Keeping Awake's search row for a time of day
 // tomorrow (copy.md 18.0, 18.1).
 func AwakeLeftUntilTomorrow(time_ string) string {
-	return In(i18n.Locale()).AwakeLeftUntilTomorrow(time_)
+	return Catalog.Say("awakeLeftUntilTomorrow", map[string]any{"time": time_})
 }
 
 // AwakeLeftUntilTomorrow says "Until tomorrow {time}"
@@ -10781,7 +12141,9 @@ func (msgs Messages) AwakeLeftUntilTomorrow(time_ string) string {
 //
 // The small text of Stop Keeping Awake's search row with no end (copy.md
 // 18.1).
-func AwakeLeftForever() string { return In(i18n.Locale()).AwakeLeftForever() }
+func AwakeLeftForever() string {
+	return Catalog.Say("awakeLeftForever", nil)
+}
 
 // AwakeLeftForever says "Until you stop"
 // in the language of msgs.
@@ -10796,7 +12158,9 @@ func (msgs Messages) AwakeLeftForever() string {
 // in the language the app shows.
 //
 // The tray menu's first line, dimmed, for a length of time (copy.md 18.3).
-func AwakeStatusLeft(duration string) string { return In(i18n.Locale()).AwakeStatusLeft(duration) }
+func AwakeStatusLeft(duration string) string {
+	return Catalog.Say("awakeStatusLeft", map[string]any{"duration": duration})
+}
 
 // AwakeStatusLeft says "Keeping Awake · {duration} left"
 // in the language of msgs.
@@ -10810,7 +12174,9 @@ func (msgs Messages) AwakeStatusLeft(duration string) string {
 // in the language the app shows.
 //
 // The tray menu's first line in the last minute (copy.md 18.3).
-func AwakeStatusLastMinute() string { return In(i18n.Locale()).AwakeStatusLastMinute() }
+func AwakeStatusLastMinute() string {
+	return Catalog.Say("awakeStatusLastMinute", nil)
+}
 
 // AwakeStatusLastMinute says "Keeping Awake · less than a minute left"
 // in the language of msgs.
@@ -10824,7 +12190,9 @@ func (msgs Messages) AwakeStatusLastMinute() string {
 // in the language the app shows.
 //
 // The tray menu's first line for a time of day (copy.md 18.3).
-func AwakeStatusUntil(time_ string) string { return In(i18n.Locale()).AwakeStatusUntil(time_) }
+func AwakeStatusUntil(time_ string) string {
+	return Catalog.Say("awakeStatusUntil", map[string]any{"time": time_})
+}
 
 // AwakeStatusUntil says "Keeping Awake · until {time}"
 // in the language of msgs.
@@ -10840,7 +12208,7 @@ func (msgs Messages) AwakeStatusUntil(time_ string) string {
 // The tray menu's first line for a time of day tomorrow (copy.md 18.0,
 // 18.3).
 func AwakeStatusUntilTomorrow(time_ string) string {
-	return In(i18n.Locale()).AwakeStatusUntilTomorrow(time_)
+	return Catalog.Say("awakeStatusUntilTomorrow", map[string]any{"time": time_})
 }
 
 // AwakeStatusUntilTomorrow says "Keeping Awake · until tomorrow {time}"
@@ -10856,7 +12224,9 @@ func (msgs Messages) AwakeStatusUntilTomorrow(time_ string) string {
 // in the language the app shows.
 //
 // The tray menu's first line with no end (copy.md 18.3).
-func AwakeStatusForever() string { return In(i18n.Locale()).AwakeStatusForever() }
+func AwakeStatusForever() string {
+	return Catalog.Say("awakeStatusForever", nil)
+}
 
 // AwakeStatusForever says "Keeping Awake · until you stop"
 // in the language of msgs.
@@ -10870,7 +12240,9 @@ func (msgs Messages) AwakeStatusForever() string {
 // in the language the app shows.
 //
 // The tray submenu's name while keeping awake (copy.md 18.3).
-func AwakeChangeTo() string { return In(i18n.Locale()).AwakeChangeTo() }
+func AwakeChangeTo() string {
+	return Catalog.Say("awakeChangeTo", nil)
+}
 
 // AwakeChangeTo says "Change To"
 // in the language of msgs.
@@ -10884,7 +12256,9 @@ func (msgs Messages) AwakeChangeTo() string {
 // in the language the app shows.
 //
 // The tray submenu's first item: keep awake with no end (copy.md 18.3).
-func AwakeUntilIStop() string { return In(i18n.Locale()).AwakeUntilIStop() }
+func AwakeUntilIStop() string {
+	return Catalog.Say("awakeUntilIStop", nil)
+}
 
 // AwakeUntilIStop says "Until I Stop"
 // in the language of msgs.
@@ -10898,7 +12272,9 @@ func (msgs Messages) AwakeUntilIStop() string {
 // in the language the app shows.
 //
 // Notice: started with no end (copy.md 18.2).
-func AwakeNoticeForever() string { return In(i18n.Locale()).AwakeNoticeForever() }
+func AwakeNoticeForever() string {
+	return Catalog.Say("awakeNoticeForever", nil)
+}
 
 // AwakeNoticeForever says "Keeping awake until you stop"
 // in the language of msgs.
@@ -10912,7 +12288,9 @@ func (msgs Messages) AwakeNoticeForever() string {
 // in the language the app shows.
 //
 // Notice: started for a length of time (copy.md 18.2).
-func AwakeNoticeLeft(duration string) string { return In(i18n.Locale()).AwakeNoticeLeft(duration) }
+func AwakeNoticeLeft(duration string) string {
+	return Catalog.Say("awakeNoticeLeft", map[string]any{"duration": duration})
+}
 
 // AwakeNoticeLeft says "Keeping awake, {duration} left"
 // in the language of msgs.
@@ -10926,7 +12304,9 @@ func (msgs Messages) AwakeNoticeLeft(duration string) string {
 // in the language the app shows.
 //
 // Notice: started until a time of day (copy.md 18.2).
-func AwakeNoticeUntil(time_ string) string { return In(i18n.Locale()).AwakeNoticeUntil(time_) }
+func AwakeNoticeUntil(time_ string) string {
+	return Catalog.Say("awakeNoticeUntil", map[string]any{"time": time_})
+}
 
 // AwakeNoticeUntil says "Keeping awake until {time}"
 // in the language of msgs.
@@ -10941,7 +12321,7 @@ func (msgs Messages) AwakeNoticeUntil(time_ string) string {
 //
 // Notice: started until a time of day tomorrow (copy.md 18.0, 18.2).
 func AwakeNoticeUntilTomorrow(time_ string) string {
-	return In(i18n.Locale()).AwakeNoticeUntilTomorrow(time_)
+	return Catalog.Say("awakeNoticeUntilTomorrow", map[string]any{"time": time_})
 }
 
 // AwakeNoticeUntilTomorrow says "Keeping awake until tomorrow {time}"
@@ -10956,7 +12336,9 @@ func (msgs Messages) AwakeNoticeUntilTomorrow(time_ string) string {
 // in the language the app shows.
 //
 // Notice: stopped (copy.md 18.2).
-func AwakeNoticeStopped() string { return In(i18n.Locale()).AwakeNoticeStopped() }
+func AwakeNoticeStopped() string {
+	return Catalog.Say("awakeNoticeStopped", nil)
+}
 
 // AwakeNoticeStopped says "Stopped keeping awake"
 // in the language of msgs.
@@ -10970,7 +12352,9 @@ func (msgs Messages) AwakeNoticeStopped() string {
 // in the language the app shows.
 //
 // Settings › General: the switch (copy.md 18.4).
-func AwakeScreenOff() string { return In(i18n.Locale()).AwakeScreenOff() }
+func AwakeScreenOff() string {
+	return Catalog.Say("awakeScreenOff", nil)
+}
 
 // AwakeScreenOff says "Let the screen turn off while keeping awake"
 // in the language of msgs.
@@ -10984,7 +12368,9 @@ func (msgs Messages) AwakeScreenOff() string {
 // in the language the app shows.
 //
 // Settings › General: the text under awakeScreenOff (copy.md 18.4).
-func AwakeScreenOffNote() string { return In(i18n.Locale()).AwakeScreenOffNote() }
+func AwakeScreenOffNote() string {
+	return Catalog.Say("awakeScreenOffNote", nil)
+}
 
 // AwakeScreenOffNote says "The screen turns off as usual, but your Mac stays awake, so downloads and terminal commands keep going. Closing the l…"
 // in the language of msgs.
@@ -10999,7 +12385,9 @@ func (msgs Messages) AwakeScreenOffNote() string {
 //
 // The tray icon as assistive technology reads it while keeping awake
 // (copy.md 18.5).
-func AwakeTrayLabel() string { return In(i18n.Locale()).AwakeTrayLabel() }
+func AwakeTrayLabel() string {
+	return Catalog.Say("awakeTrayLabel", nil)
+}
 
 // AwakeTrayLabel says "Gocast, keeping awake"
 // in the language of msgs.
@@ -11015,7 +12403,9 @@ func (msgs Messages) AwakeTrayLabel() string {
 //
 // Search panel: the primary action of Keep Awake and its rows with an end
 // (copy.md 18.1).
-func FooterStart() string { return In(i18n.Locale()).FooterStart() }
+func FooterStart() string {
+	return Catalog.Say("footerStart", nil)
+}
 
 // FooterStart says "Start"
 // in the language of msgs.
@@ -11030,7 +12420,9 @@ func (msgs Messages) FooterStart() string {
 // in the language the app shows.
 //
 // Search panel: the primary action of Stop Keeping Awake (copy.md 18.1).
-func FooterStop() string { return In(i18n.Locale()).FooterStop() }
+func FooterStop() string {
+	return Catalog.Say("footerStop", nil)
+}
 
 // FooterStop says "Stop"
 // in the language of msgs.
@@ -11046,7 +12438,9 @@ func (msgs Messages) FooterStop() string {
 // Search panel, Cmd-K menu of an app (not the system’s, Apple’s or
 // Gocast): uninstalls it, with Mole in the floating terminal or to the
 // Trash after asking (copy.md 2.2b, design.md 2.5c).
-func ActionUninstall() string { return In(i18n.Locale()).ActionUninstall() }
+func ActionUninstall() string {
+	return Catalog.Say("actionUninstall", nil)
+}
 
 // ActionUninstall says "Uninstall…"
 // in the language of msgs.
@@ -11063,7 +12457,9 @@ func (msgs Messages) ActionUninstall() string {
 //
 // Floating terminal: the title of the tab running Mole’s uninstall for an
 // app (copy.md 2.2b).
-func UninstallTabTitle(app string) string { return In(i18n.Locale()).UninstallTabTitle(app) }
+func UninstallTabTitle(app string) string {
+	return Catalog.Say("uninstallTabTitle", map[string]any{"app": app})
+}
 
 // UninstallTabTitle says "Uninstall {app}"
 // in the language of msgs.
@@ -11078,7 +12474,9 @@ func (msgs Messages) UninstallTabTitle(app string) string {
 // in the language the app shows.
 //
 // The title of the alert Uninstall… asks without Mole (copy.md 2.2b).
-func UninstallTrashTitle(app string) string { return In(i18n.Locale()).UninstallTrashTitle(app) }
+func UninstallTrashTitle(app string) string {
+	return Catalog.Say("uninstallTrashTitle", map[string]any{"app": app})
+}
 
 // UninstallTrashTitle says "Move “{app}” to the Trash?"
 // in the language of msgs.
@@ -11092,7 +12490,9 @@ func (msgs Messages) UninstallTrashTitle(app string) string {
 // in the language the app shows.
 //
 // The text under uninstallTrashTitle (copy.md 2.2b).
-func UninstallTrashDetail() string { return In(i18n.Locale()).UninstallTrashDetail() }
+func UninstallTrashDetail() string {
+	return Catalog.Say("uninstallTrashDetail", nil)
+}
 
 // UninstallTrashDetail says "You can put it back from the Trash."
 // in the language of msgs.
@@ -11107,7 +12507,9 @@ func (msgs Messages) UninstallTrashDetail() string {
 //
 // The destructive button of the Uninstall… alert; cancel is the other
 // (copy.md 2.2b).
-func UninstallTrashConfirm() string { return In(i18n.Locale()).UninstallTrashConfirm() }
+func UninstallTrashConfirm() string {
+	return Catalog.Say("uninstallTrashConfirm", nil)
+}
 
 // UninstallTrashConfirm says "Move to Trash"
 // in the language of msgs.
@@ -11123,7 +12525,9 @@ func (msgs Messages) UninstallTrashConfirm() string {
 //
 // Search panel notice, for 6 seconds: the app could not go to the Trash, as
 // one owned by another user (copy.md 2.2b).
-func UninstallTrashFailed(app string) string { return In(i18n.Locale()).UninstallTrashFailed(app) }
+func UninstallTrashFailed(app string) string {
+	return Catalog.Say("uninstallTrashFailed", map[string]any{"app": app})
+}
 
 // UninstallTrashFailed says "Couldn’t move “{app}” to the Trash. Try in Finder."
 // in the language of msgs.
@@ -11140,7 +12544,9 @@ func (msgs Messages) UninstallTrashFailed(app string) string {
 // Settings › Floating Terminal: the row choosing where the floating
 // terminal's tabs run (copy.md 21.1, 23.1), shown only with Rex or herdr
 // installed.
-func GeneralTermBackend() string { return In(i18n.Locale()).GeneralTermBackend() }
+func GeneralTermBackend() string {
+	return Catalog.Say("generalTermBackend", nil)
+}
 
 // GeneralTermBackend says "Run Terminals In"
 // in the language of msgs.
@@ -11157,7 +12563,9 @@ func (msgs Messages) GeneralTermBackend() string {
 //
 // Settings › Floating Terminal › Run Terminals In: the option of Gocast
 // (copy.md 21.1).
-func GeneralTermBackendGocast() string { return In(i18n.Locale()).GeneralTermBackendGocast() }
+func GeneralTermBackendGocast() string {
+	return Catalog.Say("generalTermBackendGocast", nil)
+}
 
 // GeneralTermBackendGocast says "Gocast"
 // in the language of msgs.
@@ -11173,7 +12581,9 @@ func (msgs Messages) GeneralTermBackendGocast() string {
 //
 // Settings › Floating Terminal › Run Terminals In: the option of Rex;
 // Rex is not translated (copy.md 21.0).
-func GeneralTermBackendRex() string { return In(i18n.Locale()).GeneralTermBackendRex() }
+func GeneralTermBackendRex() string {
+	return Catalog.Say("generalTermBackendRex", nil)
+}
 
 // GeneralTermBackendRex says "Rex"
 // in the language of msgs.
@@ -11189,7 +12599,9 @@ func (msgs Messages) GeneralTermBackendRex() string {
 //
 // Settings › Floating Terminal › Run Terminals In: the note under it
 // while Gocast is chosen (copy.md 21.1).
-func GeneralTermBackendGocastHint() string { return In(i18n.Locale()).GeneralTermBackendGocastHint() }
+func GeneralTermBackendGocastHint() string {
+	return Catalog.Say("generalTermBackendGocastHint", nil)
+}
 
 // GeneralTermBackendGocastHint says "Terminals keep running when you quit or update Gocast."
 // in the language of msgs.
@@ -11205,7 +12617,9 @@ func (msgs Messages) GeneralTermBackendGocastHint() string {
 //
 // Settings › Floating Terminal › Run Terminals In: the note under it
 // while Rex is chosen (copy.md 21.1).
-func GeneralTermBackendRexHint() string { return In(i18n.Locale()).GeneralTermBackendRexHint() }
+func GeneralTermBackendRexHint() string {
+	return Catalog.Say("generalTermBackendRexHint", nil)
+}
 
 // GeneralTermBackendRexHint says "Tabs and panes live in a “Gocast” space in Rex, so you can pick them up in the Rex app and on iPhone."
 // in the language of msgs.
@@ -11221,7 +12635,9 @@ func (msgs Messages) GeneralTermBackendRexHint() string {
 //
 // Settings › Floating Terminal › Run Terminals In: the note for 6
 // seconds after switching to Rex (copy.md 21.2).
-func GeneralTermBackendToRex() string { return In(i18n.Locale()).GeneralTermBackendToRex() }
+func GeneralTermBackendToRex() string {
+	return Catalog.Say("generalTermBackendToRex", nil)
+}
 
 // GeneralTermBackendToRex says "New terminals run in Rex. Open tabs stay as they are."
 // in the language of msgs.
@@ -11237,7 +12653,9 @@ func (msgs Messages) GeneralTermBackendToRex() string {
 //
 // Settings › Floating Terminal › Run Terminals In: the note for 6
 // seconds after switching to Gocast (copy.md 21.2).
-func GeneralTermBackendToGocast() string { return In(i18n.Locale()).GeneralTermBackendToGocast() }
+func GeneralTermBackendToGocast() string {
+	return Catalog.Say("generalTermBackendToGocast", nil)
+}
 
 // GeneralTermBackendToGocast says "New terminals run in Gocast. Open tabs stay as they are."
 // in the language of msgs.
@@ -11253,7 +12671,9 @@ func (msgs Messages) GeneralTermBackendToGocast() string {
 //
 // Floating terminal: in place of a tab running in Rex while Rex can't be
 // reached (copy.md 21.3).
-func TermRexUnreachable() string { return In(i18n.Locale()).TermRexUnreachable() }
+func TermRexUnreachable() string {
+	return Catalog.Say("termRexUnreachable", nil)
+}
 
 // TermRexUnreachable says "Can’t reach Rex. Open Rex and try again, or switch back to Gocast in Settings."
 // in the language of msgs.
@@ -11270,7 +12690,9 @@ func (msgs Messages) TermRexUnreachable() string {
 // Floating terminal: the main button under termRexUnreachable (and
 // termHerdrUnreachable), which connects to Rex (herdr) again (copy.md 21.3,
 // 23.2).
-func TermRexRetry() string { return In(i18n.Locale()).TermRexRetry() }
+func TermRexRetry() string {
+	return Catalog.Say("termRexRetry", nil)
+}
 
 // TermRexRetry says "Try Again"
 // in the language of msgs.
@@ -11288,7 +12710,9 @@ func (msgs Messages) TermRexRetry() string {
 // Floating terminal: the second button under termRexUnreachable (and
 // termHerdrUnreachable), which opens Settings › Floating Terminal
 // (copy.md 21.3, 23.2).
-func TermRexOpenSettings() string { return In(i18n.Locale()).TermRexOpenSettings() }
+func TermRexOpenSettings() string {
+	return Catalog.Say("termRexOpenSettings", nil)
+}
 
 // TermRexOpenSettings says "Open Settings"
 // in the language of msgs.
@@ -11305,7 +12729,9 @@ func (msgs Messages) TermRexOpenSettings() string {
 //
 // Floating terminal: the capsule shown for 4 seconds once Rex can be
 // reached again (copy.md 21.3).
-func TermRexReconnected() string { return In(i18n.Locale()).TermRexReconnected() }
+func TermRexReconnected() string {
+	return Catalog.Say("termRexReconnected", nil)
+}
 
 // TermRexReconnected says "Reconnected to Rex"
 // in the language of msgs.
@@ -11322,7 +12748,9 @@ func (msgs Messages) TermRexReconnected() string {
 // Floating terminal: what assistive technology calls a tab whose terminals
 // run in Rex: its name, then that it runs there; the 「Rex」 badge says
 // it on screen (copy.md 21.4).
-func TermTabInRex(tab string) string { return In(i18n.Locale()).TermTabInRex(tab) }
+func TermTabInRex(tab string) string {
+	return Catalog.Say("termTabInRex", map[string]any{"tab": tab})
+}
 
 // TermTabInRex says "{tab}, running in Rex"
 // in the language of msgs.
@@ -11339,7 +12767,9 @@ func (msgs Messages) TermTabInRex(tab string) string {
 //
 // Floating terminal and Settings: why Rex can't be reached, under
 // termRexUnreachable — no Rex server is running (copy.md 21.5).
-func TermRexReasonNotFound() string { return In(i18n.Locale()).TermRexReasonNotFound() }
+func TermRexReasonNotFound() string {
+	return Catalog.Say("termRexReasonNotFound", nil)
+}
 
 // TermRexReasonNotFound says "Couldn’t find a running Rex."
 // in the language of msgs.
@@ -11354,7 +12784,9 @@ func (msgs Messages) TermRexReasonNotFound() string {
 // in the language the app shows.
 //
 // Why Rex can't be reached: the server turned Gocast away (copy.md 21.5).
-func TermRexReasonRefused() string { return In(i18n.Locale()).TermRexReasonRefused() }
+func TermRexReasonRefused() string {
+	return Catalog.Say("termRexReasonRefused", nil)
+}
 
 // TermRexReasonRefused says "Rex didn’t let Gocast connect."
 // in the language of msgs.
@@ -11369,7 +12801,9 @@ func (msgs Messages) TermRexReasonRefused() string {
 //
 // Why Rex can't be reached: Rex and Gocast share no API revision (copy.md
 // 21.5).
-func TermRexReasonVersion() string { return In(i18n.Locale()).TermRexReasonVersion() }
+func TermRexReasonVersion() string {
+	return Catalog.Say("termRexReasonVersion", nil)
+}
 
 // TermRexReasonVersion says "This version of Rex doesn’t work with Gocast. Update Rex or Gocast and try again."
 // in the language of msgs.
@@ -11385,7 +12819,9 @@ func (msgs Messages) TermRexReasonVersion() string {
 //
 // Why Rex can't be reached: the Rex Server running is a version known not
 // to work (copy.md 21.5).
-func TermRexReasonServerOld() string { return In(i18n.Locale()).TermRexReasonServerOld() }
+func TermRexReasonServerOld() string {
+	return Catalog.Say("termRexReasonServerOld", nil)
+}
 
 // TermRexReasonServerOld says "Rex Server is out of date. Update or restart it in Rex, then try again."
 // in the language of msgs.
@@ -11400,7 +12836,9 @@ func (msgs Messages) TermRexReasonServerOld() string {
 // in the language the app shows.
 //
 // Why Rex can't be reached: it didn't answer in time (copy.md 21.5).
-func TermRexReasonTimeout() string { return In(i18n.Locale()).TermRexReasonTimeout() }
+func TermRexReasonTimeout() string {
+	return Catalog.Say("termRexReasonTimeout", nil)
+}
 
 // TermRexReasonTimeout says "Rex took too long to respond."
 // in the language of msgs.
@@ -11414,7 +12852,9 @@ func (msgs Messages) TermRexReasonTimeout() string {
 // in the language the app shows.
 //
 // Why Rex can't be reached: the connection dropped (copy.md 21.5).
-func TermRexReasonLost() string { return In(i18n.Locale()).TermRexReasonLost() }
+func TermRexReasonLost() string {
+	return Catalog.Say("termRexReasonLost", nil)
+}
 
 // TermRexReasonLost says "The connection to Rex was lost."
 // in the language of msgs.
@@ -11429,7 +12869,9 @@ func (msgs Messages) TermRexReasonLost() string {
 //
 // Why Rex (or herdr) can't be reached, for any other error: its first line,
 // untranslated (copy.md 21.5, 23.2).
-func TermRexReasonOther(error string) string { return In(i18n.Locale()).TermRexReasonOther(error) }
+func TermRexReasonOther(error string) string {
+	return Catalog.Say("termRexReasonOther", map[string]any{"error": error})
+}
 
 // TermRexReasonOther says "Something went wrong: {error}"
 // in the language of msgs.
@@ -11445,7 +12887,9 @@ func (msgs Messages) TermRexReasonOther(error string) string {
 //
 // Floating terminal: the text button under Try Again and Open Settings that
 // copies what went wrong, for sending to the developer (copy.md 21.5).
-func TermRexCopyDiagnostics() string { return In(i18n.Locale()).TermRexCopyDiagnostics() }
+func TermRexCopyDiagnostics() string {
+	return Catalog.Say("termRexCopyDiagnostics", nil)
+}
 
 // TermRexCopyDiagnostics says "Copy Diagnostics"
 // in the language of msgs.
@@ -11461,7 +12905,9 @@ func (msgs Messages) TermRexCopyDiagnostics() string {
 //
 // Floating terminal: what Copy Diagnostics says for 2 seconds after a
 // click, and what assistive technology announces (copy.md 21.5).
-func TermRexCopied() string { return In(i18n.Locale()).TermRexCopied() }
+func TermRexCopied() string {
+	return Catalog.Say("termRexCopied", nil)
+}
 
 // TermRexCopied says "Copied"
 // in the language of msgs.
@@ -11477,7 +12923,9 @@ func (msgs Messages) TermRexCopied() string {
 //
 // Floating terminal: in place of termRexUnreachable while Gocast tries to
 // connect to Rex again by itself (copy.md 21.5).
-func TermRexReconnecting() string { return In(i18n.Locale()).TermRexReconnecting() }
+func TermRexReconnecting() string {
+	return Catalog.Say("termRexReconnecting", nil)
+}
 
 // TermRexReconnecting says "Reconnecting to Rex…"
 // in the language of msgs.
@@ -11493,7 +12941,9 @@ func (msgs Messages) TermRexReconnecting() string {
 //
 // Floating terminal: termRexRetry while Gocast tries again by itself
 // (copy.md 21.5).
-func TermRexRetryNow() string { return In(i18n.Locale()).TermRexRetryNow() }
+func TermRexRetryNow() string {
+	return Catalog.Say("termRexRetryNow", nil)
+}
 
 // TermRexRetryNow says "Retry Now"
 // in the language of msgs.
@@ -11510,7 +12960,9 @@ func (msgs Messages) TermRexRetryNow() string {
 // Settings › Floating Terminal › Run Terminals In: the note while
 // Gocast tries to connect to Rex, just chosen or Settings come to the front
 // (copy.md 21.5).
-func GeneralTermBackendConnecting() string { return In(i18n.Locale()).GeneralTermBackendConnecting() }
+func GeneralTermBackendConnecting() string {
+	return Catalog.Say("generalTermBackendConnecting", nil)
+}
 
 // GeneralTermBackendConnecting says "Connecting to Rex…"
 // in the language of msgs.
@@ -11529,7 +12981,7 @@ func (msgs Messages) GeneralTermBackendConnecting() string {
 // Rex is chosen but can't be reached, with why (one of termRexReason…;
 // copy.md 21.5).
 func GeneralTermBackendUnreachableReason(reason string) string {
-	return In(i18n.Locale()).GeneralTermBackendUnreachableReason(reason)
+	return Catalog.Say("generalTermBackendUnreachableReason", map[string]any{"reason": reason})
 }
 
 // GeneralTermBackendUnreachableReason says "Can’t reach Rex: {reason}"
@@ -11548,7 +13000,9 @@ func (msgs Messages) GeneralTermBackendUnreachableReason(reason string) string {
 // Settings › Floating Terminal › Run Terminals In: the option of herdr;
 // herdr is not translated, and is written in lower case, as herdr writes it
 // (copy.md 23.1).
-func GeneralTermBackendHerdr() string { return In(i18n.Locale()).GeneralTermBackendHerdr() }
+func GeneralTermBackendHerdr() string {
+	return Catalog.Say("generalTermBackendHerdr", nil)
+}
 
 // GeneralTermBackendHerdr says "herdr"
 // in the language of msgs.
@@ -11565,7 +13019,9 @@ func (msgs Messages) GeneralTermBackendHerdr() string {
 //
 // Settings › Floating Terminal › Run Terminals In: the note under it
 // while herdr is chosen (copy.md 23.1).
-func GeneralTermBackendHerdrHint() string { return In(i18n.Locale()).GeneralTermBackendHerdrHint() }
+func GeneralTermBackendHerdrHint() string {
+	return Catalog.Say("generalTermBackendHerdrHint", nil)
+}
 
 // GeneralTermBackendHerdrHint says "Tabs and panes live in a “Gocast” space in herdr, so you can pick them up from herdr in any terminal."
 // in the language of msgs.
@@ -11582,7 +13038,9 @@ func (msgs Messages) GeneralTermBackendHerdrHint() string {
 // Settings › Floating Terminal › Run Terminals In: a second gray
 // paragraph, across the whole row, always shown while herdr is chosen,
 // saying what doesn't work in herdr yet (copy.md 23.1).
-func GeneralTermBackendHerdrLimits() string { return In(i18n.Locale()).GeneralTermBackendHerdrLimits() }
+func GeneralTermBackendHerdrLimits() string {
+	return Catalog.Say("generalTermBackendHerdrLimits", nil)
+}
 
 // GeneralTermBackendHerdrLimits says "Not yet supported: programs copying to the clipboard themselves (selecting with the mouse works), finding in past out…"
 // in the language of msgs.
@@ -11599,7 +13057,9 @@ func (msgs Messages) GeneralTermBackendHerdrLimits() string {
 //
 // Settings › Floating Terminal › Run Terminals In: the note for 6
 // seconds after switching to herdr (copy.md 23.1).
-func GeneralTermBackendToHerdr() string { return In(i18n.Locale()).GeneralTermBackendToHerdr() }
+func GeneralTermBackendToHerdr() string {
+	return Catalog.Say("generalTermBackendToHerdr", nil)
+}
 
 // GeneralTermBackendToHerdr says "New terminals run in herdr. Open tabs stay as they are."
 // in the language of msgs.
@@ -11617,7 +13077,7 @@ func (msgs Messages) GeneralTermBackendToHerdr() string {
 // Gocast connects to herdr, starting it if need be, just chosen or Settings
 // come to the front (copy.md 23.1).
 func GeneralTermBackendHerdrConnecting() string {
-	return In(i18n.Locale()).GeneralTermBackendHerdrConnecting()
+	return Catalog.Say("generalTermBackendHerdrConnecting", nil)
 }
 
 // GeneralTermBackendHerdrConnecting says "Connecting to herdr…"
@@ -11637,7 +13097,7 @@ func (msgs Messages) GeneralTermBackendHerdrConnecting() string {
 // herdr is chosen but can't be reached, with why (one of
 // termHerdrReason…; copy.md 23.1).
 func GeneralTermBackendHerdrUnreachable(reason string) string {
-	return In(i18n.Locale()).GeneralTermBackendHerdrUnreachable(reason)
+	return Catalog.Say("generalTermBackendHerdrUnreachable", map[string]any{"reason": reason})
 }
 
 // GeneralTermBackendHerdrUnreachable says "Can’t reach herdr: {reason}"
@@ -11656,7 +13116,9 @@ func (msgs Messages) GeneralTermBackendHerdrUnreachable(reason string) string {
 // Floating terminal: in place of a tab running in herdr while herdr can't
 // be reached; Gocast starts herdr itself, so it never asks the user to open
 // it (copy.md 23.2).
-func TermHerdrUnreachable() string { return In(i18n.Locale()).TermHerdrUnreachable() }
+func TermHerdrUnreachable() string {
+	return Catalog.Say("termHerdrUnreachable", nil)
+}
 
 // TermHerdrUnreachable says "Can’t reach herdr. Try again, or switch back to Gocast in Settings."
 // in the language of msgs.
@@ -11674,7 +13136,9 @@ func (msgs Messages) TermHerdrUnreachable() string {
 // Floating terminal: what assistive technology calls a tab whose terminals
 // run in herdr: its name, then that it runs there; the 「herdr」 badge
 // says it on screen (copy.md 23.3).
-func TermTabInHerdr(tab string) string { return In(i18n.Locale()).TermTabInHerdr(tab) }
+func TermTabInHerdr(tab string) string {
+	return Catalog.Say("termTabInHerdr", map[string]any{"tab": tab})
+}
 
 // TermTabInHerdr says "{tab}, running in herdr"
 // in the language of msgs.
@@ -11691,7 +13155,9 @@ func (msgs Messages) TermTabInHerdr(tab string) string {
 //
 // Why herdr can't be reached: Gocast started its server, which didn't come
 // up (copy.md 23.2).
-func TermHerdrReasonStart() string { return In(i18n.Locale()).TermHerdrReasonStart() }
+func TermHerdrReasonStart() string {
+	return Catalog.Say("termHerdrReasonStart", nil)
+}
 
 // TermHerdrReasonStart says "herdr didn’t start."
 // in the language of msgs.
@@ -11706,7 +13172,9 @@ func (msgs Messages) TermHerdrReasonStart() string {
 // in the language the app shows.
 //
 // Why herdr can't be reached: there is no herdr binary (copy.md 23.2).
-func TermHerdrReasonNotFound() string { return In(i18n.Locale()).TermHerdrReasonNotFound() }
+func TermHerdrReasonNotFound() string {
+	return Catalog.Say("termHerdrReasonNotFound", nil)
+}
 
 // TermHerdrReasonNotFound says "Couldn’t find herdr. It may have been uninstalled."
 // in the language of msgs.
@@ -11721,7 +13189,9 @@ func (msgs Messages) TermHerdrReasonNotFound() string {
 //
 // Why herdr can't be reached: herdr speaks another client protocol, or is
 // too old (copy.md 23.2).
-func TermHerdrReasonVersion() string { return In(i18n.Locale()).TermHerdrReasonVersion() }
+func TermHerdrReasonVersion() string {
+	return Catalog.Say("termHerdrReasonVersion", nil)
+}
 
 // TermHerdrReasonVersion says "This version of herdr doesn’t work with Gocast. Update herdr or Gocast and try again."
 // in the language of msgs.
@@ -11736,7 +13206,9 @@ func (msgs Messages) TermHerdrReasonVersion() string {
 // in the language the app shows.
 //
 // Why herdr can't be reached: it didn't answer in time (copy.md 23.2).
-func TermHerdrReasonTimeout() string { return In(i18n.Locale()).TermHerdrReasonTimeout() }
+func TermHerdrReasonTimeout() string {
+	return Catalog.Say("termHerdrReasonTimeout", nil)
+}
 
 // TermHerdrReasonTimeout says "herdr took too long to respond."
 // in the language of msgs.
@@ -11750,7 +13222,9 @@ func (msgs Messages) TermHerdrReasonTimeout() string {
 // in the language the app shows.
 //
 // Why herdr can't be reached: the connection dropped (copy.md 23.2).
-func TermHerdrReasonLost() string { return In(i18n.Locale()).TermHerdrReasonLost() }
+func TermHerdrReasonLost() string {
+	return Catalog.Say("termHerdrReasonLost", nil)
+}
 
 // TermHerdrReasonLost says "The connection to herdr was lost."
 // in the language of msgs.
@@ -11766,7 +13240,9 @@ func (msgs Messages) TermHerdrReasonLost() string {
 // Why a tab of herdr's shows no terminal: another client (herdr's own
 // attach, another Gocast) took its pane over, and Gocast gave it up till
 // Try Again (copy.md 23.2).
-func TermHerdrReasonTakenOver() string { return In(i18n.Locale()).TermHerdrReasonTakenOver() }
+func TermHerdrReasonTakenOver() string {
+	return Catalog.Say("termHerdrReasonTakenOver", nil)
+}
 
 // TermHerdrReasonTakenOver says "This terminal is open somewhere else. Try again to bring it back here."
 // in the language of msgs.
@@ -11783,7 +13259,9 @@ func (msgs Messages) TermHerdrReasonTakenOver() string {
 //
 // Floating terminal: the pill that shows for a moment once herdr can be
 // reached again, after its tab said it couldn't (copy.md 23.2).
-func TermHerdrReconnected() string { return In(i18n.Locale()).TermHerdrReconnected() }
+func TermHerdrReconnected() string {
+	return Catalog.Say("termHerdrReconnected", nil)
+}
 
 // TermHerdrReconnected says "Reconnected to herdr"
 // in the language of msgs.
