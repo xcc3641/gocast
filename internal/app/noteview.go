@@ -381,7 +381,7 @@ func (n *notesWindow) findBar(k tokens) {
 			f.field = ui.TextInputBase(f.query).
 				Placeholder(locales.NotesFindPlaceholder).
 				OnTextKey(n.findKey).OnChange(n.typedFind)
-			f.field.Ref(&f.input).Style(s.Grow(1), s.FontSize(13)).
+			f.field.Ref(&f.input).Style(s.Grow(1), s.FontSize(13), s.CaretColor(s.Palette.Accent)).
 				Label(locales.NotesFindPlaceholder).AutoFocus()
 		})
 		dyn(&n.model, func() findCount {

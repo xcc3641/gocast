@@ -549,7 +549,7 @@ func (n *notesWindow) browseCard(k tokens) {
 			b.field = ui.TextInputBase(b.query).
 				Placeholder(locales.NotesSearchPlaceholder).
 				OnTextKey(n.browseKey).OnChange(func() { b.refilter(n, true) })
-			b.field.Ref(&b.input).Style(style.Grow(1), style.FontSize(13)).
+			b.field.Ref(&b.input).Style(style.Grow(1), style.FontSize(13), style.CaretColor(style.Palette.Accent)).
 				Label(locales.NotesSearchPlaceholder).AutoFocus()
 		})
 		dyn(&n.model, func() bool { return len(b.rows) == 0 }, func(none bool) {
@@ -722,7 +722,7 @@ func (n *notesWindow) menuCard(k tokens) {
 				n.filterMenu()
 				n.redraw()
 			})
-			m.field.Ref(&m.input).Style(style.Grow(1), style.FontSize(13)).
+			m.field.Ref(&m.input).Style(style.Grow(1), style.FontSize(13), style.CaretColor(style.Palette.Accent)).
 				Label(locales.ActionsPlaceholder).AutoFocus()
 		})
 		menuItems(func() {

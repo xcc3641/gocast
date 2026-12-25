@@ -947,7 +947,7 @@ func (p *prefsWindow) editorForm(k tokens) {
 		ui.Form(func() {
 			ui.Field(locales.PresetName(), func() {
 				// Enter in a single-line field saves.
-				ui.TextInput(p.draftName).Placeholder(locales.PresetNamePlaceholder()).OnSubmit(p.save).Ref(&p.nameInput).AutoFocus()
+				ui.TextInput(p.draftName).Placeholder(locales.PresetNamePlaceholder()).OnSubmit(p.save).Ref(&p.nameInput).AutoFocus().Style(style.CaretColor(style.Palette.Accent))
 			}).Error(p.of(func() string { return p.nameProblem }))
 			ui.Field(locales.PresetFolder(), func() {
 				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
@@ -965,11 +965,11 @@ func (p *prefsWindow) editorForm(k tokens) {
 				})
 			})
 			ui.Field(locales.PresetCommand(), func() {
-				ui.TextInput(p.draftCommand).Placeholder(locales.PresetCommandPlaceholder()).OnSubmit(p.save).Style(style.Font("monospace"), style.FontSize(13))
+				ui.TextInput(p.draftCommand).Placeholder(locales.PresetCommandPlaceholder()).OnSubmit(p.save).Style(style.Font("monospace"), style.FontSize(13), style.CaretColor(style.Palette.Accent))
 			})
 			ui.Field("", func() {
 				ui.Collapsible(locales.PresetEnv(), p.envOpen, func() {
-					ui.TextArea(p.envText).Lines(4, 4).Placeholder(locales.PresetEnvHint()).Label(locales.PresetEnv()).Style(style.Font("monospace"), style.FontSize(12))
+					ui.TextArea(p.envText).Lines(4, 4).Placeholder(locales.PresetEnvHint()).Label(locales.PresetEnv()).Style(style.Font("monospace"), style.FontSize(12), style.CaretColor(style.Palette.Accent))
 				})
 			})
 			ui.Field("", func() {
