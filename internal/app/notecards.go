@@ -31,34 +31,34 @@ const (
 	notesMenuWidth = 280
 )
 
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // noteBrowse is Browse Notes' state.
 type noteBrowse struct {
-	open      bool
-	query     string
-	input     ui.Handle
-	composing bool
-	focus     bool // focus the field in the next frame
-	rows      []browseRow
-	found     []notes.Match // what the query found, rows laid out from it
+	open  bool
+	query *ui.Signal[string]
+	input ui.Element
+	field *ui.TextInputElement // input's, nil until the card shows
+	rows  []browseRow
+	found []notes.Match // what the query found, rows laid out from it
+	// sought is the query searched for last.
+	sought string
 	// searches counts the searches started: a search's results are shown
 	// only while it is the last one started (design.md 11.6).
 	searches uint64
-	list     ui.ListState
-	chosen   int
-	scroll   bool // show the choice in the next frame
-	// menuAt is the row a right-click opened the context menu of in this
-	// frame, -1 for none: chosen once the list is built. act is what its
-	// menu chose, run then too: deleting a note while the rows are built
-	// would change them under the list.
-	menuAt int
-	act    func()
+	list     *ui.ListElement[browseRow, string]
+	// chosen is the row chosen, -1 for none, and sel its note, as the
+	// list has it.
+	chosen int
+	sel    *ui.Signal[string]
+	scroll bool // show the choice once the list shows
 	// whens says when the notes listed changed, by note (a note changed
 	// is another), as of whensDay: the system's formatter is slow for
-	// rows built many times a frame.
+	// rows shown many times over.
 	whens    map[*notes.Note]string
 	whensDay string
+}
+
+func newNoteBrowse() noteBrowse {
+	return noteBrowse{query: ui.NewSignal(""), sel: ui.NewSignal("")}
 }
 
 // browseRow is a row of Browse Notes: a note found.
@@ -77,7 +77,8 @@ func (n *notesWindow) openBrowse() {
 	n.scan()
 	b := &n.browse
 	n.menu.open = false
-	b.open, b.query, b.focus = true, "", true
+	b.open = true // its field takes the focus as it shows (browseCard)
+	b.query.Set("")
 	b.whens = nil // the system's language or clock may have changed
 	b.refilter(n, false)
 	b.chooseNote(n.curID())
@@ -107,6 +108,7 @@ func (n *notesWindow) closeBrowse() {
 func (n *notesWindow) closeCards() {
 	n.closeBrowse()
 	n.menu.open = false
+	n.redraw()
 }
 
 // refilter finds the notes again for the query, the choice then on the
@@ -119,7 +121,8 @@ func (b *noteBrowse) refilter(n *notesWindow, first bool) {
 		return
 	}
 	b.searches++
-	query, list := b.query, n.store.List()
+	query, list := b.query.Peek(), n.store.List()
+	b.sought = query
 	if strings.TrimSpace(query) == "" {
 		b.show(n, notes.Search(list, query), first)
 		return
@@ -130,7 +133,6 @@ func (b *noteBrowse) refilter(n *notesWindow, first bool) {
 		return func() {
 			if b.open && b.searches == at {
 				b.show(n, found, first)
-				n.redraw()
 			}
 		}
 	})
@@ -146,6 +148,7 @@ func (b *noteBrowse) show(n *notesWindow, found []notes.Match, first bool) {
 	b.found = found
 	b.rows = browseRows(n.store, found)
 	b.chooseNote(was)
+	n.redraw()
 }
 
 // regroup lays the notes found out again, as pinning moves them, without
@@ -155,6 +158,7 @@ func (b *noteBrowse) regroup(n *notesWindow) {
 		was := b.chosenID()
 		b.rows = browseRows(n.store, b.found)
 		b.chooseNote(was)
+		n.redraw()
 	}
 }
 
@@ -208,13 +212,33 @@ func (b *noteBrowse) chooseNote(id string) {
 	b.choose(at)
 }
 
-// choose chooses row i, and tells the list the app chose it: else, the
-// rows changed under the choice's index, the list would keep the choice
-// on the item it had, or on none, that note no longer found.
+// choose chooses row i (-1 for none), and shows it.
 func (b *noteBrowse) choose(i int) {
-	b.list.Selected = &b.chosen
-	b.list.Choose(i)
+	b.pick(i)
 	b.scroll = true
+	b.showChosen()
+}
+
+// pick chooses row i (-1 for none), the list left where it is.
+func (b *noteBrowse) pick(i int) {
+	b.chosen = i
+	b.sel.Set(b.chosenID())
+}
+
+// showChosen scrolls the list to the row chosen, once it shows.
+func (b *noteBrowse) showChosen() {
+	if !b.scroll || b.list == nil || !b.list.Valid() {
+		return
+	}
+	b.scroll = false
+	if b.chosen >= 0 && b.chosen < len(b.rows) {
+		b.list.ScrollTo(b.chosen, 0)
+	}
+}
+
+// rowOf is the index of the row of the note id, or -1.
+func (b *noteBrowse) rowOf(id string) int {
+	return slices.IndexFunc(b.rows, func(r browseRow) bool { return r.m.Note.ID == id })
 }
 
 // move moves the choice by step rows, not wrapping.
@@ -239,9 +263,10 @@ func (b *noteBrowse) removed(n *notesWindow, id string) {
 	} else {
 		b.chooseNote(was)
 	}
-	if len(b.rows) == 0 && b.query == "" {
+	if len(b.rows) == 0 && b.query.Peek() == "" {
 		n.closeBrowse() // none left: the empty state
 	}
+	n.redraw()
 }
 
 // openChosen opens the note chosen, the card closed: Return, or a click
@@ -261,14 +286,12 @@ func (n *notesWindow) openChosen() {
 // the input method composes (design.md 11.9).
 func (n *notesWindow) browseKey(key ui.TextKey) bool {
 	b := &n.browse
-	if b.composing {
+	if b.field != nil && b.field.Composing() {
 		return false
 	}
-	if q := key.Text(); q != b.query {
-		bound := b.query
-		b.query = q
+	defer n.redraw()
+	if b.query.Peek() != b.sought { // the keys typed before this one
 		b.refilter(n, true)
-		defer func() { b.query = bound }()
 	}
 	mods := key.Mods
 	switch {
@@ -297,16 +320,17 @@ func (n *notesWindow) removeChosen() {
 
 // --- The actions menu ---
 
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // noteMenu is the actions menu's state.
 type noteMenu struct {
-	open      bool
-	query     string
-	input     ui.Handle
-	composing bool
-	chosen    int
-	shown     []int // the actions the query leaves, by index
+	open   bool
+	query  *ui.Signal[string]
+	input  ui.Element
+	field  *ui.TextInputElement // input's, nil until the menu shows
+	chosen int
+	shown  []int // the actions the query leaves, by index
 }
+
+func newNoteMenu() noteMenu { return noteMenu{query: ui.NewSignal("")} }
 
 // noteAction is a row of the actions menu.
 type noteAction struct {
@@ -343,9 +367,9 @@ func (n *notesWindow) toggleMenu() {
 		return
 	}
 	n.browse.open = false
-	m.open, m.query, m.chosen = true, "", 0
+	m.open, m.chosen = true, 0 // its field takes the focus as it shows (menuCard)
+	m.query.Set("")
 	n.filterMenu()
-	m.input.Focus()
 	n.redraw()
 }
 
@@ -362,7 +386,7 @@ func (n *notesWindow) filterMenu() {
 	as := n.menuActions()
 	m.shown = m.shown[:0]
 	for i, a := range as {
-		if search.NewKey(a.label).Rank(m.query) >= 0 {
+		if search.NewKey(a.label).Rank(m.query.Peek()) >= 0 {
 			m.shown = append(m.shown, i)
 		}
 	}
@@ -388,15 +412,11 @@ func (n *notesWindow) runMenu(i int) {
 // menuKey takes the keys of the menu's field before it.
 func (n *notesWindow) menuKey(key ui.TextKey) bool {
 	m := &n.menu
-	if m.composing {
+	if m.field != nil && m.field.Composing() {
 		return false
 	}
-	if q := key.Text(); q != m.query {
-		bound := m.query
-		m.query = q
-		n.filterMenu()
-		defer func() { m.query = bound }()
-	}
+	defer n.redraw()
+	n.filterMenu() // the keys typed before this one
 	mods := key.Mods
 	switch {
 	case key.Key == ui.KeyEscape && mods == 0:
@@ -517,94 +537,56 @@ func (n *notesWindow) escape() {
 
 // --- Drawing the cards ---
 
-// browseCard draws Browse Notes (design.md 11.6) in a window w by h.
-func (n *notesWindow) browseCard(k tokens, w, h float32) {
-	c := ui.Current()
+// browseCard draws Browse Notes (design.md 11.6).
+func (n *notesWindow) browseCard(k tokens) {
 	b := &n.browse
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key("browse")
-	width := min(w-16, browseWidth)
-	maxH := h - 56
-	// TODO(mygo 1.0): .Left((w - width) / 2) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Left(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	card := popupMenu(k, 0.5, 0).Style(style.Top(notesBarHeight+4), style.Left((w-width)/2), style.Width(width), style.MaxHeight(maxH))
-	card.Children(func() {
+	size := ui.Current().Size()
+	width := func() float32 { return min(size.Get().Width-16, browseWidth) }
+	maxH := func() float32 { return size.Get().Height - 56 }
+	popupMenu(k, 0.5, 0).Style(style.Top(notesBarHeight+4), style.Left(func() float32 { return (size.Get().Width - width()) / 2 }),
+		style.Width(width), style.MaxHeight(maxH)).Children(func() {
 		menuField(k, func() {
-			// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep b.query in a *ui.Signal and pass it
-			// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
-			f := ui.TextInputBase(&b.query).
-				Placeholder(locales.NotesSearchPlaceholder()).
-				OnTextKey(n.browseKey).Bind(&b.input).Style(style.Grow(1), style.FontSize(13)).
-				Label(locales.NotesSearchPlaceholder())
+			b.field = ui.TextInputBase(b.query).
+				Placeholder(locales.NotesSearchPlaceholder).
+				OnTextKey(n.browseKey).OnChange(func() { b.refilter(n, true) })
+			b.field.Ref(&b.input).Style(style.Grow(1), style.FontSize(13)).
+				Label(locales.NotesSearchPlaceholder).AutoFocus()
+		})
+		dyn(&n.model, func() bool { return len(b.rows) == 0 }, func(none bool) {
+			if none {
+				ui.Box().Style(style.Height(browseNoneH), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).Children(func() {
+					ui.Text(locales.NotesNoMatch).Style(style.FontSize(13), style.TextColor(k.textOnGlass))
+				})
+				return
+			}
+			n.browseList(k, maxH)
+		})
+	})
+}
 
-			b.composing = f.Composing()
-			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-			if f.Changed() {
-				b.refilter(n, true)
+// browseList is Browse Notes' rows, in a card at most maxH high. The keys
+// move the choice from the field, which keeps the focus.
+func (n *notesWindow) browseList(k tokens, maxH func() float32) {
+	b := &n.browse
+	ui.Themed(searchListTheme(k)).Style(style.Background(style.Transparent), style.Shrink(1)).Children(func() {
+		b.list = ui.List(n.of(func() []browseRow { return b.rows }), func(r browseRow) string { return r.m.Note.ID },
+			func(r browseRow, lr ui.ListRow) { n.browseRow(k, r, lr) }).
+			Select(b.sel).KeepFocus().KeepAccent().RowHeight(browseRowH).
+			RowLabel(func(r browseRow) string { n.tracked(); return n.browseLabel(r) }).
+			// As high as its rows, up to the card's height less the
+			// field's and the borders'.
+			Style(style.Padding(browsePad), style.Height(n.of(func() float32 {
+				return min(browseRowsHeight(len(b.rows)), maxH()-menuFieldH-2)
+			})))
+		b.list.OnChange(func() { // a press chose a row: the keys stay in the field
+			if i := b.rowOf(b.sel.Peek()); i >= 0 {
+				b.chosen = i
 			}
-			if b.focus {
-				b.focus = false
-				b.input.Focus()
-			}
-		})
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if len(b.rows) == 0 {
-			ui.Box().Style(style.Height(browseNoneH), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).Children(func() {
-				// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Text(locales.NotesNoMatch()).Style(style.FontSize(13), style.TextColor(k.textOnGlass))
-			})
-			return
-		}
-		b.list.Selected = &b.chosen
-		// The keys move it from the field, which keeps the focus: the
-		// chosen row stays in Gocast's selection, never MyGo's gray.
-		b.list.KeepAccent = true
-		b.list.Key = func(i int) any { return b.rows[i].m.Note.ID }
-		b.list.Label = func(i int) string { return n.browseLabel(b.rows[i]) }
-		b.menuAt = -1
-		// The rows' fills, once the list is built and the choice known: a
-		// right-click may move it to a row after the one chosen before,
-		// built already.
-		var fills []func(chosen int)
-		var list ui.Element
-		ui.Themed(searchListTheme(k)).Style(style.Background(style.Transparent), style.Shrink(1)).Children(func() {
-			// As high as its rows, up to the card's height less the field's
-			// and the borders': a list sized by its content would build
-			// every row, a thousand notes' each frame.
-			listH := min(browseRowsHeight(len(b.rows)), maxH-menuFieldH-2)
-			// The list never takes the focus from the field, pressed
-			// on a row or between them.
-			// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-			// TODO(mygo 1.0): .Height(listH) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
-			list = ui.List(&b.list, len(b.rows)).Style(style.Padding(browsePad), style.Height(listH)).KeepFocus().
-				Rows(func(r ui.ListRow) { fills = append(fills, n.browseRow(k, r)) })
-		})
-		if b.menuAt >= 0 {
-			b.choose(b.menuAt) // right-clicked: chosen, not opened
-			b.scroll = false
-		}
-		for _, fill := range fills {
-			fill(b.chosen)
-		}
-		if b.scroll && b.chosen >= 0 {
-			b.scroll = false
-			b.list.ScrollIntoView(b.chosen)
-		}
-		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-		if list.Changed() { // a click chose a row: the keys stay in the field
 			b.input.Focus()
-		}
-		list.OnSubmit(func() {
-			n.openChosen()
-		})
-		if act := b.act; act != nil {
-			b.act = nil
-			act()
-			if b.open {
-				b.input.Focus() // the menu closed: back to the field
-			}
 			n.redraw()
-		}
+		})
+		b.scroll = true
+		b.showChosen()
 	})
 }
 
@@ -616,92 +598,77 @@ func browseRowsHeight(n int) float32 {
 // browseRow draws a row of Browse Notes: a note's title, its pin before
 // it when pinned, over when it changed (or the line found), its keys at
 // the right (design.md 11.6). A click opens it; a right-click chooses it
-// and opens its menu (11.6, copy.md 16.4a). fill gives it its fill, once
-// the choice is known.
-func (n *notesWindow) browseRow(k tokens, lr ui.ListRow) (fill func(chosen int)) {
+// and opens its menu (11.6, copy.md 16.4a).
+func (n *notesWindow) browseRow(k tokens, r browseRow, lr ui.ListRow) {
 	b := &n.browse
-	i := lr.Index
-	r := b.rows[i]
 	note := r.m.Note
-	title, titleColor := note.Title(), k.text
-	if title == "" {
-		title, titleColor = locales.NotesUntitled(), k.textOnGlass
+	title, titleColor := note.Title, k.text
+	if note.Title() == "" {
+		title, titleColor = locales.NotesUntitled, k.textOnGlass
 	}
-	when := n.noteWhen(note)
-	sub := when
-	if r.m.Snippet != "" {
-		sub = r.m.Snippet
-	}
-	row := ui.Row().Style(style.Height(browseRowH), style.NoShrink(true), style.Padding(0, 6, 0, 8), style.Gap(8), style.Align(style.Center), style.Radius(8)).Label(n.browseLabel(r))
-	hovered, pressed := lr.Hovered(), lr.Pressed()
-	fill = func(chosen int) { // chosen or pressed, else hovered (design.md 11.6)
-		switch {
-		case i == chosen || pressed:
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			row.Background(k.selection)
-		case hovered:
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			row.Background(k.hover)
-		}
-	}
-	// TODO(mygo 1.0): RowClicked() is gone: use the collection's OnActivate or a row's OnClick
-	if row.RowClicked() {
-		b.act = func() {
-			b.choose(i)
-			n.openChosen()
-			n.hold() // a double click's second click, not the page's
-		}
-	}
-	row.ContextMenu(n.rowMenu(i, note.ID))
-	row.Children(func() {
+	when := n.of(func() string { return n.noteWhen(note) })
+	// On the list's row, whose press chooses it.
+	lr.Element().OnClick(func() {
+		b.pick(lr.Index())
+		n.openChosen()
+		n.hold() // a double click's second click, not the page's
+	}).OnMenuPress(func(ui.Point) {
+		b.pick(lr.Index()) // right-clicked: chosen, not opened
+		n.redraw()
+	}).ContextMenu(n.rowMenu(note.ID))
+	// Chosen (as pressed), else hovered (design.md 11.6).
+	chosen := style.Background(k.selection)
+	ui.Row().Style(style.Height(browseRowH), style.NoShrink(true), style.Padding(0, 6, 0, 8), style.Gap(8), style.Align(style.Center), style.Radius(8),
+		style.Hover(style.Background(k.hover)), style.When(lr.Selected, chosen, style.Hover(chosen))).Children(func() {
 		ui.Column().Style(style.Grow(1), style.Shrink(1), style.Gap(2)).Children(func() {
 			ui.Row().Style(style.Gap(4), style.Align(style.Center)).Children(func() {
 				if r.pinned { // its label says Pinned already (copy.md 16.4b)
 					pinGlyph(k.textOnGlass).AccessHidden(true)
 				}
-				// TODO(mygo 1.0): .TextColor(titleColor) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(title).Style(style.FontSize(13), style.TextColor(titleColor), style.SingleLine(true), style.Shrink(1))
 			})
-			// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			sub := when
+			if r.m.Snippet != "" {
+				sub = func() string { return r.m.Snippet }
+			}
 			ui.Text(sub).Style(style.FontSize(12), style.TextColor(k.textOnGlass), style.SingleLine(true))
 		})
-		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		switch {
 		case r.m.Snippet != "":
-			// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(when).Style(style.FontSize(12), style.TextColor(k.textOnGlass), style.SingleLine(true), style.NoShrink(true))
-		case r.nth > 0 && b.query == "":
-			ui.Row().Style(style.NoShrink(true)).AccessHidden(true).Children(func() { // design.md 11.10
-				keycaps(k, []string{"⌘", strconv.Itoa(r.nth)}, 12)
+		case r.nth > 0:
+			ui.Show(func() bool { return b.query.Get() == "" }, func() {
+				ui.Row().Style(style.NoShrink(true)).AccessHidden(true).Children(func() { // design.md 11.10
+					keycaps(k, []string{"⌘", strconv.Itoa(r.nth)}, 12)
+				})
 			})
 		}
 	})
-	return fill
 }
 
-// rowMenu is the context menu of row i, the note id's (copy.md 16.4a):
-// Pin or Unpin, Copy as Markdown, then Delete Note, the keys the same as
-// the actions menu's. Opening it chooses the row; what it chose runs once
-// the list is built, the card staying.
-func (n *notesWindow) rowMenu(i int, id string) func(m *ui.Menu) {
+// rowMenu is the context menu of the note id's row (copy.md 16.4a): Pin or
+// Unpin, Copy as Markdown, then Delete Note, the keys the same as the
+// actions menu's. The card stays, the keys back in its field.
+func (n *notesWindow) rowMenu(id string) func(m *ui.Menu) {
 	b := &n.browse
+	act := func(run func(id string)) func() {
+		return func() {
+			run(id)
+			if b.open {
+				b.input.Focus() // the menu closed: back to the field
+			}
+			n.redraw()
+		}
+	}
 	return func(m *ui.Menu) {
-		b.menuAt = i
 		pin := locales.NotesPin()
 		if n.store.Pinned(id) {
 			pin = locales.NotesUnpin()
 		}
-		// TODO(mygo 1.0): this handler changes b.act, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-		m.Item(pin).ID("pin").Shortcut(ui.Cmd|ui.Shift, ui.KeyP).OnClick(func() {
-			b.act = func() { n.togglePin(id) }
-		})
-		m.Item(locales.NotesCopyMarkdown()).ID("copy").Shortcut(ui.Cmd|ui.Shift, ui.KeyC).OnClick(func() {
-			b.act = func() { n.copyNote(id) }
-		})
+		m.Item(pin).ID("pin").Shortcut(ui.Cmd|ui.Shift, ui.KeyP).OnClick(act(n.togglePin))
+		m.Item(locales.NotesCopyMarkdown()).ID("copy").Shortcut(ui.Cmd|ui.Shift, ui.KeyC).OnClick(act(n.copyNote))
 		m.Separator()
-		m.Item(locales.NotesDelete()).ID("delete").Shortcut(ui.Ctrl, ui.KeyX).OnClick(func() {
-			b.act = func() { n.remove(id) }
-		})
+		m.Item(locales.NotesDelete()).ID("delete").Shortcut(ui.Ctrl, ui.KeyX).OnClick(act(n.remove))
 	}
 }
 
@@ -735,66 +702,67 @@ func (n *notesWindow) browseLabel(r browseRow) string {
 	return locales.NotesRowLabel(title, when)
 }
 
+// noteActionLook is a row of the actions menu as it shows: the action at,
+// by index, as the note showing leaves it.
+type noteActionLook struct {
+	at          int
+	icon, label string
+	danger, dim bool
+}
+
 // menuCard draws the actions menu (design.md 11.7): 280 wide, at the top
 // right, under the top bar.
 func (n *notesWindow) menuCard(k tokens) {
-	c := ui.Current()
 	m := &n.menu
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key("notesMenu")
-	as := n.menuActions()
 	popupMenu(k, 1, 0).Style(style.Top(notesBarHeight+4), style.Right(8), style.Width(notesMenuWidth)).Children(func() {
 		menuField(k, func() {
-			// TODO(mygo 1.0): ui.TextInputBase takes a signal in 1.0, not a pointer: keep m.query in a *ui.Signal and pass it
-			// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
-			f := ui.TextInputBase(&m.query).
-				Placeholder(locales.ActionsPlaceholder()).
-				OnTextKey(n.menuKey).Bind(&m.input).Style(style.Grow(1), style.FontSize(13)).
-				Label(locales.ActionsPlaceholder())
-
-			m.composing = f.Composing()
-			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-			if f.Changed() {
+			m.field = ui.TextInputBase(m.query).
+				Placeholder(locales.ActionsPlaceholder).
+				OnTextKey(n.menuKey).OnChange(func() {
 				n.filterMenu()
-			}
+				n.redraw()
+			})
+			m.field.Ref(&m.input).Style(style.Grow(1), style.FontSize(13)).
+				Label(locales.ActionsPlaceholder).AutoFocus()
 		})
 		menuItems(func() {
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if len(m.shown) == 0 {
-				// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Text(locales.ActionsNoMatch()).Style(style.FontSize(13), style.TextColor(k.textOnGlass), style.Padding(8))
-			}
-			for i, ai := range m.shown {
-				a := as[ai]
-				if a.danger && i > 0 {
-					menuSeparator(k) // the one row that takes the note away, apart
+			ui.Show(n.of(func() bool { return len(m.shown) == 0 }), func() {
+				ui.Text(locales.ActionsNoMatch).Style(style.FontSize(13), style.TextColor(k.textOnGlass), style.Padding(8))
+			})
+			ui.For(n.of(func() []noteActionLook {
+				as := n.menuActions()
+				looks := make([]noteActionLook, 0, len(m.shown))
+				for _, ai := range m.shown {
+					a := as[ai]
+					looks = append(looks, noteActionLook{at: ai, icon: a.icon, label: a.label, danger: a.danger, dim: a.dim})
 				}
-				idx := i
-				noteMenuRow(k, a, i == m.chosen, func() { n.runMenu(idx) })
-			}
+				return looks
+			}), func(l noteActionLook) int { return l.at }, func(l noteActionLook) {
+				row := func() int { return slices.Index(m.shown, l.at) }
+				if l.danger {
+					ui.Show(n.of(func() bool { return row() > 0 }), func() {
+						menuSeparator(k) // the one row that takes the note away, apart
+					})
+				}
+				noteMenuRow(k, l, ui.Untrack(n.menuActions)[l.at].caps, n.of(func() bool { return row() == m.chosen }), func() { n.runMenu(row()) })
+			})
 		})
 	})
 }
 
 // noteMenuRow is menuRowDim, its icon and name in danger for Delete
 // Note (design.md 11.7).
-func noteMenuRow(k tokens, a noteAction, chosen bool, act func()) {
-	c := ui.Current()
+func noteMenuRow(k tokens, a noteActionLook, caps []string, chosen func() bool, act func()) {
 	if !a.danger {
-		menuRowDim(k, a.icon, a.label, "", a.caps, chosen, a.dim, act)
+		menuRowDim(k, a.icon, a.label, "", caps, chosen, a.dim, act)
 		return
-	}
-	bg := style.Transparent
-	if chosen {
-		bg = k.selection
 	}
 	text, secondary := k.danger, k.textOnGlass
 	if a.dim {
 		text, secondary = text.Alpha(0.4), secondary.Alpha(0.4)
 	}
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key(a.label)
-	r := ui.Row().Style(style.Height(menuRowHeight), style.Padding(0, menuRowPadR, 0, menuRowPad), style.Radius(8), style.Gap(8), style.Align(style.Center), style.Background(bg)).
+	r := ui.Row().Style(style.Height(menuRowHeight), style.Padding(0, menuRowPadR, 0, menuRowPad), style.Radius(8), style.Gap(8), style.Align(style.Center),
+		style.When(chosen, style.Background(k.selection))).
 		Role(ui.RoleMenuItem).Label(a.label)
 	if a.dim {
 		r.AccessDisabled(true)
@@ -803,8 +771,7 @@ func noteMenuRow(k tokens, a noteAction, chosen bool, act func()) {
 	}
 	r.Children(func() {
 		sfsymbols.Symbol(a.icon).Size(16).Color(text)
-		// TODO(mygo 1.0): .TextColor(text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(a.label).Style(style.FontSize(13), style.TextColor(text), style.SingleLine(true), style.Shrink(1), style.Grow(1), style.Margin(0, menuNameGap-8, 0, 0))
-		keycapsColored(k, a.caps, 12, secondary)
+		keycapsColored(k, caps, 12, secondary)
 	})
 }

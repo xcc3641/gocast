@@ -59,9 +59,8 @@ type noteToc struct {
 	heads []NotesHead
 	cur   int
 
-	// ed is the editing area as the last frame laid it out, in the
-	// window.
-	ed ui.Rect
+	// ed is the editing area.
+	ed ui.Element
 
 	// typed hides the contents since a key changed the text, until the
 	// pointer moves: from (px, py) over Gocast's own, or over the page
@@ -73,12 +72,15 @@ type noteToc struct {
 	// byClick: the card was opened by a click on the dashes, as a menu
 	// is, not by the pointer resting on them.
 	byClick bool
-	// hot: the pointer is over the dashes or the card; wait stops the
-	// timer that opens or closes the card as it comes or goes.
-	hot      bool
-	wait     func()
-	waitGen  int
-	scrollTo bool // show the current row as the card opens
+	// hot: the pointer is over the dashes or the card (overDashes,
+	// overCard); wait stops the timer that opens or closes the card as it
+	// comes or goes.
+	hot        bool
+	overDashes bool
+	overCard   bool
+	wait       func()
+	waitGen    int
+	scrollTo   bool // show the current row as the card opens
 }
 
 // current is the heading of the section in view, -1 for none.
@@ -157,191 +159,237 @@ func (n *notesWindow) tocShows(w float32) bool {
 		!n.browse.open && !n.menu.open
 }
 
-// contents draws the dashes and the card (design.md 11.4a) in a window
-// w by h.
-func (n *notesWindow) contents(k tokens, w, h float32) {
-	c := ui.Current()
-	t := &n.toc
-	if !n.tocShows(w) {
-		n.closeToc()
-		t.hot = false
-		return
-	}
-	if t.typed && (n.pointerX != t.px || n.pointerY != t.py) {
-		t.typed = false
-	}
-	if t.typed {
-		t.hot = false
-		return
-	}
-	reduce := c.Preferences().ReduceMotion
-	heads := t.heads
-	cur := t.current()
-	// The editor's top, under the top bar, the find bar or the banner.
-	top := max(t.ed.Y-panelBorderWidth, notesBarHeight) + tocTop
-	pitch := float32(tocPitch)
-	shown := len(heads)
-	if room := h - tocRoomBelow - top - tocDashH; float32(shown-1)*pitch > room {
-		pitch = max(room/float32(shown-1), tocPitchMin)
-		shown = min(shown, int(room/pitch)+1)
-	}
-	var longest float32
-	for _, hd := range heads[:shown] {
-		longest = max(longest, tocDashLen[min(max(hd.Level, 1), 3)])
-	}
-	label := locales.NotesContentsLabel(len(heads))
-	zoneW := max(tocZoneMinW, longest+tocRight+tocZonePad)
-	dashesH := float32(shown-1)*pitch + tocDashH
-	if t.open && t.byClick {
-		// Opened as a menu, by a click: a press elsewhere closes the card,
-		// and only that. Opened as the pointer rests, the page under keeps
-		// its clicks and scrolling.
-		// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-		c.Key("tocBackdrop")
-		n.backdrop(notesBarHeight, func() {
-			n.closeToc()
-			n.redraw()
-		})
-	}
-	c.Key("tocDashes")
-	// TODO(mygo 1.0): .Top(top - tocZonePad) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Size(zoneW) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	zone := ui.Box().Style(s.Position(s.Absolute), s.Right(0), s.Top(top-tocZonePad), s.Width(zoneW), s.Height(dashesH+2*tocZonePad)).
-		Role(ui.RoleButton).Label(label).HasPopup(ui.PopupDialog).Expanded(t.open).KeepFocus()
-	if !reduce {
-		// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
-		fade := &ui.Motion{Opacity: 0}
-		// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-		// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
-		zone.Transition(ui.ElementTransition{Enter: fade, Exit: fade, Duration: tocTypeFade, Colors: true})
-	}
-	zone.OnClick(func() {
-		n.openToc()
-		t.byClick = true
-	})
-	zone.Children(func() {
-		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		for i, hd := range heads[:shown] {
-			color := k.textOnGlass.Alpha(0.45)
-			if i == cur {
-				color = k.text
-			}
-			// TODO(mygo 1.0): .Top(tocZonePad + float32(i)*pitch) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Size(tocDashLen[min(max(hd.Level, 1), 3)]) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Background(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Box().Style(s.Position(s.Absolute), s.Right(tocRight), s.Top(tocZonePad+float32(i)*pitch), s.Width(tocDashLen[min(max(hd.Level, 1), 3)]), s.Height(tocDashH), s.Radius(1), s.Background(color)).AccessHidden(true)
-		}
-	})
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	hot := zone.Hovered()
-	if t.open {
-		if n.tocCard(k, w, h, top, cur) {
-			hot = true
-		}
-	}
-	if hot != t.hot {
-		t.hot = hot
-		switch {
-		case hot && !t.open:
-			n.tocWait(tocDwell, true)
-		case !hot && t.open:
-			n.tocWait(tocLinger, false)
-		default:
-			if t.wait != nil {
-				t.wait()
-				t.wait = nil
-			}
-		}
-	}
+// tocPlace is where the contents are, in the window.
+type tocPlace struct {
+	top   float32 // the first dash's
+	pitch float32 // from a dash to the next
+	shown int     // the dashes there is room for
+	zoneW float32
 }
 
-// tocCard draws the card of the headings, cur the current, its top 6
-// above the first dash's (top), and reports whether the pointer is over
-// it.
-func (n *notesWindow) tocCard(k tokens, w, h, top float32, cur int) bool {
+// tocPlace lays the dashes out in a window h high, the editor's top at
+// edTop: under the top bar, the find bar or the banner.
+func (n *notesWindow) tocPlace(edTop, h float32) tocPlace {
+	heads := n.toc.heads
+	p := tocPlace{top: max(edTop-panelBorderWidth, notesBarHeight) + tocTop, pitch: tocPitch, shown: len(heads)}
+	if room := h - tocRoomBelow - p.top - tocDashH; p.shown > 1 && float32(p.shown-1)*p.pitch > room {
+		p.pitch = max(room/float32(p.shown-1), tocPitchMin)
+		p.shown = min(p.shown, int(room/p.pitch)+1)
+	}
+	p.shown = max(p.shown, 0)
+	var longest float32
+	for _, hd := range heads[:p.shown] {
+		longest = max(longest, tocDashLen[tocLevel(hd)])
+	}
+	p.zoneW = max(tocZoneMinW, longest+tocRight+tocZonePad)
+	return p
+}
+
+// tocLevel is a heading's level, 1 to 3.
+func tocLevel(hd NotesHead) int { return min(max(hd.Level, 1), 3) }
+
+// tocDash is a dash: heading i's, of its level.
+type tocDash struct{ i, level int }
+
+// contents draws the dashes and the card (design.md 11.4a).
+func (n *notesWindow) contents(k tokens) {
 	c := ui.Current()
 	t := &n.toc
-	heads := t.heads
-	high := 3
-	for _, hd := range heads {
-		high = min(high, hd.Level)
-	}
-	texts := make([]string, len(heads))
-	var widest float32
-	for i, hd := range heads {
-		texts[i] = hd.Text
-		if texts[i] == "" {
-			texts[i] = locales.NotesUntitledHeading()
+	size := c.Size()
+	reduce := ui.Untrack(c.Preferences).ReduceMotion
+	place := n.of(func() tocPlace {
+		var edTop float32
+		if t.ed.Valid() {
+			t.ed.Size().Get() // where it is changes with its size: a bar over it came or went
+			edTop = t.ed.Bounds().Y
 		}
-		weight := 400
-		if i == cur {
-			weight = 500
+		return n.tocPlace(edTop, size.Get().Height)
+	})
+	// Typing hides them until the pointer moves; settle closes the card
+	// where they don't show.
+	shows := n.of(func() bool { return n.tocShows(size.Get().Width) && !t.typed })
+	// Opened as a menu, by a click: a press elsewhere closes the card,
+	// and only that. Opened as the pointer rests, the page under keeps
+	// its clicks and scrolling.
+	n.backdrop(notesBarHeight, func() bool { return shows() && n.of(func() bool { return t.open && t.byClick })() }, func() {
+		n.closeToc()
+		n.redraw()
+	})
+	ui.Show(shows, func() {
+		zone := ui.Box().Style(s.Position(s.Absolute), s.Right(0), s.Top(func() float32 { return place().top - tocZonePad }),
+			s.Width(func() float32 { return place().zoneW }), s.Height(func() float32 {
+				p := place()
+				return float32(p.shown-1)*p.pitch + tocDashH + 2*tocZonePad
+			})).
+			Role(ui.RoleButton).Label(n.of(func() string { return locales.NotesContentsLabel(len(t.heads)) })).
+			HasPopup(ui.PopupDialog).Expanded(n.of(func() bool { return t.open })).KeepFocus()
+		if !reduce {
+			zone.Style(fadeInOut(tocTypeFade, 0))
 		}
-		// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
-		tw, _ := c.MeasureText(0, ui.Span{Text: texts[i], Style: s.Of(s.FontSize(13), s.FontWeight(s.Weight(weight)))})
-		widest = max(widest, tocRowPad+float32(hd.Level-high)*tocIndent+tw+tocRowPad)
-	}
-	width := min(max(widest+2*tocCardPad+2, tocCardMinW), tocCardMaxW, w-tocCardInsetW)
-	maxH := h - top - tocCardBelow
-	// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
-	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
-	tr := ui.ElementTransition{Enter: &ui.Motion{Opacity: 0, Scale: 0.98}, Exit: &ui.Motion{Opacity: 0}, Duration: tocCardIn, ExitDuration: tocCardOut}
-	if c.Preferences().ReduceMotion {
-		tr.Enter = &ui.Motion{Opacity: 0}
-	}
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key("tocCard")
-	// TODO(mygo 1.0): .Width(width) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-	card := popupMenu(k, 1, 0).Style(s.Top(top-tocCardPad), s.Right(tocRight), s.Width(width), s.MaxHeight(maxH)).
-		Transition(tr).Role(ui.RoleGroup).Label(locales.NotesContentsLabel(len(heads)))
-	scrollTo := t.scrollTo
-	t.scrollTo = false
-	card.Children(func() {
-		ui.ScrollView().Style(s.Shrink(1)).Children(func() {
-			ui.Column().Style(s.Padding(tocCardPad)).Children(func() {
-				for i, hd := range heads {
-					n.tocRow(k, i, hd, texts[i], high, i == cur, scrollTo)
+		zone.OnClick(func() {
+			n.openToc()
+			t.byClick = true
+			n.redraw()
+		})
+		zone.OnHover(func(in bool) {
+			t.overDashes = in
+			n.tocHover()
+		})
+		ui.OnCleanup(func() {
+			t.overDashes = false
+			n.tocHover()
+		})
+		zone.Children(func() {
+			ui.For(func() []tocDash {
+				p := place()
+				dashes := make([]tocDash, p.shown)
+				for i, hd := range t.heads[:p.shown] {
+					dashes[i] = tocDash{i: i, level: tocLevel(hd)}
 				}
+				return dashes
+			}, func(d tocDash) int { return d.i }, func(d tocDash) {
+				ui.Box().Style(s.Position(s.Absolute), s.Right(tocRight), s.Top(func() float32 { return tocZonePad + float32(d.i)*place().pitch }),
+					s.Width(tocDashLen[d.level]), s.Height(tocDashH), s.Radius(1), s.Background(k.textOnGlass.Alpha(0.45)),
+					s.When(n.of(func() bool { return t.current() == d.i }), s.Background(k.text))).AccessHidden(true)
 			})
 		})
 	})
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	return card.Hovered()
+	ui.Show(func() bool { return shows() && n.of(func() bool { return t.open })() }, func() {
+		n.tocCard(k, func() float32 { return place().top })
+	})
 }
 
-// tocRow draws heading i's row.
-func (n *notesWindow) tocRow(k tokens, i int, hd NotesHead, text string, high int, cur, scrollTo bool) {
-	c := ui.Current()
-	level := strconv.Itoa(hd.Level)
-	label := locales.NotesContentsItem(text, level)
-	if cur {
-		label = locales.NotesContentsItemCurrent(text, level)
+// tocHover follows the pointer coming over the dashes or the card, or
+// leaving both: resting, it opens the card, and gone a while, it closes
+// it.
+func (n *notesWindow) tocHover() {
+	t := &n.toc
+	hot := t.overDashes || t.overCard
+	if hot == t.hot {
+		return
 	}
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key(i)
-	// TODO(mygo 1.0): .Padding(tocRowPad + float32(hd.Level-high)*tocIndent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	row := ui.Row().Style(s.Height(tocRowH), s.NoShrink(true), s.Radius(8), s.Align(s.Center), s.Padding(0, tocRowPad, 0, tocRowPad+float32(hd.Level-high)*tocIndent)).
-		Role(ui.RoleButton).Label(label).KeepFocus()
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if row.Hovered() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		row.Background(k.selection)
-	}
-	row.OnClick(func() { n.jumpTo(i) })
-	color, weight := k.textOnGlass, 400
-	if cur {
-		weight = 500
-		if hd.Text != "" { // Untitled Heading stays secondary
-			color = k.text
+	t.hot = hot
+	switch {
+	case hot && !t.open:
+		n.tocWait(tocDwell, true)
+	case !hot && t.open:
+		n.tocWait(tocLinger, false)
+	default:
+		if t.wait != nil {
+			t.wait()
+			t.wait = nil
 		}
 	}
-	row.Children(func() {
-		// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Text(text).Style(s.FontSize(13), s.FontWeight(s.Weight(weight)), s.TextColor(color), s.SingleLine(true), s.Shrink(1)).AccessHidden(true)
+}
+
+// high is the highest level of the headings.
+func (t *noteToc) high() int {
+	high := 3
+	for _, hd := range t.heads {
+		high = min(high, hd.Level)
+	}
+	return high
+}
+
+// tocText is a heading's text as its row shows it.
+func tocText(hd NotesHead) string {
+	if hd.Text == "" {
+		return locales.NotesUntitledHeading()
+	}
+	return hd.Text
+}
+
+// tocRowLeft is a row's room before its text, the highest level high.
+func tocRowLeft(hd NotesHead, high int) float32 {
+	return tocRowPad + float32(hd.Level-high)*tocIndent
+}
+
+// tocCardWidth is the width of the card in a window w wide.
+func (n *notesWindow) tocCardWidth(w float32) float32 {
+	t := &n.toc
+	high, cur := t.high(), t.current()
+	var widest float32
+	for i, hd := range t.heads {
+		weight := s.Weight(400)
+		if i == cur {
+			weight = 500
+		}
+		tw := ui.ShapeText(tocText(hd), s.Of(s.FontSize(13), s.FontWeight(weight)), 0).Width
+		widest = max(widest, tocRowLeft(hd, high)+tw+tocRowPad)
+	}
+	return min(max(widest+2*tocCardPad+2, tocCardMinW), tocCardMaxW, w-tocCardInsetW)
+}
+
+// tocItem is a row of the card: heading i, the highest level high.
+type tocItem struct {
+	i, high int
+	head    NotesHead
+}
+
+// tocCard draws the card of the headings, its top 6 above the first
+// dash's (top).
+func (n *notesWindow) tocCard(k tokens, top func() float32) {
+	c := ui.Current()
+	t := &n.toc
+	size := c.Size()
+	enter := s.Enter(s.Opacity(0), s.Scale(0.98))
+	if ui.Untrack(c.Preferences).ReduceMotion {
+		enter = s.Enter(s.Opacity(0))
+	}
+	card := popupMenu(k, 1, 0).Style(s.Top(func() float32 { return top() - tocCardPad }), s.Right(tocRight),
+		s.Width(n.of(func() float32 { return n.tocCardWidth(size.Get().Width) })),
+		s.MaxHeight(func() float32 { return size.Get().Height - top() - tocCardBelow }),
+		enter, s.Exit(s.Opacity(0), s.Scale(1)),
+		ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: ui.Animation{Duration: tocCardIn, Ease: ui.EaseOut}, ExitDuration: tocCardOut})).
+		Role(ui.RoleGroup).Label(n.of(func() string { return locales.NotesContentsLabel(len(t.heads)) }))
+	card.OnHover(func(in bool) {
+		t.overCard = in
+		n.tocHover()
 	})
-	if cur && scrollTo {
-		// TODO(mygo 1.0): .ScrollIntoView takes ui.ScrollIntoViewOptions{Align: …} in 1.0 (zero: as little as shows it) and returns nothing
-		row.ScrollIntoView()
+	ui.OnCleanup(func() {
+		t.overCard = false
+		n.tocHover()
+	})
+	card.Children(func() {
+		ui.ScrollView().Style(s.Shrink(1)).Children(func() {
+			ui.Column().Style(s.Padding(tocCardPad)).Children(func() {
+				ui.For(n.of(func() []tocItem {
+					high := t.high()
+					items := make([]tocItem, len(t.heads))
+					for i, hd := range t.heads {
+						items[i] = tocItem{i: i, high: high, head: hd}
+					}
+					return items
+				}), func(it tocItem) int { return it.i }, func(it tocItem) { n.tocRow(k, it) })
+			})
+		})
+	})
+	t.scrollTo = false
+}
+
+// tocRow draws a heading's row.
+func (n *notesWindow) tocRow(k tokens, it tocItem) {
+	t := &n.toc
+	level := strconv.Itoa(it.head.Level)
+	text := func() string { return tocText(it.head) }
+	cur := n.of(func() bool { return t.current() == it.i })
+	row := ui.Row().Style(s.Height(tocRowH), s.NoShrink(true), s.Radius(8), s.Align(s.Center), s.Padding(0, tocRowPad, 0, tocRowLeft(it.head, it.high)),
+		s.Hover(s.Background(k.selection))).
+		Role(ui.RoleButton).Label(func() string {
+		if cur() {
+			return locales.NotesContentsItemCurrent(text(), level)
+		}
+		return locales.NotesContentsItem(text(), level)
+	}).KeepFocus().OnClick(func() { n.jumpTo(it.i) })
+	current := s.Of(s.FontWeight(500), s.TextColor(k.text))
+	if it.head.Text == "" { // Untitled Heading stays secondary
+		current = s.FontWeight(500)
+	}
+	row.Children(func() {
+		ui.Text(text).Style(s.FontSize(13), s.FontWeight(400), s.TextColor(k.textOnGlass), s.SingleLine(true), s.Shrink(1),
+			s.When(cur, current)).AccessHidden(true)
+	})
+	if t.scrollTo && t.current() == it.i {
+		row.ScrollIntoView(ui.ScrollIntoViewOptions{})
 	}
 }
