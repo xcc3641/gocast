@@ -316,7 +316,7 @@ func (c *idleConn) Write(b []byte) (int, error) { return len(b), nil }
 func (c *idleConn) Close() error                { return c.w.Close() }
 
 func typeQuery(l *launcher, q string) {
-	l.query = q
+	l.query.Set(q)
 	l.filter()
 }
 
@@ -325,7 +325,7 @@ func typeQuery(l *launcher, q string) {
 func testLauncher(t *testing.T, u *usage.Store, ps []presets.Preset) *launcher {
 	t.Helper()
 	g := &gocast{usage: u, presets: ps}
-	l := &launcher{g: g, icons: newIconCache(), filtered: noQuery}
+	l := makeLauncher(g)
 	for _, a := range []mygo.InstalledApp{
 		{Name: "Finder", ID: "com.apple.finder", Path: "/System/Library/CoreServices/Finder.app"},
 		{Name: "Notes", ID: "com.apple.Notes", Path: "/System/Applications/Notes.app"},
@@ -345,7 +345,7 @@ func testLauncher(t *testing.T, u *usage.Store, ps []presets.Preset) *launcher {
 func shown(l *launcher) []string {
 	var out []string
 	for i := range l.rows {
-		s := l.rowKey(i).(string)
+		s := l.rowKey(i)
 		if i == l.chosen {
 			s = "> " + s
 		}

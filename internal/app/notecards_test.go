@@ -267,7 +267,7 @@ func TestNotesBrowseDoubleClick(t *testing.T) {
 	if nt.browse.open || nt.menu.open || nt.cur.id != noteID(1) {
 		t.Errorf("after the second click: browse %v, menu %v, showing %q", nt.browse.open, nt.menu.open, nt.cur.id)
 	}
-	nt.fire() // the double click's time
+	nt.fire()                  // the double click's time
 	nt.tt.Advance(time.Second) // the card's fade out
 	nt.frame()
 	if nt.tt.WebViewAt(ui.Point{X: x, Y: y}) == nil {

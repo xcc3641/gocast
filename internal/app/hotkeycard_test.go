@@ -23,7 +23,7 @@ func hotkeyPanel(t *testing.T, locale string) (*launcher, *ui.Tester, *fakeShort
 	f := useFakeShortcuts(t)
 	u := usage.New()
 	g := &gocast{dir: t.TempDir(), usage: u, presets: []presets.Preset{{ID: "p", Name: "gocast", Dir: "~/Projects/gocast", Command: "go test"}}}
-	l := &launcher{g: g, icons: newIconCache(), filtered: noQuery}
+	l := makeLauncher(g)
 	g.launcher = l
 	zh := strings.HasPrefix(locale, "zh")
 	name := func(en, cn string) string {

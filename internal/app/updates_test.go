@@ -298,8 +298,9 @@ func updatePrefs(t *testing.T, locale, page string) (*prefsWindow, *ui.Tester, *
 	// screen's.
 	p.g.term = &termPanel{g: p.g, shown: true, wa: mygo.Rectangle{Width: 1512, Height: 944}}
 	p.page = page
-	p.autoUpdate = p.g.settings.AutoUpdates()
-	p.autoRelaunch = p.g.settings.AutoRelaunches()
+	p.autoUpdate.Set(p.g.settings.AutoUpdates())
+	p.autoRelaunch.Set(p.g.settings.AutoRelaunches())
+	p.changed()
 	tt.Frame()
 	return p, tt, f
 }
@@ -310,15 +311,15 @@ func TestAutoUpdateSwitch(t *testing.T) {
 	p, tt, f := updatePrefs(t, "en", pageGeneral)
 	f.u.schedule()
 	sw, ok := tt.AccessByRole(ui.RoleSwitch, "Check for updates automatically")
-	if !ok || !p.autoUpdate {
+	if !ok || !p.autoUpdate.Peek() {
 		t.Fatalf("switch: %+v, %v", sw, ok)
 	}
-	tt.ClickAt(sw.Bounds.X+sw.Bounds.W/2, sw.Bounds.Y+sw.Bounds.H/2)
+	tt.ClickAt(sw.Bounds.Center())
 	tt.Frame()
 	if p.g.settings.AutoUpdates() || savedSettings(t, p.g).AutoUpdates() || f.nextTimer() != (time.Time{}) {
 		t.Errorf("off: %v, next %v", p.g.settings.AutoUpdates(), f.nextTimer())
 	}
-	tt.ClickAt(sw.Bounds.X+sw.Bounds.W/2, sw.Bounds.Y+sw.Bounds.H/2)
+	tt.ClickAt(sw.Bounds.Center())
 	tt.Frame()
 	if !savedSettings(t, p.g).AutoUpdates() || f.nextTimer() == (time.Time{}) {
 		t.Errorf("on again: next %v", f.nextTimer())
@@ -547,25 +548,25 @@ func TestAutoRelaunchSwitch(t *testing.T) {
 		if !ok {
 			t.Fatal("no switch")
 		}
-		tt.ClickAt(sw.Bounds.X+sw.Bounds.W/2, sw.Bounds.Y+sw.Bounds.H/2)
+		tt.ClickAt(sw.Bounds.Center())
 		tt.Frame()
 	}
 	click()
-	if p.autoRelaunch || savedSettings(t, p.g).AutoRelaunches() {
+	if p.autoRelaunch.Peek() || savedSettings(t, p.g).AutoRelaunches() {
 		t.Fatal("off: not saved")
 	}
 	p.g.setAutoUpdates(false)
-	p.autoUpdate = false
+	p.autoUpdate.Set(false)
 	tt.Frame()
 	click()
-	if p.autoRelaunch || p.g.settings.AutoRelaunches() {
+	if p.autoRelaunch.Peek() || p.g.settings.AutoRelaunches() {
 		t.Error("dimmed: switched")
 	}
 	p.g.setAutoUpdates(true)
-	p.autoUpdate = true
+	p.autoUpdate.Set(true)
 	tt.Frame()
 	click()
-	if !p.autoRelaunch || !savedSettings(t, p.g).AutoRelaunches() {
+	if !p.autoRelaunch.Peek() || !savedSettings(t, p.g).AutoRelaunches() {
 		t.Error("on again: not saved")
 	}
 }
