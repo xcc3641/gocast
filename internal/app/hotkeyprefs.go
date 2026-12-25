@@ -1114,7 +1114,7 @@ func (p *prefsWindow) smallSwitch(on func() bool, set func(bool), tip, label str
 	ui.Watch(on, func(v, _ bool) { sig.Set(v) })
 	ui.Themed(p.hk.theme).Style(style.Background(style.Transparent), style.NoShrink(true)).Children(func() {
 		pos := glide{to: 1}
-		if !on() {
+		if !ui.Untrack(on) {
 			pos.to = 0
 		}
 		sw := ui.SwitchBase(sig).Style(style.Width(hkSwitchW), style.Height(hkSwitchH), style.Radius(hkSwitchH/2), style.NoShrink(true)).
