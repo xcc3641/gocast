@@ -642,14 +642,14 @@ func (p *termPanel) watchRex(c termBackend) {
 		if ch.Destroyed {
 			b.gone.Store(true)
 		}
-		p.win.Update(func() { p.rexChanged(ch) })
+		p.update(func() { p.rexChanged(ch) })
 	})
-	p.win.Update(p.closeRexAgain) // what Rex out of reach left open
+	p.update(p.closeRexAgain) // what Rex out of reach left open
 	go func() {
 		ctx, cancel := rexCtx()
 		defer cancel()
 		if v, err := b.s.View(ctx); err == nil {
-			p.win.Update(func() { p.rexChanged(rex.Change{View: &v}) })
+			p.update(func() { p.rexChanged(rex.Change{View: &v}) })
 		}
 	}()
 }
@@ -730,9 +730,7 @@ func (p *termPanel) rexDropped(now bool) {
 		p.rexDown, p.rexDownAt = true, at
 	}
 	p.rexSchedule()
-	if p.win != nil {
-		p.win.Invalidate()
-	}
+	p.changed()
 }
 
 // rexUp notes Rex in reach again: once the panel said it wasn't, the pill
@@ -747,28 +745,24 @@ func (p *termPanel) rexUp() {
 		p.rexSaid = false
 		p.rexPill = time.Now().Add(rexPillFor)
 	}
-	if p.win != nil {
-		p.win.Invalidate()
-	}
+	p.changed()
 }
 
-// rexWake asks for the frame that changes what the tab t shows of Rex:
-// the grace over, the pill gone.
-func (p *termPanel) rexWake(t *tab, now time.Time) {
-	c := ui.Current()
-	if !p.isRexTab(t) {
-		return
+// rexWake is when what the tab showing shows of Rex changes by itself, the
+// grace over; zero for never.
+func (p *termPanel) rexWake() time.Time {
+	if !p.rexDown || !p.isRexTab(p.currentTab()) {
+		return time.Time{}
 	}
-	if p.rexDown {
-		if left := p.rexDownAt.Add(rexGrace).Sub(now); left > 0 {
-			// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
-			c.After(left)
-		}
+	return p.rexDownAt.Add(rexGrace)
+}
+
+// rexPillEnd is when the pill over the tab showing goes; zero for none.
+func (p *termPanel) rexPillEnd() time.Time {
+	if !p.isRexTab(p.currentTab()) {
+		return time.Time{}
 	}
-	if left := p.rexPill.Sub(now); left > 0 {
-		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
-		c.After(left)
-	}
+	return p.rexPill
 }
 
 // rexCovers reports whether the tab t shows that Rex can't be reached in
@@ -838,7 +832,7 @@ func (p *termPanel) rexLost(s *session) {
 	}
 	h.run("", func() {
 		found, err := h.find(id)
-		p.win.Update(func() {
+		p.update(func() {
 			if s.term != old || p.tabIndex(s) < 0 { // closed meanwhile
 				return
 			}
@@ -854,7 +848,7 @@ func (p *termPanel) rexLost(s *session) {
 			default:
 				p.dropPane(s) // its block closed meanwhile
 			}
-			p.win.Invalidate()
+			p.changed()
 		})
 	})
 }
@@ -886,9 +880,7 @@ func (p *termPanel) retryRex() {
 			if err != nil {
 				p.noteRexErr(rex.StepConnect, err)
 				p.rexSchedule()
-				if p.win != nil {
-					p.win.Invalidate()
-				}
+				p.changed()
 				return
 			}
 			p.rexBack()
@@ -918,9 +910,7 @@ func (p *termPanel) rexBack() {
 		}
 	}
 	p.rexSchedule() // stops: none waits now
-	if p.win != nil {
-		p.win.Invalidate()
-	}
+	p.changed()
 }
 
 // openRexSettings is Open Settings: Settings › 悬浮终端, at its first row,
@@ -928,7 +918,7 @@ func (p *termPanel) rexBack() {
 func (p *termPanel) openRexSettings() {
 	p.hide()
 	if p.g.prefs != nil {
-		p.g.prefs.scrollOf(pagePresets).Y = 0
+		p.g.prefs.scrollOf(pagePresets).ScrollTo(0, 0)
 	}
 	p.g.openSettings(pagePresets)
 }
@@ -939,74 +929,84 @@ func (p *termPanel) openRexSettings() {
 // reconnecting, with Retry Now. The two differ in icon and words alone.
 func (p *termPanel) rexEmpty(k tokens) {
 	c := ui.Current()
-	p.rexSaid = true
-	auto := p.rexAuto.retrying()
-	text, retry := locales.TermRexUnreachable(), locales.TermRexRetry()
-	if auto {
-		text, retry = locales.TermRexReconnecting(), locales.TermRexRetryNow()
+	type say struct {
+		auto   bool
+		reason string
 	}
-	reason := rexReason(p.rexErr)
-	if !p.rexAnnounced {
-		p.rexAnnounced = true
-		c.Announce(strings.TrimSpace(text + " " + reason))
-	}
-	if p.rexCopiedSay {
-		p.rexCopiedSay = false
-		c.Announce(locales.TermRexCopied())
-	}
-	now := c.Now()
-	copied := now.Before(p.rexCopied)
-	if copied {
-		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
-		c.After(p.rexCopied.Sub(now))
-	}
-	ui.Shortcut(0, ui.KeyEnter, func() {
-		p.retryRex()
-	})
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key("rex-unreachable")
-	ui.Column().Style(style.Grow(1), style.Justify(style.Center), style.Align(style.Center), style.Padding(0, 24)).Children(func() {
-		ui.Box().Style(style.Width(28), style.Height(28), style.Align(style.Center), style.Justify(style.Center), style.Margin(0, 0, 12, 0)).Children(func() {
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if auto {
-				// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Spinner().Style(style.Width(20), style.Height(20), style.TextColor(k.textOnGlass)).AccessHidden(true)
-			} else {
-				sfsymbols.Symbol("exclamationmark.triangle").Size(28).Color(k.textOnGlass)
-			}
-		})
-		// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Text(text).Style(style.FontSize(13), style.TextColor(k.text), style.TextAlign(style.Center))
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if reason != "" {
-			// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(reason).Style(style.FontSize(12), style.TextColor(k.textOnGlass), style.TextAlign(style.Center), style.MaxLines(2), style.Margin(4, 0, 0, 0))
+	now := p.of(func() say { return say{p.rexAuto.retrying(), rexReason(p.rexErr)} })
+	words := func(auto bool) (text, retry string) {
+		if auto {
+			return locales.TermRexReconnecting(), locales.TermRexRetryNow()
 		}
-		ui.Row().Style(style.Gap(8), style.Margin(16, 0, 0, 0)).Children(func() {
-			clipButton(k, retry, true, p.retryRex)
-			clipButton(k, locales.TermRexOpenSettings(), false, p.openRexSettings)
+		return locales.TermRexUnreachable(), locales.TermRexRetry()
+	}
+	// Said, and read out once, as it shows (termPanel.followReach); that
+	// the diagnostics are copied, as they are.
+	hidden := c.WindowHidden()
+	ui.WatchFunc(p.of(func() bool { return !hidden.Get() }), func(shows, _ bool) {
+		if !shows {
+			return
+		}
+		p.rexSaid = true
+		if !p.rexAnnounced {
+			p.rexAnnounced = true
+			s := now()
+			text, _ := words(s.auto)
+			c.Announce(strings.TrimSpace(text + " " + s.reason))
+		}
+		if p.rexCopiedSay {
+			p.rexCopiedSay = false
+			c.Announce(locales.TermRexCopied())
+		}
+	}, nil)
+	ui.Shortcut(0, ui.KeyEnter, p.retryRex)
+	emptyState(func() {
+		// The two are made again as they turn into one another, not the
+		// room they are in.
+		ui.DynamicOn(now, func(s say) {
+			text, retry := words(s.auto)
+			emptyIcon(k, s.auto)
+			emptyText(k, text, s.reason)
+			ui.Row().Style(style.Gap(8), style.Margin(16, 0, 0, 0)).Children(func() {
+				clipButton(k, retry, true, p.retryRex)
+				clipButton(k, locales.TermRexOpenSettings(), false, p.openRexSettings)
+			})
 		})
-		p.rexCopyButton(k, now, copied)
+		dyn(&p.model, func() bool { return c.Now().Before(p.rexCopied) }, func(copied bool) {
+			p.rexCopyButton(k, c.Now(), copied)
+		})
 	})
+}
+
+// emptyState is what the room under the tab bar says in place of a tab's
+// terminals (design.md 4.4), in its middle: an icon (emptyIcon), a line and
+// its reason (emptyText), and buttons.
+func emptyState(fn func()) {
+	ui.Column().Style(style.Grow(1), style.Justify(style.Center), style.Align(style.Center), style.Padding(0, 24)).Children(fn)
+}
+
+// emptyIcon is the warning sign of an emptyState, or, busy, a spinner.
+func emptyIcon(k tokens, busy bool) {
+	ui.Box().Style(style.Width(28), style.Height(28), style.Align(style.Center), style.Justify(style.Center), style.Margin(0, 0, 12, 0)).Children(func() {
+		if busy {
+			ui.Spinner().Style(style.Width(20), style.Height(20), style.TextColor(k.textOnGlass)).AccessHidden(true)
+		} else {
+			sfsymbols.Symbol("exclamationmark.triangle").Size(28).Color(k.textOnGlass)
+		}
+	})
+}
+
+// emptyText is the line of an emptyState, and why, "" for none, under it.
+func emptyText(k tokens, text, reason string) {
+	ui.Text(text).Style(style.FontSize(13), style.TextColor(k.text), style.TextAlign(style.Center))
+	if reason != "" {
+		ui.Text(reason).Style(style.FontSize(12), style.TextColor(k.textOnGlass), style.TextAlign(style.Center), style.MaxLines(2), style.Margin(4, 0, 0, 0))
+	}
 }
 
 // rexPillShown reports whether 「已重新连上 Rex」 shows over the tab t.
 func (p *termPanel) rexPillShown(t *tab, now time.Time) bool {
 	return p.isRexTab(t) && now.Before(p.rexPill)
-}
-
-// rexPillCapsule is 「已重新连上 Rex」, as the capsules float over the
-// terminal (capsules), beside the hint card card wide.
-func (p *termPanel) rexPillCapsule(k tokens, card float32) {
-	c := ui.Current()
-	text := locales.TermRexReconnected()
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	w, _ := c.Size()
-	room := w - 2*termInset
-	if card > 0 {
-		room -= card + termInset
-	}
-	noticeCapsule(k, termInset, termInset, max(room, 160), notice{icon: "checkmark.circle", iconColor: k.textOnGlass, color: k.text, text: text})
 }
 
 // tellRexActive keeps in the store which tab the user last had: one of
@@ -1041,7 +1041,7 @@ func (p *termPanel) restoreRex() {
 		if err != nil {
 			list, active = store.stored()
 		}
-		p.win.Update(func() {
+		p.update(func() {
 			p.rexReady = true
 			p.noteRexErr(rex.StepConnect, err)
 			if len(list) > 0 {
@@ -1057,7 +1057,7 @@ func (p *termPanel) restoreRex() {
 			if v := p.rexView; v != nil {
 				p.syncRex(*v) // what changed meanwhile
 			}
-			p.win.Invalidate()
+			p.changed()
 		})
 	})
 }
@@ -1171,7 +1171,7 @@ func (p *termPanel) syncRex(v rex.View) {
 		}
 	}
 	if changed && p.win != nil {
-		p.win.Invalidate()
+		p.changed()
 	}
 }
 

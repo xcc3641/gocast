@@ -51,6 +51,10 @@ type pane struct {
 	// far the pointer went since.
 	dragging         bool
 	dragFrom, dragBy float32
+	// The divider in the panel, and its split's length along its direction
+	// as last laid out, which its drag moves along (termPanel.divider).
+	el    ui.Element
+	total float32
 }
 
 // share is the ratio of the split's room its first half takes.
@@ -111,6 +115,7 @@ type tab struct {
 	key   int // the tab's key, for its whole life
 	root  *pane
 	focus *session
+	el    ui.Element // the tab in the tab bar (termPanel.tab)
 	// group is the key its panes share in the host's meta (tabMeta.Tab),
 	// made as it first splits; seq orders the tabs as they come back; rev
 	// counts the changes of its tree, the latest of its panes' winning.
@@ -149,6 +154,22 @@ func (t *tab) panes() []*session {
 			out = append(out, n.s)
 			return
 		}
+		walk(n.a)
+		walk(n.b)
+	}
+	walk(t.root)
+	return out
+}
+
+// splits are the splits of the tab's tree.
+func (t *tab) splits() []*pane {
+	var out []*pane
+	var walk func(n *pane)
+	walk = func(n *pane) {
+		if n == nil || n.s != nil {
+			return
+		}
+		out = append(out, n)
 		walk(n.a)
 		walk(n.b)
 	}
@@ -253,7 +274,7 @@ func (t *tab) remove(s *session) bool {
 
 // paneRects are the rects of the panes of the tree n laid out in r: each
 // split's halves by its ratio (shown), with splitGap, the divider and
-// splitGap between them, as the view lays them out (termPanel.paneTree).
+// splitGap between them, as the view lays them out (paneRoom).
 func paneRects(n *pane, r ui.Rect, into map[*session]ui.Rect) map[*session]ui.Rect {
 	if into == nil {
 		into = map[*session]ui.Rect{}
@@ -274,6 +295,35 @@ func paneRects(n *pane, r ui.Rect, into map[*session]ui.Rect) map[*session]ui.Re
 		paneRects(n.b, ui.Rect{X: r.X, Y: r.Y + h + splitRoom, W: r.W, H: room - h}, into)
 	}
 	return into
+}
+
+// paneDivider is where the divider of the split n takes the pointer: its
+// line, and splitGrab each side of it; total, the split's length along its
+// direction.
+type paneDivider struct {
+	n     *pane
+	r     ui.Rect
+	total float32
+}
+
+// paneDividers are the dividers of the tree n laid out in r (paneRects).
+func paneDividers(n *pane, r ui.Rect, into []paneDivider) []paneDivider {
+	if n == nil || n.s != nil {
+		return into
+	}
+	const at, thick = splitGap - splitGrab, splitLine + 2*splitGrab
+	if n.dir == splitRight {
+		room := max(r.W-splitRoom, 0)
+		w := room * n.shown(r.W)
+		into = append(into, paneDivider{n, ui.Rect{X: r.X + w + at, Y: r.Y, W: thick, H: r.H}, r.W})
+		into = paneDividers(n.a, ui.Rect{X: r.X, Y: r.Y, W: w, H: r.H}, into)
+		return paneDividers(n.b, ui.Rect{X: r.X + w + splitRoom, Y: r.Y, W: room - w, H: r.H}, into)
+	}
+	room := max(r.H-splitRoom, 0)
+	h := room * n.shown(r.H)
+	into = append(into, paneDivider{n, ui.Rect{X: r.X, Y: r.Y + h + at, W: r.W, H: thick}, r.H})
+	into = paneDividers(n.a, ui.Rect{X: r.X, Y: r.Y, W: r.W, H: h}, into)
+	return paneDividers(n.b, ui.Rect{X: r.X, Y: r.Y + h + splitRoom, W: r.W, H: room - h}, into)
 }
 
 // paneCell is the room of a pane that the overlay of a pane not focused

@@ -8,7 +8,6 @@ package app
 
 import (
 	"math"
-	"strconv"
 	"sync"
 	"time"
 
@@ -36,10 +35,57 @@ const (
 	herdrBadgeText = "herdr"
 )
 
-// badgeShown is the badge the tab t shows, "" for none: Rex's, or
-// herdr's, for one of theirs, unless the hint card is in its corner, or
-// the tab says its backend can't be reached (covered) in place of its
-// terminals.
+// badgeLook is the badge a tab shows: the tab's key, the badge's text, ""
+// for none, and its icon: Rex's app icon, or herdr's mark.
+type badgeLook struct {
+	key   int
+	text  string
+	rex   *ui.Bitmap
+	herdr bool
+}
+
+// badgeOf is the badge the tab t shows: Rex's, or herdr's, for one of
+// theirs, unless the hint card is in its corner, or the tab says its
+// backend can't be reached (covered) in place of its terminals.
+func (p *termPanel) badgeOf(t *tab, hints, covered bool) badgeLook {
+	b := badgeLook{text: p.badgeShown(t, hints, covered)}
+	switch b.text {
+	case "":
+		return b
+	case rexBadgeText:
+		b.rex = p.rexBadgeIcon()
+	case herdrBadgeText:
+		b.herdr = true
+	}
+	b.key = t.key
+	return b
+}
+
+// icon draws the badge's icon, in its frame: Rex's app icon, while the
+// system has it, or herdr's mark, which Gocast carries, original, without
+// an outline (design.md 4.4); nil for none, the badge then its text alone.
+func (b badgeLook) icon() func() {
+	switch {
+	case b.rex != nil:
+		return func() {
+			ui.Image(b.rex).Style(style.Width(badgeIcon), style.Height(badgeIcon), style.NoShrink(true)).AccessHidden(true)
+		}
+	case b.herdr:
+		return func() { herdrMark(badgeIcon, badgeHerdrMark, badgeHerdrRadius, false) }
+	}
+	return nil
+}
+
+// width is the width of the badge, 0 for none.
+func (b badgeLook) width() float32 {
+	if b.text == "" {
+		return 0
+	}
+	return badgeWidth(b.text, b.icon() != nil)
+}
+
+// badgeShown is the text of the badge the tab t shows (badgeOf), "" for
+// none.
 func (p *termPanel) badgeShown(t *tab, hints, covered bool) string {
 	switch {
 	case hints || covered:
@@ -56,9 +102,7 @@ func (p *termPanel) badgeShown(t *tab, hints, covered bool) string {
 // padding, and, with icon, its icon's and the gap after it in place of
 // the padding left.
 func badgeWidth(text string, icon bool) float32 {
-	c := ui.Current()
-	// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
-	w, _ := c.MeasureText(0, ui.Span{Text: text, Style: style.Of(style.FontSize(badgeTextSize), style.FontWeight(500))})
+	w := ui.ShapeText(text, style.Of(style.FontSize(badgeTextSize), style.FontWeight(500)), 0).Width
 	w = float32(math.Ceil(float64(w))) + 2*badgePadX
 	if icon {
 		w += badgeIconPad + badgeIcon + badgeIconGap - badgePadX
@@ -97,82 +141,87 @@ func (p *termPanel) tabLabel(t *tab, title string) string {
 	return title
 }
 
-// badgeIconOf draws the icon of the badge that says text, in its frame:
-// Rex's app icon, while the system has it, or herdr's mark, which Gocast
-// carries, original, without an outline (design.md 4.4); nil for none,
-// the badge then its text alone.
-func (p *termPanel) badgeIconOf(text string) func() {
-	switch text {
-	case rexBadgeText:
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if b := p.rexBadgeIcon(); b != nil {
-			return func() {
-				ui.Image(b).Style(style.Width(badgeIcon), style.Height(badgeIcon), style.NoShrink(true)).AccessHidden(true)
-			}
-		}
-	case herdrBadgeText:
-		return func() { herdrMark(badgeIcon, badgeHerdrMark, badgeHerdrRadius, false) }
-	}
-	return nil
-}
-
-// badge is the badge that says text over the tab t, w wide, at the bottom
-// right of the terminal area, termInset from its edges, as the hint card;
-// icon, its icon before its text, in its colors (badgeIconOf), when it
-// has one. Not read by
+// badge is the badge b over the tab showing, at the bottom right of the
+// terminal area, termInset from its edges, as the hint card, its icon, if
+// any, before its text, in its colors. Not read by
 // assistive technology, it takes no pointer, a click going through to the
 // terminal under it. It fades away as its bottom right pane shows text
-// or the cursor under it, or the pointer comes within badgeNear of it,
-// and back as they go; it comes and goes with its tab, without fading.
-func (p *termPanel) badge(k tokens, t *tab, text string, w float32, icon func()) {
-	c := ui.Current()
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key("rex-badge-" + strconv.Itoa(t.key))
-	// Round the badge, badgeNear wider each side: where the pointer fades it.
-	near := ui.Box().Style(style.Position(style.Absolute), style.Right(termInset-badgeNear), style.Bottom(termInset-badgeNear), style.Padding(badgeNear)).
-		AccessHidden(true).IgnoreInput(true)
-	// TODO(mygo 1.0): PointerPosition is gone: .OnPointerMove(func(x, y float32) { … }), or X and Y of .OnPointer's ui.PointerEvent
-	_, _, over := near.PointerPosition()
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	ww, wh := c.Size()
-	at := ui.Rect{X: ww - termInset - w, Y: wh - termInset - badgeH, W: w, H: badgeH}
-	p.badgeFaded = over || p.badgeCovers(t, at)
-	target := float32(badgeOpacity)
-	if p.badgeFaded {
-		target = 0
+// or the cursor under it, or the pointer comes within badgeNear of it
+// (badgeHover), and back as they go; it comes and goes with its tab,
+// without fading.
+func (p *termPanel) badge(k tokens, b badgeLook) {
+	size := ui.Current().Size()
+	icon, w := b.icon(), b.width()
+	opacity := ui.AnimateTo(p.of(func() float32 {
+		sz := size.Get()
+		at := ui.Rect{X: sz.Width - termInset - w, Y: sz.Height - termInset - badgeH, W: w, H: badgeH}
+		t := p.currentTab()
+		p.badgeFaded = p.nearBadge[0] || p.nearBadge[1] || t != nil && p.badgeCovers(t, at)
+		if p.badgeFaded {
+			return 0
+		}
+		return badgeOpacity
+	}), ui.Animation{Duration: badgeFade, Ease: ui.EaseOut})
+	// The outline is within the padding, which is from the outer edge.
+	left := float32(badgePadX)
+	if icon != nil {
+		left = badgeIconPad
 	}
-	near.Children(func() {
-		// The outline is within the padding, which is from the outer edge.
-		left := float32(badgePadX)
+	// The icon fades with the rest, all of it at once.
+	pill := ui.Row().Style(style.Position(style.Absolute), style.Right(termInset), style.Bottom(termInset),
+		style.Width(w), style.Height(badgeH), style.Radius(badgeH/2), style.Padding(0, badgePadX-badgeStroke, 0, left-badgeStroke),
+		style.Gap(badgeIconGap), style.Align(style.Center), style.Justify(style.Center), style.Opacity(opacity.Get),
+		style.BorderWidth(badgeStroke), style.BorderColor(k.capsuleBorder)).
+		AccessHidden(true).IgnoreInput(true)
+	color := k.textOnGlass
+	if k.overlay.IsSet() && k.overlay.A > 0 {
+		// The Ghostty look's: its surface, outlined, the gray text.
+		pill.Style(style.Background(k.surface))
+		color = k.textSecondary
+	} else {
+		// The capsules' glass and outline, without their shadow. Its
+		// tint alone, over the panel's glass: the system's glass, a
+		// view of its own under the window, would not fade with it.
+		pill.Style(style.Background(glassFill(k, searchTint)))
+	}
+	pill.Children(func() {
 		if icon != nil {
-			left = badgeIconPad
+			icon()
 		}
-		pill := ui.Row().Style(style.Width(w), style.Height(badgeH), style.Radius(badgeH/2), style.Padding(0, badgePadX-badgeStroke, 0, left-badgeStroke), style.Gap(badgeIconGap), style.Align(style.Center), style.Justify(style.Center))
-		color := k.textOnGlass
-		if k.overlay.A > 0 {
-			// The Ghostty look's: its surface, outlined, the gray text.
-			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			pill.Background(k.surface).Border(badgeStroke, k.capsuleBorder)
-			color = k.textSecondary
-		} else {
-			// The capsules' glass and outline, without their shadow. Its
-			// tint alone, over the panel's glass: the system's glass, a
-			// view of its own under the window, would not fade with it.
-			// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			pill.Background(glassFill(k, searchTint)).Border(badgeStroke, k.capsuleBorder)
+		ui.Text(b.text).Style(style.FontSize(badgeTextSize), style.FontWeight(500), style.TextColor(color), style.SingleLine(true))
+	})
+}
+
+// badgeHover follows the pointer round the badge, badgeNear wider each
+// side, where it fades it (badge), at no cost to what is under it: a box
+// that takes no press, inside what does. It is made in the terminal of the
+// pane s, over which the pointer then stays, where s is the tab's pane
+// under the badge; and, s nil, under the terminals, in their area, for the
+// room round them: which tells the two apart in nearBadge. inset is how
+// far from the right and the bottom of what it is in the surroundings
+// end.
+func (p *termPanel) badgeHover(which int, s *session, inset func() (right, bottom float32)) {
+	b := ui.NewMemo(p.of(func() badgeLook {
+		t := p.currentTab()
+		if t == nil || s != nil && t.bottomRight() != s {
+			return badgeLook{}
 		}
-		// The icon fades with the rest, all of it at once.
-		// TODO(mygo 1.0): .Opacity is an attribute now: put s.Opacity(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
-		pill.Style(ui.LiveOpacity(pill.Animate("fade", target, badgeFade))).Children(func() {
-			if icon != nil {
-				icon()
-			}
-			// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(text).Style(style.FontSize(badgeTextSize), style.FontWeight(500), style.TextColor(color), style.SingleLine(true))
-		})
+		return p.badgeOf(t, false, false)
+	}))
+	near := func(in bool) {
+		if p.nearBadge[which] != in {
+			p.nearBadge[which] = in
+			p.changed()
+		}
+	}
+	ui.Show(func() bool { return b.Get().text != "" }, func() {
+		ui.OnCleanup(func() { p.nearBadge[which] = false })
+		ui.Box().Style(style.Position(style.Absolute), style.Height(badgeH+2*badgeNear), style.Width(func() float32 { return b.Get().width() + 2*badgeNear }),
+			style.Dynamic(func() style.Attr {
+				p.tracked()
+				right, bottom := inset()
+				return style.Of(style.Right(right), style.Bottom(bottom))
+			})).AccessHidden(true).OnHover(near)
 	})
 }
 
@@ -200,7 +249,7 @@ func (p *termPanel) badgeCovers(t *tab, at ui.Rect) bool {
 	}
 	var wake func()
 	if p.win != nil { // nil: drawn in a test
-		wake = p.win.Invalidate
+		wake = func() { p.update(func() {}) }
 	}
 	return s.conn.corner(n, wake)
 }
