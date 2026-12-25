@@ -13,7 +13,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/egoist/mygo/plugins/sfsymbols"
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -38,7 +37,7 @@ func (p *termPanel) watchHerdr(c termBackend) {
 	if !ok || p.win == nil {
 		return
 	}
-	p.followHerdr(b.watch, p.win.Update)
+	p.followHerdr(b.watch, p.update)
 }
 
 // followHerdr follows a new connection to herdr, which watch watches:
@@ -128,9 +127,7 @@ func (p *termPanel) herdrDropped(now bool) {
 	if !p.herdrDown || at.Before(p.herdrDownAt) {
 		p.herdrDown, p.herdrDownAt = true, at
 	}
-	if p.win != nil {
-		p.win.Invalidate()
-	}
+	p.changed()
 }
 
 // herdrUp notes herdr in reach again: once the panel said it wasn't, the
@@ -145,28 +142,24 @@ func (p *termPanel) herdrUp() {
 		p.herdrSaid = false
 		p.herdrPill = time.Now().Add(rexPillFor)
 	}
-	if p.win != nil {
-		p.win.Invalidate()
-	}
+	p.changed()
 }
 
-// herdrWake asks for the frame that changes what the tab t shows of
-// herdr: the grace over, the pill gone.
-func (p *termPanel) herdrWake(t *tab, now time.Time) {
-	c := ui.Current()
-	if !p.isHerdrTab(t) {
-		return
+// herdrWake is when what the tab showing shows of herdr changes by itself,
+// the grace over; zero for never.
+func (p *termPanel) herdrWake() time.Time {
+	if !p.herdrDown || !p.isHerdrTab(p.currentTab()) {
+		return time.Time{}
 	}
-	if p.herdrDown {
-		if left := p.herdrDownAt.Add(rexGrace).Sub(now); left > 0 {
-			// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
-			c.After(left)
-		}
+	return p.herdrDownAt.Add(rexGrace)
+}
+
+// herdrPillEnd is when the pill over the tab showing goes; zero for none.
+func (p *termPanel) herdrPillEnd() time.Time {
+	if !p.isHerdrTab(p.currentTab()) {
+		return time.Time{}
 	}
-	if left := p.herdrPill.Sub(now); left > 0 {
-		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
-		c.After(left)
-	}
+	return p.herdrPill
 }
 
 // herdrCovers reports whether the tab t shows that herdr can't be
@@ -222,7 +215,7 @@ func (p *termPanel) herdrLost(s *session) {
 	}
 	h.run("", func() {
 		now, err := herdrFind(h, id)
-		p.win.Update(func() {
+		p.update(func() {
 			if s.term != old || p.tabIndex(s) < 0 { // closed meanwhile
 				return
 			}
@@ -242,7 +235,7 @@ func (p *termPanel) herdrLost(s *session) {
 			default:
 				p.dropPane(s) // its pane closed meanwhile
 			}
-			p.win.Invalidate()
+			p.changed()
 		})
 	})
 }
@@ -259,9 +252,7 @@ func (p *termPanel) herdrTakenOver(s *session) {
 	}
 	s.term, s.conn = nil, nil
 	s.herdrOff, s.herdrTaken = true, true
-	if p.win != nil {
-		p.win.Invalidate()
-	}
+	p.changed()
 }
 
 // herdrTakenTab reports whether a pane of the tab t is off as another
@@ -358,8 +349,7 @@ func (p *termPanel) retryHerdr() {
 			}
 			ctx, cancel := herdrCtx()
 			defer cancel()
-			// TODO(mygo 1.0): view reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
-			_, err := b.view()
+			_, err := b.view(ctx)
 			return err
 		})
 		p.onMain(func() {
@@ -367,9 +357,7 @@ func (p *termPanel) retryHerdr() {
 			if err != nil {
 				log.Printf("herdr: trying again: %v", err)
 				p.herdrErr = err
-				if p.win != nil {
-					p.win.Invalidate()
-				}
+				p.changed()
 				return
 			}
 			p.herdrBack()
@@ -398,9 +386,7 @@ func (p *termPanel) herdrBack() {
 			s.pending = true
 		}
 	}
-	if p.win != nil {
-		p.win.Invalidate()
-	}
+	p.changed()
 }
 
 // herdrEmpty says, in place of a tab's terminals, that herdr can't be
@@ -410,32 +396,30 @@ func (p *termPanel) herdrBack() {
 // over, herdr in reach, says so as its reason: Try Again takes it back.
 func (p *termPanel) herdrEmpty(k tokens) {
 	c := ui.Current()
-	p.herdrSaid = true
-	text := locales.TermHerdrUnreachable()
-	reason := herdrReason(p.herdrErr)
-	if !p.herdrDown && p.herdrTakenTab(p.currentTab()) {
-		reason = locales.TermHerdrReasonTakenOver()
-	}
-	if !p.herdrAnnounced {
-		p.herdrAnnounced = true
-		c.Announce(strings.TrimSpace(text + " " + reason))
-	}
-	ui.Shortcut(0, ui.KeyEnter, func() {
-		p.retryHerdr()
-	})
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key("herdr-unreachable")
-	ui.Column().Style(style.Grow(1), style.Justify(style.Center), style.Align(style.Center), style.Padding(0, 24)).Children(func() {
-		ui.Box().Style(style.Width(28), style.Height(28), style.Align(style.Center), style.Justify(style.Center), style.Margin(0, 0, 12, 0)).Children(func() {
-			sfsymbols.Symbol("exclamationmark.triangle").Size(28).Color(k.textOnGlass)
-		})
-		// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Text(text).Style(style.FontSize(13), style.TextColor(k.text), style.TextAlign(style.Center))
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if reason != "" {
-			// TODO(mygo 1.0): .TextColor(k.textOnGlass) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(reason).Style(style.FontSize(12), style.TextColor(k.textOnGlass), style.TextAlign(style.Center), style.MaxLines(2), style.Margin(4, 0, 0, 0))
+	reason := p.of(func() string {
+		if !p.herdrDown && p.herdrTakenTab(p.currentTab()) {
+			return locales.TermHerdrReasonTakenOver()
 		}
+		return herdrReason(p.herdrErr)
+	})
+	// Said, and read out once, as it shows (termPanel.followReach).
+	hidden := c.WindowHidden()
+	ui.WatchFunc(p.of(func() bool { return !hidden.Get() }), func(shows, _ bool) {
+		if !shows {
+			return
+		}
+		p.herdrSaid = true
+		if !p.herdrAnnounced {
+			p.herdrAnnounced = true
+			c.Announce(strings.TrimSpace(locales.TermHerdrUnreachable() + " " + reason()))
+		}
+	}, nil)
+	ui.Shortcut(0, ui.KeyEnter, p.retryHerdr)
+	emptyState(func() {
+		ui.DynamicOn(reason, func(reason string) {
+			emptyIcon(k, false)
+			emptyText(k, locales.TermHerdrUnreachable(), reason)
+		})
 		ui.Row().Style(style.Gap(8), style.Margin(16, 0, 0, 0)).Children(func() {
 			clipButton(k, locales.TermRexRetry(), true, p.retryHerdr)
 			clipButton(k, locales.TermRexOpenSettings(), false, p.openRexSettings)
@@ -447,18 +431,6 @@ func (p *termPanel) herdrEmpty(k tokens) {
 // t.
 func (p *termPanel) herdrPillShown(t *tab, now time.Time) bool {
 	return p.isHerdrTab(t) && now.Before(p.herdrPill)
-}
-
-// herdrPillCapsule is 「已重新连上 herdr」, as rexPillCapsule.
-func (p *termPanel) herdrPillCapsule(k tokens, card float32) {
-	c := ui.Current()
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	w, _ := c.Size()
-	room := w - 2*termInset
-	if card > 0 {
-		room -= card + termInset
-	}
-	noticeCapsule(k, termInset, termInset, max(room, 160), notice{icon: "checkmark.circle", iconColor: k.textOnGlass, color: k.text, text: locales.TermHerdrReconnected()})
 }
 
 // tellHerdrActive keeps in the store which tab the user last had: one of
@@ -494,7 +466,7 @@ func (p *termPanel) restoreHerdr() {
 		if err != nil {
 			list, active = store.stored()
 		}
-		p.win.Update(func() {
+		p.update(func() {
 			p.herdrReady = true
 			if err != nil {
 				log.Printf("herdr: restoring: %v", err)
@@ -516,7 +488,7 @@ func (p *termPanel) restoreHerdr() {
 			if v := p.herdrView; v != nil {
 				p.syncHerdr(*v) // what changed meanwhile
 			}
-			p.win.Invalidate()
+			p.changed()
 		})
 	})
 }
@@ -644,6 +616,6 @@ func (p *termPanel) syncHerdr(v herdrView) {
 		}
 	}
 	if changed && p.win != nil {
-		p.win.Invalidate()
+		p.changed()
 	}
 }
