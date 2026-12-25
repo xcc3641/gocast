@@ -116,6 +116,7 @@ type launcher struct {
 
 	loading, loaded bool // listing the apps; listed them once
 
+	veiled   bool // see veil
 	hiddenAt time.Time
 	// shown: the panel shows, or is about to, as show and openClip set
 	// it before they order the window in; hide clears it. Hidden (and
@@ -262,12 +263,16 @@ func (l *launcher) view() {
 	// tells it shows, a pass or more later, and the frame of what it shows
 	// now draws (frames wait while it is out of sight). Its last frame
 	// would be the search panel as the clipboard shortcut opens the
-	// clipboard view, or the reverse (design.md 2.8.1). Following
-	// WindowHidden draws nothing once more as the window hides: that
-	// frame, transparent, is the one the window keeps. Not shown yet, at
-	// first, it draws nothing either. Each showing makes the panel anew,
-	// at its size, without animating to it.
+	// clipboard view, or the reverse (design.md 2.8.1). Hide veils it, as
+	// MyGo draws no frame once the window hid, until the first frame of
+	// what shows. Not shown yet, at first, it draws nothing. Each showing
+	// makes the panel anew, at its size, without animating to it.
 	hidden := c.WindowHidden()
+	ui.AfterFrame(func() {
+		if !hidden.Peek() {
+			l.unveil()
+		}
+	})
 	ui.Show(func() bool { return !hidden.Get() && l.of(func() bool { return l.shown })() }, func() {
 		ui.DynamicOn(func() bool { return c.Preferences().HighContrast }, func(hc bool) {
 			k := kitOf(hc)
@@ -1512,11 +1517,43 @@ func (l *launcher) show() {
 	l.win.SetPosition(wa.X+(wa.Width-windowWidth)/2, wa.Y+wa.Height/5-marginTop)
 	// The search field takes the focus as the panel shows (searchBar).
 	l.win.Show()
+	l.unveilLater()
 	if l.g.loadPresets() {
 		l.g.presetsChanged()
 	}
 	l.g.refreshAppHotkeys(false) // an app installed again
 	l.load()
+}
+
+// veil makes the hidden window all but transparent: it keeps the last
+// frame it drew, which AppKit shows as it orders the window in, until the
+// frame of what it shows now draws, and unveils it. Not wholly
+// transparent, AppKit still zooms it in as it shows.
+func (l *launcher) veil() {
+	l.veiled = true
+	l.win.SetOpacity(0.004)
+}
+
+// unveil shows the panel, its frame drawn: what Core Animation holds of
+// it goes to the window server first, or the frame before it would show.
+func (l *launcher) unveil() {
+	if l.veiled && l.shown {
+		l.veiled = false
+		flushAnimations()
+		l.win.SetOpacity(1)
+	}
+}
+
+// unveilLater unveils the panel shown should no frame of it draw.
+func (l *launcher) unveilLater() {
+	shows := l.shows
+	time.AfterFunc(200*time.Millisecond, func() {
+		mygo.RunOnMain(func() {
+			if l.shows == shows {
+				l.unveil()
+			}
+		})
+	})
 }
 
 // enterSearch is show's state: all of it changes before the window
@@ -1555,7 +1592,8 @@ func (l *launcher) hide() {
 	}
 	l.leave(time.Now())
 	l.win.Hide()
-	l.redraw() // nothing, the frame the window keeps (see view)
+	l.veil()
+	l.redraw()
 }
 
 // leave is hide's state: the search panel kept for 90 seconds, the
