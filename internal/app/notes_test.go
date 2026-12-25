@@ -283,7 +283,7 @@ func TestNotesPin(t *testing.T) {
 	if !nt.store.Pinned(noteID(0)) || nt.notice == nil || nt.notice.text != locales.NotesPinned() {
 		t.Fatalf("not pinned: %+v", nt.notice)
 	}
-	if _, ok := nt.tt.Access(locales.NotesPinnedTip()); !ok {
+	if _, ok := nt.tt.AccessNamed(locales.NotesPinnedTip()); !ok {
 		t.Error("no pin in the top bar")
 	}
 	nt.showNote(noteID(1))
@@ -409,7 +409,7 @@ func TestPanelQuitKey(t *testing.T) {
 	nt := notesTester(t, "Groceries\n")
 	g := nt.g
 	g.notes = nt.notesWindow
-	l := &launcher{g: g, shown: true, query: "term"}
+	l := &launcher{g: g, shown: true, query: ui.NewSignal("term")}
 	g.launcher = l
 	quits := 0
 	panelKey, notesKey := true, false
@@ -421,8 +421,8 @@ func TestPanelQuitKey(t *testing.T) {
 
 	quit := g.appMenu().ItemByID("quit")
 	quit.Click(quit, nil)
-	if quits != 0 || !l.shown || l.query != "term" || !nt.shown {
-		t.Fatalf("⌘Q in the panel: quit %d times, panel shown %v with %q, notes shown %v", quits, l.shown, l.query, nt.shown)
+	if quits != 0 || !l.shown || l.query.Peek() != "term" || !nt.shown {
+		t.Fatalf("⌘Q in the panel: quit %d times, panel shown %v with %q, notes shown %v", quits, l.shown, l.query.Peek(), nt.shown)
 	}
 	// The panel hidden, it has the keyboard no more: the notes window's
 	// ⌘Q hides it, then Gocast quits.
@@ -665,6 +665,7 @@ func TestNotesPageStyle(t *testing.T) {
 	nt := notesTester(t, "one")
 	nt.pageLoaded = true // as if the page said Ready
 	nt.styled = pageStyle{}
+	nt.redraw()
 	nt.frame()
 	s, ok := nt.last("notes.style").(pageStyle)
 	if !ok || s.Zoom != 1 || s.Vars["accent"] == "" || s.Vars["text"] != "#1d1d1f" || s.Placeholder != locales.NotesPlaceholder() {
@@ -719,7 +720,7 @@ func TestNotesContents(t *testing.T) {
 	nt.pageReport(NotesReport{Key: nt.cur.key, Heads: heads, Current: 1, Scrolled: true})
 	nt.frame()
 	label := locales.NotesContentsLabel(2)
-	if _, ok := nt.tt.Access(label); !ok {
+	if _, ok := nt.tt.AccessNamed(label); !ok {
 		t.Fatalf("no contents: %q", nt.tt.Texts())
 	}
 	if !nt.scrolled {
@@ -730,12 +731,12 @@ func TestNotesContents(t *testing.T) {
 		t.Errorf("jump: %+v", nt.last("notes.jump"))
 	}
 	nt.typ("x")
-	if _, ok := nt.tt.Access(label); ok {
+	if _, ok := nt.tt.AccessNamed(label); ok {
 		t.Error("contents shown while typing")
 	}
 	(&NotesPage{n: nt.notesWindow}).PointerMoved()
 	nt.frame()
-	if _, ok := nt.tt.Access(label); !ok {
+	if _, ok := nt.tt.AccessNamed(label); !ok {
 		t.Error("contents not back as the pointer moved")
 	}
 	// A report of a note not showing is not this one's.

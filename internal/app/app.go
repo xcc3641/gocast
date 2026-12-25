@@ -342,6 +342,9 @@ func (g *gocast) setShortcut(row int, accel string) error {
 	return nil
 }
 
+// startProven is how long Gocast runs before its start counts as gone well.
+const startProven = 3 * time.Second
+
 func (g *gocast) ready() {
 	// Load libghostty-vt now, off the main thread: a program not packaged
 	// by the CLI (go run) downloads it the first time, which the first
@@ -390,6 +393,10 @@ func (g *gocast) ready() {
 	g.clip.start()
 	g.calc.start()
 	g.updates.start()
+	// Up for a moment: an update's first start went well. Without a window
+	// shown yet, as after a relaunch, MyGo would take a Gocast then killed
+	// for one that crashed, and put the version before back.
+	time.AfterFunc(startProven, func() { mygo.RunOnMain(mygo.Updater.ConfirmStart) })
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { g.clip.stop() })
 	// Back from System Settings, where the user may have freed ⌘Space.
 	mygo.App.OnDidBecomeActive(func() {

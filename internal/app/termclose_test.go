@@ -43,7 +43,7 @@ func TestCmdWTwiceHides(t *testing.T) {
 	if len(p.tabs) != 2 || !p.shown {
 		t.Fatalf("⌘W %v later: %d tabs, shown %v; want 2, shown", cmdWTwice, len(p.tabs), p.shown)
 	}
-	tt.Advance(cmdWTwice - time.Millisecond)
+	tt.Advance(cmdWTwice - 33*time.Millisecond) // and the frames after the key and the wait, 16 ms each
 	tt.Key(ui.Cmd, ui.KeyW)
 	if len(p.tabs) != 2 || p.shown {
 		t.Fatalf("⌘W twice: %d tabs, shown %v; want 2, hidden", len(p.tabs), p.shown)

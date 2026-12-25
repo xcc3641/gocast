@@ -13,20 +13,15 @@ import (
 	"gocast/locales"
 )
 
-// fakePage stands for the notes page in tests: placed where the web view
-// would be, it shows where the page takes the pointer.
-type fakePage struct{}
-
-func (fakePage) NativeView() uintptr { return 1 }
-
 // withPage gives the window a page that takes the pointer as the web
 // view does, and returns a point on it.
 func (nt *notesTest) withPage(t *testing.T) (x, y float32) {
 	t.Helper()
-	nt.testPage = fakePage{}
+	nt.testPage = &ui.TestWebView{}
+	nt.redraw()
 	nt.frame()
 	x, y = notesWidth/2, notesHeight-60
-	if nt.tt.WebViewAt(x, y) == nil {
+	if nt.tt.WebViewAt(ui.Point{X: x, Y: y}) == nil {
 		t.Fatal("the page takes no pointer")
 	}
 	return x, y
@@ -67,10 +62,10 @@ func TestNotesBrowseClickOpens(t *testing.T) {
 		t.Fatalf("open %v, showing %q", nt.browse.open, nt.cur.id)
 	}
 	nt.key(ui.Cmd, ui.KeyP)
-	row, _ := nt.tt.Access(nt.rowLabel(t, noteID(2)))
-	nt.tt.Press(row.Bounds.X+20, row.Bounds.Y+row.Bounds.H/2)
-	nt.tt.Move(row.Bounds.X+20, row.Bounds.Y+row.Bounds.H+60)
-	nt.tt.Release(row.Bounds.X+20, row.Bounds.Y+row.Bounds.H+60)
+	row, _ := nt.tt.AccessNamed(nt.rowLabel(t, noteID(2)))
+	nt.tt.Press(ui.Point{X: row.Bounds.X + 20, Y: row.Bounds.Y + row.Bounds.H/2}, 0)
+	nt.tt.MoveTo(ui.Point{X: row.Bounds.X + 20, Y: row.Bounds.Y + row.Bounds.H + 60})
+	nt.tt.Release(ui.Point{X: row.Bounds.X + 20, Y: row.Bounds.Y + row.Bounds.H + 60})
 	nt.frame()
 	if !nt.browse.open || nt.cur.id != noteID(1) {
 		t.Errorf("dragged off: open %v, showing %q", nt.browse.open, nt.cur.id)
@@ -86,25 +81,25 @@ func TestNotesCardsClickOutside(t *testing.T) {
 	nt := notesTester(t, "one\n", "two\n")
 	x, y := nt.withPage(t)
 	nt.key(ui.Cmd, ui.KeyP)
-	if nt.tt.WebViewAt(x, y) != nil {
+	if nt.tt.WebViewAt(ui.Point{X: x, Y: y}) != nil {
 		t.Fatal("the page takes the pointer under Browse Notes")
 	}
-	nt.tt.ClickAt(x, y)
+	nt.tt.ClickAt(ui.Point{X: x, Y: y})
 	nt.frame()
 	if nt.browse.open || nt.cur.id != noteID(0) {
 		t.Fatalf("open %v, showing %q", nt.browse.open, nt.cur.id)
 	}
-	if nt.tt.WebViewAt(x, y) == nil {
+	if nt.tt.WebViewAt(ui.Point{X: x, Y: y}) == nil {
 		t.Error("the page takes no pointer once the card closed")
 	}
 	nt.key(ui.Cmd, ui.KeyK)
-	nt.tt.RightClickAt(x, y)
+	nt.tt.RightClickAt(ui.Point{X: x, Y: y})
 	nt.frame()
 	if nt.menu.open || nt.tt.Menu() != nil {
 		t.Errorf("right-click: menu open %v, context menu %q", nt.menu.open, nt.tt.Menu())
 	}
 	nt.key(ui.Cmd, ui.KeyP)
-	nt.tt.ClickAt(30, notesBarHeight/2) // the top bar, left of the title
+	nt.tt.ClickAt(ui.Point{X: 30, Y: notesBarHeight / 2}) // the top bar, left of the title
 	nt.frame()
 	if nt.browse.open {
 		t.Error("open after a press on the top bar")
@@ -144,19 +139,22 @@ func TestNotesContentsClickOutside(t *testing.T) {
 	nt.pageReport(NotesReport{Key: nt.cur.key, Heads: []NotesHead{{Level: 1, Text: "A"}, {Level: 2, Text: "B"}}, Current: 0})
 	nt.openToc() // as the pointer rests
 	nt.frame()
-	if !nt.toc.open || nt.tt.WebViewAt(x, y) == nil {
-		t.Fatalf("opened resting: open %v, the page under it %v", nt.toc.open, nt.tt.WebViewAt(x, y))
+	if !nt.toc.open || nt.tt.WebViewAt(ui.Point{X: x, Y: y}) == nil {
+		t.Fatalf("opened resting: open %v, the page under it %v", nt.toc.open, nt.tt.WebViewAt(ui.Point{X: x, Y: y}))
 	}
 	nt.closeToc()
+	nt.redraw()
+	nt.frame()
+	nt.tt.Advance(time.Second) // the card's fade out
 	nt.frame()
 	if err := nt.tt.Click(locales.NotesContentsLabel(2)); err != nil {
 		t.Fatal(err)
 	}
 	nt.frame()
-	if !nt.toc.open || nt.tt.WebViewAt(x, y) != nil {
-		t.Fatalf("opened by a click: open %v, the page under it %v", nt.toc.open, nt.tt.WebViewAt(x, y))
+	if !nt.toc.open || nt.tt.WebViewAt(ui.Point{X: x, Y: y}) != nil {
+		t.Fatalf("opened by a click: open %v, the page under it %v", nt.toc.open, nt.tt.WebViewAt(ui.Point{X: x, Y: y}))
 	}
-	nt.tt.ClickAt(x, y)
+	nt.tt.ClickAt(ui.Point{X: x, Y: y})
 	nt.frame()
 	if nt.toc.open {
 		t.Error("the contents stay open")
@@ -254,23 +252,25 @@ func TestNotesBrowseDoubleClick(t *testing.T) {
 	nt := notesTester(t, "one\n", "two\n")
 	nt.withPage(t)
 	nt.key(ui.Cmd, ui.KeyP)
-	row, _ := nt.tt.Access(nt.rowLabel(t, noteID(1)))
+	row, _ := nt.tt.AccessNamed(nt.rowLabel(t, noteID(1)))
 	x, y := row.Bounds.X+20, row.Bounds.Y+row.Bounds.H/2
-	nt.tt.ClickAt(x, y)
+	nt.tt.ClickAt(ui.Point{X: x, Y: y})
 	nt.frame()
 	if nt.browse.open || nt.cur.id != noteID(1) {
 		t.Fatalf("open %v, showing %q", nt.browse.open, nt.cur.id)
 	}
-	if nt.tt.WebViewAt(x, y) != nil {
+	if nt.tt.WebViewAt(ui.Point{X: x, Y: y}) != nil {
 		t.Fatal("the page takes the second click")
 	}
-	nt.tt.ClickAt(x, y)
+	nt.tt.ClickAt(ui.Point{X: x, Y: y})
 	nt.frame()
 	if nt.browse.open || nt.menu.open || nt.cur.id != noteID(1) {
 		t.Errorf("after the second click: browse %v, menu %v, showing %q", nt.browse.open, nt.menu.open, nt.cur.id)
 	}
-	nt.fire() // the double click's time
-	if nt.tt.WebViewAt(x, y) == nil {
+	nt.fire()                  // the double click's time
+	nt.tt.Advance(time.Second) // the card's fade out
+	nt.frame()
+	if nt.tt.WebViewAt(ui.Point{X: x, Y: y}) == nil {
 		t.Error("the page takes no pointer after a double click's time")
 	}
 }
@@ -285,15 +285,15 @@ func TestNotesBrowseKeepsFieldFocus(t *testing.T) {
 	if !nt.tt.Focused(field) {
 		t.Fatal("the field has no focus as the card opens")
 	}
-	row, _ := nt.tt.Access(nt.rowLabel(t, noteID(0)))
-	nt.tt.Press(row.Bounds.X+20, row.Bounds.Y+row.Bounds.H/2)
-	nt.tt.Move(row.Bounds.X+20, row.Bounds.Y-30)
-	nt.tt.Release(row.Bounds.X+20, row.Bounds.Y-30)
+	row, _ := nt.tt.AccessNamed(nt.rowLabel(t, noteID(0)))
+	nt.tt.Press(ui.Point{X: row.Bounds.X + 20, Y: row.Bounds.Y + row.Bounds.H/2}, 0)
+	nt.tt.MoveTo(ui.Point{X: row.Bounds.X + 20, Y: row.Bounds.Y - 30})
+	nt.tt.Release(ui.Point{X: row.Bounds.X + 20, Y: row.Bounds.Y - 30})
 	nt.frame()
 	if !nt.browse.open || !nt.tt.Focused(field) {
 		t.Errorf("dragged off the chosen row: open %v, the field focused %v", nt.browse.open, nt.tt.Focused(field))
 	}
-	nt.tt.ClickAt(row.Bounds.X+row.Bounds.W/2, row.Bounds.Y-browsePad/2) // the padding above the first row
+	nt.tt.ClickAt(ui.Point{X: row.Bounds.X + row.Bounds.W/2, Y: row.Bounds.Y - browsePad/2}) // the padding above the first row
 	nt.frame()
 	if !nt.browse.open || !nt.tt.Focused(field) {
 		t.Errorf("the padding: open %v, the field focused %v", nt.browse.open, nt.tt.Focused(field))
@@ -378,12 +378,13 @@ func TestNotesBarGapsCloseCards(t *testing.T) {
 	// The bar under them took it before, the card staying.
 	nt := notesTester(t, "one\n", "two\n")
 	nt.scrolled = true // the hairline shows
+	nt.redraw()
 	for _, at := range [][2]float32{
 		{notesWidth - 10 - noteButtonSize - 2, notesBarHeight / 2}, // between New and Actions
 		{40, notesBarHeight - 0.5},                                 // the hairline
 	} {
 		nt.key(ui.Cmd, ui.KeyP)
-		nt.tt.ClickAt(at[0], at[1])
+		nt.tt.ClickAt(ui.Point{X: at[0], Y: at[1]})
 		nt.frame()
 		if nt.browse.open {
 			t.Errorf("a press at %v: the card stays", at)
@@ -430,7 +431,7 @@ func TestNotesTitleCutCentered(t *testing.T) {
 	// (design.md 11.3); its text sat at the left of its box, 5 off it.
 	nt := notesTester(t, "读书笔记：《设计中的设计》和别的几本书\n")
 	nt.tt.SetScale(2)
-	nt.tt.SetSize(notesMinWidth, notesHeight)
+	nt.tt.Resize(notesMinWidth, notesHeight)
 	nt.frame()
 	runs := inkX(nt.tt, ui.Rect{X: noteTitleInset - 4, Y: 8, W: notesMinWidth - 2*noteTitleInset + 8, H: 28}, 2)
 	if len(runs) == 0 {
@@ -464,8 +465,8 @@ func TestNotesPinGap(t *testing.T) {
 		}
 		return runs[0][0], runs[1][0]
 	}
-	pinned, _ := nt.tt.Access(nt.rowLabel(t, noteID(0)))
-	plain, _ := nt.tt.Access(nt.rowLabel(t, noteID(1)))
+	pinned, _ := nt.tt.AccessNamed(nt.rowLabel(t, noteID(0)))
+	plain, _ := nt.tt.AccessNamed(nt.rowLabel(t, noteID(1)))
 	b := pinned.Bounds
 	pinLeft, titleLeft := gap("row", ui.Rect{X: b.X + 1, Y: b.Y + 4, W: b.W / 2, H: b.H/2 - 4})
 	if pinLeft < b.X+8-0.5 {

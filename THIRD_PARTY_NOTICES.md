@@ -8,7 +8,7 @@ Gocast is licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE
 | --- | --- | --- |
 | github.com/coder/websocket | v1.8.15 | see text |
 | github.com/ebitengine/purego | v0.11.1 | Apache-2.0 |
-| github.com/egoist/mygo | v0.11.2-0.20261206021538-b045353cf378 | MIT; Apache-2.0 |
+| github.com/egoist/mygo | v1.0.0-beta.16 | MIT; Apache-2.0 |
 | github.com/go-text/typesetting | v0.3.5 | Unlicense OR BSD-3-Clause |
 | github.com/mozillazg/go-pinyin | v0.21.0 | MIT |
 | golang.org/x/image | v0.46.0 | BSD-3-Clause |
@@ -16,7 +16,6 @@ Gocast is licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE
 | golang.org/x/text | v0.43.0 | BSD-3-Clause |
 | howett.net/plist | v1.0.1 | BSD-3-Clause |
 | iTerm2-Color-Schemes (in MyGo's plugins/terminal) | as shipped with Ghostty | MIT |
-| MingCute icon (in MyGo's ui) |  | Apache-2.0 |
 | Unicode CLDR data (in MyGo's i18n) | 48.2.0 | Unicode-3.0 |
 | Ghostty (in libghostty-vt) | befcdfd2c3a1 | MIT |
 | simdutf (in libghostty-vt) | 9.0.0 | Apache-2.0 OR MIT (used under MIT) |
@@ -275,7 +274,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
    limitations under the License.
 ```
 
-### github.com/egoist/mygo v0.11.2-0.20261206021538-b045353cf378
+### github.com/egoist/mygo v1.0.0-beta.16
 
 `LICENSE` (MIT):
 
@@ -883,10 +882,6 @@ SOFTWARE.
 This license covers the iTerm-Color-Schemes repository collection of themes.
 The copyright/license for each individual theme belongs to the author of that theme.
 ```
-
-### MingCute icon
-
-The search icon of MyGo's `ui` combo box is MingCute's (https://github.com/Richard9394/MingCute), licensed under the Apache License, Version 2.0. Its text is the same as the Apache License 2.0 reproduced above for github.com/ebitengine/purego, and at https://www.apache.org/licenses/LICENSE-2.0.
 
 ### Unicode CLDR 48.2.0
 

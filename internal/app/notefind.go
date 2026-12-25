@@ -10,21 +10,29 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // noteFind is the find bar's state.
 type noteFind struct {
 	open  bool
-	query string
+	query *ui.Signal[string]
 	match int // the match shown
 	// count is how often the page found query, once it said (counted).
-	count     int
-	counted   bool
-	input     ui.Handle
-	composing bool
-	focus     bool // focus the field in the next frame
+	count   int
+	counted bool
+	input   ui.Element
+	field   *ui.TextInputElement // input's, nil until the bar shows
+	focus   bool                 // focus the field once the bar shows (settle)
 	// sent is what the page was told last, nil for nothing since the bar
 	// opened or another note showed.
 	sent *pageFind
+}
+
+func newNoteFind() noteFind { return noteFind{query: ui.NewSignal("")} }
+
+// typedFind follows the user changing the query.
+func (n *notesWindow) typedFind() {
+	n.find.match = 0
+	n.findAll()
+	n.redraw()
 }
 
 // openFind shows the find bar, its field focused, the selection to find
@@ -35,7 +43,8 @@ func (n *notesWindow) openFind() {
 	}
 	f := &n.find
 	if s := n.selected; s != "" && !strings.ContainsAny(s, "\r\n") {
-		f.query, f.match = s, 0
+		f.query.Set(s)
+		f.match = 0
 	}
 	f.open, f.focus = true, true
 	f.sent = nil // find again
@@ -51,7 +60,7 @@ func (n *notesWindow) closeFind() {
 	}
 	if d := n.cur; d != nil {
 		if f.counted && f.count > 0 {
-			n.tellFind(pageFind{Key: d.key, Query: f.query, Current: f.match, Select: true})
+			n.tellFind(pageFind{Key: d.key, Query: f.query.Peek(), Current: f.match, Select: true})
 		} else {
 			n.tellFind(pageFind{Key: d.key}) // the marks go
 		}
@@ -77,11 +86,11 @@ func (n *notesWindow) findAll() {
 	if !f.open || n.cur == nil {
 		return
 	}
-	if s := f.sent; s != nil && s.Key == n.cur.key && s.Query == f.query {
+	if s := f.sent; s != nil && s.Key == n.cur.key && s.Query == f.query.Peek() {
 		return
 	}
 	f.counted = false
-	n.tellFind(pageFind{Key: n.cur.key, Query: f.query, Current: f.match, Scroll: true})
+	n.tellFind(pageFind{Key: n.cur.key, Query: f.query.Peek(), Current: f.match, Scroll: true})
 }
 
 func (n *notesWindow) tellFind(p pageFind) {
@@ -98,6 +107,6 @@ func (n *notesWindow) stepFind(step int) {
 		return
 	}
 	f.match = (f.match + step + f.count) % f.count
-	n.tellFind(pageFind{Key: n.cur.key, Query: f.query, Current: f.match, Scroll: true})
+	n.tellFind(pageFind{Key: n.cur.key, Query: f.query.Peek(), Current: f.match, Scroll: true})
 	n.redraw()
 }

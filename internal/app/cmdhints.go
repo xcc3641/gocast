@@ -9,7 +9,7 @@ import (
 	"math"
 	"time"
 
-	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/locales"
@@ -35,7 +35,7 @@ const (
 	hintCardMinW, hintCardMaxW = 220, 300
 )
 
-// cmdHints follows Command in the floating terminal's frames: pressed
+// cmdHints follows Command in the floating terminal: pressed
 // alone (no other modifier, no key held), with the panel showing and
 // focused, it starts the timer; held cmdHintDelay, the hints show. A key,
 // a click, Control or Option ends them at once, and Command has to be
@@ -103,43 +103,57 @@ func (h *cmdHints) input(ev ui.InputEvent) {
 	}
 }
 
-// hintsShown follows Command in this frame (cmdHints): whether the hints
-// show, asking for the frame they show in.
-func (p *termPanel) hintsShown() bool {
-	// None while a tab is renamed: ⌘ there is the field's (design.md 3.4a).
+// followHints follows Command (cmdHints), and returns whether the hints
+// show: looked at again as the keys held, the panel or its state change,
+// and as cmdHintDelay is over.
+func (p *termPanel) followHints() func() bool {
 	c := ui.Current()
-	// TODO(mygo 1.0): c.WindowActive() returns a ui.Reader[bool] in 1.0: read it with Get in a binding to follow it
-	open := p.shown && c.WindowActive() && !p.g.suspended && p.ren == nil
-	show, wait := p.hints.update(c.Now(), c.Modifiers(), len(c.KeysDown()), open)
-	if wait > 0 {
-		// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
-		c.After(wait)
+	active := c.WindowActive()
+	type held struct {
+		mods ui.Modifiers
+		keys int
+		open bool
 	}
-	return show
+	now := p.of(func() held {
+		return held{c.Modifiers(), len(c.KeysDown()),
+			// None while a tab is renamed: ⌘ there is the field's
+			// (design.md 3.4a).
+			p.shown && active.Get() && !p.g.suspended && p.ren == nil}
+	})
+	shown := ui.NewSignal(false)
+	cancel := func() {}
+	var follow func(h held)
+	follow = func(h held) {
+		cancel()
+		cancel = func() {}
+		show, wait := p.hints.update(c.Now(), h.mods, h.keys, h.open)
+		if wait > 0 {
+			cancel = c.After(wait, func() { follow(ui.Untrack(now)) })
+		}
+		shown.Set(show)
+	}
+	ui.WatchFunc(now, func(h, _ held) { follow(h) }, nil)
+	ui.OnCleanup(func() { cancel() })
+	return shown.Get
 }
 
 // hintFade is how the hints come in: fading in over cmdHintFade, at once
 // with Reduce Motion; they go at once.
 func hintFade(e ui.Element) ui.Element {
-	c := ui.Current()
-	if c.Preferences().ReduceMotion {
+	if ui.Untrack(ui.Current().Preferences).ReduceMotion {
 		return e
 	}
-	// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
-	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
-	return e.Transition(ui.ElementTransition{Enter: &ui.Motion{Opacity: 0}, Duration: cmdHintFade, ExitDuration: -1, Colors: true})
+	return e.Style(style.Enter(style.Opacity(0)),
+		ui.Animate(&ui.Transition{Opacity: true, Colors: true, Animation: ui.Animation{Duration: cmdHintFade, Ease: ui.EaseOut}, ExitDuration: -1}))
 }
 
 // tabNumber is the keycap of a tab's number, 1 to 9, in place of its
 // close button (design.md 3.5a): read by no assistive technology.
 func tabNumber(k tokens, n int) {
-	c := ui.Current()
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key("number")
-	// TODO(mygo 1.0): .Background(k.keycap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	e := ui.Box().Size(20, 20).Style(s.Radius(5), s.Background(k.keycap), s.Align(s.Center), s.Justify(s.Center)).AccessHidden(true).IgnoreInput(true)
+	e := ui.Box().Style(style.Width(20), style.Height(20), style.Radius(5), style.Background(k.keycap), style.Align(style.Center), style.Justify(style.Center)).
+		AccessHidden(true).IgnoreInput(true)
 	hintFade(e).Children(func() {
-		capLabel(string(rune('0'+n)), 12, k.keycapText).Style(s.FontFeatures("tnum"))
+		capLabel(string(rune('0'+n)), 12, k.keycapText).Style(style.FontFeatures("tnum"))
 	})
 }
 
@@ -184,17 +198,10 @@ type hintSize struct {
 	rows         []hintRow
 }
 
-// hintCardSize is the size of the hint card in this frame.
-func (p *termPanel) hintCardSize() hintSize {
-	c := ui.Current()
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	_, h := c.Size()
+// hintCardSize is the size of the hint card in the panel, h high.
+func (p *termPanel) hintCardSize(h float32) hintSize {
 	t := p.currentTab()
-	return hintCardFor(hintRows(t != nil && t.isSplit()), h-tabBarH, func(text string, size float32) float32 {
-		// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
-		tw, _ := c.MeasureText(0, ui.Span{Text: text, Style: s.FontSize(size)})
-		return tw
-	})
+	return hintCardFor(hintRows(t != nil && t.isSplit()), h-tabBarH, textWidth)
 }
 
 // hintCardFor is the size of the card of rows in a terminal area termH
@@ -246,34 +253,43 @@ func combosWidth(combos [][]string, measure func(text string, size float32) floa
 // 3.5a): on the ⌘K menu's glass, its padding counted from its outer edge
 // (the border inside it), taking no pointer (a click goes through to the
 // terminal) and read by no assistive technology.
-func (p *termPanel) hintCard(k tokens, sz hintSize) {
-	c := ui.Current()
-	rows := sz.rows
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key("hint-card")
-	// TODO(mygo 1.0): .Width(sz.w) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(sz.pad - 1) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	card := ui.Column().Style(s.Position(s.Absolute), s.Right(termInset), s.Bottom(termInset), s.Width(sz.w), s.Padding(sz.pad-1), s.Radius(12)).AccessHidden(true).IgnoreInput(true)
-	if k.overlay.A > 0 {
+func (p *termPanel) hintCard(k tokens, size func() hintSize) {
+	card := ui.Column().Style(style.Position(style.Absolute), style.Right(termInset), style.Bottom(termInset),
+		style.Width(func() float32 { return size().w }), style.Dynamic(func() style.Attr { return style.Padding(size().pad - 1) }), style.Radius(12)).
+		AccessHidden(true).IgnoreInput(true)
+	if k.overlay.IsSet() && k.overlay.A > 0 {
 		overlaid(card, k)
 	} else {
-		// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
-		card.Material(panelGlass{fallback: k.surface, tint: k.glassTint.Alpha(searchTint)}).Border(1, k.capsuleBorder).
-			Shadow(0, 8, 24, 0, s.RGBA(0, 0, 0, 0.20))
+		card.Material(panelGlass{fallback: k.surface, tint: k.glassTint.Alpha(searchTint)}).
+			Style(style.BorderWidth(1), style.BorderColor(k.capsuleBorder), style.Shadow(style.BoxShadow{Y: 8, Blur: 24, Color: style.RGBA(0, 0, 0, 0.20)}))
+	}
+	// The rows it shows, made again where the terminal is split, or too
+	// short for them.
+	type look struct {
+		rowH  float32
+		rows  int
+		names string
 	}
 	hintFade(card).Children(func() {
-		for _, r := range rows {
-			// TODO(mygo 1.0): .Height(sz.rowH) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Row().Style(s.Height(sz.rowH), s.NoShrink(true), s.Padding(0, hintRowPad), s.Gap(hintNameGap), s.Align(s.Center)).Children(func() {
-				// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Text(r.name).Style(s.FontSize(13), s.TextColor(k.text), s.SingleLine(true), s.Grow(1), s.Shrink(1))
-				ui.Row().Style(s.Gap(hintComboGap), s.NoShrink(true), s.Align(s.Center)).Children(func() {
-					for _, caps := range r.combos {
-						keycaps(k, caps, 12)
-					}
+		ui.DynamicOn(func() look {
+			sz := size()
+			l := look{rowH: sz.rowH, rows: len(sz.rows)}
+			for _, r := range sz.rows {
+				l.names += r.name + "\n"
+			}
+			return l
+		}, func(look) {
+			sz := ui.Untrack(size)
+			for _, r := range sz.rows {
+				ui.Row().Style(style.Height(sz.rowH), style.NoShrink(true), style.Padding(0, hintRowPad), style.Gap(hintNameGap), style.Align(style.Center)).Children(func() {
+					ui.Text(r.name).Style(style.FontSize(13), style.TextColor(k.text), style.SingleLine(true), style.Grow(1), style.Shrink(1))
+					ui.Row().Style(style.Gap(hintComboGap), style.NoShrink(true), style.Align(style.Center)).Children(func() {
+						for _, caps := range r.combos {
+							keycaps(k, caps, 12)
+						}
+					})
 				})
-			})
-		}
+			}
+		})
 	})
 }

@@ -439,25 +439,25 @@ func (b fakeLabeler) setWindowName(win, name string) error { b.labeled[win] = na
 func TestHerdrInSettings(t *testing.T) {
 	t.Setenv(herdr.EnvAvailable, "1")
 	p, tt, _ := updatePrefs(t, "en", pagePresets)
-	p.termBackend = backendLabel(settings.BackendGocast)
+	p.termBackend.Set(backendLabel(settings.BackendGocast))
 	p.checkHerdr()
 	tt.Frame()
 	sel, ok := tt.AccessByRole(ui.RolePopUpButton, locales.GeneralTermBackend())
 	if !ok || sel.Value != locales.GeneralTermBackendGocast() {
 		t.Fatalf("the row, herdr installed: %+v, %v", sel, ok)
 	}
-	if _, ok := tt.Access(locales.GeneralTermBackendHerdrLimits()); ok {
+	if _, ok := tt.AccessNamed(locales.GeneralTermBackendHerdrLimits()); ok {
 		t.Error("the limits, Gocast chosen")
 	}
 	connect := sysHerdrTestConnect
 	t.Cleanup(func() { sysHerdrTestConnect = connect })
 	sysHerdrTestConnect = func(*gocast) error { return nil }
 	p.g.settings.SetTermBackend(settings.BackendHerdr)
-	p.termBackend = backendLabel(settings.BackendHerdr)
+	p.termBackend.Set(backendLabel(settings.BackendHerdr))
 	p.checkHerdr()
 	tt.Frame()
-	hint, ok1 := tt.Access(locales.GeneralTermBackendHerdrHint())
-	limits, ok2 := tt.Access(locales.GeneralTermBackendHerdrLimits())
+	hint, ok1 := tt.AccessNamed(locales.GeneralTermBackendHerdrHint())
+	limits, ok2 := tt.AccessNamed(locales.GeneralTermBackendHerdrLimits())
 	sel, _ = tt.AccessByRole(ui.RolePopUpButton, locales.GeneralTermBackend())
 	if !ok1 || !ok2 || sel.Value != "herdr" {
 		t.Fatalf("herdr chosen: hint %v, limits %v, chosen %q", ok1, ok2, sel.Value)
@@ -468,7 +468,7 @@ func TestHerdrInSettings(t *testing.T) {
 	sysHerdrTestConnect = func(*gocast) error { return &herdr.VersionError{Server: 23} }
 	p.checkHerdr()
 	tt.Frame()
-	if _, ok := tt.Access(locales.GeneralTermBackendHerdrUnreachable(locales.TermHerdrReasonVersion())); !ok {
+	if _, ok := tt.AccessNamed(locales.GeneralTermBackendHerdrUnreachable(locales.TermHerdrReasonVersion())); !ok {
 		t.Error("herdr out of reach: no warning")
 	}
 	t.Setenv(herdr.EnvAvailable, "0")
@@ -492,7 +492,7 @@ func TestHerdrEmpty(t *testing.T) {
 	tt := ui.NewTester(p.view, 720, 400)
 	tt.Frame()
 	for _, name := range []string{locales.TermHerdrUnreachable(), locales.TermHerdrReasonNotFound()} {
-		if _, ok := tt.Access(name); !ok {
+		if _, ok := tt.AccessNamed(name); !ok {
 			t.Errorf("%q not shown", name)
 		}
 	}
@@ -501,7 +501,7 @@ func TestHerdrEmpty(t *testing.T) {
 			t.Errorf("no button %q", name)
 		}
 	}
-	if _, ok := tt.Access(herdrBadgeText); ok {
+	if _, ok := tt.AccessNamed(herdrBadgeText); ok {
 		t.Error("the badge over the empty state")
 	}
 	tries := 0
@@ -601,10 +601,10 @@ func TestHerdrEventsLost(t *testing.T) {
 		t.Fatalf("down %v; covered at once %v, after the grace %v", p.herdrDown, p.herdrCovers(p.tabs[0], now), p.herdrCovers(p.tabs[0], now.Add(rexGrace)))
 	}
 	p.herdrDownAt = now.Add(-rexGrace) // the grace over
-	tt := ui.NewTester(p.view, 720, 400)
+	tt := ui.NewTesterWith(p.view, 720, 400, ui.TesterOptions{Now: now})
 	tt.Frame()
 	for _, name := range []string{locales.TermHerdrUnreachable(), locales.TermHerdrReasonLost()} {
-		if _, ok := tt.Access(name); !ok {
+		if _, ok := tt.AccessNamed(name); !ok {
 			t.Errorf("%q not shown", name)
 		}
 	}
@@ -667,7 +667,7 @@ func TestHerdrTakenOver(t *testing.T) {
 	tt := ui.NewTester(p.view, 720, 400)
 	tt.Frame()
 	for _, name := range []string{locales.TermHerdrUnreachable(), locales.TermHerdrReasonTakenOver()} {
-		if _, ok := tt.Access(name); !ok {
+		if _, ok := tt.AccessNamed(name); !ok {
 			t.Errorf("%q not shown", name)
 		}
 	}
@@ -710,7 +710,7 @@ func TestHerdrEmptyCentered(t *testing.T) {
 		}
 		tt := ui.NewTester(p.view, w, h)
 		tt.Frame()
-		text, ok := tt.Access(locales.TermHerdrUnreachable())
+		text, ok := tt.AccessNamed(locales.TermHerdrUnreachable())
 		retry, ok2 := tt.AccessByRole(ui.RoleButton, locales.TermRexRetry())
 		if !ok || !ok2 {
 			t.Fatalf("dismissed %v: the block isn't shown", dismissed)
@@ -735,8 +735,8 @@ func TestHerdrBadgeIcon(t *testing.T) {
 	var herdrW, plainW float32
 	var herdrIcon, rexIcon bool
 	tt := ui.NewTester(func() {
-		herdrIcon = p.badgeIconOf(herdrBadgeText) != nil
-		rexIcon = p.badgeIconOf(rexBadgeText) != nil
+		herdrIcon = badgeLook{text: herdrBadgeText, herdr: true}.icon() != nil
+		rexIcon = badgeLook{text: rexBadgeText, rex: p.rexBadgeIcon()}.icon() != nil
 		herdrW = badgeWidth(herdrBadgeText, herdrIcon)
 		plainW = badgeWidth(herdrBadgeText, false)
 	}, 200, 100)
@@ -756,24 +756,21 @@ func TestHerdrBadgeIcon(t *testing.T) {
 // or none of them while Rex's, listed, can't be had (design.md 4.4).
 func TestBackendIcons(t *testing.T) {
 	p, tt, _ := updatePrefs(t, "en", pagePresets)
-	// TODO(mygo 1.0): backendIcons reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
 	if got := p.backendIcons([]string{settings.BackendGocast, settings.BackendHerdr}); len(got) != 2 {
 		t.Errorf("Gocast and herdr: %d icons, want 2", len(got))
 	}
 	fakeAppPaths[strings.ToLower(rex.BundleID)] = "/Applications/Rex.app"
 	t.Cleanup(func() { delete(fakeAppPaths, strings.ToLower(rex.BundleID)) })
 	all := []string{settings.BackendGocast, settings.BackendRex, settings.BackendHerdr}
-	// TODO(mygo 1.0): backendIcons reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
 	if got := p.backendIcons(all); got != nil {
 		t.Errorf("Rex's icon not had: %d icons, want none", len(got))
 	}
 	p.g.launcher.clip.icons.put(fileIconKey("/Applications/Rex.app", backendIcon), "/Applications/Rex.app", appIcon())
-	// TODO(mygo 1.0): backendIcons reads ui.Current() itself in 1.0, where this call gave it a context taken elsewhere: call it while that window's view, handlers or effects run, or keep the context in a parameter of another type
 	if got := p.backendIcons(all); len(got) != 3 {
 		t.Errorf("Rex's icon had: %d icons, want 3", len(got))
 	}
 	t.Setenv(herdr.EnvAvailable, "1")
-	p.termBackend = backendLabel(settings.BackendGocast)
+	p.termBackend.Set(backendLabel(settings.BackendGocast))
 	p.checkHerdr()
 	tt.Frame()
 	sel, ok := tt.AccessByRole(ui.RolePopUpButton, locales.GeneralTermBackend())

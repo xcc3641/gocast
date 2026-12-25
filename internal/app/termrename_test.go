@@ -19,9 +19,9 @@ import (
 // tab of a preset for each title, the first showing, its panes in a fake
 // terminal host (sent keeps what it was asked); each runs no program, and
 // has a terminal where libghostty-vt is there. termFocused reports
-// whether the last frame had the keyboard with the terminal showing,
-// always true without libghostty-vt, where there is none; fieldFocused
-// whether it had it with the field of a tab being renamed.
+// whether the keyboard is with the terminal showing, always true without
+// libghostty-vt, where there is none; fieldFocused whether it is with the
+// field of a tab being renamed.
 func renamePanel(t *testing.T, titles ...string) (p *termPanel, tt *ui.Tester, sent *[]string, termFocused, fieldFocused func() bool) {
 	t.Helper()
 	inLocale(t, "en")
@@ -40,14 +40,7 @@ func renamePanel(t *testing.T, titles ...string) (p *termPanel, tt *ui.Tester, s
 		g.presets = append(g.presets, pr)
 		p.tabs = append(p.tabs, tabsOf(&session{key: p.keys, presetID: pr.ID, preset: pr, fontSize: 13, host: host, id: id})...)
 	}
-	focused, field := false, false
-	tt = ui.NewTester(func() {
-		p.view()
-		if s := p.current(); s != nil {
-			focused = s.focus.Focused()
-		}
-		field = p.ren != nil && p.ren.input.Focused()
-	}, 1000, 600)
+	tt = ui.NewTester(p.view, 1000, 600)
 	tt.Frame()
 	real := terminal.Load() == nil
 	if real {
@@ -65,20 +58,27 @@ func renamePanel(t *testing.T, titles ...string) (p *termPanel, tt *ui.Tester, s
 	}
 	p.activate(0)
 	settle(tt)
-	return p, tt, sent, func() bool { return !real || focused }, func() bool { return field }
+	termFocused = func() bool {
+		s := p.current()
+		return !real || s != nil && s.focus.el.Focused()
+	}
+	return p, tt, sent, termFocused, func() bool { return p.ren != nil && p.ren.input.Focused() }
 }
 
 // doubleClick double-clicks the element showing s: two clicks with no
-// time between them, a while after any before.
+// time between them, a while after any before, a frame passing while the
+// second is held.
 func doubleClick(t *testing.T, tt *ui.Tester, s string) {
 	t.Helper()
 	tt.Advance(time.Second)
-	if err := tt.Click(s); err != nil {
-		t.Fatal(err)
+	r, ok := tt.Find(s)
+	if !ok {
+		t.Fatalf("no %q among %q", s, tt.Texts())
 	}
-	if err := tt.Click(s); err != nil {
-		t.Fatal(err)
-	}
+	tt.ClickCount(r.Center(), 1)
+	tt.PressButton(r.Center(), 0, 2)
+	tt.Frame()
+	tt.ReleaseButton(r.Center(), 0)
 	settle(tt)
 }
 

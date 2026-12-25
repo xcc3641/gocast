@@ -140,7 +140,7 @@ type NotesHead struct {
 }
 
 // NotesPage is what the notes page calls. The calls come on goroutines
-// of their own; each goes on in the window's frame.
+// of their own; each goes on on the main thread.
 type NotesPage struct {
 	n *notesWindow
 }
@@ -166,7 +166,13 @@ func (p *NotesPage) Found(key int, query string, count, current int) {
 // Clipboard is the clipboard's text, for ⌘L and ⇧⌘V.
 func (p *NotesPage) Clipboard() string {
 	got := make(chan string, 1)
-	p.n.post(func() { got <- p.n.services.ReadClipboard() })
+	p.n.post(func() {
+		text := ""
+		if p.n.ctx != nil {
+			text = p.n.ctx.Clipboard().Text()
+		}
+		got <- text
+	})
 	select {
 	case s := <-got:
 		return s
@@ -192,7 +198,7 @@ func (p *NotesPage) Ticked(checked bool) {
 // so.
 func (p *NotesPage) Copy(text string) {
 	p.n.post(func() {
-		p.n.services.WriteClipboard(text)
+		p.n.writeClipboard(text)
 		p.n.say = locales.NotesCodeCopied()
 		p.n.redraw()
 	})
@@ -204,7 +210,11 @@ func (p *NotesPage) OpenLink(href string) {
 	if pageLink(href) == "" {
 		return
 	}
-	p.n.post(func() { p.n.services.OpenURL(href) })
+	p.n.post(func() {
+		if p.n.ctx != nil {
+			p.n.ctx.OpenURL(href)
+		}
+	})
 }
 
 // PointerMoved says the pointer moved over the page after a key typed:
@@ -368,7 +378,7 @@ func (n *notesWindow) pageReport(r NotesReport) {
 // pageFound takes how often the page found query.
 func (n *notesWindow) pageFound(key int, query string, count, current int) {
 	f := &n.find
-	if n.cur == nil || key != n.cur.key || query != f.query {
+	if n.cur == nil || key != n.cur.key || query != f.query.Peek() {
 		return
 	}
 	f.count, f.match, f.counted = count, max(current, 0), true

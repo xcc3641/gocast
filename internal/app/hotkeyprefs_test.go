@@ -18,7 +18,7 @@ func hotkeyPrefs(t *testing.T, locale string) (*prefsWindow, *ui.Tester, *fakeSh
 	t.Helper()
 	l, _, f := hotkeyPanel(t, locale)
 	g := l.g
-	p := &prefsWindow{g: g, page: pageShortcuts}
+	p := makePrefs(g)
 	g.prefs = p
 	p.enterShortcuts()
 	tt := ui.NewTester(p.view, prefsWidth, prefsHeight)
@@ -78,7 +78,7 @@ func TestHotkeyPrefsRecording(t *testing.T) {
 	}
 
 	// Return on the row chosen, from the search field, records it.
-	p.hk.list.Choose(rowIndex(t, p, "app:com.apple.Safari"))
+	p.chooseLine(rowIndex(t, p, "app:com.apple.Safari"))
 	tt.Frame()
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
@@ -109,8 +109,9 @@ func TestHotkeyPrefsRecording(t *testing.T) {
 	if want := locales.ShortcutUsedFor("Terminal"); p.hk.rec.problem != want || !p.hk.rec.movable || !has(tt, locales.HotkeysUseHere()) {
 		t.Fatalf("⌥⌘T: %q, movable %v, %q", p.hk.rec.problem, p.hk.rec.movable, tt.Texts())
 	}
-	if label := p.hk.list.Label(rowIndex(t, p, "app:com.apple.Safari")); !strings.Contains(label, "Terminal") {
-		t.Errorf("label in conflict: %q", label)
+	label := p.lineLabel(p.hk.lines[rowIndex(t, p, "app:com.apple.Safari")])
+	if _, ok := tt.AccessNamed(label); !ok || !strings.Contains(label, "Terminal") {
+		t.Errorf("label in conflict: %q, read %v", label, ok)
 	}
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
@@ -180,7 +181,7 @@ func TestHotkeyPrefsRecording(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-	p.hk.list.Choose(rowIndex(t, p, "app:com.apple.Notes"))
+	p.chooseLine(rowIndex(t, p, "app:com.apple.Notes"))
 	tt.Frame()
 	if err := tt.Click(locales.HotkeysRemoveFor("Notes")); err != nil {
 		t.Fatal(err)
@@ -206,7 +207,7 @@ func TestHotkeyPrefsOwnRows(t *testing.T) {
 	if p.g.terminalKey != "Alt+Cmd+T" || p.g.settings.Hotkey(settings.Hotkey{App: "com.apple.Terminal"}) != "" || p.isRecording() {
 		t.Fatalf("after Use Here: %q, %q", p.g.terminalKey, p.g.settings.Hotkey(settings.Hotkey{App: "com.apple.Terminal"}))
 	}
-	if _, ok := tt.Access(locales.ShortcutReset()); !ok {
+	if _, ok := tt.AccessNamed(locales.ShortcutReset()); !ok {
 		t.Error("no Reset to Default")
 	}
 	p.clearRow(p.hkRowAt(rowIndex(t, p, "own:2")))

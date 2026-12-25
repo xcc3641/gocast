@@ -649,8 +649,10 @@ func (st *stream) last() {
 
 func (th themeMsg) theme() *terminal.Theme {
 	c := func(v [4]uint8) style.Color {
-		// TODO(mygo 1.0): style.Color{…} literals are ignored by style attributes in 1.0 (unexported set flag): use s.RGB, s.RGBA or s.Hex
-		return style.Color{R: v[0], G: v[1], B: v[2], A: v[3]}
+		if v == [4]uint8{} {
+			return style.Color{} // not set
+		}
+		return style.RGBA(v[0], v[1], v[2], float32(v[3])/255)
 	}
 	t := &terminal.Theme{Foreground: c(th.Foreground), Background: c(th.Background), Cursor: c(th.Cursor), CursorText: c(th.CursorText)}
 	for i, p := range th.Palette {

@@ -43,10 +43,10 @@ type termLook struct {
 	grounds *[2]termGround
 	// dark sets the appearance of the panel's ui theme, and so which of
 	// the terminals' themes shows, whatever the system's; nil follows the
-	// system's (but see setTheme).
+	// system's (but see panelDark).
 	dark *bool
-	// ground is the index in grounds of the ground of the frame, as
-	// setTheme picked it.
+	// ground is the index in grounds of the ground showing, the one of the
+	// system's appearance (termPanel.relook).
 	ground int
 	// The cursor's shape, and whether it keeps from blinking, until a
 	// program sets them; the least contrast of text with its background
@@ -378,16 +378,17 @@ func (l *termLook) sameFont(o *termLook) bool {
 }
 
 // fill is the panel's surface: the look's own color, or the tinted glass
-// (design.md 3.2).
-func (l *termLook) fill(k tokens) style.Color {
-	c := ui.Current()
+// (design.md 3.2); opaque without vibrancy, no glass to show.
+func (l *termLook) fill(vibrancy bool, k tokens) style.Color {
 	if l.grounds == nil {
-		return glassFill(k, l.tint)
+		if vibrancy {
+			return k.glassTint.Alpha(l.tint)
+		}
+		return k.glassTint
 	}
 	bg := l.grounds[l.ground].bg
-	// TODO(mygo 1.0): c.Vibrancy() returns a ui.Reader[bool] in 1.0: read it with Get in a binding to follow it
-	if !c.Vibrancy() {
-		bg.A = 255 // no glass to show: opaque, as Gocast's
+	if !vibrancy {
+		bg.A = 255 // as Gocast's
 	}
 	return bg
 }
@@ -399,49 +400,50 @@ func b2i(b bool) int {
 	return 0
 }
 
-// setTheme sets the panel's theme for the frame, themed's in the look's
-// appearance where it has one of its own, else the system's, and returns
-// the colors its chrome is drawn in. A look of a ground for each of the
-// system's appearances (a theme of light:…,dark:…) takes the one of the
-// system's, and the appearance of its background, so that fields and
-// focus rings are drawn as the chrome: the terminals keep the theme of
-// the system's appearance (termThemes).
-func (l *termLook) setTheme() tokens {
-	c := ui.Current()
-	sys := c.Theme().Dark
-	dark := l.dark
-	if l.grounds != nil {
-		l.ground = b2i(sys)
-		if dark == nil {
-			d := !isLight(l.grounds[l.ground].bg)
-			dark = &d
-		}
+// tokens are the colors the panel's chrome is drawn in, in the system's
+// dark appearance or its light one, with more contrast or not. A look of a
+// ground for each of the system's appearances (a theme of light:…,dark:…)
+// takes the one of the system's.
+func (l *termLook) tokens(sysDark, highContrast bool) tokens {
+	if l.grounds == nil {
+		return kitOf(highContrast)
 	}
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if dark != nil && *dark != sys {
-		t := ui.LightTheme()
-		if *dark {
-			t = ui.DarkTheme()
-		}
-		c.SetTheme(t)
-	}
-	k := tokensFor()
-	if l.grounds != nil {
-		k = groundTokens(l.grounds[l.ground], c.Preferences().HighContrast)
-	}
-	c.SetTheme(themedWith(k))
-	return k
+	return groundTokens(l.grounds[b2i(sysDark)], highContrast)
 }
 
-// splitColors are the colors of a tab split, in this frame's
-// appearance (design.md 3.5b): its dividers', in Ghostty's look the
+// panelDark is the panel's appearance in the system's: the look's where it
+// has one of its own, else its ground's background's, else the system's,
+// so that fields and focus rings are drawn as the chrome: the terminals
+// keep the theme of the system's appearance (termThemes).
+func (l *termLook) panelDark(sysDark bool) bool {
+	switch {
+	case l.dark != nil:
+		return *l.dark
+	case l.grounds != nil:
+		return !isLight(l.grounds[b2i(sysDark)].bg)
+	}
+	return sysDark
+}
+
+// panelTheme is the panel's theme in the system's appearance, themed's in
+// the panel's (panelDark), in the colors of its chrome.
+func (l *termLook) panelTheme(sysDark bool, prefs ui.Preferences) *ui.Theme {
+	dark := l.panelDark(sysDark)
+	k := tokensOf(dark, prefs.HighContrast)
+	if l.grounds != nil {
+		k = groundTokens(l.grounds[b2i(sysDark)], prefs.HighContrast)
+	}
+	return themedWith(dark, k, prefs)
+}
+
+// splitColors are the colors of a tab split, in the panel's appearance,
+// dark or light (design.md 3.5b): its dividers', in Ghostty's look the
 // terminals' text at 12% over their background, in Gocast's the
 // hairline; and the overlay of the panes not focused, the terminals'
 // background at 30%, Reduce Transparency or not.
-func (l *termLook) splitColors(k tokens) (divider, overlay style.Color) {
-	c := ui.Current()
+func (l *termLook) splitColors(dark bool, k tokens) (divider, overlay style.Color) {
 	th := l.theme
-	if c.Theme().Dark && l.darkTheme != nil {
+	if dark && l.darkTheme != nil {
 		th = l.darkTheme
 	}
 	var bg, fg style.Color
@@ -463,7 +465,7 @@ func (l *termLook) splitColors(k tokens) (divider, overlay style.Color) {
 }
 
 // ownThemes reports whether the terminals' theme follows the system's
-// appearance, not the panel's (setTheme): in the Ghostty look of a theme
+// appearance, not the panel's (panelDark): in the Ghostty look of a theme
 // of light:…,dark:….
 func (l *termLook) ownThemes() bool { return l.grounds != nil && l.dark == nil }
 

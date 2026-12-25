@@ -122,9 +122,9 @@ func (d *noteDoc) dirty() bool {
 	return d.ver != d.saved && !(d.id == "" && d.text == "")
 }
 
-// TODO(mygo 1.0): ui.Services is gone: take c := ui.Current() before a goroutine starts and change signals in c.Post
 // notesWindow is the notes window.
 type notesWindow struct {
+	model // the view follows the fields by it (redraw)
 	g     *gocast
 	win   *mygo.Window // nil in tests
 	store *notes.Store
@@ -138,10 +138,9 @@ type notesWindow struct {
 	cur *noteDoc
 
 	shown bool
-	// services are the window's (the clipboard, links), as of its last
-	// frame.
-	services ui.Services
-	now      func() time.Time
+	// ctx is the view's (the clipboard, links), nil until it is made.
+	ctx *ui.Context
+	now func() time.Time
 	// after runs fn after d on the main thread, unless stopped: the
 	// timers of the save and the notice. Tests hold them.
 	after func(d time.Duration, fn func()) (stop func())
@@ -152,11 +151,11 @@ type notesWindow struct {
 	// pageLoaded once its page said it is ready. styled is the look it
 	// was told last; sent, set by tests, sees every event it is sent.
 	web        *mygo.WebView
-	testPage   ui.PlatformView // stands for web in tests, which have none
+	testPage   ui.NativeWebView // stands for web in tests, which have none
 	pageLoaded bool
 	styled     pageStyle
 	sent       func(name string, payload any)
-	focusText  bool // focus the editor in the next frame
+	focusText  bool // focus the editor once the state is shown (settle)
 	// held keeps the cards' backdrop a double click's time after a click
 	// opened a note from Browse Notes, unheld stopping it: the click after
 	// it, the second of a double click, is not the page's (design.md
@@ -168,9 +167,11 @@ type notesWindow struct {
 	scrolled    bool    // the text is scrolled: the top bar's hairline shows
 	selected    string  // the text selected, on one line, as the page said
 	toc         noteToc // the contents at the top right
-	// pointerX and pointerY are where the pointer is in the window, as of
-	// this frame.
+	// pointerX and pointerY are where the pointer moved last in the
+	// window.
 	pointerX, pointerY float32
+	// within counts the changes under way that redraw together (together).
+	within int
 	// The note and its version the view saw last: a change is an edit.
 	seenDoc *noteDoc
 	seenVer uint64
@@ -185,7 +186,7 @@ type notesWindow struct {
 	notice  *notice // at the bottom left, nil for none
 	noticeN int
 	stopN   func()
-	say     string // read out in the next frame
+	say     string // read out once the state is shown (settle)
 }
 
 func newNotesWindow(g *gocast) *notesWindow {
@@ -210,6 +211,7 @@ func newNotesWindow(g *gocast) *notesWindow {
 	})
 	// The page loads now, to be painted as the window first shows.
 	n.newNotesPage()
+	n.redraw()
 	// Closing hides it, as Esc and Cmd-W do; it stays as Gocast goes
 	// elsewhere (design.md 11.2).
 	n.win.OnClose(func(e *mygo.CloseEvent) {
@@ -229,20 +231,21 @@ func newNotesWindow(g *gocast) *notesWindow {
 // newNotesState is the notes window's state over the notes in dir,
 // without its window: newNotesWindow's, and the tests'.
 func newNotesState(g *gocast, dir string) *notesWindow {
-	n := &notesWindow{g: g, docs: map[string]*noteDoc{}, byKey: map[int]*noteDoc{}, now: time.Now, doubleClick: defaultDoubleClick}
+	n := &notesWindow{g: g, docs: map[string]*noteDoc{}, byKey: map[int]*noteDoc{}, now: time.Now, doubleClick: defaultDoubleClick,
+		find: newNoteFind(), browse: newNoteBrowse(), menu: newNoteMenu()}
 	n.store = notes.Open(dir)
 	n.store.Trash = func(path string) error { return sysTrash(path) }
 	n.after = func(time.Duration, func()) func() { return func() {} }
 	return n
 }
 
-// post runs fn on the main thread, in the window's next frame.
+// post runs fn on the main thread, the view following what it changed.
 func (n *notesWindow) post(fn func()) {
 	if n.win != nil {
-		n.win.Update(fn)
+		n.win.Update(func() { n.together(fn) })
 		return
 	}
-	fn()
+	n.together(fn)
 }
 
 // blurred closes the cards and the contents as the window loses the
@@ -269,12 +272,21 @@ func (n *notesWindow) hold() {
 	})
 }
 
-// redraw draws the window again, for state changed outside a frame.
+// redraw has the view follow the state changed, on the main thread.
 func (n *notesWindow) redraw() {
-	if n.win != nil {
-		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-		n.win.Invalidate()
+	if n.within == 0 {
+		n.changed()
 	}
+}
+
+// together runs fn, whose changes the view follows once, all of them made:
+// what fn does on the way (a note shown, then Browse Notes opened over it)
+// neither shows nor takes the focus.
+func (n *notesWindow) together(fn func()) {
+	n.within++
+	fn()
+	n.within--
+	n.redraw()
 }
 
 // --- Showing ---
@@ -285,6 +297,10 @@ func (n *notesWindow) open(how notesOpen) {
 	if n == nil {
 		return
 	}
+	n.together(func() { n.openTo(how) })
+}
+
+func (n *notesWindow) openTo(how notesOpen) {
 	n.scan()
 	switch how {
 	case notesNew:
@@ -349,8 +365,7 @@ func (n *notesWindow) show() {
 	n.win.SetBounds(n.frame())
 	n.win.Show()
 	n.win.Focus()
-	// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-	n.win.Invalidate()
+	n.redraw()
 }
 
 // hide hides the window, the note written first, the cards closed: the
@@ -359,10 +374,12 @@ func (n *notesWindow) hide() {
 	if !n.shown {
 		return
 	}
-	n.leave()
-	n.closeCards()
-	n.clearFind()
-	n.shown = false
+	n.together(func() {
+		n.leave()
+		n.closeCards()
+		n.clearFind()
+		n.shown = false
+	})
 	if n.win == nil {
 		return
 	}
@@ -858,8 +875,15 @@ func (n *notesWindow) copyMarkdown() {
 	if d == nil || d.text == "" {
 		return
 	}
-	n.services.WriteClipboard(d.text)
+	n.writeClipboard(d.text)
 	n.tell(notice{icon: "checkmark.circle", text: locales.NotesCopied()})
+}
+
+// writeClipboard puts text on the clipboard.
+func (n *notesWindow) writeClipboard(text string) {
+	if n.ctx != nil {
+		n.ctx.WriteClipboard(text)
+	}
 }
 
 // copyNote copies the note id as Markdown, as Browse Notes' context menu
@@ -879,7 +903,7 @@ func (n *notesWindow) copyNote(id string) {
 	if text == "" {
 		return
 	}
-	n.services.WriteClipboard(text)
+	n.writeClipboard(text)
 	n.tell(notice{icon: "checkmark.circle", text: locales.NotesCopied()})
 }
 
