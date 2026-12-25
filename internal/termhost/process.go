@@ -190,8 +190,8 @@ func Main(dir, build string) {
 	// What was left open without close-on-exec would go on to every
 	// program (Gocast passes none, an older one did): marked so, never
 	// closed. The process's own threads hold some already, which they
-	// close later themselves: Metal opens its shader cache with fopen as
-	// package init compiles a shader (plugins/glass). Closed here, a
+	// close later themselves: Metal opened its shader cache with fopen as
+	// package init compiled a shader (plugins/glass, before MyGo 1.0). Closed here, a
 	// number went on to the lock, the socket or the runtime's signal pipe,
 	// which their close then closed: Gocast found the host gone, its
 	// socket refusing it, or the host crashed (signal_recv: inconsistent
