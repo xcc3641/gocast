@@ -87,27 +87,25 @@ type prefsWindow struct {
 	confirmDelete bool // the editor asks before deleting
 
 	// General.
-<<<<<<< v040
-	login      bool
-	autoUpdate bool // 自动检查更新 (design.md 4.5)
+	login      *ui.Signal[bool]
+	autoUpdate *ui.Signal[bool] // 自动检查更新 (design.md 4.5)
 	// autoRelaunch: 自动重新打开以更新, which counts only with autoUpdate
 	// (design.md 4.4).
-	autoRelaunch bool
-	searchOnly   bool // the search panel opens with its search field alone
-	calculator   bool // the search panel calculates (design.md 2.3a)
-	screenOff    bool // Keep Awake lets the screen turn off (design.md 2.10)
-	termLook     int  // the floating terminal's look chosen: its index in settings.TerminalLooks
-	fontSize     float64
-	folderGone   bool    // the default folder is not there, as of the last look
-	termPos      string  // the floating terminal's position chosen (settings.TerminalPositions)
-	termWidth    float64 // percent of the work area
-	termHeight   float64
-	hideBlur     bool
+	autoRelaunch *ui.Signal[bool]
+	searchOnly   *ui.Signal[bool] // the search panel opens with its search field alone
+	calculator   *ui.Signal[bool] // the search panel calculates (design.md 2.3a)
+	screenOff    *ui.Signal[bool] // Keep Awake lets the screen turn off (design.md 2.10)
+	termLook     *ui.Signal[int]  // the floating terminal's look chosen: its index in settings.TerminalLooks
+	fontSize     *ui.Signal[float64]
+	folderGone   bool                // the default folder is not there, as of the last look
+	termPos      *ui.Signal[string]  // the floating terminal's position chosen (settings.TerminalPositions)
+	termWidth    *ui.Signal[float64] // percent of the work area
+	termHeight   *ui.Signal[float64]
+	hideBlur     *ui.Signal[bool]
 	// 终端运行在 (design.md 4.4): the option chosen, its label; whether
 	// Rex is installed, and reachable, as of the last look; herdr too;
-	// the note after a switch, till backendTill (zero: from the next
-	// frame).
-	termBackend    string
+	// the note after a switch, for backendNoteFor.
+	termBackend    *ui.Signal[string]
 	rexAvailable   bool
 	rexTesting     bool           // trying to connect to it (checkRex)
 	rexFail        *rex.ConnError // why it couldn't, nil when it could
@@ -117,31 +115,7 @@ type prefsWindow struct {
 	herdrFail      error // why it couldn't, nil when it could
 	herdrCheck     int   // counts checkHerdr: the answer of the last counts
 	backendNote    string
-	backendTill    time.Time
-=======
-	login      *ui.Signal[bool]
-	autoUpdate *ui.Signal[bool] // 自动检查更新 (design.md 4.5)
-	searchOnly *ui.Signal[bool] // the search panel opens with its search field alone
-	calculator *ui.Signal[bool] // the search panel calculates (design.md 2.3a)
-	screenOff  *ui.Signal[bool] // Keep Awake lets the screen turn off (design.md 2.10)
-	termLook   *ui.Signal[int]  // the floating terminal's look chosen: its index in settings.TerminalLooks
-	fontSize   *ui.Signal[float64]
-	folderGone bool                // the default folder is not there, as of the last look
-	termPos    *ui.Signal[string]  // the floating terminal's position chosen (settings.TerminalPositions)
-	termWidth  *ui.Signal[float64] // percent of the work area
-	termHeight *ui.Signal[float64]
-	hideBlur   *ui.Signal[bool]
-	// 终端运行在 (design.md 4.4): the option chosen, its label; whether
-	// Rex is installed, and reachable, as of the last look; the note
-	// after a switch, for backendNoteFor.
-	termBackend  *ui.Signal[string]
-	rexAvailable bool
-	rexTesting   bool           // trying to connect to it (checkRex)
-	rexFail      *rex.ConnError // why it couldn't, nil when it could
-	rexCheck     int            // counts checkRex: the answer of the last counts
-	backendNote  string
-	backendGen   int // counts the notes: the timer of the last ends it
->>>>>>> mygo1
+	backendGen     int // counts the notes: the timer of the last ends it
 
 	// Clipboard.
 	clipKeep, clipPaste *ui.Signal[bool]
@@ -171,7 +145,7 @@ func makePrefs(g *gocast) *prefsWindow {
 		g: g, page: pageShortcuts,
 		editing: ui.NewSignal(false), draftName: ui.NewSignal(""), draftCommand: ui.NewSignal(""),
 		envText: ui.NewSignal(""), envOpen: ui.NewSignal(false), makeDefault: ui.NewSignal(false),
-		login: ui.NewSignal(false), autoUpdate: ui.NewSignal(false), searchOnly: ui.NewSignal(false),
+		login: ui.NewSignal(false), autoUpdate: ui.NewSignal(false), autoRelaunch: ui.NewSignal(false), searchOnly: ui.NewSignal(false),
 		calculator: ui.NewSignal(false), screenOff: ui.NewSignal(false), termLook: ui.NewSignal(0),
 		fontSize: ui.NewSignal(0.0), termPos: ui.NewSignal(""), termWidth: ui.NewSignal(0.0),
 		termHeight: ui.NewSignal(0.0), hideBlur: ui.NewSignal(false), termBackend: ui.NewSignal(""),
@@ -197,13 +171,8 @@ func newPrefsWindow(g *gocast) *prefsWindow {
 	p.win.OnFocus(func() { // the default folder, gone or back meanwhile; Rex and herdr too
 		p.checkDefaultFolder()
 		p.checkRex()
-<<<<<<< v040
 		p.checkHerdr()
-		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-		p.win.Invalidate()
-=======
 		p.changed()
->>>>>>> mygo1
 	})
 	p.win.OnClose(func(e *mygo.CloseEvent) {
 		if g.quitting {
@@ -231,20 +200,12 @@ func (p *prefsWindow) show(page string) {
 	if p.page == pageShortcuts {
 		p.enterShortcuts()
 	}
-<<<<<<< v040
-	p.login = mygo.App.OpenAtLogin()
-	p.autoUpdate = p.g.settings.AutoUpdates()
-	p.autoRelaunch = p.g.settings.AutoRelaunches()
-	p.searchOnly = p.g.settings.SearchOnly
-	p.calculator = p.g.settings.Calculator()
-	p.screenOff = p.g.settings.AwakeScreenOff
-=======
 	p.login.Set(mygo.App.OpenAtLogin())
 	p.autoUpdate.Set(p.g.settings.AutoUpdates())
+	p.autoRelaunch.Set(p.g.settings.AutoRelaunches())
 	p.searchOnly.Set(p.g.settings.SearchOnly)
 	p.calculator.Set(p.g.settings.Calculator())
 	p.screenOff.Set(p.g.settings.AwakeScreenOff)
->>>>>>> mygo1
 	p.showLook()
 	p.termPos.Set(p.g.settings.TermPosition())
 	p.termWidth.Set(float64(p.g.settings.TermWidth()))
@@ -321,8 +282,8 @@ func (p *prefsWindow) view() {
 							p.shortcutsPage(k)
 						})
 					}
-					p.pageHeader(k, page)
 				})
+				p.pageHeader(k)
 				// The line between the sidebar and the page, the page's
 				// (design.md 4.2).
 				ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Bottom(0), style.Width(1), style.Background(k.hairline), style.ZIndex(2)).PassThrough(true)
@@ -366,18 +327,17 @@ func pageName(page string) string {
 // along its bottom, fading in as the page is scrolled from its top or the
 // pointer is over the bar, out as neither is (design.md 4.3). It moves the
 // window, as a title bar.
-func (p *prefsWindow) pageHeader(k tokens, page string) {
+func (p *prefsWindow) pageHeader(k tokens) {
 	hovered := ui.NewSignal(false)
 	ui.Row().Style(style.Position(style.Absolute), style.Top(0), style.Left(0), style.Right(0), style.Height(prefsBarHeight), style.Padding(0, pagePadX), style.Align(style.Center), style.ZIndex(2)).
 		DragWindow().OnHover(hovered.Set).Children(func() {
-		ui.Text(pageName(page)).Style(style.FontSize(15), style.FontWeight(700), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1)).Role(ui.RoleHeading)
+		ui.Text(p.of(func() string { return pageName(p.page) })).Style(style.FontSize(15), style.FontWeight(700), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1)).Role(ui.RoleHeading)
 	})
-	if page == pageShortcuts {
-		return
-	}
-	sc := p.scrollOf(page)
+	// One value for every page, so that it fades from one to the next too.
 	// At once with less motion, which it is not told is no motion.
-	frost := ui.AnimateTo(func() float32 { return b2f(sc.Y() > 0 || hovered.Get()) }, ui.Animation{Duration: frostFor})
+	frost := ui.AnimateTo(p.of(func() float32 {
+		return b2f(p.page != pageShortcuts && (p.scrollOf(p.page).Y() > 0 || hovered.Get()))
+	}), ui.Animation{Duration: frostFor})
 	// The frost, under the bar's name, not inside the bar: there, it
 	// would frost the name too.
 	ui.Show(func() bool { return frost.Get() > 0 }, func() {
@@ -437,6 +397,10 @@ func (p *prefsWindow) sidebar(k tokens) {
 		}).Children(func() {
 			// Chosen in the selection gray, as the search results and
 			// the terminal's tabs, its icon in the accent (design.md 4.2).
+			// The accent is the window's: the list's theme has the
+			// selection gray for it.
+			accent := ui.NewMemo(func() style.Color { return c.Theme().Accent })
+			ui.Untrack(accent.Get)
 			ui.Themed(sidebarTheme(k)).Style(style.Background(style.Transparent), style.Gap(2)).Children(func() {
 				for _, pg := range pages {
 					on := p.of(func() bool { return p.page == pg.id })
@@ -444,7 +408,7 @@ func (p *prefsWindow) sidebar(k tokens) {
 						Role(ui.RoleListItem).Label(pg.label).OnClick(func() { p.goTo(pg.id) }).Children(func() {
 						liveSymbol(pg.icon, 16, func() style.Color {
 							if on() {
-								return c.Theme().Accent
+								return accent.Get()
 							}
 							return k.textSecondary
 						})
@@ -466,12 +430,8 @@ func (p *prefsWindow) goTo(page string) {
 		p.enterShortcuts()
 	}
 	if page == pageGeneral {
-<<<<<<< v040
-		p.autoUpdate = p.g.settings.AutoUpdates()
-		p.autoRelaunch = p.g.settings.AutoRelaunches()
-=======
 		p.autoUpdate.Set(p.g.settings.AutoUpdates())
->>>>>>> mygo1
+		p.autoRelaunch.Set(p.g.settings.AutoRelaunches())
 	}
 	if page == pageClipboard {
 		p.loadClipboard()
@@ -495,11 +455,6 @@ func groupTitle(k tokens, title, desc string) {
 // card is a block of Settings on the page's own white, set apart by a
 // hairline around it: a card of rows, or what else stands in a block.
 func card(k tokens) ui.Element {
-<<<<<<< v040
-	// TODO(mygo 1.0): .Background(k.surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderWidth(func() … {…}), s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-=======
->>>>>>> mygo1
 	return ui.Column().Style(style.Background(k.surface), style.BorderWidth(cardBorder), style.BorderColor(k.hairline), style.Radius(prefsCardRadius))
 }
 
@@ -538,72 +493,44 @@ func (g *group) row(k tokens, label, desc string, control func()) {
 	g.rowWith(k, label, func() rowNote { return rowNote{text: desc} }, nil, control)
 }
 
-<<<<<<< v040
 // rowOff is a row that is dimmed while off, its label, description and
 // control, which takes no clicks then (MyGo's disabled state).
-func (g *group) rowOff(k tokens, off bool, label, desc string, descColor style.Color, control func()) {
+func (g *group) rowOff(k tokens, off func() bool, label, desc string, control func()) {
 	if g.rows > 0 {
 		groupDivider(k)
 	}
 	g.rows++
 	ui.Row().Style(style.MinHeight(48), style.Padding(cardPadY, cardPadX), style.Gap(16), style.Align(style.Center)).Disabled(off).Children(func() {
-		rowLine(k, label, desc, descColor, nil, control)
+		rowLine(k, label, func() rowNote { return rowNote{text: desc} }, nil, control)
 	})
 }
 
-// rowWith is a row whose label has under, as a button, under its
-// description.
-func (g *group) rowWith(k tokens, label, desc string, descColor style.Color, under, control func()) {
-	g.rowBelow(k, label, desc, descColor, under, control, nil)
-}
-
-// rowBelow is rowWith's row with below, when there is one, under its
-// label and control, rowBelowGap under them, across the row's width, as
-// a paragraph too long for the label's side (design.md 4.4: herdr's
-// limits).
-func (g *group) rowBelow(k tokens, label, desc string, descColor style.Color, under, control, below func()) {
-=======
 // rowWith is a row whose description follows desc, and whose label has
 // under, as a button, under its description.
 func (g *group) rowWith(k tokens, label string, desc func() rowNote, under, control func()) {
->>>>>>> mygo1
 	if g.rows > 0 {
 		groupDivider(k)
 	}
 	g.rows++
-<<<<<<< v040
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if below != nil {
-		ui.Column().Style(style.MinHeight(48), style.Padding(cardPadY, cardPadX), style.Gap(rowBelowGap)).Children(func() {
-			ui.Row().Style(style.MinHeight(48-2*cardPadY), style.Gap(16), style.Align(style.Center)).Children(func() {
-				rowLine(k, label, desc, descColor, under, control)
-			})
-			below()
-=======
 	ui.Row().Style(style.MinHeight(48), style.Padding(cardPadY, cardPadX), style.Gap(16), style.Align(style.Center)).Children(func() {
-		ui.Column().Style(style.Grow(1), style.Shrink(1), style.Gap(3)).Children(func() {
-			ui.Text(label).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(k.text))
-			ui.DynamicOn(desc, func(n rowNote) {
-				switch {
-				case n.text == "":
-				case n.warn:
-					ui.Row().Style(style.Gap(4), style.Align(style.Center)).Children(func() {
-						sfsymbols.Symbol("exclamationmark.triangle").Size(12).Color(k.warning)
-						ui.Text(n.text).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.warning), style.Shrink(1))
-					})
-				default:
-					ui.Text(n.text).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.textSecondary))
-				}
-			})
-			if under != nil {
-				under()
-			}
->>>>>>> mygo1
-		})
-		return
+		rowLine(k, label, desc, under, control)
+	})
+}
+
+// rowBelow is rowWith's row with what below shows, while it shows
+// anything, under its label and control, rowBelowGap under them, across
+// the row's width, as a paragraph too long for the label's side
+// (design.md 4.4: herdr's limits).
+func (g *group) rowBelow(k tokens, label string, desc func() rowNote, under, control, below func()) {
+	if g.rows > 0 {
+		groupDivider(k)
 	}
-	ui.Row().Style(style.MinHeight(48), style.Padding(cardPadY, cardPadX), style.Gap(16), style.Align(style.Center)).Children(func() {
-		rowLine(k, label, desc, descColor, under, control)
+	g.rows++
+	ui.Column().Style(style.MinHeight(48), style.Padding(cardPadY, cardPadX), style.Gap(rowBelowGap)).Children(func() {
+		ui.Row().Style(style.MinHeight(48-2*cardPadY), style.Gap(16), style.Align(style.Center)).Children(func() {
+			rowLine(k, label, desc, under, control)
+		})
+		below()
 	})
 }
 
@@ -612,18 +539,21 @@ const rowBelowGap = 6
 
 // rowLine is what a row shows side by side: its label, with its
 // description and under under it, and its control.
-func rowLine(k tokens, label, desc string, descColor style.Color, under, control func()) {
+func rowLine(k tokens, label string, desc func() rowNote, under, control func()) {
 	ui.Column().Style(style.Grow(1), style.Shrink(1), style.Gap(3)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(label).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(k.text))
-		if desc != "" && descColor == k.warning {
-			ui.Row().Style(style.Gap(4), style.Align(style.Center)).Children(func() {
-				sfsymbols.Symbol("exclamationmark.triangle").Size(12).Color(k.warning)
-				ui.Text(desc).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(descColor), style.Shrink(1))
-			})
-		} else if desc != "" {
-			ui.Text(desc).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(descColor))
-		}
+		ui.DynamicOn(desc, func(n rowNote) {
+			switch {
+			case n.text == "":
+			case n.warn:
+				ui.Row().Style(style.Gap(4), style.Align(style.Center)).Children(func() {
+					sfsymbols.Symbol("exclamationmark.triangle").Size(12).Color(k.warning)
+					ui.Text(n.text).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.warning), style.Shrink(1))
+				})
+			default:
+				ui.Text(n.text).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.textSecondary))
+			}
+		})
 		if under != nil {
 			under()
 		}
@@ -650,51 +580,6 @@ const noticeSolvedFor = 3 * time.Second
 // keep ⌥⇧Space; then, once the user freed ⌘Space, that the search panel
 // has it, for a while (design.md 4.4). It fades as it goes.
 func (p *prefsWindow) spotlightNotice(k tokens) {
-<<<<<<< v040
-	c := ui.Current()
-	if p.notice == noticeNone {
-		return
-	}
-	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
-	fade := &ui.Motion{Opacity: 0}
-	// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
-	tr := ui.ElementTransition{Exit: fade, ExitDuration: 150 * time.Millisecond}
-	if c.Preferences().ReduceMotion {
-		tr = ui.ElementTransition{}
-	}
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key("spotlightNotice")
-	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-	block := card(k).Style(style.Direction(style.Horizontal), style.Padding(14), style.Gap(10), style.Margin(0, 0, 14, 0), style.NoShrink(true), style.Align(style.Start)).Transition(tr)
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if p.notice == noticeSolved {
-		// TODO(mygo 1.0): .AlignItems is an attribute now: put s.Align(…) in the element's Style, given a signal or a function of the state
-		block.AlignItems(style.Center).Role(ui.RoleStatus).Children(func() {
-			sfsymbols.Symbol("checkmark.circle.fill").Size(16).Color(k.success)
-			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(locales.ShortcutSpotlightSolved()).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text))
-		})
-		return
-	}
-	block.Role(ui.RoleGroup).Label(locales.ShortcutSpotlightTitle()).Children(func() {
-		sfsymbols.Symbol("exclamationmark.triangle.fill").Size(16).Color(k.warning)
-		ui.Column().Style(style.Grow(1), style.Shrink(1), style.Gap(2)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(locales.ShortcutSpotlightTitle()).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text)).Role(ui.RoleHeading)
-			// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(locales.ShortcutSpotlightBody()).Style(style.FontSize(12), style.TextColor(k.textSecondary))
-			ui.Row().Style(style.Gap(8), style.Margin(8, 0, 0, 0)).Children(func() { // 10 under the text with the column's gap
-				ui.PrimaryButton(locales.ShortcutSpotlightOpen()).OnClick(func() {
-					if err := mygo.Shell.OpenExternal(shortcut.SpotlightURL); err != nil {
-						log.Printf("system settings: %v", err)
-					}
-				})
-				ui.Button(locales.ShortcutSpotlightKeep()).OnClick(func() {
-					p.notice = noticeNone
-					p.g.keepFallback()
-					// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-					p.win.Invalidate()
-=======
 	dyn(&p.model, func() int { return p.notice }, func(notice int) {
 		if notice == noticeNone {
 			return
@@ -724,7 +609,6 @@ func (p *prefsWindow) spotlightNotice(k tokens) {
 						p.g.keepFallback()
 						p.changed()
 					})
->>>>>>> mygo1
 				})
 			})
 		})
@@ -759,11 +643,11 @@ func (p *prefsWindow) spotlightSolved() {
 // 4.4).
 func (p *prefsWindow) terminalGroup(k tokens) {
 	// From the least the terminal is wide on its display: the width set
-	// shown no less, though kept until changed.
+	// shown no less, though kept until changed, whichever of them changes.
 	lo := p.of(func() int { return settings.MinTermWidth(p.g.term.workAreaWidth()) })
-	ui.Watch(lo, func(lo, _ int) {
-		if p.termWidth.Peek() < float64(lo) {
-			p.termWidth.Set(float64(lo))
+	ui.Watch(func() [2]float64 { return [2]float64{p.termWidth.Get(), float64(lo())} }, func(w, _ [2]float64) {
+		if w[0] < w[1] {
+			p.termWidth.Set(w[1])
 		}
 	})
 	newGroupNoted(k, locales.GeneralTerminalGroupHint(), func(g *group) {
@@ -923,7 +807,7 @@ func (p *prefsWindow) positionPictures(k tokens, hint func() string) {
 	cell := func(i int, pos string) {
 		name := positionLabel(pos)
 		chosen := func() bool { return p.termPos.Get() == pos }
-		item := ui.RadioBase(p.termPos, pos).Style(style.Grow(1), style.Basis(0), style.Align(style.Center), style.Gap(nameGap), style.Cursor(style.CursorDefault)).
+		item := ui.RadioBase(p.termPos, pos).Style(style.Direction(style.Vertical), style.Grow(1), style.Basis(0), style.Align(style.Center), style.Gap(nameGap), style.Cursor(style.CursorDefault)).
 			FocusRing(false).Label(name)
 		item.OnChange(func() {
 			p.g.settings.SetTermPosition(pos)
@@ -1037,51 +921,16 @@ func modalLook(panel ui.Element) {
 
 // editor is the dialog editing a preset, over Settings.
 func (p *prefsWindow) editor(k tokens) {
-<<<<<<< v040
-	if !p.editing {
-		return
-	}
-	submit := false // Enter in a single-line field saves
-	// TODO(mygo 1.0): ui.Modal takes a signal in 1.0, not a pointer: keep p.editing in a *ui.Signal and pass it
-	// TODO(mygo 1.0): ui.Modal is gone: use ui.Dialog(open, func(panel ui.Element) { … })
-	ui.Modal(&p.editing, func() {
-		if p.confirmDelete {
-			p.deleteConfirmation(k)
-			return
+	// Escape on the question: back to the editor.
+	ui.Watch(p.editing.Get, func(on, _ bool) {
+		if !on && p.confirmDelete {
+			p.confirmDelete = false
+			p.editing.Set(true)
+			p.changed()
 		}
-		ui.Column().Style(style.Width(460), style.Padding(20), style.Gap(16)).Children(func() {
-			ui.Form(func() {
-				ui.Field(locales.PresetName(), func() {
-					// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep p.draft.Name in a *ui.Signal and pass it
-					// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
-					in := ui.TextInput(&p.draft.Name).Placeholder(locales.PresetNamePlaceholder()).Bind(&p.nameInput)
-					if p.focusName {
-						p.focusName = false
-						// TODO(mygo 1.0): .Focus() gives the focus once and returns nothing in 1.0 (called every frame, it kept it): in a view, .AutoFocus(); from a handler, el.Focus()
-						in.Focus()
-					}
-					// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
-					submit = submit || in.Submitted()
-				}).Error(p.nameProblem)
-				ui.Field(locales.PresetFolder(), func() {
-					ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
-						// TODO(mygo 1.0): .Background(k.cardFill) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						// TODO(mygo 1.0): .Border(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderWidth(func() … {…}), s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						ui.Box().Style(style.Height(28), style.Grow(1), style.Shrink(1), style.Padding(0, 8), style.Radius(6), style.Background(k.cardFill), style.BorderWidth(1), style.BorderColor(k.hairline), style.Justify(style.Center)).Children(func() {
-							// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-							if strings.TrimSpace(p.draft.Dir) != "" {
-								// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-								ui.Text(presets.ShortPath(p.draft.Dir)).Style(style.FontSize(12), style.Font("monospace"), style.TextColor(k.text), style.SingleLine(true)).TruncateMiddle()
-=======
+	})
 	ui.Dialog(p.editing, func(panel ui.Element) {
 		modalLook(panel)
-		// Escape on the question: back to the editor.
-		ui.OnCleanup(func() {
-			if p.confirmDelete {
-				p.confirmDelete = false
-				p.editing.Set(true)
-			}
-		})
 		dyn(&p.model, func() bool { return p.confirmDelete }, func(confirm bool) {
 			if confirm {
 				p.deleteConfirmation(k)
@@ -1107,7 +956,6 @@ func (p *prefsWindow) editorForm(k tokens) {
 						dyn(&p.model, func() string { return p.draft.Dir }, func(dir string) {
 							if strings.TrimSpace(dir) != "" {
 								ui.Text(presets.ShortPath(dir)).Style(style.FontSize(12), style.Font("monospace"), style.TextColor(k.text), style.SingleLine(true)).TruncateMiddle()
->>>>>>> mygo1
 							} else { // the default folder, which it starts in
 								ui.Text(locales.PresetFolderDefault(presets.ShortPath(p.g.settings.TerminalDir))).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.SingleLine(true)).TruncateMiddle()
 							}
@@ -1276,14 +1124,11 @@ func (p *prefsWindow) generalPage(k tokens) {
 		})
 		// Right under it, dimmed while it is off or this build can't
 		// update itself: its value kept, and of no effect (design.md 4.4).
-		g.rowOff(k, !p.autoUpdate || !p.g.updates.canUpdate(), locales.GeneralAutoRelaunch(), locales.GeneralAutoRelaunchHint(), k.textSecondary, func() {
-			// TODO(mygo 1.0): ui.Switch takes a signal in 1.0, not a pointer: keep p.autoRelaunch in a *ui.Signal and pass it
-			// TODO(mygo 1.0): ui.Switch takes a label in 1.0, as Checkbox does: ui.Switch(on, "Label")
-			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if ui.Switch(&p.autoRelaunch).Label(locales.GeneralAutoRelaunch()).Changed() {
-				p.g.setAutoRelaunch(p.autoRelaunch)
-			}
+		off := p.of(func() bool { return !p.autoUpdate.Get() || !p.g.updates.canUpdate() })
+		g.rowOff(k, off, locales.GeneralAutoRelaunch(), locales.GeneralAutoRelaunchHint(), func() {
+			ui.Switch(p.autoRelaunch, "").Label(locales.GeneralAutoRelaunch()).OnChange(func() {
+				p.g.setAutoRelaunch(p.autoRelaunch.Peek())
+			})
 		})
 		// Taken as the panel next shows (design.md 4.4).
 		hint := p.of(func() rowNote { return rowNote{text: searchOnlyHint(p.g.launcherKey, p.g.settings.Launcher())} })
@@ -1320,16 +1165,42 @@ func (p *prefsWindow) generalPage(k tokens) {
 
 // percentSlider is a slider of the floating terminal's size, in steps of
 // settings.SizeStep, with its value at its left, as the font size's;
-// changed gets a new value, which the slider shows snapped.
+// changed gets a new value, which the slider shows snapped. Not
+// ui.StepSlider, which draws a tick at each step.
 func (p *prefsWindow) percentSlider(k tokens, label string, value *ui.Signal[float64], lo, hi int, changed func(int)) {
+	at := ui.NewSignal(value.Peek()) // the knob, while dragged between steps
+	ui.Watch(value.Get, func(v, _ float64) { at.Set(v) })
+	set := func(to float64) {
+		v := settings.SnapPercent(to, lo, hi)
+		at.Set(float64(v))
+		if float64(v) != value.Peek() {
+			value.Set(float64(v))
+			changed(v)
+		}
+	}
 	ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 		ui.Text(func() string { return locales.GeneralPercent(int(value.Get())) }).
 			Style(style.FontSize(13), style.Font("monospace"), style.TextColor(k.text), style.Width(40), style.TextAlign(style.End))
-		ui.StepSlider(value, float64(lo), float64(hi), settings.SizeStep).Style(style.Width(200)).Label(label).OnChange(func() {
-			v := settings.SnapPercent(value.Peek(), lo, hi)
-			value.Set(float64(v))
-			changed(v)
-		})
+		ui.Slider(at, float64(lo), float64(hi)).Style(style.Width(200)).Label(label).Step(settings.SizeStep).
+			OnChange(func() { set(at.Peek()) }).
+			OnKey(func(ev ui.KeyEvent) bool { // by a step, or a tenth of them all
+				if ev.Mods != 0 {
+					return false
+				}
+				switch ev.Key {
+				case ui.KeyLeft, ui.KeyDown:
+					set(value.Peek() - settings.SizeStep)
+				case ui.KeyRight, ui.KeyUp:
+					set(value.Peek() + settings.SizeStep)
+				case ui.KeyPageDown:
+					set(value.Peek() - max(settings.SizeStep, float64(hi-lo)/10))
+				case ui.KeyPageUp:
+					set(value.Peek() + max(settings.SizeStep, float64(hi-lo)/10))
+				default:
+					return false
+				}
+				return true
+			})
 	})
 }
 
@@ -1350,10 +1221,6 @@ func (p *prefsWindow) aboutPage(k tokens) {
 	ui.Column().Style(style.MinHeight(prefsHeight-pageTop-pageBottom), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
 		// The app icon, icon.png at 64 (design.md 1.6, 4.2).
 		ui.Image(appIcon()).Style(style.Width(64), style.Height(64), style.NoShrink(true))
-<<<<<<< v040
-		// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-=======
->>>>>>> mygo1
 		ui.Text(appName).Style(style.FontSize(20), style.FontWeight(600), style.TextColor(k.text), style.Margin(12, 0, 0, 0))
 		ui.Text(locales.AboutTagline()).Style(style.FontSize(13), style.TextColor(k.textSecondary))
 		ui.Text(locales.AboutVersion(appVersion())).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.Margin(4, 0, 16, 0))
@@ -1386,68 +1253,67 @@ func appVersion() string {
 }
 
 // backendSelect is the drop-down of Settings › Terminal's row 终端运行在,
-// choosing among labels, those of backends, into p.termBackend; whether
-// the user chose another. ui.Select's look, as it can't show icons: each
-// option has its app's (backendIcon), 16 DIPs, 6 from its name, or, if
-// one can't be had, none has (design.md 4.4).
-func (p *prefsWindow) backendSelect(backends, labels []string) bool {
-	c := ui.Current()
-	t := c.Theme()
-	icons := p.backendIcons(backends)
-	// option shows the option i: its icon and its name.
-	option := func(i int) {
+// choosing among backendOptions, by their labels, into p.termBackend.
+// ui.Select's look, as it can't show icons: each option has its app's
+// (backendIcon), 16 DIPs, 6 from its name, or, if one can't be had, none
+// has (design.md 4.4).
+func (p *prefsWindow) backendSelect() ui.Element {
+	// option shows an option: its icon and its name.
+	option := func(label string, icon func()) {
 		ui.Row().Style(style.Gap(backendIconGap), style.Align(style.Center), style.Shrink(1)).Children(func() {
-			if icons != nil {
-				icons[i]()
+			if icon != nil {
+				icon()
 			}
-			ui.Text(labels[i]).Style(style.SingleLine(true), style.Shrink(1))
+			ui.Text(label).Style(style.SingleLine(true), style.Shrink(1))
 		})
 	}
-	// TODO(mygo 1.0): ui.SelectBase takes a signal in 1.0, not a pointer: keep p.termBackend in a *ui.Signal and pass it
-	sel := ui.SelectBase(&p.termBackend)
-	b := sel.Trigger
-	b.Padding(t.Space(1.5), t.Space(3.5)).Gap(t.Space(1.5)).Radius(t.Radius).Border(1, style.Palette.Border).TextColor(style.Palette.Text)
-	switch {
-	case b.Pressed():
-		b.Background(style.Palette.SurfacePressed)
-	case b.Hovered():
-		b.Background(style.Palette.SurfaceHover)
-	default:
-		b.Background(style.Palette.Surface)
+	// iconOf is the icon of the option i of backends, nil for none.
+	iconOf := func(backends []string, i int) func() {
+		if icons := p.backendIcons(backends); icons != nil {
+			return icons[i]
+		}
+		return nil
 	}
-	b.Justify(style.SpaceBetween).AlignItems(style.Center).Width(160).Label(locales.GeneralTermBackend())
-	b.Children(func() {
-		option(max(slices.Index(labels, p.termBackend), 0))
-		// TODO(mygo 1.0): .Size(t.Space(2.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Box().Style(style.Width(t.Space(2.5)), style.Height(t.Space(2.5)), style.NoShrink(true)).Draw(func(pt *ui.Painter, r ui.Rect) {
+	sel := ui.SelectBase(p.termBackend)
+	hovered := ui.NewSignal(false) // the options open, it is as at rest
+	sel.Trigger.Style(style.Padding(6, 14), style.Gap(6), style.Radius(6), style.BorderWidth(1), style.BorderColor(style.Palette.Border),
+		style.TextColor(style.Palette.Text), style.Background(style.Palette.Surface),
+		style.When(func() bool { return hovered.Get() && !sel.Open() }, style.Background(style.Palette.SurfaceHover)),
+		style.Pressed(style.Background(style.Palette.SurfacePressed)), style.Justify(style.SpaceBetween), style.Align(style.Center), style.Width(160)).
+		OnHover(hovered.Set).Label(locales.GeneralTermBackend()).Value(p.termBackend).Children(func() {
+		type shown struct {
+			backend string
+			icon    bool
+		}
+		dyn(&p.model, func() shown {
+			backends := p.backendOptions()
+			i := max(slices.Index(backendLabels(backends), p.termBackend.Get()), 0)
+			return shown{backends[i], iconOf(backends, i) != nil}
+		}, func(s shown) {
+			var icon func()
+			if s.icon {
+				icon = p.backendIcon(s.backend)
+			}
+			option(backendLabel(s.backend), icon)
+		})
+		ui.Box().Style(style.Width(10), style.Height(10), style.NoShrink(true)).Draw(func(pt *ui.Painter, r ui.Rect) {
 			var path ui.Path
 			path.MoveTo(r.X+r.W*0.1, r.Y+r.H*0.3).LineTo(r.X+r.W*0.5, r.Y+r.H*0.7).LineTo(r.X+r.W*0.9, r.Y+r.H*0.3)
 			pt.StrokePath(&path, 1.5, style.Palette.TextMuted)
 		})
 	})
-	sel.Popup(func(panel ui.Element) {
-		// TODO(mygo 1.0): .Border is an attribute now: put s.BorderWidth(…), s.BorderColor(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Margin is an attribute now: put s.Margin(…) in the element's Style, given a signal or a function of the state
-		panel.Margin(t.Space(1), 0, 0, 0).Padding(t.Space(1)).Radius(t.Radius+2).Background(style.Palette.Background).Border(1, style.Palette.Border)
-		// TODO(mygo 1.0): .Shadow is an attribute now: put s.Shadow(s.BoxShadow{X, Y, Blur, Spread, Color}) in the element's Style, given a signal or a function of the state; an element's shadows, outer and inset, are one s.Shadow(first, more…), in their order
-		panel.Shadow(0, 6, 20, 0, style.RGBA(0, 0, 0, 0.18))
-		for i, l := range labels {
-			// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-			item := sel.Item(l).Padding(t.Space(1.5), t.Space(2.5)).Radius(t.Radius)
-			switch {
-			case item.Highlighted():
-				item.Background(style.Palette.Accent).TextColor(style.Palette.AccentText)
-			case l == p.termBackend:
-				item.Background(style.Palette.Surface)
-			}
-			item.Children(func() { option(i) })
+	sel.Popup(func(panel ui.Element) { // 4 under the button, as MyGo places it
+		panel.Style(style.Padding(4), style.Radius(8), style.Background(style.Palette.Background), style.BorderWidth(1), style.BorderColor(style.Palette.Border),
+			style.Shadow(style.BoxShadow{Y: 6, Blur: 20, Color: style.RGBA(0, 0, 0, 0.18)}))
+		backends := ui.Untrack(p.backendOptions)
+		for i, label := range backendLabels(backends) {
+			sel.Item(label).Label(label).FocusRing(false).Style(style.Direction(style.Horizontal), style.Align(style.Center), style.Padding(6, 10), style.Radius(6),
+				style.When(func() bool { return p.termBackend.Get() == label }, style.Background(style.Palette.Surface)), // under the highlight
+				style.Focused(style.Background(style.Palette.Accent), style.TextColor(style.Palette.AccentText))).
+				Children(func() { option(label, iconOf(backends, i)) })
 		}
 	})
-	return b.Changed()
+	return sel.Trigger
 }
 
 // backendIcons draws the icons of backendSelect's options, those of
@@ -1550,29 +1416,6 @@ func (p *prefsWindow) defaultFolderRow(k tokens, g *group) {
 	g.rowWith(k, locales.GeneralDefaultFolder(), hint, nil, func() {
 		ui.Row().Style(style.Gap(8), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 			// A small box on the card, not a card (design.md 4.3).
-<<<<<<< v040
-			// TODO(mygo 1.0): .Background(k.cardFill) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Border(k.hairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.BorderWidth(func() … {…}), s.BorderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			box := ui.Box().Style(style.Width(240), style.Height(28), style.Padding(0, 8), style.Radius(6), style.Background(k.cardFill), style.BorderWidth(1), style.BorderColor(k.hairline), style.Justify(style.Center)).
-				OnClick(p.chooseDefaultFolder)
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if home {
-				box.Children(func() {
-					// TODO(mygo 1.0): .TextColor(k.text) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Text(locales.GeneralDefaultFolderHome()).Style(style.FontSize(12), style.TextColor(k.text), style.SingleLine(true))
-				})
-				return
-			}
-			box.Tooltip(presets.ExpandHome(dir)).Children(func() {
-				t := ui.Text(presets.ShortPath(dir)).Style(style.FontSize(12), style.Font("monospace"), style.SingleLine(true)).TruncateMiddle()
-				if p.folderGone {
-					// TODO(mygo 1.0): .Strikethrough is an attribute now: put s.Strikethrough(true) in the element's Style, given a signal or a function of the state
-					// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-					t.TextColor(k.textSecondary).Strikethrough()
-				} else {
-					// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-					t.TextColor(k.text)
-=======
 			ui.DynamicOn(look, func(f folderLook) {
 				box := ui.Box().Style(style.Width(240), style.Height(28), style.Padding(0, 8), style.Radius(6), style.Background(k.cardFill), style.BorderWidth(1), style.BorderColor(k.hairline), style.Justify(style.Center)).
 					OnClick(p.chooseDefaultFolder)
@@ -1581,7 +1424,6 @@ func (p *prefsWindow) defaultFolderRow(k tokens, g *group) {
 						ui.Text(locales.GeneralDefaultFolderHome()).Style(style.FontSize(12), style.TextColor(k.text), style.SingleLine(true))
 					})
 					return
->>>>>>> mygo1
 				}
 				box.Tooltip(presets.ExpandHome(f.dir)).Children(func() {
 					t := ui.Text(presets.ShortPath(f.dir)).Style(style.FontSize(12), style.Font("monospace"), style.SingleLine(true), style.TextColor(k.text)).TruncateMiddle()
@@ -1590,8 +1432,8 @@ func (p *prefsWindow) defaultFolderRow(k tokens, g *group) {
 					}
 				})
 			})
-			ui.Button(locales.PresetChoose()).Label(locales.GeneralDefaultFolder()).OnClick(p.chooseDefaultFolder)
 		})
+		ui.Button(locales.PresetChoose()).Label(locales.GeneralDefaultFolder()).OnClick(p.chooseDefaultFolder)
 	})
 }
 
@@ -1635,6 +1477,29 @@ func backendLabel(b string) string {
 	return locales.GeneralTermBackendGocast()
 }
 
+// backendLabels are the options of backends.
+func backendLabels(backends []string) []string {
+	labels := make([]string, len(backends))
+	for i, b := range backends {
+		labels[i] = backendLabel(b)
+	}
+	return labels
+}
+
+// backendOptions are the backends 终端运行在 offers: Gocast, and Rex and
+// herdr where they are installed, or chosen.
+func (p *prefsWindow) backendOptions() []string {
+	chosen := p.g.settings.TermBackend()
+	backends := []string{settings.BackendGocast}
+	if p.rexAvailable || chosen == settings.BackendRex {
+		backends = append(backends, settings.BackendRex)
+	}
+	if p.herdrAvailable || chosen == settings.BackendHerdr {
+		backends = append(backends, settings.BackendHerdr)
+	}
+	return backends
+}
+
 // checkRex looks whether Rex is installed, and, chosen, whether it can be
 // reached: as Settings shows, Rex is chosen, and each time Settings comes
 // to the front. It connects to Rex for real (sysRexTestConnect), off the
@@ -1670,6 +1535,7 @@ func (p *prefsWindow) checkRex() {
 func (p *prefsWindow) checkHerdr() {
 	p.herdrAvailable = herdr.Available()
 	p.herdrCheck++
+	defer p.changed()
 	if p.g.settings.TermBackend() != settings.BackendHerdr {
 		p.herdrTesting, p.herdrFail = false, nil
 		return
@@ -1684,10 +1550,7 @@ func (p *prefsWindow) checkHerdr() {
 		if err != nil {
 			log.Printf("herdr: Settings: %s", firstLines(err.Error(), 2))
 		}
-		if p.win != nil {
-			// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-			p.win.Invalidate()
-		}
+		p.changed()
 	})
 }
 
@@ -1713,186 +1576,106 @@ func (p *prefsWindow) endBackendNote() {
 	p.changed()
 }
 
-<<<<<<< v040
-// backendRow chooses where the floating terminal's new tabs run, first
-// in the terminal's group: only where Rex or herdr is installed, or one
-// still chosen (removed since: the user must be able to switch back), or
-// switched from just now; each an option where it is, or is chosen. The
-// note under it says what the option chosen does; after a switch, for
-// backendNoteFor, that open tabs stay where they are (way A of copy.md
-// 21.2); the one chosen out of reach, a warning. herdr chosen, what it
-// can't do yet goes under the row, across it (design.md 4.4, copy.md
-// 23.1).
-func (p *prefsWindow) backendRow(k tokens, g *group) {
-	c := ui.Current()
-	chosen := p.g.settings.TermBackend()
-	if p.backendNote != "" {
-		now := c.Now()
-		if p.backendTill.IsZero() {
-			p.backendTill = now.Add(backendNoteFor)
-		}
-		if left := p.backendTill.Sub(now); left > 0 {
-			// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
-			c.After(left)
-		} else {
-			p.endBackendNote()
-		}
-	}
-	if !p.rexAvailable && !p.herdrAvailable && chosen == settings.BackendGocast && p.backendNote == "" {
-		return
-=======
-// backendLook is what 终端运行在 shows: whether it shows, and its note.
+// backendLook is what 终端运行在 shows: whether it shows, its note, or,
+// connecting, what it says in the note's place, and whether herdr's
+// limits stand under it.
 type backendLook struct {
 	shown   bool
-	testing bool
+	testing string
 	note    rowNote
+	limits  bool
 }
 
 // backendOf is what 终端运行在 shows as Settings stands.
-func (p *prefsWindow) backendOf(k tokens) backendLook {
+func (p *prefsWindow) backendOf() backendLook {
 	chosen := p.g.settings.TermBackend()
-	if !p.rexAvailable && chosen != settings.BackendRex && p.backendNote == "" {
+	if !p.rexAvailable && !p.herdrAvailable && chosen == settings.BackendGocast && p.backendNote == "" {
 		return backendLook{}
->>>>>>> mygo1
 	}
-	look := backendLook{shown: true, note: rowNote{text: locales.GeneralTermBackendGocastHint()}}
+	look := backendLook{shown: true, note: rowNote{text: locales.GeneralTermBackendGocastHint()}, limits: chosen == settings.BackendHerdr}
 	switch {
 	case chosen == settings.BackendRex && p.rexTesting:
 		// Connecting, in the note's place (copy.md 21.5).
-<<<<<<< v040
-		note, testing = "", func() {
-			ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
-				// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Spinner().Style(style.Width(12), style.Height(12), style.TextColor(k.textSecondary)).AccessHidden(true)
-				// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Text(locales.GeneralTermBackendConnecting()).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.textSecondary))
-			})
-		}
-	case chosen == settings.BackendRex && p.rexFail != nil:
-		// Can't reach Rex: and why, whatever the reason (copy.md 21.5).
-		note, noteColor = locales.GeneralTermBackendUnreachableReason(rexReason(p.rexFail)), k.warning
-	case chosen == settings.BackendHerdr && p.herdrTesting:
-		note, testing = "", func() {
-			ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
-				// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Spinner().Style(style.Width(12), style.Height(12), style.TextColor(k.textSecondary)).AccessHidden(true)
-				// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Text(locales.GeneralTermBackendHerdrConnecting()).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.textSecondary))
-			})
-		}
-	case chosen == settings.BackendHerdr && p.herdrFail != nil:
-		note, noteColor = locales.GeneralTermBackendHerdrUnreachable(herdrReason(p.herdrFail)), k.warning
-=======
-		look.note, look.testing = rowNote{}, true
+		look.note, look.testing = rowNote{}, locales.GeneralTermBackendConnecting()
 	case chosen == settings.BackendRex && p.rexFail != nil:
 		// Can't reach Rex: and why, whatever the reason (copy.md 21.5).
 		look.note = rowNote{text: locales.GeneralTermBackendUnreachableReason(rexReason(p.rexFail)), warn: true}
->>>>>>> mygo1
+	case chosen == settings.BackendHerdr && p.herdrTesting:
+		look.note, look.testing = rowNote{}, locales.GeneralTermBackendHerdrConnecting()
+	case chosen == settings.BackendHerdr && p.herdrFail != nil:
+		look.note = rowNote{text: locales.GeneralTermBackendHerdrUnreachable(herdrReason(p.herdrFail)), warn: true}
 	case p.backendNote != "":
 		look.note.text = p.backendNote
 	case chosen == settings.BackendRex:
-<<<<<<< v040
-		note = locales.GeneralTermBackendRexHint()
-	case chosen == settings.BackendHerdr:
-		note = locales.GeneralTermBackendHerdrHint()
-	}
-	var limits func()
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if chosen == settings.BackendHerdr {
-		limits = func() {
-			// TODO(mygo 1.0): .TextColor(k.textSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(locales.GeneralTermBackendHerdrLimits()).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.textSecondary))
-		}
-	}
-	g.rowBelow(k, locales.GeneralTermBackend(), note, noteColor, testing, func() {
-		backends := []string{settings.BackendGocast}
-		if p.rexAvailable || chosen == settings.BackendRex {
-			backends = append(backends, settings.BackendRex)
-		}
-		if p.herdrAvailable || chosen == settings.BackendHerdr {
-			backends = append(backends, settings.BackendHerdr)
-		}
-		labels := make([]string, len(backends))
-		for i, b := range backends {
-			labels[i] = backendLabel(b)
-		}
-		if !p.backendSelect(backends, labels) {
-			return
-		}
-		b := backends[max(slices.Index(labels, p.termBackend), 0)]
-		switch b {
-		case settings.BackendRex:
-			p.backendNote = locales.GeneralTermBackendToRex()
-		case settings.BackendHerdr:
-			p.backendNote = locales.GeneralTermBackendToHerdr()
-		default:
-			p.backendNote = locales.GeneralTermBackendToGocast()
-		}
-		if b == chosen {
-			p.endBackendNote()
-			return
-		}
-		p.backendTill = time.Time{} // from the next frame, which shows it
-		p.g.settings.SetTermBackend(b)
-		p.g.saveSettings()
-		p.checkRex()
-		p.checkHerdr()
-		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-		c.Invalidate()
-	}, limits)
-=======
 		look.note.text = locales.GeneralTermBackendRexHint()
+	case chosen == settings.BackendHerdr:
+		look.note.text = locales.GeneralTermBackendHerdrHint()
 	}
 	return look
 }
 
 // backendRow chooses where the floating terminal's new tabs run, first
-// in the terminal's group, a divider under it: only where Rex is
-// installed, or still chosen (removed since: the user must be able to
-// switch back), or switched from just now. The note under it says what
-// the option chosen does; after a switch, for backendNoteFor, that open
-// tabs stay where they are (way A of copy.md 21.2); Rex chosen out of
-// reach, a warning.
+// in the terminal's group, a divider under it: only where Rex or herdr is
+// installed, or one still chosen (removed since: the user must be able to
+// switch back), or switched from just now; each an option where it is, or
+// is chosen. The note under it says what the option chosen does; after a
+// switch, for backendNoteFor, that open tabs stay where they are (way A
+// of copy.md 21.2); the one chosen out of reach, a warning. herdr chosen,
+// what it can't do yet goes under the row, across it (design.md 4.4,
+// copy.md 23.1).
 func (p *prefsWindow) backendRow(k tokens) {
 	c := ui.Current()
-	look := p.of(func() backendLook { return p.backendOf(k) })
+	look := p.of(p.backendOf)
 	ui.Show(func() bool { return look().shown }, func() {
 		testing := func() {
-			ui.Show(func() bool { return look().testing }, func() {
+			ui.DynamicOn(func() string { return look().testing }, func(text string) {
+				if text == "" {
+					return
+				}
 				ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
 					ui.Spinner().Style(style.Width(12), style.Height(12), style.TextColor(k.textSecondary)).AccessHidden(true)
-					ui.Text(locales.GeneralTermBackendConnecting()).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.textSecondary))
+					ui.Text(text).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.textSecondary))
 				})
 			})
 		}
-		(&group{}).rowWith(k, locales.GeneralTermBackend(), func() rowNote { return look().note }, testing, func() {
-			// ui.Select's options are text alone, so neither has its app's
-			// icon (design.md 4.4: both or neither, the control kept).
-			labels := []string{backendLabel(settings.BackendGocast), backendLabel(settings.BackendRex)}
-			ui.Select(p.termBackend, labels).Style(style.Width(160)).Label(locales.GeneralTermBackend()).OnChange(func() {
-				chosen := p.g.settings.TermBackend()
-				b, note := settings.BackendGocast, locales.GeneralTermBackendToGocast()
-				if p.termBackend.Peek() == labels[1] {
-					b, note = settings.BackendRex, locales.GeneralTermBackendToRex()
-				}
-				if b == chosen {
-					p.endBackendNote()
-					return
-				}
-				p.endBackendNote()
-				p.backendNote = note
-				gen := p.backendGen
-				c.After(backendNoteFor, func() {
-					if gen == p.backendGen {
-						p.endBackendNote()
-					}
-				})
-				p.g.settings.SetTermBackend(b)
-				p.g.saveSettings()
-				p.checkRex()
+		limits := func() {
+			ui.Show(func() bool { return look().limits }, func() {
+				ui.Text(locales.GeneralTermBackendHerdrLimits()).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.textSecondary))
 			})
-		})
+		}
+		(&group{}).rowBelow(k, locales.GeneralTermBackend(), func() rowNote { return look().note }, testing, func() {
+			p.backendSelect().OnChange(func() { p.backendChosen(c) })
+		}, limits)
 		groupDivider(k)
 	})
->>>>>>> mygo1
+}
+
+// backendChosen is the user choosing an option of 终端运行在: saved, the
+// note after a switch shown for backendNoteFor.
+func (p *prefsWindow) backendChosen(c *ui.Context) {
+	chosen := p.g.settings.TermBackend()
+	backends := p.backendOptions()
+	b := backends[max(slices.Index(backendLabels(backends), p.termBackend.Peek()), 0)]
+	p.endBackendNote()
+	if b == chosen {
+		return
+	}
+	switch b {
+	case settings.BackendRex:
+		p.backendNote = locales.GeneralTermBackendToRex()
+	case settings.BackendHerdr:
+		p.backendNote = locales.GeneralTermBackendToHerdr()
+	default:
+		p.backendNote = locales.GeneralTermBackendToGocast()
+	}
+	gen := p.backendGen
+	c.After(backendNoteFor, func() {
+		if gen == p.backendGen {
+			p.endBackendNote()
+		}
+	})
+	p.g.settings.SetTermBackend(b)
+	p.g.saveSettings()
+	p.checkRex()
+	p.checkHerdr()
 }

@@ -142,37 +142,35 @@ func (p *termPanel) copyRexDiagnostics(now time.Time) {
 		log.Printf("rex: copy diagnostics: %v", err)
 		return
 	}
-	p.rexCopied = now.Add(rexCopiedFor)
-	p.rexCopiedSay = true
-	if p.win != nil {
-		// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-		p.win.Invalidate()
+	till := now.Add(rexCopiedFor)
+	p.rexCopied, p.rexCopiedSay = till, true
+	p.changed()
+	if p.win == nil { // drawn in a test
+		return
 	}
+	time.AfterFunc(rexCopiedFor, func() {
+		p.win.Update(func() {
+			if p.rexCopied.Equal(till) { // not copied again since
+				p.rexCopied = time.Time{}
+				p.changed()
+			}
+		})
+	})
 }
 
 // rexCopyButton is Copy Diagnostics (design.md 4.4): a text button in
 // the accent, underlined under the pointer; Copied, with a check, while
-// copied.
-func (p *termPanel) rexCopyButton(k tokens, now time.Time, copied bool) {
-	c := ui.Current()
+// copied. A click counts from its own time, not that the view was made at.
+func (p *termPanel) rexCopyButton(k tokens, _ time.Time, copied bool) {
 	label, symbol := locales.TermRexCopyDiagnostics(), "doc.on.doc"
 	if copied {
 		label, symbol = locales.TermRexCopied(), "checkmark"
 	}
 	accent := style.Palette.Accent
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key("rex-copy")
-	b := ui.ButtonBase().Style(style.Gap(4), style.Padding(2, 4), style.Margin(12, 0, 0, 0), style.Cursor(style.CursorPointer)).Label(label).
-		OnClick(func() { p.copyRexDiagnostics(now) })
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	hot := b.Hovered()
-	b.Children(func() {
+	ui.ButtonBase().Group().Style(style.Gap(4), style.Padding(2, 4), style.Margin(12, 0, 0, 0), style.Cursor(style.CursorPointer)).Label(label).
+		OnClick(func() { p.copyRexDiagnostics(time.Now()) }).Children(func() {
 		sfsymbols.Symbol(symbol).Size(12).Color(accent)
-		t := ui.Text(label).Style(style.FontSize(12), style.TextColor(accent), style.SingleLine(true)).AccessHidden(true)
-		if hot {
-			// TODO(mygo 1.0): .Underline is an attribute now: put s.Underline(…) in the element's Style, given a signal or a function of the state
-			t.Underline()
-		}
+		ui.Text(label).Style(style.FontSize(12), style.TextColor(accent), style.SingleLine(true), style.GroupHover(style.Underline(true))).AccessHidden(true)
 	})
 }
 
@@ -248,10 +246,7 @@ func (p *termPanel) rexTick() {
 	}
 	if now := rexNow(); p.rexAuto.due(now) {
 		p.rexAuto.tried(now)
-		if p.win != nil {
-			// TODO(mygo 1.0): w.Invalidate() only repaints in 1.0, and runs no view again: keep what the view shows in signals, and set them (from a goroutine, in c.Post or w.Update)
-			p.win.Invalidate() // reconnecting, from the first
-		}
+		p.changed() // reconnecting, from the first
 		if !p.rexTrying {
 			p.retryRex() // which schedules the next, failing
 			return
