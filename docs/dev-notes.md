@@ -2,7 +2,7 @@
 
 Gocast is written in Go with MyGo's native UI (the `ui` package). The one web view is the notes window's editor.
 - Module `gocast`, bundle id `com.hugo.gocast` (earlier builds: `dev.gocast.app`).
-- MyGo `v1.0.0-beta.16` (go.mod; the real module version, no `replace`). Gocast 0.3 used a fork of MyGo 0.11, whose UI was drawn anew each frame: see "MyGo 1.0 basics".
+- MyGo `v1.0.0-beta.17` (go.mod; the real module version, no `replace`). Gocast 0.3 used a fork of MyGo 0.11, whose UI was drawn anew each frame: see "MyGo 1.0 basics".
 
 The sources, in priority order:
 - `docs/design.md` (wins on any conflict)

@@ -8,7 +8,7 @@ Gocast is licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE
 | --- | --- | --- |
 | github.com/coder/websocket | v1.8.15 | see text |
 | github.com/ebitengine/purego | v0.11.1 | Apache-2.0 |
-| github.com/egoist/mygo | v1.0.0-beta.16 | MIT; Apache-2.0 |
+| github.com/egoist/mygo | v1.0.0-beta.17 | MIT; Apache-2.0 |
 | github.com/go-text/typesetting | v0.3.5 | Unlicense OR BSD-3-Clause |
 | github.com/mozillazg/go-pinyin | v0.21.0 | MIT |
 | golang.org/x/image | v0.46.0 | BSD-3-Clause |
@@ -274,7 +274,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
    limitations under the License.
 ```
 
-### github.com/egoist/mygo v1.0.0-beta.16
+### github.com/egoist/mygo v1.0.0-beta.17
 
 `LICENSE` (MIT):
 
