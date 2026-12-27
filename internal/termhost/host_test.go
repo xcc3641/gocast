@@ -436,6 +436,22 @@ func TestBundleOf(t *testing.T) {
 	}
 }
 
+// The host does not pass for Gocast itself in ps, where MyGo's update
+// helper looks whether Gocast opened again; install.sh still knows it.
+func TestHostPath(t *testing.T) {
+	const exe = "/Applications/Gocast.app/Contents/MacOS/Gocast"
+	got := hostPath(exe)
+	if strings.Contains(got, "/Applications/Gocast.app/Contents/MacOS/") || filepath.Clean(got) != exe || !strings.HasSuffix(got, "/Contents/MacOS/Gocast") {
+		t.Errorf("hostPath(%q) = %q", exe, got)
+	}
+	if b := bundleOf(got); filepath.Clean(b) != "/Applications/Gocast.app" {
+		t.Errorf("bundleOf(%q) = %q", got, b)
+	}
+	if exe := "/Users/a/src/gocast/build/gocast"; hostPath(exe) != exe {
+		t.Errorf("hostPath(%q) = %q", exe, hostPath(exe))
+	}
+}
+
 // The bundle's identifier comes from its Info.plist; a build not
 // packaged has none.
 func TestBundleID(t *testing.T) {

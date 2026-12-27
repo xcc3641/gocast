@@ -153,7 +153,7 @@ func spawn(dir, exe string) (exited <-chan struct{}, err error) {
 			env = append(env, kv)
 		}
 	}
-	p, err := StartDetached([]string{exe, Flag, dir}, env, logf)
+	p, err := StartDetached([]string{hostPath(exe), Flag, dir}, env, logf)
 	if err != nil {
 		return nil, err
 	}
@@ -163,6 +163,22 @@ func spawn(dir, exe string) (exited <-chan struct{}, err error) {
 		close(done)
 	}()
 	return done, nil
+}
+
+// hostPath is the path of the executable exe of an app bundle, spelled
+// another way: /Applications/./Gocast.app/…, the same file. After an
+// update, MyGo's helper (updater.go, installAfterExit) opens Gocast once
+// more when ps shows no process under /Applications/Gocast.app/Contents/MacOS/,
+// as open sometimes starts nothing: the host, which outlives Gocast, would
+// pass for it. ps shows the path a process was started with. The end of
+// the path stays, by which install.sh knows the host (stop_terminal_host).
+func hostPath(exe string) string {
+	b := bundleOf(exe)
+	if b == "" {
+		return exe
+	}
+	dir, _ := filepath.Split(b)
+	return dir + "./" + exe[len(dir):]
 }
 
 // startDetachedExec is StartDetached with Go's fork and exec, which pass
