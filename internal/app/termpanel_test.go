@@ -5,6 +5,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
@@ -88,6 +89,10 @@ func TestCmdCommaInTerminalOpensItsSettings(t *testing.T) {
 
 	tt.Type("x") // the terminal has the keyboard
 	tt.Frame()
+	// The terminal writes to its program on a goroutine.
+	for end := time.Now().Add(5 * time.Second); conn.sent() == "" && time.Now().Before(end); {
+		time.Sleep(time.Millisecond)
+	}
 	if got := conn.sent(); got != "x" {
 		t.Fatalf("typed x, the program got %q: the terminal has not the focus", got)
 	}
@@ -96,6 +101,7 @@ func TestCmdCommaInTerminalOpensItsSettings(t *testing.T) {
 	if !slices.Equal(pages, []string{pagePresets}) || p.shown {
 		t.Fatalf("⌘,: Settings on %q, panel shown %v; want [%q], hidden", pages, p.shown, pagePresets)
 	}
+	time.Sleep(20 * time.Millisecond)
 	if got := conn.sent(); got != "x" {
 		t.Fatalf("⌘, reached the program: it got %q", got)
 	}
