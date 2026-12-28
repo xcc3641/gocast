@@ -2,10 +2,11 @@
 import base64, glob, json, os, plistlib, subprocess, sys, threading, time, urllib.request
 C = json.load(open("/var/away/away.json")); APP = "/Applications/Gocast.app"; L = "/var/away/log"
 def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True).stdout.strip()
+MAC = sh("sw_vers -productVersion")
 def say(*a):
     s = time.strftime("%H:%M:%S ") + " ".join(map(str, a)); print(s, flush=True); f = open(L, "a"); f.write(s + "\n"); f.flush(); os.fsync(f.fileno())
 def tell():
-    path = "https://api.github.com/repos/xcc3641/gocast/contents/%s-%s.txt" % (C["run"], C["what"]); h = {"Authorization": "Bearer " + C["token"], "User-Agent": "away"}; sha = None
+    path = "https://api.github.com/repos/xcc3641/gocast/contents/%s-%s-%s.txt" % (C["run"], C["what"], MAC); h = {"Authorization": "Bearer " + C["token"], "User-Agent": "away"}; sha = None
     try: sha = json.load(urllib.request.urlopen(urllib.request.Request(path + "?ref=release-check-out", headers=h), timeout=15))["sha"]
     except Exception: pass
     b = {"message": "away", "branch": "release-check-out", "content": base64.b64encode(open(L, "rb").read()).decode()}
@@ -30,8 +31,9 @@ def watch(secs):
 first = not os.path.exists("/var/away/gone")
 if first:
     open("/var/away/gone", "w").close(); say("macOS", sh("sw_vers -productVersion"), C["what"]); say(*state()); tell()
-    # The runner is in the session that ends: quitting properly, it would end the job, and the token with it.
-    say("runner:", sh("pgrep -fl 'Runner.(Listener|Worker)'")[:300]); sh("pkill -9 -f 'Runner.(Listener|Worker)'"); tell()
+    # The runner is in the session that ends: quitting properly, it would end the job, and the token with it;
+    # killed, this Mac is taken away. Stopped, it stands until launchd kills it, some 20 s later.
+    say("runner:", sh("pgrep -fl 'Runner.(Listener|Worker)'")[:300]); sh("pkill -STOP -f 'Runner.(Listener|Worker)'"); tell()
     if C["what"] == "restart": say("restarting, as the Apple menu does"); os.system("sync"); sh("launchctl asuser 501 sudo -u '#501' osascript -e 'tell application \"loginwindow\" to «event aevtrrst»'")
     else: say("logging out, as the Apple menu does"); sh("launchctl asuser 501 sudo -u '#501' osascript -e 'tell application \"loginwindow\" to «event aevtrlgo»'")
     watch(75); say("and hard, had that not done it"); sh("shutdown -r now" if C["what"] == "restart" else "launchctl bootout gui/501"); watch(60)
