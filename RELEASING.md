@@ -106,7 +106,8 @@ anywhere, or keep them in the repository.
    fails to start (0.3's updater keeps none), so try that update on a real
    0.3.x before publishing the first 0.4. From 0.4 on it is put back (see
    "MyGo 1.0 basics" in docs/dev-notes.md).
-9. Try the install script once it is published:
+9. Try the install script once it is published (it quits the Gocast that runs on
+   this Mac, even with another folder to install in: open it again after):
 
    ```sh
    curl -fsSL https://github.com/xcc3641/gocast/releases/latest/download/install.sh | sh
