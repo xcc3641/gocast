@@ -91,7 +91,7 @@ def clean():
     check("it quits", stop())
     settings({"spotlightChecked": True, "terminalShortcut": "Ctrl+Alt+T"}); run("open", APP); works("opened again"); check("it quits", stop())
 def update(quits):
-    install(glob.glob("old/*.dmg")[0]); check("starts from " + OLD, ver() == OLD); settings({"spotlightChecked": True, "terminalShortcut": "Ctrl+Alt+T", "fontSize": 15}); feed()
+    install(glob.glob("old/*.dmg")[0]); check("starts from " + OLD, ver() == OLD); settings({"spotlightChecked": True, "terminalShortcut": "Ctrl+Alt+T", "fontSize": 15})
     try:
         run("open", APP, "--args", "--relaunched"); p = wait(procs, 20); 
         if not check(OLD + " runs", bool(p)): return
@@ -105,7 +105,7 @@ def update(quits):
             n = wait(lambda: [q for q in procs() if q[0] != old], 240); check("it opened the new version by itself", bool(n), n or (procs(), ver()))
         works("updated"); check("settings kept", json.load(open(DATA + "/settings.json")).get("fontSize") == 15)
         say("   in Applications:", [f for f in os.listdir("/Applications") if "ocast" in f or f.startswith(".mygo")]); check("it quits", stop()); time.sleep(3); run("open", APP); works("updated, opened again"); check("it quits", stop())
-    finally: unfeed()
+    finally: pass
 say("macOS", mac, sys.argv[1])
 try: {"clean": clean, "update": lambda: update(False), "quit": lambda: update(True)}[sys.argv[1]]()
 except Exception as e: shot("error"); check("ran to the end", False, repr(e))

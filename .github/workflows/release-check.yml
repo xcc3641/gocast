@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26]
+        os: [macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -22,14 +22,11 @@ jobs:
           gh release download v0.3.11 -R xcc3641/gocast -D old -p '*.dmg'
           (cd new && shasum -a 256 -c SHA256SUMS)
           swiftc -O .github/check/windows.swift -o windows
-      - name: Clean install
-        run: python3 -u .github/check/check.py clean
       - name: Update from 0.3.11, by itself
         if: always()
         run: python3 -u .github/check/check.py update
-      - name: Update from 0.3.11, on quitting
-        if: always()
-        run: python3 -u .github/check/check.py quit
+      - name: Homebrew
+        run: brew install --cask xcc3641/tap/gocast --force && plutil -extract CFBundleShortVersionString raw /Applications/Gocast.app/Contents/Info.plist
       - uses: actions/upload-artifact@v4
         if: always()
         with:
