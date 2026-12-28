@@ -125,7 +125,7 @@ def awake():
     check("started in the panel: awake", len(held()) == 1, held()); check("written down", (saved() or {}).get("until") == "stopped", saved())
     key("key code 53"); key("key code 53")
     check("it quits", stop()); check("quit: not awake", not held(), held()); check("still written down", bool(saved()))
-    opens("opened again", 1); shot("tray"); check("no window as it resumes", not visible(), windows())
+    opens("opened again", 1); time.sleep(4); shot("tray"); check("no window as it resumes", not visible(), windows())
     os.kill(procs()[0][0], signal.SIGKILL); time.sleep(2); opens("killed, opened again", 1)
     panel(); key('keystroke "keep awake"'); key("key code 36"); time.sleep(1); shot("stopped"); check("stopped in the panel: not awake", not held(), held()); check("forgotten at once", saved() is None, saved())
     os.kill(procs()[0][0], signal.SIGKILL); time.sleep(2); opens("stopped, killed, opened again", 0); stop()

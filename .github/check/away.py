@@ -1,5 +1,5 @@
 """Root's, outside the user's session: logs the user out, or restarts the Mac, with an update of Gocast waiting, and writes down what becomes of the app, in the branch release-check-out."""
-import base64, glob, json, os, plistlib, subprocess, sys, time, urllib.request
+import base64, glob, json, os, plistlib, subprocess, sys, threading, time, urllib.request
 C = json.load(open("/var/away/away.json")); APP = "/Applications/Gocast.app"; L = "/var/away/log"
 def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True).stdout.strip()
 def say(*a):
@@ -15,13 +15,15 @@ def tell():
 def state():
     try: v = plistlib.load(open(APP + "/Contents/Info.plist", "rb"))["CFBundleShortVersionString"]
     except Exception as e: v = "NO APP"
-    p = [l.strip()[:150] for l in sh("ps -axww -o pid=,args=").splitlines() if "/Gocast.app/Contents/MacOS" in l or "mygo-update" in l and "/bin/sh" in l]
+    p = [l.strip()[:75] for l in sh("ps -axww -o pid=,args=").splitlines() if "/Gocast.app/Contents/MacOS" in l or "mygo-update" in l and "/bin/sh" in l]
     return v, [os.path.basename(x) for x in glob.glob("/Applications/.*ocast*") + glob.glob("/Applications/.mygo*")], p, "console " + sh("stat -f %Su /dev/console"), "awake %d" % sh("pmset -g assertions").count("Gocast: Keep Awake")
 def watch(secs):
     end, last = time.time() + secs, None; told = time.time()
     while time.time() < end:
         s = state()
-        if s != last: say(*s); last = s
+        if s != last:
+            say(*s); last = s
+            threading.Thread(target=tell, daemon=True).start() # the network goes soon
         if time.time() - told > 5: tell(); told = time.time()
         time.sleep(.1)
     r = sh("codesign --verify --deep --strict %s && echo whole" % APP); say("signature:", r or "BROKEN"); say("saved:", sh("grep -A3 keepAwake '%s/settings.json'" % C["data"])); tell()
