@@ -1,0 +1,37 @@
+name: Release check
+on:
+  push:
+    branches: [release-check]
+permissions:
+  contents: write # a draft release can only be read with it
+jobs:
+  opens:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get the versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.4.0 -R xcc3641/gocast -D new
+          gh release download v0.3.11 -R xcc3641/gocast -D old -p '*.dmg'
+          (cd new && shasum -a 256 -c SHA256SUMS)
+          swiftc -O .github/check/windows.swift -o windows
+      - name: Clean install
+        run: python3 -u .github/check/check.py clean
+      - name: Update from 0.3.11, by itself
+        if: always()
+        run: python3 -u .github/check/check.py update
+      - name: Update from 0.3.11, on quitting
+        if: always()
+        run: python3 -u .github/check/check.py quit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.os }}
+          path: shots
