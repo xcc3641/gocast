@@ -86,6 +86,9 @@ type gocast struct {
 	awake    *keepawake.Keeper
 	awakeOn  bool
 	awakeNow func() time.Time
+	// awakeClosed: Gocast quits, and Keep Awake's session stays written
+	// down as it was (saveAwake).
+	awakeClosed bool
 
 	// quitting is set while the app quits: the panels, which hide rather
 	// than close, close then, or their OnClose would cancel the quit.
@@ -389,6 +392,7 @@ func (g *gocast) ready() {
 	g.updates = newUpdateService(g, time.Now())
 	g.registerShortcuts()
 	g.setUpTray()
+	g.resumeAwake() // now that the panel and the tray show it
 	g.setUpAppMenu()
 	g.clip.start()
 	g.calc.start()

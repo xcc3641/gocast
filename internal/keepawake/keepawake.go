@@ -7,9 +7,9 @@
 //
 // The Keeper lives in Gocast's main process only, never in the terminal
 // host (`Gocast --terminal-host`): the assertion is the process's, and
-// macOS drops it when the process exits, so quitting, crashing or
-// relaunching for an update ends Keep Awake (copy.md 18.6). The app still
-// calls Close as it quits.
+// macOS drops it when the process exits. The app calls Close as it quits,
+// and Resume with the session it wrote down the next time it opens, which
+// goes on until the user stops it or its end comes (copy.md 18.6).
 package keepawake
 
 import (
@@ -274,6 +274,40 @@ func (k *Keeper) Start(r Request) error {
 		return ErrClosed
 	}
 	now := k.clock()
+	return k.begin(State{Kind: r.Kind, Started: now, Deadline: r.Deadline(now)}, now)
+}
+
+// Resume goes on with s, a session of a Keeper before this one, by its
+// Kind, Started and Deadline: it ends when it would have. ErrInvalid when
+// s is none, or its end has come.
+func (k *Keeper) Resume(s State) error {
+	k.mu.Lock()
+	if k.closed {
+		k.mu.Unlock()
+		return ErrClosed
+	}
+	now := k.clock()
+	s.Started, s.Deadline = s.Started.Round(0), s.Deadline.Round(0)
+	valid := false
+	switch s.Kind {
+	case Forever:
+		valid = s.Deadline.IsZero()
+	case For, Until:
+		// Not a clock set back since, which would make it last for
+		// longer than any session.
+		r := s.Deadline.Sub(now)
+		valid = !s.Deadline.IsZero() && r > 0 && r <= MaxDuration
+	}
+	if !valid {
+		k.mu.Unlock()
+		return fmt.Errorf("%w: session of kind %d until %v", ErrInvalid, s.Kind, s.Deadline)
+	}
+	return k.begin(s, now)
+}
+
+// begin holds an assertion for s, in place of the session running, with k
+// locked, which it unlocks.
+func (k *Keeper) begin(s State, now time.Time) error {
 	typ := typeFor(k.allow)
 	a, err := k.backend.Create(typ, AssertionName)
 	if err != nil {
@@ -284,7 +318,7 @@ func (k *Keeper) Start(r Request) error {
 		_ = k.backend.Release(k.held)
 	}
 	k.held = a
-	k.s = State{Kind: r.Kind, Started: now, Deadline: r.Deadline(now), Type: typ, AllowDisplaySleep: k.allow}
+	k.s = State{Kind: s.Kind, Started: s.Started, Deadline: s.Deadline, Type: typ, AllowDisplaySleep: k.allow}
 	send := k.event(Started, now)
 	k.wake()
 	k.mu.Unlock()

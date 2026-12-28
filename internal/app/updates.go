@@ -10,7 +10,7 @@ package app
 // menu's line in place of 检查更新…, and the status line of Settings ›
 // About, where 检查更新 checks on the page. With 自动重新打开以更新 on
 // too, Gocast relaunches into it by itself once it disturbs no one: none
-// of its windows, alerts or menus showing, no Keep Awake, no note unsaved,
+// of its windows, alerts or menus showing, no note unsaved,
 // the Mac left alone for two minutes; the search panel then says 已更新到
 // once (sayUpdated).
 
@@ -410,11 +410,11 @@ func (u *updateService) tryAuto() {
 // disturbs reports whether relaunching now would get in the way, as Gocast
 // quits: a window of Gocast's showing; one of its alerts or open panels,
 // or a menu of its (the tray's), open, which quitting would close under
-// the user; Keep Awake on, which ends as Gocast quits; a note not written,
+// the user; a note not written,
 // whose 「仍要退出」 alert would come unasked (design.md 4.5).
 func (u *updateService) disturbs() bool {
 	g := u.g
-	return sysWindowShowing(g) || sysModal() || g.awakeActive() || g.notes != nil && g.notes.unsaved()
+	return sysWindowShowing(g) || sysModal() || g.notes != nil && g.notes.unsaved()
 }
 
 // autoRelaunch relaunches by itself: as relaunch, nothing said, but the

@@ -5,7 +5,9 @@ package app
 // package keepawake's Keeper, which holds the power assertion.
 
 import (
+	"errors"
 	"log"
+	"os/exec"
 	"slices"
 	"strconv"
 	"time"
@@ -16,6 +18,7 @@ import (
 	"gocast/icon"
 	"gocast/internal/keepawake"
 	"gocast/internal/search"
+	"gocast/internal/settings"
 	"gocast/internal/sysfmt"
 	"gocast/locales"
 )
@@ -71,23 +74,103 @@ func (g *gocast) newAwake(o keepawake.Options) {
 	o.Now = g.awakeNow
 	o.AllowDisplaySleep = g.settings.AwakeScreenOff
 	g.awake = keepawake.New(o)
-	g.awake.OnChange(func(keepawake.Event) { sysAwakePost(g, g.awakeChanged) })
+	g.awake.OnChange(func(keepawake.Event) {
+		sysAwakePost(g, func() {
+			g.saveAwake() // one that reached its end
+			g.awakeChanged()
+		})
+	})
 }
 
-// setUpAwake makes the Keeper: it ends as Gocast quits (copy.md 18.6),
-// and checks the clock as the Mac wakes, a session past its end ending at
-// once.
+// setUpAwake makes the Keeper, which checks the clock as the Mac wakes, a
+// session past its end ending at once.
 func (g *gocast) setUpAwake() {
 	g.newAwake(keepawake.Options{Backend: sysAwakeBackend})
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { g.closeAwake() })
 	mygo.Power.OnResume(g.awake.Check)
 }
 
-// closeAwake ends Keep Awake as Gocast quits, the tray icon back to
-// normal at once, as Close tells of no change.
+// closeAwake lets the assertion go as Gocast quits, the tray icon back to
+// normal at once, as Close tells of no change. The session stays written
+// down, for resumeAwake. Relaunching to update, the Mac is kept awake
+// meanwhile (sysAwakeBridge): left alone for long, it could go to sleep
+// the moment nothing keeps it.
 func (g *gocast) closeAwake() {
+	g.awakeClosed = true
+	if g.awakeActive() && g.updates != nil && g.updates.relaunching {
+		sysAwakeBridge(g.settings.AwakeScreenOff)
+	}
 	g.awake.Close()
 	g.awakeChanged()
+}
+
+// awakeBridge is how long the Mac is kept awake while Gocast relaunches,
+// which takes a second or two.
+const awakeBridge = 20 * time.Second
+
+// sysAwakeBridge keeps the Mac awake for awakeBridge, past the end of this
+// process, letting the screen turn off if screenOff; the tests don't.
+var sysAwakeBridge = func(screenOff bool) {
+	what := "-d"
+	if screenOff {
+		what = "-i"
+	}
+	cmd := exec.Command("/usr/bin/caffeinate", what, "-t", strconv.Itoa(int(awakeBridge/time.Second)))
+	if err := cmd.Start(); err != nil {
+		log.Printf("keep awake: %v", err)
+	}
+}
+
+// awakeKinds are the ends of a session as the settings spell them.
+var awakeKinds = map[keepawake.Kind]string{
+	keepawake.Forever: settings.AwakeForever,
+	keepawake.For:     settings.AwakeLength,
+	keepawake.Until:   settings.AwakeTime,
+}
+
+// saveAwake writes the session running down, or that there is none, if
+// that is not what the settings say: at once as it starts and as it stops,
+// so that Gocast never goes on with one the user stopped. Not once Gocast
+// quits, which ends none.
+func (g *gocast) saveAwake() {
+	if g.awakeClosed {
+		return
+	}
+	var now *settings.AwakeSession
+	if s := g.awake.State(); s.Active() {
+		now = &settings.AwakeSession{Until: awakeKinds[s.Kind], Started: s.Started, Ends: s.Deadline}
+	}
+	was := g.settings.Awake
+	if was == now || was != nil && now != nil && was.Until == now.Until && was.Started.Equal(now.Started) && was.Ends.Equal(now.Ends) {
+		return
+	}
+	g.settings.Awake = now
+	g.saveSettings()
+}
+
+// resumeAwake goes on with the session Gocast quit in, if any, saying
+// nothing but by the tray icon (copy.md 18.6), which must be there by now;
+// one whose end has come is forgotten.
+func (g *gocast) resumeAwake() {
+	was := g.settings.Awake
+	if was == nil {
+		return
+	}
+	s := keepawake.State{Started: was.Started, Deadline: was.Ends}
+	for k, v := range awakeKinds {
+		if v == was.Until {
+			s.Kind = k
+		}
+	}
+	err := g.awake.Resume(s)
+	switch {
+	case err == nil:
+		g.awakeChanged()
+	case errors.Is(err, keepawake.ErrInvalid):
+		g.saveAwake()
+	default: // the assertion refused: the next launch tries again
+		log.Printf("keep awake: %v", err)
+	}
 }
 
 // awakeActive reports whether Gocast keeps the Mac awake.
@@ -101,6 +184,7 @@ func (g *gocast) keepAwake(r keepawake.Request) bool {
 		log.Printf("keep awake: %v", err)
 		return false
 	}
+	g.saveAwake()
 	g.awakeChanged()
 	return true
 }
@@ -108,6 +192,7 @@ func (g *gocast) keepAwake(r keepawake.Request) bool {
 // stopAwake stops keeping awake.
 func (g *gocast) stopAwake() {
 	g.awake.Stop()
+	g.saveAwake()
 	g.awakeChanged()
 }
 

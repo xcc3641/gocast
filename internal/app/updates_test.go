@@ -10,7 +10,6 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"gocast/internal/keepawake"
 	"gocast/internal/settings"
 )
 
@@ -430,26 +429,14 @@ func TestAutoRelaunchOff(t *testing.T) {
 }
 
 // Relaunching by itself waits, the Mac left alone, while quitting would
-// get in the way: an alert or a menu of Gocast's open, Keep Awake on
-// (which ends as Gocast quits), a note not written (whose alert would come
-// unasked) (design.md 4.5).
+// get in the way: an alert or a menu of Gocast's open, a note not written
+// (whose alert would come unasked) (design.md 4.5).
 func TestAutoRelaunchWaits(t *testing.T) {
 	for _, c := range []struct {
 		name       string
 		busy, free func(g *gocast, f *fakeUpdater)
 	}{
 		{"alert or menu", func(_ *gocast, f *fakeUpdater) { f.modal = true }, func(_ *gocast, f *fakeUpdater) { f.modal = false }},
-		{"keep awake", func(g *gocast, _ *fakeUpdater) {
-			old := sysAwakePost
-			t.Cleanup(func() { sysAwakePost = old })
-			sysAwakePost = func(*gocast, func()) {}
-			g.newAwake(keepawake.Options{Backend: &fakeAssertions{held: map[keepawake.Assertion]keepawake.AssertionType{}},
-				After: func(time.Duration) <-chan time.Time { return nil }})
-			t.Cleanup(g.awake.Close)
-			if err := g.awake.Start(keepawake.Request{Kind: keepawake.Forever}); err != nil || !g.awakeActive() {
-				t.Fatalf("keep awake: %v", err)
-			}
-		}, func(g *gocast, _ *fakeUpdater) { g.awake.Stop() }},
 		{"unsaved note", func(g *gocast, _ *fakeUpdater) {
 			g.notes = newNotesState(g, filepath.Join(g.dir, "Notes"))
 			g.notes.cur = &noteDoc{text: "half", ver: 2, saved: 1}

@@ -98,6 +98,10 @@ type Settings struct {
 	// the Mac from sleeping (the switch "Let the screen turn off while
 	// keeping awake", off by default; design.md 2.10, copy.md 18.4).
 	AwakeScreenOff bool `json:"keepAwakeScreenOff,omitempty"`
+	// Awake is the session of Keep Awake running, nil while off: Gocast
+	// goes on with it the next time it opens, until the user stops it or
+	// its end comes (copy.md 18.6).
+	Awake *AwakeSession `json:"keepAwake,omitempty"`
 	// AutoUpdate is the switch 「自动检查更新」 (design.md 4.4, 4.5), on
 	// by default: nil until MigrateUpdater took it from the updater
 	// plugin's updater.json, once.
@@ -466,6 +470,24 @@ func SnapPercent(pct float64, lo, hi int) int {
 	n := int(math.Floor(pct/SizeStep+0.5)) * SizeStep
 	return min(max(n, lo), hi)
 }
+
+// AwakeSession is a session of Keep Awake, to go on with after Gocast quit.
+type AwakeSession struct {
+	// Until is AwakeForever, AwakeLength for a length of time, or
+	// AwakeTime for a time of day: what the UI says is left.
+	Until string `json:"until"`
+	// Started and Ends are on the wall clock; Ends is zero for
+	// AwakeForever.
+	Started time.Time `json:"started,omitzero"`
+	Ends    time.Time `json:"ends,omitzero"`
+}
+
+// The values of AwakeSession.Until.
+const (
+	AwakeForever = "stopped"
+	AwakeLength  = "length"
+	AwakeTime    = "time"
+)
 
 // Load reads the settings at path: the defaults where there is none or it
 // can't be read.
