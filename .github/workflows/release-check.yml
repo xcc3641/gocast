@@ -9,26 +9,28 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15]
+        os: [macos-15, macos-26]
+        what: [update, awake, awakeupdate, logout, restart]
+        exclude: [{os: macos-26, what: update}, {os: macos-26, what: awakeupdate}, {os: macos-26, what: restart}]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WHAT: ${{ matrix.what }}
     steps:
       - uses: actions/checkout@v7
       - name: Get the versions
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v0.4.0 -R xcc3641/gocast -D new
-          gh release download v0.3.11 -R xcc3641/gocast -D old -p '*.dmg'
+          gh release download v0.4.1 -R xcc3641/gocast -D new
+          gh release download v0.4.0 -R xcc3641/gocast -D old -p '*.dmg'
+          gh release download next-test -R xcc3641/gocast -D next
           (cd new && shasum -a 256 -c SHA256SUMS)
           swiftc -O .github/check/windows.swift -o windows
-      - name: Update from 0.3.11, by itself
-        if: always()
-        run: python3 -u .github/check/check.py update
-      - name: Homebrew
-        run: brew install --cask xcc3641/tap/gocast --force && plutil -extract CFBundleShortVersionString raw /Applications/Gocast.app/Contents/Info.plist
+      - name: Check
+        run: |
+          case $WHAT in logout|restart) python3 -u .github/check/check.py away;; *) python3 -u .github/check/check.py $WHAT;; esac
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots-${{ matrix.os }}
+          name: shots-${{ matrix.os }}-${{ matrix.what }}
           path: shots

@@ -1,6 +1,6 @@
 """Gocast's release, opened on a fresh Mac: a clean install, and 0.3.11 updating to it."""
 import glob, http.server, os, plistlib, shutil, signal, ssl, subprocess, sys, threading, time, json
-NEW, OLD = "0.4.0", "0.3.11"
+OLD, NEW, NEXT = "0.4.0", "0.4.1", "0.4.2" # NEXT: NEW's code under a higher number, for the update out of NEW
 APP = "/Applications/Gocast.app"; DATA = os.path.expanduser("~/Library/Application Support/com.hugo.gocast")
 T0 = time.time(); os.makedirs("shots", exist_ok=True); fails = []; seen = []
 mac = subprocess.run(["sw_vers", "-productVersion"], capture_output=True, text=True).stdout.strip()
@@ -43,11 +43,11 @@ def install(dmg):
     run("ditto", "/tmp/m/Gocast.app", APP); run("hdiutil", "detach", "/tmp/m")
 def settings(d):
     os.makedirs(DATA, 0o700, exist_ok=True); json.dump(d, open(DATA + "/settings.json", "w"))
-def works(label):
+def works(label, want=NEW):
     """It runs, shows the search panel when opened again, opens a terminal, and stays up."""
     p = wait(procs, 20)
     if not check(label + ": it runs", bool(p) and len(p) == 1, p): crashes(label); return
-    check(label + ": it is " + NEW, ver() == NEW, ver()); pid = p[0][0]
+    check(label + ": it is " + want, ver() == want, ver()); pid = p[0][0]
     time.sleep(5); check(label + ": still running 5 s later", [q[0] for q in procs()] == [pid], procs())
     if not visible():
         run("open", APP); time.sleep(2); say("   opened while it runs:", len(visible()), "windows")
@@ -63,12 +63,12 @@ def works(label):
     time.sleep(15); check(label + ": still running", [q[0] for q in procs()] == [pid], procs()); crashes(label)
     log = DATA + "/terminal-host.log"
     if os.path.exists(log): print(open(log).read()[-1500:])
+SERVE = "new"
 class Feed(http.server.BaseHTTPRequestHandler):
     """github.com, for Gocast alone: its latest release is the draft."""
     def do_GET(s):
-        a, b = "/xcc3641/gocast/releases/latest/download/", "/xcc3641/gocast/releases/download/v%s/" % NEW
-        n = s.path[len(a):] if s.path.startswith(a) else s.path[len(b):] if s.path.startswith(b) else ""
-        f = "new/" + os.path.basename(n); say("   asked for", s.path)
+        n = s.path if s.path.startswith("/xcc3641/gocast/releases/") else ""
+        f = SERVE + "/" + os.path.basename(n); say("   asked for", s.path)
         if not n or not os.path.isfile(f): s.send_error(404); return
         s.send_response(200); s.send_header("Content-Length", str(os.path.getsize(f))); s.end_headers(); shutil.copyfileobj(open(f, "rb"), s.wfile)
     def log_message(s, *a): pass
@@ -91,11 +91,11 @@ def clean():
     check("it quits", stop())
     settings({"spotlightChecked": True, "terminalShortcut": "Ctrl+Alt+T"}); run("open", APP); works("opened again"); check("it quits", stop())
 def update(quits):
-    install(glob.glob("old/*.dmg")[0]); check("starts from " + OLD, ver() == OLD); settings({"spotlightChecked": True, "terminalShortcut": "Ctrl+Alt+T", "fontSize": 15})
+    install(glob.glob("old/*.dmg")[0]); check("starts from " + OLD, ver() == OLD); settings({"spotlightChecked": True, "terminalShortcut": "Ctrl+Alt+T", "fontSize": 15}); feed()
     try:
         run("open", APP, "--args", "--relaunched"); p = wait(procs, 20); 
         if not check(OLD + " runs", bool(p)): return
-        if not quits: run("open", APP); time.sleep(2); say("   0.3.11, opened while it runs:", len(visible()), "windows")
+        if not quits: run("open", APP); time.sleep(2); say("   " + OLD + ", opened while it runs:", len(visible()), "windows")
         ready = wait(lambda: glob.glob("/Applications/.mygo-update-*") + glob.glob("/Applications/.Gocast*"), 90); say("   staged:", ready); time.sleep(8); say("   in Applications:", [f for f in os.listdir("/Applications") if "ocast" in f or f.startswith(".mygo")])
         old = p[0][0]
         if quits:
@@ -106,7 +106,57 @@ def update(quits):
         works("updated"); check("settings kept", json.load(open(DATA + "/settings.json")).get("fontSize") == 15)
         say("   in Applications:", [f for f in os.listdir("/Applications") if "ocast" in f or f.startswith(".mygo")]); check("it quits", stop()); time.sleep(3); run("open", APP); works("updated, opened again"); check("it quits", stop())
     finally: pass
+def held(): return [l.strip() for l in run("pmset", "-g", "assertions").stdout.splitlines() if "Gocast: Keep Awake" in l]
+def bridge(): return [l for l in run("ps", "-axww", "-o", "args=").stdout.splitlines() if l.startswith("/usr/bin/caffeinate")]
+def saved(): return json.load(open(DATA + "/settings.json")).get("keepAwake")
+def key(s): run("osascript", "-e", 'tell application "System Events" to ' + s); time.sleep(1)
+def panel(): 
+    subprocess.Popen([APP + "/Contents/MacOS/Gocast"]); time.sleep(2)
+def opens(label, on):
+    run("open", APP, "--args", "--relaunched"); wait(procs, 20)
+    if on: wait(held, 6)
+    else: time.sleep(4)
+    check(label + (": awake" if on else ": not awake"), len(held()) == on and bool(procs()), (held(), saved()))
+BASE = {"spotlightChecked": True, "terminalShortcut": "Ctrl+Alt+T"}
+def staged(): return glob.glob("/Applications/.Gocast*")
+def awake():
+    install(glob.glob("new/*.dmg")[0]); settings(BASE); opens("never started", 0)
+    panel(); key('keystroke "keep awake"'); shot("found"); key("key code 36"); time.sleep(1); shot("started")
+    check("started in the panel: awake", len(held()) == 1, held()); check("written down", (saved() or {}).get("until") == "stopped", saved())
+    key("key code 53"); key("key code 53")
+    check("it quits", stop()); check("quit: not awake", not held(), held()); check("still written down", bool(saved()))
+    opens("opened again", 1); shot("tray"); check("no window as it resumes", not visible(), windows())
+    os.kill(procs()[0][0], signal.SIGKILL); time.sleep(2); opens("killed, opened again", 1)
+    panel(); key('keystroke "keep awake"'); key("key code 36"); time.sleep(1); shot("stopped"); check("stopped in the panel: not awake", not held(), held()); check("forgotten at once", saved() is None, saved())
+    os.kill(procs()[0][0], signal.SIGKILL); time.sleep(2); opens("stopped, killed, opened again", 0); stop()
+    now = time.time(); iso = lambda s: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(s))
+    settings(dict(BASE, keepAwake={"until": "length", "started": iso(now - 3600), "ends": iso(now + 25)})); opens("25 s left", 1); time.sleep(32); check("ended on time", not held() and saved() is None, (held(), saved())); stop()
+    settings(dict(BASE, keepAwake={"until": "length", "started": iso(now - 3600), "ends": iso(now - 5)})); opens("over", 0); check("forgotten", saved() is None); stop(); crashes("keep awake")
+def awakeupdate():
+    """NEW, keeping awake, updates by itself to NEXT and goes on."""
+    global SERVE; SERVE = "next"; install(glob.glob("new/*.dmg")[0]); settings(dict(BASE, keepAwake={"until": "stopped"})); feed(); opens(NEW, 1); old = procs()[0][0]
+    say("   staged:", wait(staged, 90)); out, gap, br = None, [], 0
+    end = time.time() + 240
+    while time.time() < end:
+        h, b, p = held(), bridge(), procs(); t = time.time()
+        if not h: gap.append((t, len(b))); 
+        if b: br += 1
+        if p and p[0][0] != old and h: break
+        time.sleep(.05)
+    check("it opened the new version by itself, awake on", bool(procs()) and procs()[0][0] != old and ver() == NEXT, (procs(), ver())); check("awake again", len(held()) == 1, held())
+    say("   Gocast let go for about %.1f s; looks with nothing at all: %d of %d" % (gap[-1][0] - gap[0][0] if gap else 0, sum(1 for g in gap if not g[1]), len(gap)))
+    check("the Mac was kept awake meanwhile", br > 0); works("updated", NEXT); check("still awake", len(held()) == 1, held()); time.sleep(5); check("the bridge is gone", not bridge(), bridge()); check("it quits", stop())
+def away():
+    """An update waits, Keep Awake on; the user logs out or restarts (WHAT): away.py, as root, tells what became of it."""
+    global SERVE; SERVE = "next"; install(glob.glob("new/*.dmg")[0]); d = dict(BASE, keepAwake={"until": "stopped"}, autoRelaunch=False); settings(d); feed()
+    say(run("osascript", "-e", 'tell application "System Events" to make login item at end with properties {path:"%s", hidden:false}' % APP))
+    opens(NEW, 1); say("   staged:", wait(staged, 90)); time.sleep(10); say("   now:", ver(), staged(), procs(), held())
+    json.dump({"what": os.environ["WHAT"], "token": os.environ["GH_TOKEN"], "run": os.environ["GITHUB_RUN_ID"], "data": DATA}, open("/tmp/away.json", "w"))
+    run("sudo", "mkdir", "-p", "/var/away"); run("sudo", "cp", "/tmp/away.json", ".github/check/away.py", "/var/away/"); py = os.path.realpath(sys.executable)
+    plistlib.dump({"Label": "away", "ProgramArguments": [py, "/var/away/away.py"], "RunAtLoad": True, "StandardOutPath": "/var/away/out", "StandardErrorPath": "/var/away/err"}, open("/tmp/away.plist", "wb"))
+    run("sudo", "cp", "/tmp/away.plist", "/Library/LaunchDaemons/away.plist"); run("sudo", "chown", "root:wheel", "/Library/LaunchDaemons/away.plist")
+    r = run("sudo", "launchctl", "bootstrap", "system", "/Library/LaunchDaemons/away.plist"); say("daemon:", r.returncode, r.stderr); time.sleep(3); say(run("sudo", "cat", "/var/away/out", "/var/away/err").stdout); time.sleep(300)
 say("macOS", mac, sys.argv[1])
-try: {"clean": clean, "update": lambda: update(False), "quit": lambda: update(True)}[sys.argv[1]]()
+try: {"clean": clean, "update": lambda: update(False), "quit": lambda: update(True), "awake": awake, "awakeupdate": awakeupdate, "away": away}[sys.argv[1]]()
 except Exception as e: shot("error"); check("ran to the end", False, repr(e))
 say("FAILED: %s" % fails if fails else "ALL OK"); sys.exit(bool(fails))
