@@ -8,6 +8,16 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
+## [0.4.1] - 2026-12-28
+
+- 保持唤醒会一直接着：退出 Gocast、更新或重启电脑后，下次打开 Gocast 时继续，直到你停止或到了定好的时间。想在重启电脑后自动接上，请在设置 › 通用里打开「登录时自动启动」。
+- 保持唤醒开着时，Gocast 也会自动更新了，以前会一直等到它停下。
+- 从旧版更新到这一版时，正开着的保持唤醒会停一次，更新后请再开一次。
+
+- Keep Awake now carries on: after you quit Gocast, update it or restart your Mac, it resumes the next time Gocast opens, until you stop it or its time is up. To have it resume by itself after a restart, turn on Open Gocast at login in Settings › General.
+- Gocast now updates automatically while Keep Awake is on. Before, it waited until Keep Awake ended.
+- Updating to this version from an earlier one stops Keep Awake this once, so turn it on again afterwards.
+
 ## [0.4.0] - 2026-12-28
 
 - 搜索面板打开更快一点，内存也少用一点。
