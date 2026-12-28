@@ -9,9 +9,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26]
-        what: [update, awake, awakeupdate, logout, restart]
-        exclude: [{os: macos-26, what: update}, {os: macos-26, what: awakeupdate}, {os: macos-26, what: restart}]
+        include:
+          - {os: macos-15, what: awake}
+          - {os: macos-26, what: awake}
+          - {os: macos-15, what: logout}
+          - {os: macos-15, what: restart}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     env:

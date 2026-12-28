@@ -22,12 +22,14 @@ def watch(secs):
     while time.time() < end:
         s = state()
         if s != last: say(*s); last = s
-        if time.time() - told > 10: tell(); told = time.time()
+        if time.time() - told > 5: tell(); told = time.time()
         time.sleep(.1)
     r = sh("codesign --verify --deep --strict %s && echo whole" % APP); say("signature:", r or "BROKEN"); say("saved:", sh("grep -A3 keepAwake '%s/settings.json'" % C["data"])); tell()
 first = not os.path.exists("/var/away/gone")
 if first:
     open("/var/away/gone", "w").close(); say("macOS", sh("sw_vers -productVersion"), C["what"]); say(*state()); tell()
+    # The runner is in the session that ends: quitting properly, it would end the job, and the token with it.
+    say("runner:", sh("pgrep -fl 'Runner.(Listener|Worker)'")[:300]); sh("pkill -9 -f 'Runner.(Listener|Worker)'"); tell()
     if C["what"] == "restart": say("restarting, as the Apple menu does"); os.system("sync"); sh("launchctl asuser 501 sudo -u '#501' osascript -e 'tell application \"loginwindow\" to «event aevtrrst»'")
     else: say("logging out, as the Apple menu does"); sh("launchctl asuser 501 sudo -u '#501' osascript -e 'tell application \"loginwindow\" to «event aevtrlgo»'")
     watch(75); say("and hard, had that not done it"); sh("shutdown -r now" if C["what"] == "restart" else "launchctl bootout gui/501"); watch(60)
