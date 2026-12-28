@@ -219,10 +219,14 @@ func (p *prefsWindow) show(page string) {
 	if !p.win.IsVisible() {
 		p.win.Center()
 	}
+	hidden := !p.win.IsVisible()
 	mygo.App.Focus()
 	p.win.Show()
 	p.win.Focus()
 	p.changed()
+	if hidden {
+		drawNow(p.win)
+	}
 }
 
 // showLook shows the floating terminal's look as Settings has it, and the

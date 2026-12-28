@@ -366,6 +366,7 @@ func (n *notesWindow) show() {
 	n.win.Show()
 	n.win.Focus()
 	n.redraw()
+	drawNow(n.win)
 }
 
 // hide hides the window, the note written first, the cards closed: the

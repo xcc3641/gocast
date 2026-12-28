@@ -2334,6 +2334,7 @@ func (p *termPanel) show() {
 	}
 	p.win.Show()
 	p.changed()
+	drawNow(p.win)
 	// Still where it showed, the user may move it (sliding).
 	still := func() {
 		if p.anim.Load() == gen {

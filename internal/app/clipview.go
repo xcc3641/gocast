@@ -159,7 +159,7 @@ func (l *launcher) openClip(fromSearch bool) {
 		wa := d.WorkArea
 		l.win.SetPosition(wa.X+(wa.Width-windowWidth)/2, wa.Y+wa.Height/5-marginTop)
 		l.win.Show()
-		l.unveilLater()
+		drawNow(l.win)
 	}
 	// The view's field takes the focus as it shows (searchBar).
 	l.redraw()
