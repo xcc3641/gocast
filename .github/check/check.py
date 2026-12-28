@@ -49,11 +49,14 @@ def works(label):
     if not check(label + ": it runs", bool(p) and len(p) == 1, p): crashes(label); return
     check(label + ": it is " + NEW, ver() == NEW, ver()); pid = p[0][0]
     time.sleep(5); check(label + ": still running 5 s later", [q[0] for q in procs()] == [pid], procs())
-    if not visible(): run("open", APP); time.sleep(2)
+    if not visible():
+        run("open", APP); time.sleep(2); say("   opened while it runs:", len(visible()), "windows")
+        if not visible(): subprocess.Popen([APP + "/Contents/MacOS/Gocast"]); time.sleep(2)
     check(label + ": the search panel shows", bool(visible()), windows()); shot("panel")
     k = run("osascript", "-e", 'tell application "System Events" to keystroke "saf"'); say("   typing:", k.returncode, k.stderr.strip()); time.sleep(2); shot("typed")
     k = run("osascript", "-e", 'tell application "System Events" to key code 53'); time.sleep(.5); run("osascript", "-e", 'tell application "System Events" to key code 53'); time.sleep(1)
-    k = run("osascript", "-e", 'tell application "System Events" to key code 17 using {control down, option down}'); time.sleep(5)
+    first = label == "clean install" # its Settings are open, and the terminal's shortcut is the default one
+    k = run("osascript", "-e", 'tell application "System Events" to key code 50 using control down' if first else 'tell application "System Events" to key code 17 using {control down, option down}'); time.sleep(5)
     if k.returncode == 0: check(label + ": a terminal opens", bool(hosts()), hosts())
     else: say("   no keys here:", k.stderr.strip())
     shot("terminal"); say("   windows:", windows())
@@ -92,6 +95,7 @@ def update(quits):
     try:
         run("open", APP, "--args", "--relaunched"); p = wait(procs, 20); 
         if not check(OLD + " runs", bool(p)): return
+        if not quits: run("open", APP); time.sleep(2); say("   0.3.11, opened while it runs:", len(visible()), "windows")
         ready = wait(lambda: glob.glob("/Applications/.mygo-update-*") + glob.glob("/Applications/.Gocast*"), 90); say("   staged:", ready); time.sleep(8); say("   in Applications:", [f for f in os.listdir("/Applications") if "ocast" in f or f.startswith(".mygo")])
         old = p[0][0]
         if quits:
