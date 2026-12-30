@@ -118,24 +118,21 @@ func TestNotesKeptSeveral(t *testing.T) {
 }
 
 func TestNotesKeptBothDeleted(t *testing.T) {
-	// Deleting a copy, whichever shows, ends the capsule: only Moved to
-	// Trash is said (design.md 11.14).
-	for _, other := range []bool{false, true} {
+	// Deleting a copy, the one showing or the other in Browse Notes, ends
+	// the capsule: only Moved to Trash is said (design.md 11.14).
+	for _, id := range []string{noteID(0), noteID(1)} {
 		useFakeTrash(t)
 		nt := notesTester(t, "Plan\nhere\n", "Plan\nthere\n")
 		nt.keptBoth(noteID(0), noteID(1))
 		nt.frame()
-		if other {
-			nt.openOther()
-			nt.frame()
-		}
-		nt.key(ui.Ctrl, ui.KeyX)
+		nt.remove(id)
+		nt.frame()
 		if !nt.tt.HasText(locales.NotesTrashed()) {
-			t.Errorf("other %v: %q", other, nt.tt.Texts())
+			t.Errorf("%s deleted: %q", id, nt.tt.Texts())
 		}
 		nt.fire()
 		if nt.capsuleShows(locales.SyncKeptBoth("Plan")) {
-			t.Errorf("other %v: the capsule came back", other)
+			t.Errorf("%s deleted: the capsule came back", id)
 		}
 	}
 }
