@@ -6,11 +6,12 @@ Gocast is a macOS launcher written in Go with MyGo 1.0's native UI. Module `goca
 
 - `main.go`: the entry point. It only calls `app.Run()`.
 - `internal/app/`: the app (package `app`): search panel, floating terminal, clipboard history, calculator, notes window, Settings, tray, updates. `notesweb/` is the notes editor's web page (TypeScript); its build, `dist/`, is committed. `helpers_test.go` holds `TestMain` and the fakes the tests share.
-- `internal/`: the other packages: `apps`, `search`, `usage`, `presets`, `settings`, `shortcut`, `running`, `clipboard`, `calc`, `notes`, `sysact` (the system and window actions), `sysfmt`, `keepawake`, `uninstall`, `termhost` (the process the terminals run in), `rex` and `herdr` (clients of other terminal servers), `ghosttyconf` and `termfonts` (the terminal's Ghostty look).
+- `internal/`: the other packages: `apps`, `search`, `usage`, `presets`, `settings`, `shortcut`, `running`, `clipboard`, `calc`, `notes`, `sysact` (the system and window actions), `sysfmt`, `keepawake`, `uninstall`, `termhost` (the process the terminals run in), `rex` and `herdr` (clients of other terminal servers), `ghosttyconf` and `termfonts` (the terminal's Ghostty look), `cli` (the `gocast` command, which `main.go` also is) and `cliinstall` (its link in `/usr/local/bin`).
 - `locales/`: the UI text catalogs (`en.json` is the source, `zh-Hans.json`); `mygo generate` writes `catalog_gen.go`, with a `mygo` of the version in go.mod (CONTRIBUTING.md). mygo.config.ts's `i18n.dir` points here.
 - `icon/`: the icons, drawn by `make-icon.py`; `icon.go` embeds the PNGs the app draws. Never edit the PNGs by hand.
 - `scripts/`: `gen-third-party-notices.go`, which writes `THIRD_PARTY_NOTICES.md`, and the license texts it uses.
 - `docs/`: `design.md` (the design spec, wins on any conflict), `copy.md` (the UI text), `dev-notes.md`.
+- `resources/`: what `mygo build` copies into the bundle as it is: the translated Info.plist texts and `bin/gocast`, the command, a link to the executable.
 - `mygo.config.ts`: the app's configuration. `entitlements.plist`: what the app is signed with.
 - `CONTRIBUTING.md` (setup and checks), `RELEASING.md` (cutting a release), `CHANGELOG.md`.
 

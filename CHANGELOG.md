@@ -8,6 +8,12 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
+## [Unreleased]
+
+- 新增终端命令 gocast：在任何终端里记笔记、找笔记、开关保持唤醒，例如 `gocast note "买牛奶"`、`gocast awake 2h`，脚本和 AI 助手也能用。`gocast help` 列出所有命令。它不能删除或覆盖笔记，也读不到剪贴板历史。
+
+- New gocast terminal command: write and find notes and control Keep Awake from any terminal, like `gocast note "Buy milk"` or `gocast awake 2h`. Scripts and AI assistants can use it too. `gocast help` lists every command. It can’t delete or overwrite notes, and it can’t read your clipboard history.
+
 ## [0.4.1] - 2026-12-28
 
 - 保持唤醒会一直接着：退出 Gocast、更新或重启电脑后，下次打开 Gocast 时继续，直到你停止或到了定好的时间。想在重启电脑后自动接上，请在设置 › 通用里打开「登录时自动启动」。
