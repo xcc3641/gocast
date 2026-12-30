@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import check as K
 from check import say, check, run, procs, hosts, ver, wait, shot, stop, install, settings, crashes, key, staged, fails, APP, DATA, BASE, mac
 CLI = APP + "/Contents/Resources/bin/gocast"; NOTES = DATA + "/Notes"; ME = getpass.getuser()
-DMG = glob.glob("next/*.dmg")[0]; PW = "check-Pw-4291"; MAYBE = "may not have finished"
+DMG = glob.glob("next/*.dmg")[0]; ADMIN = "cliadmin"; PW = "check-Pw-4291"; MAYBE = "may not have finished"
 class R: pass
 fed = []
 def feed():
@@ -141,12 +141,17 @@ def E():
 def fresh(c="command -v gocast; gocast --version", sh="/bin/zsh"):
     r = run("env", "-i", "HOME=" + os.environ["HOME"], "USER=" + ME, "LOGNAME=" + ME, "TERM=xterm", "SHELL=" + sh, sh, "-lic", c, stdin=subprocess.DEVNULL, cwd="/tmp"); return (r.stdout.strip() + " | " + r.stderr.strip()[-300:]).strip(" |")
 def general(name):
-    if not procs(): run("open", APP); wait(procs, 20); time.sleep(4)
-    if "Settings" not in ui("tree", "Gocast") or not K.visible():
-        if not K.visible(): run("open", APP); time.sleep(3)
-        key('keystroke "," using command down'); time.sleep(3)
-    say("   General:", ui("press", "Gocast", "General")); time.sleep(2); t = ui("tree", "Gocast"); shot(name)
-    if "Terminal Command" not in t: say(t[:6000])
+    if "Floating Terminal, " in ui("tree", "Gocast") or not K.visible() or "AXWindow [\"Settings" not in ui("tree", "Gocast"):
+        for how in ("comma", "row", "row, Return"):
+            if not procs(): textedit(); run("open", APP); wait(procs, 20); time.sleep(4)
+            if not K.visible(): K.panel(); time.sleep(1)
+            if how == "comma": key('keystroke "," using command down')
+            else: say("   Settings' row:", ui("press", "Gocast", "Settings…")); how == "row" or key("key code 36")
+            time.sleep(3)
+            if ui("press", "Gocast", "General").startswith(tuple("123456789")): say("   Settings opened by", how); break
+    else: ui("press", "Gocast", "General")
+    time.sleep(2); w = ui("at", "Gocast", "gocast Terminal Command"); ui("scroll", "600", "400", "-60"); time.sleep(1.5); t = ui("tree", "Gocast"); shot(name)
+    if "Terminal Command" not in t: say(w, t[:6000])
     return t
 def row(t): # of the command, in Settings
     for s in ("Installed with Homebrew", "Installed. Open", "another gocast command", "Couldn", "Write and find notes"):
@@ -163,7 +168,7 @@ def answer(name, cancel=False):
         r = run("osascript", "-e", AGENT % 'click (first button of window 1 whose name is "Cancel")', timeout=30); say("   Cancel:", r.stdout.strip(), r.stderr.strip()[:300])
         if r.returncode: key("key code 53")
         return wait(lambda: not dialog(), 10) is not None
-    r = run("osascript", "-e", AGENT % ('set value of text field 1 of window 1 to "%s"\ndelay 0.3\nset value of text field 2 of window 1 to "%s"' % (ME, PW)), timeout=30); say("   filled in:", r.returncode, r.stderr.strip()[:300]); time.sleep(.5)
+    r = run("osascript", "-e", AGENT % ('set value of text field 1 of window 1 to "%s"\ndelay 0.3\nset value of text field 2 of window 1 to "%s"' % (ADMIN, PW)), timeout=30); say("   filled in:", r.returncode, r.stderr.strip()[:300]); time.sleep(.5)
     if r.returncode: key('keystroke "%s"' % PW)
     shot(name + "-filled"); r = run("osascript", "-e", AGENT % 'click (first button of window 1 whose name is "OK")', timeout=30); say("   OK:", r.stdout.strip(), r.stderr.strip()[:300])
     if r.returncode: key("key code 36")
@@ -172,7 +177,7 @@ def dialog(): return any("administrator privileges" in l for l in run("ps", "-ax
 LINK = "/usr/local/bin/gocast"
 def rootdir(): run("sudo", "mkdir", "-p", "/usr/local/bin"); run("sudo", "chown", "root:wheel", "/usr/local/bin"); run("sudo", "chmod", "755", "/usr/local/bin"); say("  ", run("ls", "-ld", "/usr/local/bin").stdout.strip())
 def F():
-    r = run("sudo", "dscl", ".", "-passwd", "/Users/" + ME, PW); say("password set:", r.returncode, r.stderr.strip()); say("it is right:", run("dscl", ".", "-authonly", ME, PW).returncode)
+    r = run("sudo", "sysadminctl", "-addUser", ADMIN, "-password", PW, "-admin"); say("an administrator:", r.returncode, r.stderr.strip()[-200:]); say("the password is right:", run("dscl", ".", "-authonly", ADMIN, PW).returncode)
     wipe(); settings(BASE); rootdir(); t = general("F-0-settings"); check("F Settings offers Install", row(t) == "Write and find notes", row(t))
     say("   Install:", ui("press", "Gocast", "Install")); ok = answer("F-1-dialog-cancel", True); time.sleep(2); t = general("F-2-canceled"); check("F canceled: nothing installed, nothing said", ok and not os.path.lexists(LINK) and row(t) == "Write and find notes", (ok, row(t)))
     say("   Install:", ui("press", "Gocast", "Install")); ok = answer("F-3-dialog"); check("F the dialog took the password", ok); time.sleep(3); t = general("F-4-installed"); check("F installed", row(t) == "Installed. Open", row(t)); say("  ", run("ls", "-l", LINK).stdout.strip(), run("ls", "-l", LINK).stderr.strip())
@@ -198,6 +203,9 @@ def I():
     wipe(); settings(BASE); home = os.environ["HOME"]; os.makedirs(home + "/.ssh", 0o700, exist_ok=True); run("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", "/tmp/sshkey"); open(home + "/.ssh/authorized_keys", "a").write(open("/tmp/sshkey.pub").read()); os.chmod(home + "/.ssh/authorized_keys", 0o600)
     say("Remote Login:", run("sudo", "launchctl", "load", "-w", "/System/Library/LaunchDaemons/ssh.plist").stderr.strip()); run("sudo", "dseditgroup", "-o", "edit", "-a", ME, "-t", "user", "com.apple.access_ssh"); time.sleep(3)
     ssh = lambda c: run("ssh", "-i", "/tmp/sshkey", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "BatchMode=yes", "-o", "LogLevel=ERROR", "localhost", c, stdin=subprocess.DEVNULL, timeout=90)
+    if ssh("true").returncode:
+        print(run("ls", "-lde", home, home + "/.ssh", home + "/.ssh/authorized_keys").stdout, subprocess.run("sudo /usr/sbin/sshd -T | grep -i 'allow\\|deny\\|authorized\\|strict\\|pubkeyauth'; ls /etc/ssh/sshd_config.d; dscl . -read /Groups/com.apple.access_ssh GroupMembership; sudo log show --last 1m --style compact --predicate 'process BEGINSWITH \"sshd\"' | tail -15", shell=True, capture_output=True, text=True).stdout)
+        subprocess.run("printf 'StrictModes no\\nPubkeyAuthentication yes\\nAuthorizedKeysFile .ssh/authorized_keys\\n' | sudo tee /etc/ssh/sshd_config.d/000-check.conf; sudo launchctl kickstart -k system/com.openssh.sshd", shell=True, capture_output=True); time.sleep(3)
     r = ssh("echo $SSH_CONNECTION; launchctl managername"); check("I ssh works", r.returncode == 0, (r.stdout.strip(), r.stderr.strip())); say("   asuser here:", run("launchctl", "managername").stdout.strip())
     for how in ("closed", "open"):
         textedit(); check("   Gocast is " + how, bool(procs()) == (how == "open"), procs())
@@ -227,8 +235,9 @@ def G():
     s = re.sub(r'version ".*?"', 'version "0.4.2"', src); s = re.sub(r'sha256 ".*?"', 'sha256 "%s"' % sha, s); s = s.replace('  app "Gocast.app"\n', '  app "Gocast.app"\n  binary "#{appdir}/Gocast.app/Contents/Resources/bin/gocast"\n'); real = s
     s = re.sub(r'url "https.*?"', 'url "http://127.0.0.1:8099/gocast-#{version}-arm64.dmg"', s); assert s.count("binary") == 1 and s != real
     brew("tap-new", "--no-git", "check/local"); lr = run("brew", "--repository", "check/local").stdout.strip(); os.makedirs(lr + "/Casks", exist_ok=True); cask = lr + "/Casks/gocast.rb"
+    if "trust" in run("brew", "commands", "--quiet").stdout.split(): brew("trust", "check/local")
     open(cask, "w").write(real); print(real[:900]); r = brew("style", "check/local/gocast"); check("G brew style", r.returncode == 0); r = brew("audit", "--cask", "check/local/gocast"); check("G brew audit --cask (the real URL, offline)", r.returncode == 0)
-    open(cask, "w").write(s); r = brew("trust", "check/local") if "trust" in run("brew", "commands", "--quiet").stdout.split() else None; r = brew("install", "--cask", "check/local/gocast"); check("G brew install", r.returncode == 0 and os.path.exists(APP))
+    open(cask, "w").write(s); r = brew("install", "--cask", "check/local/gocast"); check("G brew install", r.returncode == 0 and os.path.exists(APP))
     say("  ", run("ls", "-l", "/opt/homebrew/bin/gocast").stdout.strip(), "| quarantine:", run("xattr", "-p", "com.apple.quarantine", APP).stdout.strip()); w = fresh(); check("G the command in a fresh zsh", w.split("\n")[0] == "/opt/homebrew/bin/gocast" and "0.4.2" in w, w); textedit()
     with Watch() as wt: t = time.time(); r = fresh("gocast note brewed-first"); t = time.time() - t; shot("G-1-first-note"); time.sleep(3)
     check("G its first note, Gocast never opened", count("brewed-first") == 1, "%.1f s: %s" % (t, r)); say("   windows:", wt.wins, wt.front, allprocs(), [l for l in run("ps", "-axo", "comm=").stdout.splitlines() if "CoreServicesUIAgent" in l])

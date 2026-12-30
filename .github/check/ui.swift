@@ -54,5 +54,8 @@ case "press", "at":
   let f = frame(hits[n]); print(hits.count, str(hits[n], "AXRole"), f)
   if a[1] == "press" { click(CGPoint(x: f.midX, y: f.midY)) }
 case "click": click(CGPoint(x: Double(a[2])!, y: Double(a[3])!))
+case "scroll":
+  CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: Double(a[2])!, y: Double(a[3])!), mouseButton: .left)?.post(tap: .cghidEventTap); usleep(100_000)
+  for _ in 0..<20 { CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(a[4])!, wheel2: 0, wheel3: 0)?.post(tap: .cghidEventTap); usleep(15_000) }
 default: exit(2)
 }
