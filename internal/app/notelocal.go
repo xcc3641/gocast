@@ -110,6 +110,7 @@ func (n *notesWindow) trashFor(id string, was []byte, done func(error)) {
 	if d == nil {
 		err := trash()
 		if err == nil {
+			n.keptGone(id)
 			n.browse.removed(n, id)
 		}
 		done(err)
@@ -136,6 +137,7 @@ func (n *notesWindow) trashFor(id string, was []byte, done func(error)) {
 		n.writeMu.Unlock()
 		delete(n.docs, id)
 		d.gone = true // until the window hides: a key may be on its way
+		n.keptGone(id)
 		if !n.shown {
 			n.drop(d)
 		}

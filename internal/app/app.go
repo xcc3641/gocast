@@ -53,7 +53,9 @@ type gocast struct {
 	herdrStore *herdrStore
 	prefs      *prefsWindow
 	notes      *notesWindow
-	noteSync   noteSync // the notes in iCloud Drive (notesync.go)
+	noteSync   noteSync     // the notes in iCloud Drive (notesync.go)
+	sync       syncShow     // what is shown of it (syncshow.go)
+	cliInstall cliInstaller // the gocast command; nil in tests (cliinstall.go)
 	tray       *mygo.Tray
 	clip       *clipService
 	calc       *calcService

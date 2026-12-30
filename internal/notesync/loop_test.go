@@ -55,17 +55,17 @@ func TestLoop(t *testing.T) {
 		id := w.some(1)[0]
 		c.ask = make(chan error)
 		s.SetOn(true)
-		after(s, 5 * time.Second)
+		after(s, 5*time.Second)
 		if s.Status().State != Asking {
 			t.Fatal(s.Status())
 		}
 		c.ask <- nil
-		after(s, 5 * time.Second)
+		after(s, 5*time.Second)
 		if s.Status().State != Syncing || c.files[id+".md"] == nil {
 			t.Fatal(s.Status(), c.files)
 		}
 		c.carry()
-		after(s, 30 * time.Second)
+		after(s, 30*time.Second)
 		if s.Status().State != Synced {
 			t.Fatal(s.Status())
 		}
@@ -91,7 +91,7 @@ func TestLoop(t *testing.T) {
 			t.Error("written while off", s.Status())
 		}
 		s.SetOn(true)
-		after(s, 5 * time.Second)
+		after(s, 5*time.Second)
 		if string(c.files[id+".md"].data) != "<1><2><3>" {
 			t.Error("not written once on again")
 		}
@@ -104,7 +104,7 @@ func TestLoopTurnedOffWhileAsking(t *testing.T) {
 		w.some(1)
 		c.ask = make(chan error)
 		s.SetOn(true)
-		after(s, 5 * time.Second)
+		after(s, 5*time.Second)
 		s.SetOn(false)
 		c.ask <- nil
 		after(s, time.Minute)
@@ -119,7 +119,7 @@ func TestLoopProblems(t *testing.T) {
 		_, c, s, _ := running(t)
 		c.err = ErrNoPermission
 		s.SetOn(true)
-		after(s, 5 * time.Second)
+		after(s, 5*time.Second)
 		if s.Status().State != NoPermission {
 			t.Error(s.Status())
 		}
@@ -142,12 +142,12 @@ func TestLoopProblems(t *testing.T) {
 		if s.Status().State != Syncing {
 			t.Error(s.Status())
 		}
-		after(s, 10 * time.Second)
+		after(s, 10*time.Second)
 		if s.Status().State != Failed {
 			t.Error(s.Status())
 		}
 		c.err = nil
-		after(s, 2 * time.Minute)
+		after(s, 2*time.Minute)
 		if s.Status().State != Synced {
 			t.Error(s.Status())
 		}
@@ -159,7 +159,7 @@ func TestLoopMissing(t *testing.T) {
 		w, c, s, _ := running(t)
 		ids := w.some(5)
 		s.SetOn(true)
-		after(s, 5 * time.Second)
+		after(s, 5*time.Second)
 		for c.carry() {
 		}
 		after(s, time.Minute)
@@ -167,7 +167,7 @@ func TestLoopMissing(t *testing.T) {
 		for c.carry() {
 		}
 		s.poke()
-		after(s, 2 * time.Minute)
+		after(s, 2*time.Minute)
 		if want := (Status{State: Missing, Notes: 5}); s.Status() != want {
 			t.Fatal(s.Status())
 		}

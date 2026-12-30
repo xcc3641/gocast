@@ -56,6 +56,7 @@ func (n *notesWindow) view() {
 		n.kitted(n.topBar)
 		ui.Show(n.of(func() bool { return n.find.open && n.cur != nil }), func() { n.kitted(n.findBar) })
 		ui.Show(n.of(func() bool { return n.cur != nil && n.cur.failed }), func() { n.kitted(n.banner) })
+		ui.Show(n.of(n.stopBanner), func() { n.kitted(n.syncBanner) })
 		dyn(&n.model, func() notesArea {
 			switch {
 			case n.cur == nil:
@@ -83,11 +84,15 @@ func (n *notesWindow) view() {
 				}))
 			})
 		})
+		ui.Show(n.of(n.keptShows), func() { n.kitted(n.keptCapsule) })
 		// The notice gone, the page takes the pointer where it was as a box
 		// moves (backdrop): this one, empty.
 		ui.Box().Style(s.Position(s.Absolute), s.Top(0), s.Left(0), s.Width(0), s.Height(n.of(func() float32 {
 			if n.notice != nil {
 				return 1
+			}
+			if n.keptShows() {
+				return 2
 			}
 			return 0
 		}))).AccessHidden(true)
@@ -157,6 +162,11 @@ func (n *notesWindow) settle(w float32) {
 		n.say = ""
 		n.ctx.Announce(say)
 	}
+	if n.shown && n.stopBanner() && !n.stop.said {
+		n.stop.said = true
+		n.ctx.Announce(locales.SyncBanner())
+	}
+	n.sayKept()
 	if again {
 		n.redraw()
 	}
@@ -272,6 +282,7 @@ func (n *notesWindow) topBar(k tokens) {
 			noteButton(k, "ellipsis", locales.NotesActionsTip, acting).Label(locales.FooterActions).
 				HasPopup(ui.PopupMenu).Expanded(acting).OnClick(func() { n.command(ui.KeyK, ui.Cmd) })
 		})
+		ui.Show(n.of(func() bool { return n.stop.stopped && n.stop.closed }), func() { n.stopIcon(k) })
 		ui.Show(n.of(func() bool { return n.scrolled }), func() {
 			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(0), s.Height(1), s.Background(k.hairline)).AccessHidden(true).PassThrough(true)
 		})

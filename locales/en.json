@@ -3044,7 +3044,7 @@
   "@notesEmptyTitle": {
     "description": "Notes: the title of the empty state, once the last note is deleted (copy.md 16.3)."
   },
-  "notesEmptyBody": "Jot something down. It’s saved automatically on this Mac.",
+  "notesEmptyBody": "Jot something down. It’s saved automatically.",
   "@notesEmptyBody": {
     "description": "Notes: the empty state's line (copy.md 16.3)."
   },
@@ -3223,6 +3223,158 @@
       "modified": {
         "type": "String",
         "example": "Today 14:05"
+      }
+    }
+  },
+  "pageNotes": "Notes",
+  "@pageNotes": {
+    "description": "Settings: the sidebar item and the header of the Notes page (copy.md 25.1)."
+  },
+  "syncSwitch": "Sync notes with iCloud",
+  "@syncSwitch": {
+    "description": "Settings › Notes: the switch, off by default (copy.md 25.1)."
+  },
+  "syncHint": "Your notes go in the “Gocast” folder in your iCloud Drive. Turn this on for each Mac you want to sync. Only notes are synced. If you turn it off, your notes stay both on this Mac and in iCloud.",
+  "@syncHint": {
+    "description": "Settings › Notes: the text under syncSwitch, there whether it is on or off (copy.md 25.1)."
+  },
+  "syncAsking": "Allow Gocast to access iCloud Drive in the window that appears.",
+  "@syncAsking": {
+    "description": "Settings › Notes: the status under the switch while the system asks for permission (copy.md 25.2)."
+  },
+  "syncSyncing": "Syncing…",
+  "@syncSyncing": {
+    "description": "Settings › Notes: the status while notes are read, sent or fetched (copy.md 25.2)."
+  },
+  "syncSynced": "Synced",
+  "@syncSynced": {
+    "description": "Settings › Notes: the status once every note is the same on both sides and sent (copy.md 25.2)."
+  },
+  "syncOffline": "You’re offline. Syncing will continue when you reconnect.",
+  "@syncOffline": {
+    "description": "Settings › Notes: the status with no network (copy.md 25.2)."
+  },
+  "syncNoPermission": "Gocast can’t access iCloud Drive, so notes aren’t syncing. Allow it in System Settings › Privacy & Security › Files & Folders.",
+  "@syncNoPermission": {
+    "description": "Settings › Notes: the status once the user said no to the system, with clipOpenSettings as its button (copy.md 25.2)."
+  },
+  "syncNoDrive": "iCloud Drive is off on this Mac, so syncing is paused. Sign in to your Apple Account, then turn on iCloud Drive.",
+  "@syncNoDrive": {
+    "description": "Settings › Notes: the status while iCloud Drive is off or no one is signed in, with clipOpenSettings as its button (copy.md 25.2)."
+  },
+  "syncFull": "Your iCloud storage is full, so new changes can’t be uploaded.",
+  "@syncFull": {
+    "description": "Settings › Notes: the status with no room left in iCloud, with clipOpenSettings as its button (copy.md 25.2)."
+  },
+  "syncMissing": "{n, plural, one {# note is missing from iCloud, so syncing is paused. It’s still on this Mac.} other {# notes are missing from iCloud, so syncing is paused. They’re still on this Mac.}}",
+  "@syncMissing": {
+    "description": "Settings › Notes: the status while many notes, or the folder, are gone from iCloud, with syncPutBack and syncTrashToo as its buttons (copy.md 25.2).",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "syncPutBack": "Put Back in iCloud",
+  "@syncPutBack": {
+    "description": "Settings › Notes: the first button beside syncMissing: writes the missing notes back to iCloud (copy.md 25.2)."
+  },
+  "syncTrashToo": "Move to Trash Too",
+  "@syncTrashToo": {
+    "description": "Settings › Notes: the second button beside syncMissing: moves the missing notes to the Trash here too (copy.md 25.2)."
+  },
+  "syncTrashed": "{n, plural, one {Moved # note to the Trash} other {Moved # notes to the Trash}}",
+  "@syncTrashed": {
+    "description": "Settings › Notes: the status for 4 seconds after syncTrashToo (copy.md 25.2).",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "syncFailed": "Couldn’t sync. Gocast will try again later. The notes on this Mac are safe.",
+  "@syncFailed": {
+    "description": "Settings › Notes: the status when syncing failed for any other reason, with notesTryAgain as its button (copy.md 25.2)."
+  },
+  "syncBanner": "Notes aren’t syncing. What you write is saved on this Mac.",
+  "@syncBanner": {
+    "description": "Notes: the banner under the top bar once syncing stopped and only the user can make it go on (copy.md 25.3)."
+  },
+  "syncSeeWhy": "See Why",
+  "@syncSeeWhy": {
+    "description": "Notes: the button of syncBanner, which opens Settings › Notes (copy.md 25.3)."
+  },
+  "syncStoppedTip": "Notes aren’t syncing",
+  "@syncStoppedTip": {
+    "description": "Notes: the tooltip and label of the small icon in the top bar while syncing is stopped, the banner dismissed (copy.md 25.3)."
+  },
+  "syncKeptBoth": "“{title}” was edited on two devices. Both copies were kept.",
+  "@syncKeptBoth": {
+    "description": "Notes: the capsule at the bottom left after a note was edited on two devices, with syncOpenOther (copy.md 25.4).",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Weekly meeting"
+      }
+    }
+  },
+  "syncOpenOther": "Open Other Copy",
+  "@syncOpenOther": {
+    "description": "Notes: the button of syncKeptBoth, which shows the other of the two copies, and back (copy.md 25.4)."
+  },
+  "syncKeptSeveral": "{n} notes were edited on two devices. Both copies of each were kept.",
+  "@syncKeptSeveral": {
+    "description": "Notes: syncKeptBoth for several notes at once, two or more, with notesBrowse as its button (copy.md 25.4).",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "syncDeletedElsewhere": "“{title}” was deleted on another device and moved to the Trash",
+  "@syncDeletedElsewhere": {
+    "description": "Notes: the notice at the bottom left, for 4 seconds, when the note showing was deleted on another device (copy.md 25.4).",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Weekly meeting"
+      }
+    }
+  },
+  "syncOtherCopy": "Other copy · {modified}",
+  "@syncOtherCopy": {
+    "description": "Browse Notes: the small text of a row that is the other copy of a note edited on two devices (copy.md 25.4).",
+    "placeholders": {
+      "modified": {
+        "type": "String",
+        "example": "Yesterday at 21:10"
+      }
+    }
+  },
+  "syncRowLabelCopy": "{title}, other copy, {modified}",
+  "@syncRowLabelCopy": {
+    "description": "Browse Notes: a row of syncOtherCopy as assistive technology reads it (copy.md 25.6).",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Weekly meeting"
+      },
+      "modified": {
+        "type": "String",
+        "example": "Yesterday at 21:10"
+      }
+    }
+  },
+  "syncOtherSpoken": "{title}, other copy",
+  "@syncOtherSpoken": {
+    "description": "Notes: read out as syncOpenOther shows the other copy (design.md 11.14).",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Weekly meeting"
       }
     }
   },
@@ -3469,6 +3621,48 @@
   "awakeScreenOffNote": "The screen turns off as usual, but your Mac stays awake, so downloads and terminal commands keep going. Closing the lid, choosing Sleep from the Apple menu or a very low battery will still put it to sleep.",
   "@awakeScreenOffNote": {
     "description": "Settings › General: the text under awakeScreenOff (copy.md 18.4)."
+  },
+  "cliTitle": "gocast Terminal Command",
+  "@cliTitle": {
+    "description": "Settings › General: the row that installs the gocast command (copy.md 26.5)."
+  },
+  "cliHint": "Write and find notes and control Keep Awake from any terminal. Scripts and AI assistants can use it too.",
+  "@cliHint": {
+    "description": "Settings › General: the text under cliTitle while the command is not installed (copy.md 26.5)."
+  },
+  "cliInstall": "Install",
+  "@cliInstall": {
+    "description": "Settings › General: the button of cliTitle that installs the command (copy.md 26.5)."
+  },
+  "cliInstalled": "Installed. Open a new terminal window and type gocast help.",
+  "@cliInstalled": {
+    "description": "Settings › General: the text under cliTitle once the command is installed (copy.md 26.5)."
+  },
+  "cliRemove": "Remove",
+  "@cliRemove": {
+    "description": "Settings › General: the button of cliTitle that removes the command (copy.md 26.5)."
+  },
+  "cliHomebrew": "Installed with Homebrew. Type gocast help to see how it works.",
+  "@cliHomebrew": {
+    "description": "Settings › General: the text under cliTitle when Homebrew installed the command; there is no button (copy.md 26.5)."
+  },
+  "cliOther": "This Mac already has another gocast command at {path}. Move it, then click Install.",
+  "@cliOther": {
+    "description": "Settings › General: the warning under cliTitle when another gocast command is in the way (copy.md 26.5).",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "/usr/local/bin/gocast"
+      }
+    }
+  },
+  "cliInstallFailed": "Couldn’t install it. Try again.",
+  "@cliInstallFailed": {
+    "description": "Settings › General: the warning under cliTitle after installing failed (copy.md 26.5)."
+  },
+  "cliRemoveFailed": "Couldn’t remove it. Try again.",
+  "@cliRemoveFailed": {
+    "description": "Settings › General: the warning under cliTitle after removing failed (copy.md 26.5)."
   },
   "awakeTrayLabel": "Gocast, keeping awake",
   "@awakeTrayLabel": {

@@ -1,0 +1,109 @@
+package app
+
+// The notes window's word that the sync stopped and only the user can make
+// it go on (design.md 11.14, copy.md 25.3): a banner under the top bar,
+// once per stop, then a small icon at the left of the top bar for as long
+// as it is stopped.
+
+import (
+	"github.com/egoist/mygo/plugins/sfsymbols"
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	"gocast/internal/notesync"
+	"gocast/locales"
+)
+
+// The cloud's square in the banner and the top bar, for it to be as large
+// as the symbol at 16 and 14 is in design.md 11.14's pictures: it is wide,
+// and drawn to fit in its square, so smaller than the others at one size.
+const (
+	stopBannerCloud = 22
+	stopIconCloud   = 19
+)
+
+// stopCloseGap is the gap from the banner's button to its ×.
+const stopCloseGap = 6
+
+// noteStop is whether the sync is stopped, and of this stop: how it stood,
+// the banner closed, and read out.
+type noteStop struct {
+	stopped      bool
+	why          notesync.State
+	closed, said bool
+}
+
+// syncStands follows how the sync stands, as it is shown. While it is at
+// work it is not known yet if it goes on: neither the banner nor the icon
+// shows, but the same stop after it is not a new one.
+func (n *notesWindow) syncStands(st notesync.State) {
+	if n == nil {
+		return
+	}
+	was := n.stop
+	switch {
+	case st.NeedsUser():
+		if !was.stopped && was.why != st {
+			n.stop = noteStop{}
+		}
+		n.stop.stopped, n.stop.why = true, st
+	case busyState(st):
+		n.stop.stopped = false
+	default:
+		n.stop = noteStop{}
+	}
+	if n.stop != was {
+		n.redraw()
+	}
+}
+
+// stopBanner reports whether the banner shows: that of a note not saved
+// goes first.
+func (n *notesWindow) stopBanner() bool {
+	return n.stop.stopped && !n.stop.closed && (n.cur == nil || !n.cur.failed)
+}
+
+// closeStop closes the banner, the icon in its place.
+func (n *notesWindow) closeStop() {
+	n.stop.closed = true
+	n.redraw()
+}
+
+// seeWhy opens Settings › Notes, which says why.
+func (n *notesWindow) seeWhy() {
+	n.closeStop()
+	n.g.openSettings(pageNotes)
+}
+
+// syncBanner draws the banner: the place and the look of a note not
+// saved's (banner), in the warning color, its button not the main one's.
+func (n *notesWindow) syncBanner(k tokens) {
+	ui.Row().Style(s.Margin(4, 8, 0, 8), s.Radius(12), s.Background(k.keycap), s.Padding(10, 8, 10, 14), s.Align(s.Center), s.NoShrink(true)).
+		Role(ui.RoleGroup).Label(locales.SyncBanner).Children(func() {
+		sfsymbols.Symbol("exclamationmark.icloud").Size(stopBannerCloud).Color(k.warning)
+		ui.Text(locales.SyncBanner).Style(s.FontSize(13), s.TextColor(k.text), s.Grow(1), s.Shrink(1), s.Margin(0, 16, 0, 10))
+		clipButton(k, locales.SyncSeeWhy(), false, n.seeWhy).Style(s.NoShrink(true))
+		closeButton(k, func() {
+			n.closeStop()
+			n.backToText()
+		}).Style(s.Margin(0, 0, 0, stopCloseGap))
+	})
+}
+
+// stopIcon draws the icon at the left of the top bar, which opens Settings
+// › Notes.
+func (n *notesWindow) stopIcon(k tokens) {
+	ui.Box().Style(s.Position(s.Absolute), s.Left(10), s.Top((notesBarHeight-noteButtonSize)/2), s.Width(noteButtonSize), s.Height(noteButtonSize), s.Radius(noteButtonSize/2),
+		s.Align(s.Center), s.Justify(s.Center), s.Pressed(s.Background(k.selection))).
+		Role(ui.RoleButton).Label(locales.SyncStoppedTip).Tooltip(locales.SyncStoppedTip).OnClick(n.seeWhy).
+		Children(func() { sfsymbols.Symbol("exclamationmark.icloud").Size(stopIconCloud).Color(k.warning) })
+}
+
+// closeButton is the × of a banner or a capsule that stays till it is
+// closed: 10, in 24 to click (design.md 11.14), as the new version pill's.
+func closeButton(k tokens, act func()) ui.Element {
+	return ui.Box().Style(s.Width(pillDismissSize), s.Height(pillDismissSize), s.Radius(pillDismissSize/2), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+		s.Pressed(s.Background(k.selection))).
+		Role(ui.RoleButton).Label(locales.Dismiss).Tooltip(locales.Dismiss).OnClick(act).
+		Children(func() { sfsymbols.Symbol("xmark").Size(10).Weight(sfsymbols.Semibold).Color(k.textOnGlass) })
+}
