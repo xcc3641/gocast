@@ -77,7 +77,7 @@ def feed():
     run("sudo", "security", "authorizationdb", "write", "com.apple.trust-settings.admin", "allow")
     r = run("sudo", "security", "add-trusted-cert", "-d", "-r", "trustRoot", "-k", "/Library/Keychains/System.keychain", "/tmp/c.pem"); say("trust:", r.returncode, r.stderr.strip())
     subprocess.run("echo '127.0.0.1 github.com' | sudo tee -a /etc/hosts >/dev/null; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; sudo sysctl -w net.inet.ip.portrange.first=49152 >/dev/null", shell=True)
-    h = http.server.ThreadingHTTPServer(("", 8443), Feed); c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain("/tmp/c.pem", "/tmp/k.pem"); h.socket = c.wrap_socket(h.socket, server_side=True)
+    h = http.server.ThreadingHTTPServer(("127.0.0.1", 8443), Feed); c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain("/tmp/c.pem", "/tmp/k.pem"); h.socket = c.wrap_socket(h.socket, server_side=True)
     threading.Thread(target=h.serve_forever, daemon=True).start()
     r = subprocess.run("echo 'rdr pass on lo0 inet proto tcp from any to 127.0.0.1 port 443 -> 127.0.0.1 port 8443' | sudo pfctl -ef -", shell=True, capture_output=True, text=True); say("443 to here:", r.returncode)
     r = run("curl", "-sS", "-o", "/dev/null", "-w", "%{http_code}", "https://github.com/xcc3641/gocast/releases/latest/download/update-darwin-arm64.json"); say("feed:", r.stdout, r.stderr.strip())

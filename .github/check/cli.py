@@ -81,7 +81,7 @@ def B():
     crashes("B")
 def keys(s): return subprocess.Popen(["osascript", "-e", 'tell application "System Events"\n%s\nend tell' % s], stderr=subprocess.PIPE, text=True)
 def C():
-    wipe(); settings(BASE); n = ident(cmd("note", "C note")); r = cmd("note", "open", n); say("   open:", tell(r)); time.sleep(4); check("C the note's window is in front", ui("front") == "Gocast", ui("front")); shot("C-0-open")
+    wipe(); settings(BASE); n = ident(cmd("note", "C note")); time.sleep(8); r = cmd("note", "open", n); say("   open:", tell(r)); time.sleep(4); check("C the note's text has the keyboard", "AXTextArea" in ui("focus", "Gocast"), ui("focus", "Gocast")); shot("C-0-open")
     keys('key code 125 using command down\nkeystroke " typed-first"').wait(); time.sleep(.6); shot("C-1-before")
     k = keys('keystroke " typed-unsaved"'); k.wait(); f = notes()[n]; r = cmd("note", "append", n, "the appended line"); f2 = notes()[n]; time.sleep(.3); shot("C-2-after")
     say("   the file as the command began:", repr(f), "; right after:", repr(f2)); check("C the text wasn't saved yet as the line came", "typed-unsaved" not in f); check("C appended", r.rc == 0, tell(r)); check("C typed text kept, line there", f2 == "C note typed-first typed-unsaved\nthe appended line", repr(f2)); say("   the window:", ui("tree", "Gocast")[:3000])
