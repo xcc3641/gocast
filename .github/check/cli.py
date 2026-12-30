@@ -76,7 +76,7 @@ def B():
         def user(): o.append(run("open", "-a", "Gocast"))
         with Watch() as w:
             a, b = (threading.Timer(max(0, -at), lambda: o.append(cmd("note", tok))), threading.Timer(max(0, at), user)); a.start(); b.start(); a.join(); b.join(); time.sleep(4)
-        r = [x for x in o if isinstance(x, R)][0]; u = [x for x in o if not isinstance(x, R)][0]
+        r = [x for x in o if isinstance(x, Result)][0]; u = [x for x in o if not isinstance(x, Result)][0]
         check("B the user opens it %+.1f s: note saved" % at, r.rc == 0 and count(tok) == 1, tell(r)); check("   one process", len(procs()) == 1, procs()); check("   the panel shows for the user", bool(w.wins), (u.returncode, u.stderr, w.wins, w.front))
     crashes("B")
 def keys(s): return subprocess.Popen(["osascript", "-e", 'tell application "System Events"\n%s\nend tell' % s], stderr=subprocess.PIPE, text=True)
@@ -298,12 +298,26 @@ def opened_once(dmg, name, rounds=24):
     say("   %s: longest per round:" % name, slow); say("   %s: %d of %d rounds with a window or a failure:" % (name, len(bad), rounds), bad); return bad
 def R(): opened_once("old/old042.dmg", "before the fix"); check("R after the fix: no window in any round", not opened_once(DMG, "after the fix")); crashes("R")
 def S(): check("S after the fix: no window in any round", not opened_once(DMG, "after the fix")); opened_once("old/old042.dmg", "before the fix"); crashes("S")
+def Y():
+    """Typing right after Gocast opened, again and again, with what the page and Gocast say of the focus; without the fix tried and with it."""
+    run("ditto", "-x", "-k", "old/dbg.zip", "/Applications"); run("xattr", "-cr", APP); logf = os.path.expanduser("~/Library/Logs/Gocast/gocast.log")
+    for fix in (False, True, False, True):
+        open("/tmp/gocast-fix", "w").close() if fix else (os.path.exists("/tmp/gocast-fix") and os.remove("/tmp/gocast-fix")); bad = 0
+        for i in range(10):
+            wipe(); settings(BASE); n = ident(cmd("note", "Y note")); textedit(); quit_(); open(logf, "w").close()
+            if i % 2: cmd("note", "list")
+            if i % 4 == 3: time.sleep(random.random())
+            cmd("note", "open", n); time.sleep(2.5 if i % 3 else .8); f = ui("focus", "Gocast"); key('keystroke "typed;"'); time.sleep(1.2); g = notes().get(n, ""); ok = g.count("typed;") == 1; bad += not ok
+            say("Y fix=%s %d %s" % (fix, i, "ok" if ok else "NOT TYPED"), repr(g), f)
+            if not ok or i < 2 or fix: say("\n".join("      " + l.split("DBG ", 1)[0][11:27] + l.split("DBG ", 1)[1] for l in open(logf).read().splitlines() if "DBG " in l))
+        say("Y fix=%s: %d of 10 not typed" % (fix, bad))
+        if fix: check("Y with the fix each is typed", not bad, bad)
 if __name__ == "__main__":
     say("macOS", mac, sys.argv[1])
     for p in sys.argv[1]:
         say("=== " + p)
         try:
-            if p not in "AGHZRS" and not os.path.exists(APP): install(DMG)
+            if p not in "AGHZRSY" and not os.path.exists(APP): install(DMG)
             globals()[p]()
         except Exception: shot("error-" + p); check(p + " ran to the end", False, traceback.format_exc())
     say("FAILED: %s" % fails if fails else "ALL OK"); sys.exit(bool(fails))
