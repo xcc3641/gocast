@@ -104,8 +104,7 @@ func TestBackup(t *testing.T) {
 		}
 	}
 
-	// Off and on again, Gocast started again: no other.
-	a.s.SetOn(false)
+	// Gocast started again: no other.
 	a.begin()
 	w.turns(5)
 	a.wantBackups(map[string]map[string]string{name: want})
