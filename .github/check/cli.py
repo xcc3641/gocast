@@ -281,7 +281,7 @@ def Z():
         quit_(); run("open", APP); check("Z opens again", bool(wait(procs, 20))); time.sleep(3); stop(); crashes("Z")
         # A later version with the command: the link works again, or Settings puts it right.
         kept = DATA + ".kept"; shutil.rmtree(kept, ignore_errors=True); run("ditto", DATA, kept); shutil.move(APP, "/tmp/back.app"); install(DMG); shutil.rmtree(DATA, ignore_errors=True); shutil.move(kept, DATA); w = fresh("gocast note back-again"); check("Z with 0.4.2 back, the command works again", count("back-again") == 1, w); t = general("Z-settings-" + whose); check("   Settings: installed", row(t) == "Installed. Open", row(t)); stop(); shutil.rmtree(APP); shutil.move("/tmp/back.app", APP)
-        r = run("sh", "back/install.sh", "--uninstall", stdin=subprocess.DEVNULL); check("Z the rollback's install.sh --uninstall", r.returncode == 0 and not os.path.exists(APP), (r.stdout, r.stderr)); say("   the link is left:", os.path.lexists(LINK), "| told how:", "sudo rm" in r.stdout); check("   the notes stay", count("Z two") == 1)
+        by = "back" if whose == "root" else "next"; r = run("sh", by + "/install.sh", "--uninstall", stdin=subprocess.DEVNULL); check("Z install.sh of " + by + "/ --uninstall", r.returncode == 0 and not os.path.exists(APP), (r.stdout, r.stderr)); say("   the link is left:", os.path.lexists(LINK), "| told how:", "sudo rm" in r.stdout); check("   the notes stay", count("Z two") == 1)
 if __name__ == "__main__":
     say("macOS", mac, sys.argv[1])
     for p in sys.argv[1]:
