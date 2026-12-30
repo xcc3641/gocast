@@ -319,7 +319,7 @@ func Write(dir, id, md string, mod time.Time) (fs.FileInfo, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
-	tmp, err := tempFile(dir, []byte(md))
+	tmp, err := tempFile(dir, []byte(md), true)
 	if err != nil {
 		return nil, err
 	}
@@ -362,7 +362,7 @@ func CopyID(id string, md []byte) string {
 // md then beside it if it is not its text. It is safe to call on any
 // goroutine.
 func WriteCopy(dir, id string, md []byte, mod time.Time) (string, error) {
-	tmp, err := tempFile(dir, md)
+	tmp, err := tempFile(dir, md, true)
 	if err != nil {
 		return "", err
 	}
@@ -388,7 +388,7 @@ func WriteCopy(dir, id string, md []byte, mod time.Time) (string, error) {
 // writeFile replaces path with data through a temporary file renamed
 // over it.
 func writeFile(path string, data []byte) error {
-	name, err := tempFile(filepath.Dir(path), data)
+	name, err := tempFile(filepath.Dir(path), data, false)
 	if err != nil {
 		return err
 	}
@@ -396,8 +396,10 @@ func writeFile(path string, data []byte) error {
 	return os.Rename(name, path)
 }
 
-// tempFile writes data to a hidden file of its own in dir (0600).
-func tempFile(dir string, data []byte) (string, error) {
+// tempFile writes data to a hidden file of its own in dir (0600); sure, it
+// is on the disk before it returns: a file renamed over another before that
+// may be empty after a power cut, both texts gone.
+func tempFile(dir string, data []byte, sure bool) (string, error) {
 	tmp, err := os.CreateTemp(dir, ".tmp-*")
 	if err != nil {
 		return "", err
@@ -405,6 +407,9 @@ func tempFile(dir string, data []byte) (string, error) {
 	_, err = tmp.Write(data)
 	if err == nil {
 		err = tmp.Chmod(0o600)
+	}
+	if err == nil && sure {
+		err = tmp.Sync()
 	}
 	if cerr := tmp.Close(); err == nil {
 		err = cerr

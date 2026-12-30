@@ -994,12 +994,17 @@ func (n *notesWindow) flushOne(d *noteDoc) bool {
 }
 
 // remove moves the note id to the Trash (copy.md 16.5, no confirmation),
-// another shown if it was showing (showAfter).
+// another shown if it was showing (showAfter). What the Trash keeps is all
+// of its text: one that can't be written stays, showing, the banner saying
+// so.
 func (n *notesWindow) remove(id string) {
-	showing := n.cur != nil && n.cur.id == id
-	if showing && n.cur.dirty() {
-		n.flushOne(n.cur) // what the Trash keeps is all of it
+	if d := n.docs[id]; d != nil && d.dirty() && !n.flushOne(d) {
+		n.showNote(id)
+		n.closeCards()
+		n.say = locales.NotesSaveFailed()
+		return
 	}
+	showing := n.cur != nil && n.cur.id == id
 	list := n.store.List()
 	at := slices.IndexFunc(list, func(note *notes.Note) bool { return note.ID == id })
 	n.writeMu.Lock()
