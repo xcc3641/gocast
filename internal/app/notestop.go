@@ -13,6 +13,17 @@ import (
 	"gocast/locales"
 )
 
+// The cloud's square in the banner and the top bar, for it to be as large
+// as the symbol at 16 and 14 is in design.md 11.14's pictures: it is wide,
+// and drawn to fit in its square, so smaller than the others at one size.
+const (
+	stopBannerCloud = 22
+	stopIconCloud   = 19
+)
+
+// stopCloseGap is the gap from the banner's button to its ×.
+const stopCloseGap = 6
+
 // noteStop is whether the sync is stopped, the banner of this stop closed,
 // and read out.
 type noteStop struct{ stopped, closed, said bool }
@@ -49,10 +60,13 @@ func (n *notesWindow) seeWhy() {
 func (n *notesWindow) syncBanner(k tokens) {
 	ui.Row().Style(s.Margin(4, 8, 0, 8), s.Radius(12), s.Background(k.keycap), s.Padding(10, 8, 10, 14), s.Align(s.Center), s.NoShrink(true)).
 		Role(ui.RoleGroup).Label(locales.SyncBanner).Children(func() {
-		sfsymbols.Symbol("exclamationmark.icloud").Size(16).Color(k.warning)
+		sfsymbols.Symbol("exclamationmark.icloud").Size(stopBannerCloud).Color(k.warning)
 		ui.Text(locales.SyncBanner).Style(s.FontSize(13), s.TextColor(k.text), s.Grow(1), s.Shrink(1), s.Margin(0, 16, 0, 10))
 		clipButton(k, locales.SyncSeeWhy(), false, n.seeWhy).Style(s.NoShrink(true))
-		closeButton(k, n.closeStop).Style(s.Margin(0, 0, 0, pillDismissGap))
+		closeButton(k, func() {
+			n.closeStop()
+			n.backToText()
+		}).Style(s.Margin(0, 0, 0, stopCloseGap))
 	})
 }
 
@@ -62,7 +76,7 @@ func (n *notesWindow) stopIcon(k tokens) {
 	ui.Box().Style(s.Position(s.Absolute), s.Left(10), s.Top((notesBarHeight-noteButtonSize)/2), s.Width(noteButtonSize), s.Height(noteButtonSize), s.Radius(noteButtonSize/2),
 		s.Align(s.Center), s.Justify(s.Center), s.Pressed(s.Background(k.selection))).
 		Role(ui.RoleButton).Label(locales.SyncStoppedTip).Tooltip(locales.SyncStoppedTip).OnClick(n.seeWhy).
-		Children(func() { sfsymbols.Symbol("exclamationmark.icloud").Size(14).Color(k.warning) })
+		Children(func() { sfsymbols.Symbol("exclamationmark.icloud").Size(stopIconCloud).Color(k.warning) })
 }
 
 // closeButton is the × of a banner or a capsule that stays till it is

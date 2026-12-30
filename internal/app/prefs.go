@@ -566,8 +566,11 @@ func rowLine(k tokens, label string, desc func() rowNote, under, control func())
 			switch {
 			case n.text == "":
 			case n.warn:
-				ui.Row().Style(style.Gap(4), style.Align(style.Center)).Children(func() {
-					sfsymbols.Symbol("exclamationmark.triangle").Size(12).Color(k.warning)
+				ui.Row().Style(style.Gap(4), style.Align(style.Start)).Children(func() {
+					// In the middle of the first line, where the text wraps.
+					ui.Box().Style(style.Height(12*1.4), style.NoShrink(true), style.Justify(style.Center)).Children(func() {
+						sfsymbols.Symbol("exclamationmark.triangle").Size(12).Color(k.warning)
+					})
 					ui.Text(n.text).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.warning), style.Shrink(1))
 				})
 			default:

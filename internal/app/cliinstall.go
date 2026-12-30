@@ -97,21 +97,22 @@ func (p *prefsWindow) clickCLI() {
 	})
 }
 
-// note is the text under the row's name.
+// note is the text under the row's name: what failed, while it still
+// stands so, else how the command stands.
 func (r *cliRow) note() rowNote {
-	switch {
-	case r.installFailed:
-		return rowNote{text: locales.CliInstallFailed(), warn: true}
-	case r.removeFailed:
-		return rowNote{text: locales.CliRemoveFailed(), warn: true}
-	}
 	switch r.status.state {
 	case cliOurs:
+		if r.removeFailed {
+			return rowNote{text: locales.CliRemoveFailed(), warn: true}
+		}
 		return rowNote{text: locales.CliInstalled()}
 	case cliHomebrew:
 		return rowNote{text: locales.CliHomebrew()}
 	case cliAnother:
 		return rowNote{text: locales.CliOther(r.status.path), warn: true}
+	}
+	if r.installFailed {
+		return rowNote{text: locales.CliInstallFailed(), warn: true}
 	}
 	return rowNote{text: locales.CliHint()}
 }

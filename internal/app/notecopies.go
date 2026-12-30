@@ -127,13 +127,30 @@ func (n *notesWindow) browseKept() {
 }
 
 // deletedElsewhere says that the note titled title, which showed, was
-// deleted on another device, for a while as any notice.
+// deleted on another device, for a while as any notice: on one line, the
+// title cut for the rest to fit, where that is enough for it.
 func (n *notesWindow) deletedElsewhere(title string) {
 	if title == "" {
 		title = locales.NotesUntitled()
 	}
-	n.tell(notice{icon: "trash", text: locales.SyncDeletedElsewhere(cutText(title, 12, keptTitle))})
+	width := float32(notesWidth)
+	if n.ctx != nil {
+		width = n.ctx.Size().Peek().Width
+	}
+	room := width - 2*noteNoticeIn - 2 - 2*noticeCapsulePadL - 14 - pillTextIconGap
+	text := keptText(locales.SyncDeletedElsewhere, title, room, 1)
+	if textLines(text, 12, room) > 1 {
+		text = locales.SyncDeletedElsewhere(cutText(title, 12, keptTitle)) // cut at its end either way
+	}
+	n.tell(notice{icon: "trash", text: text})
 	n.say = locales.SyncDeletedElsewhere(title)
+}
+
+// backToText has the typing go on in the text after a click on a ×, unless
+// the find bar has it.
+func (n *notesWindow) backToText() {
+	n.focusText = n.focusText || !n.find.open
+	n.redraw()
 }
 
 // keptLook is what the capsule shows: its text, whole and as cut to fit,
@@ -150,7 +167,7 @@ func (n *notesWindow) keptLookIn(width float32) keptLook {
 		return keptLook{}
 	case 1:
 		l := keptLook{whole: locales.SyncKeptBoth(pairs[0].title), button: locales.SyncOpenOther()}
-		l.text = keptText(locales.SyncKeptBoth, pairs[0].title, keptRoom(width, l.button))
+		l.text = keptText(locales.SyncKeptBoth, pairs[0].title, keptRoom(width, l.button), keptLines)
 		return l
 	default:
 		text := locales.SyncKeptSeveral(len(pairs))
@@ -166,12 +183,12 @@ func keptRoom(width float32, button string) float32 {
 }
 
 // keptText is what say says of the note titled title, its title cut, to
-// keptTitle at most, for all of it to go in the lines there are, room
-// wide: that both copies were kept is to be seen (design.md 11.14).
-func keptText(say func(title string) string, title string, room float32) string {
+// keptTitle at most, for all of it to go in lines lines, room wide: that
+// both copies were kept is to be seen (design.md 11.14).
+func keptText(say func(title string) string, title string, room float32, lines int) string {
 	for most := float32(keptTitle); ; most -= 8 {
 		text := say(cutText(title, 12, most))
-		if most <= keptTitleLess || textLines(text, 12, room) <= keptLines {
+		if most <= keptTitleLess || textLines(text, 12, room) <= lines {
 			return text
 		}
 	}
@@ -225,7 +242,7 @@ func (n *notesWindow) keptCapsule(k tokens) {
 			})
 			closeButton(k, func() {
 				n.dropKept()
-				n.redraw()
+				n.backToText()
 			}).Style(s.Margin(0, 0, 0, pillDismissGap))
 		})
 	})
