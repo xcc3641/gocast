@@ -112,6 +112,8 @@ type noteDoc struct {
 	// being written, failed the write that failed.
 	saved, writing uint64
 	failed         bool
+	// edited is when the page last changed it.
+	edited time.Time
 	// again: edited while being written, to write again once written.
 	again bool
 	// stamp is when its file changed as last read or written: another

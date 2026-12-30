@@ -391,6 +391,9 @@ func (p *prefsWindow) sidebar(k tokens) {
 		{pageGeneral, "gearshape", locales.PageGeneral()},
 		{pageAbout, "info.circle", locales.PageAbout()},
 	}
+	if !syncShips {
+		pages = slices.DeleteFunc(pages, func(pg settingsPage) bool { return pg.id == pageNotes })
+	}
 	// Not ui.Sidebar, whose items take SVG icons rather than SF Symbols;
 	// as it, one stop of Tab, where Up and Down choose the page.
 	move := func(d int) {

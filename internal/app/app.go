@@ -406,6 +406,7 @@ func (g *gocast) ready() {
 	// for one that crashed, and put the version before back.
 	time.AfterFunc(startProven, func() { mygo.RunOnMain(mygo.Updater.ConfirmStart) })
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { g.clip.stop() })
+	g.setUpNotes(hostDir)
 	g.serveCommands()
 	// Back from System Settings, where the user may have freed ⌘Space.
 	mygo.App.OnDidBecomeActive(func() {

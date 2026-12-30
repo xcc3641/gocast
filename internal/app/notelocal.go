@@ -50,6 +50,25 @@ func (l notesLocal) Trash(id string, was []byte) (err error) {
 	return err
 }
 
+func (l notesLocal) Merge(id, to string, was []byte) (err error) {
+	l.onMain(func(done func()) {
+		l.n.mergeInto(id, to, was, func(e error) { err = e; done() })
+	})
+	return err
+}
+
+// writingFor is how long after a key the note counts as being written.
+const writingFor = 3 * time.Second
+
+func (l notesLocal) Writing(id string) (is bool) {
+	l.onMain(func(done func()) {
+		d := l.n.docs[id]
+		is = d != nil && (d.dirty() || d.writing != 0 || l.n.now().Sub(d.edited) < writingFor)
+		done()
+	})
+	return is
+}
+
 func (l notesLocal) Kept(id, other string) {
 	l.n.post(func() {
 		n := l.n
@@ -67,16 +86,25 @@ func (l notesLocal) Pins() (ids []string) {
 	return ids
 }
 
-func (l notesLocal) SetPins(ids []string) {
-	l.n.post(func() {
+func (l notesLocal) SetPins(was, ids []string) (did bool) {
+	l.onMain(func(done func()) {
+		defer done()
 		n := l.n
-		n.scan()
-		if changed, err := n.store.SetPins(ids); err != nil {
-			log.Printf("notes: %v", err)
-		} else if changed {
-			n.browse.regroup(n)
+		if !slices.Equal(n.store.PinnedIDs(), was) {
+			return
 		}
+		n.scan() // those that came just now can be pinned
+		changed, err := n.store.SetPins(ids)
+		if err != nil {
+			log.Printf("notes: %v", err)
+		}
+		if changed {
+			n.browse.regroup(n)
+			n.redraw()
+		}
+		did = err == nil && slices.Equal(n.store.PinnedIDs(), ids)
 	})
+	return did
 }
 
 // isStill is nil if the file path is still was, nil for not there, else
@@ -97,13 +125,34 @@ func isStill(path string, was []byte) error {
 // unsaved: then it stays, and done is told notesync.ErrChanged. Showing,
 // another takes its place, and the window says why (design.md 11.14).
 func (n *notesWindow) trashFor(id string, was []byte, done func(error)) {
+	n.takeAway(id, was, n.store.Delete, func(d *noteDoc, at int) {
+		title := noteTitle(d.text)
+		n.showAfter(at)
+		n.deletedElsewhere(title)
+	}, done)
+}
+
+// mergeInto removes the note id, whose text the note to has, as trashFor
+// does; showing, to takes its place, and nothing is said.
+func (n *notesWindow) mergeInto(id, to string, was []byte, done func(error)) {
+	n.takeAway(id, was, n.store.Remove, func(*noteDoc, int) {
+		n.cur = nil
+		n.showNote(to)
+	}, done)
+}
+
+// takeAway takes the note id away with remove, unless its file is no longer
+// was or the window has something of it unsaved: then done is told
+// notesync.ErrChanged. instead shows another in the place of the note d,
+// which showed and was at place at of the list.
+func (n *notesWindow) takeAway(id string, was []byte, remove func(id string) error, instead func(d *noteDoc, at int), done func(error)) {
 	trash := func() error {
 		n.writeMu.Lock()
 		defer n.writeMu.Unlock()
 		if err := isStill(n.store.Path(id), was); err != nil {
 			return err
 		}
-		return n.store.Delete(id)
+		return remove(id)
 	}
 	n.scan()
 	d := n.docs[id]
@@ -126,7 +175,6 @@ func (n *notesWindow) trashFor(id string, was []byte, done func(error)) {
 			done(notesync.ErrChanged)
 			return
 		}
-		title := noteTitle(d.text)
 		at := slices.IndexFunc(n.store.List(), func(note *notes.Note) bool { return note.ID == id })
 		if err := trash(); err != nil {
 			done(err)
@@ -144,8 +192,7 @@ func (n *notesWindow) trashFor(id string, was []byte, done func(error)) {
 		n.browse.removed(n, id)
 		if n.cur == d {
 			if n.shown {
-				n.showAfter(at)
-				n.deletedElsewhere(title)
+				instead(d, at)
 			} else {
 				n.cur = nil // the note shown last, as it opens next
 			}

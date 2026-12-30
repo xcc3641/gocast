@@ -47,6 +47,21 @@ func ICloud() Cloud {
 	return newICloud(filepath.Join(home, driveFolder), FolderName, filepath.Join(caches, cachesFolder))
 }
 
+// Folder is the folder in iCloud Drive.
+func Folder() string {
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, driveFolder, FolderName)
+}
+
+// Pretend is the folder dir as if it were in iCloud Drive, all of it sent:
+// for trying Gocast with others on one Mac.
+func Pretend(dir string) Cloud {
+	c := newICloud(filepath.Dir(dir), filepath.Base(dir), filepath.Join(filepath.Dir(dir), tmpPrefix+"writing"))
+	c.signedIn = func() bool { return true }
+	c.pretend = true
+	return c
+}
+
 // icloud is the Cloud of a folder in iCloud Drive. It keeps to its one
 // caller's goroutine, so it has no lock.
 type icloud struct {
@@ -55,6 +70,7 @@ type icloud struct {
 	tmp   string // where files are written first: the same volume, not synced
 
 	signedIn func() bool
+	pretend  bool          // Pretend: a file is sent once it is written
 	wait     time.Duration // patience
 	now      func() time.Time
 	// evicted reports whether a file's or a folder's content is in iCloud
@@ -322,6 +338,7 @@ func (c *icloud) list(sub string) ([]Item, error) {
 			sent[name] = a
 		} else {
 			ask(path, &it)
+			it.Sent = it.Sent || c.pretend
 			if it.Sent && it.Err == nil && !it.Conflicts && now.Sub(time.Unix(st.Ctimespec.Unix())) > sentSettles {
 				sent[name] = as
 			}
