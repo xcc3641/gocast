@@ -23,6 +23,13 @@ func (w *simWorld) settleDown() {
 	}
 }
 
+func do(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func (m *simMac) want(notes map[string]string) {
 	m.w.t.Helper()
 	if !maps.Equal(m.all(), notes) {
@@ -50,7 +57,7 @@ func (w *simWorld) some(n int) []string {
 	var ids []string
 	for i := range n {
 		id := fmt.Sprintf("2026-01-01-%06d", i)
-		w.macs[0].write(id, w.token())
+		w.macs[0].write(id, w.macs[0].token())
 		ids = append(ids, id)
 	}
 	return ids

@@ -130,6 +130,126 @@ func TestNotesTypedAsItChanged(t *testing.T) {
 	}
 }
 
+func TestNotesPageAnswersLate(t *testing.T) {
+	// The page takes a text and says so only after Gocast gave it up: both go
+	// on from that text, and nothing typed after is lost, whatever comes
+	// first, the answer or an edit.
+	for _, how := range []string{"read again", "deleted elsewhere", "asked twice"} {
+		for _, editFirst := range []bool{false, true} {
+			nt := notesTester(t, "one", "two")
+			nt.pageLoaded = true
+			id, want := noteID(0), "theirs"
+			var said []error
+			switch how {
+			case "deleted elsewhere":
+				want = "one"
+				nt.trashFor(id, []byte("one"), func(err error) { said = append(said, err) })
+			default:
+				writeNote(t, nt.store.Dir(), id, "theirs", notesNow.Add(time.Hour))
+				nt.rescan()
+			}
+			o := nt.last("notes.offer").(pageOffer)
+			nt.fire() // offerWait
+			if nt.cur.offer != nil || nt.text() != "one" {
+				t.Fatalf("%s: still waiting, showing %q", how, nt.text())
+			}
+			if how == "asked twice" {
+				nt.fire() // read again
+				again := nt.last("notes.offer").(pageOffer)
+				if again.Base == o.Base {
+					t.Fatal("two offers of one base")
+				}
+				nt.pageTook(again.Key, again.Base, true)
+				nt.pageTook(o.Key, o.Base, true) // sent before, come after
+				o = again
+			}
+			if !editFirst {
+				nt.pageTook(o.Key, o.Base, true)
+				if nt.text() != want {
+					t.Errorf("%s: showing %q", how, nt.text())
+				}
+			}
+			nt.pageEdited(o.Key, 1, o.Base, want+"!", true)
+			nt.pageTook(o.Key, o.Base, true)
+			nt.pageEdited(o.Key, 2, o.Base, want+"!?", true)
+			nt.fire()
+			nt.fire()
+			if got := nt.files(t)[id]; got != want+"!?" || nt.text() != got {
+				t.Errorf("%s, edit first %v: the note has %q, showing %q", how, editFirst, got, nt.text())
+			}
+			if got := nt.others(t, id); !slices.Equal(got, []string{"two"}) {
+				t.Errorf("%s, edit first %v: kept %q", how, editFirst, got)
+			}
+			if how == "deleted elsewhere" && (len(said) != 1 || !errors.Is(said[0], notesync.ErrChanged)) {
+				t.Errorf("the sync was told %v", said)
+			}
+		}
+	}
+}
+
+func TestNotesAppendAnsweredLate(t *testing.T) {
+	// A line the page takes after Gocast gave it up is there once; one that
+	// was said not to be saved goes again.
+	for _, given := range []bool{false, true} {
+		nt := notesTester(t, "one")
+		nt.pageLoaded = true
+		var said []error
+		nt.appendNote(noteID(0), "x", func(err error) { said = append(said, err) })
+		o := nt.last("notes.offer").(pageOffer)
+		if given {
+			nt.giveUp()
+		}
+		nt.run(&nt.timers) // offerWait
+		if given {
+			nt.giveUp()
+		}
+		nt.fire()
+		if given != (len(said) == 1 && said[0] != nil) {
+			t.Fatalf("given up %v: said %v", given, said)
+		}
+		nt.pageTook(o.Key, o.Base, true)
+		if last := nt.last("notes.offer").(pageOffer); last.Base != o.Base {
+			nt.pageTook(last.Key, last.Base, true)
+		}
+		nt.fire()
+		want := "one\nx"
+		if given {
+			want = "one"
+		}
+		if got := nt.files(t)[noteID(0)]; got != want || nt.text() != want || len(said) != 1 {
+			t.Errorf("given up %v: the note has %q, showing %q; said %v", given, got, nt.text(), said)
+		}
+	}
+}
+
+func TestNotesFoundEmpty(t *testing.T) {
+	// A note whose file lost its text is not deleted for having been looked
+	// at: the sync brings its text back.
+	nt := notesTester(t, "", "two")
+	nt.g.settings.SyncNotes = true
+	var deleted []string
+	nt.deleted = func(id string) { deleted = append(deleted, id) }
+	l := notesLocal{nt.notesWindow}
+	if nt.cur.id != noteID(0) || l.Writing(noteID(0)) {
+		t.Fatalf("showing %q", nt.cur.id)
+	}
+	nt.showNote(noteID(1))
+	if _, ok := nt.files(t)[noteID(0)]; !ok || len(deleted) > 0 {
+		t.Errorf("deleted: %q", deleted)
+	}
+	// One emptied here is let be while it shows, and goes as it is left.
+	nt.edit("", true)
+	nt.fire()
+	nt.now = func() time.Time { return notesNow.Add(time.Hour) }
+	if !l.Writing(noteID(1)) {
+		t.Error("the sync may fill a note just emptied")
+	}
+	nt.newNote()
+	if _, ok := nt.files(t)[noteID(1)]; ok || !slices.Equal(deleted, []string{noteID(1)}) {
+		t.Errorf("not deleted: %q", deleted)
+	}
+}
+
 func TestNotesQuitKeepsBoth(t *testing.T) {
 	// Quitting with text unsaved, the file changed elsewhere, keeps both.
 	nt := notesTester(t, "one")
@@ -276,6 +396,7 @@ func TestNotesPutFromElsewhere(t *testing.T) {
 	if err := l.Put(noteID(0), []byte("theirs"), mod, []byte("one")); err != nil {
 		t.Fatal(err)
 	}
+	nt.fire()
 	if n := nt.store.Note(noteID(0)); nt.text() != "theirs" || n == nil || !n.Modified.Equal(mod) {
 		t.Errorf("showing %q, listed %+v", nt.text(), n)
 	}

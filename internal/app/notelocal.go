@@ -38,7 +38,7 @@ func (l notesLocal) Put(id string, md []byte, mod time.Time, was []byte) error {
 	}
 	n.writeMu.Unlock()
 	if err == nil {
-		n.post(n.rescan)
+		n.post(n.putSoon)
 	}
 	return err
 }
@@ -63,7 +63,8 @@ const writingFor = 3 * time.Second
 func (l notesLocal) Writing(id string) (is bool) {
 	l.onMain(func(done func()) {
 		d := l.n.docs[id]
-		is = d != nil && (d.dirty() || d.writing != 0 || l.n.now().Sub(d.edited) < writingFor)
+		is = d != nil && (d.dirty() || d.writing != 0 || l.n.now().Sub(d.edited) < writingFor ||
+			d.text == "" && !d.edited.IsZero()) // emptied here: it goes as it is left
 		done()
 	})
 	return is
@@ -170,7 +171,12 @@ func (n *notesWindow) takeAway(id string, was []byte, remove func(id string) err
 		return
 	}
 	// The page's own text, offered again: it takes it when it has no more.
+	answered := false
 	n.offerText(d, d.text, func(taken bool) {
+		if answered {
+			return // late: the sync has gone on, and asks again
+		}
+		answered = true
 		if !taken {
 			done(notesync.ErrChanged)
 			return

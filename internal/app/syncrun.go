@@ -66,9 +66,7 @@ func (g *gocast) setUpNotes(dir string) {
 	})
 	g.noteSync = s
 	n.deleted = s.Deleted
-	if g.settings.SyncNotes {
-		s.SetOn(true)
-	}
+	s.SetOn(g.settings.SyncNotes)
 }
 
 // folderSum tells whether a folder's files changed since it last looked:

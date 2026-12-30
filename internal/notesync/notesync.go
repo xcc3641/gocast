@@ -68,6 +68,9 @@ type Item struct {
 	// Here reports whether its text is on this Mac: false, it is in
 	// iCloud alone, and reading it would wait for the network.
 	Here bool
+	// Stale: iCloud has another text of it, not on this Mac yet, which
+	// Fetch asks for. It is not Here then.
+	Stale bool
 	// Sent reports whether iCloud has it as it is here. Right after a
 	// write it may still say so of the text before.
 	Sent bool
@@ -114,6 +117,9 @@ type Cloud interface {
 	// iCloud that they are dealt with, and may be forgotten.
 	Conflicts(name string) ([]Version, error)
 	Settle(name string) error
+	// Account is whose iCloud Drive it is, nil for not known, and whether
+	// that is who it was, nil for not known either.
+	Account(was []byte) (now []byte, same bool)
 	// Online reports whether the Mac has a network.
 	Online() bool
 }

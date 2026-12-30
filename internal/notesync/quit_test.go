@@ -200,7 +200,6 @@ func TestDeletedWhileOff(t *testing.T) {
 	a.begin()
 	ids := w.some(20)
 	w.settleDown()
-	a.s.SetOn(false)
 	for _, id := range ids[:15] {
 		a.remove(id)
 		a.s.Deleted(id)

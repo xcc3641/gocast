@@ -26,7 +26,7 @@ func testCloud(t *testing.T) (c *icloud, evict func(name string)) {
 	drive := filepath.Join(dir, "drive")
 	do(t, os.Mkdir(drive, 0o755))
 	c = newICloud(drive, "Gocast", filepath.Join(dir, "caches"))
-	c.signedIn = func() bool { return true }
+	c.token = noToken
 	evicted := map[uint64]bool{}
 	c.evicted = func(st *syscall.Stat_t) bool { return evicted[st.Ino] }
 	do(t, c.Open(true))
@@ -34,13 +34,6 @@ func testCloud(t *testing.T) (c *icloud, evict func(name string)) {
 		info, err := os.Lstat(filepath.Join(c.root, name))
 		do(t, err)
 		evicted[info.Sys().(*syscall.Stat_t).Ino] = true
-	}
-}
-
-func do(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
 	}
 }
 
@@ -83,7 +76,12 @@ func TestOpen(t *testing.T) {
 	drive := filepath.Join(dir, "drive")
 	c := newICloud(drive, "Gocast", filepath.Join(dir, "caches"))
 	in := false
-	c.signedIn = func() bool { return in }
+	c.token = func() objc.ID {
+		if in {
+			return noToken()
+		}
+		return 0
+	}
 	wantErr(t, "signed out", c.Open(true), ErrNoDrive)
 	in = true
 	wantErr(t, "no iCloud Drive", c.Open(true), ErrNoDrive)
@@ -470,12 +468,89 @@ func TestConflicts(t *testing.T) {
 	is(t, c, "a.md", "here")
 }
 
+// A version that has a place and is not there yet may still come: none is
+// settled till then. One without a place is gone.
+func TestConflictNotHereYet(t *testing.T) {
+	c, _ := testCloud(t)
+	c.versions = objc.RegisterName("otherVersionsOfItemAtURL:")
+	put(t, c, "a.md", "here")
+	do(t, onThread(func() error {
+		var nserr objc.ID
+		path := fileURL(filepath.Join(c.root, "a.md"))
+		if mac.version.Send(objc.RegisterName("addVersionOfItemAtURL:withContentsOfURL:options:error:"), path, path, uint(0), &nserr) == 0 {
+			t.Skip("this disk keeps no versions: ", goError(nserr))
+		}
+		return nil
+	}))
+	is := c.textAt
+	c.textAt = func(objc.ID) string { return filepath.Join(c.root, "on its way") }
+	_, err := c.Conflicts("a.md")
+	wantErr(t, "Conflicts", err, ErrNotHere)
+	do(t, c.Settle("a.md"))
+	c.textAt = is
+	if all, err := c.Conflicts("a.md"); err != nil || len(all) != 1 {
+		t.Fatalf("%d versions, %v: settled unread", len(all), err)
+	}
+	c.textAt = func(objc.ID) string { return "" }
+	if all, err := c.Conflicts("a.md"); err != nil || len(all) != 0 {
+		t.Errorf("%d versions, %v", len(all), err)
+	}
+	do(t, c.Settle("a.md"))
+	c.textAt = is
+	if all, err := c.Conflicts("a.md"); err != nil || len(all) != 0 {
+		t.Errorf("%d versions left, %v", len(all), err)
+	}
+}
+
+// A file that iCloud has a newer text of is not here, and is neither written
+// over nor removed.
+func TestStale(t *testing.T) {
+	c, _ := testCloud(t)
+	put(t, c, "a.md", "one")
+	stale := true
+	c.stale = func(string) bool { return stale }
+	items, err := c.List("")
+	do(t, err)
+	if len(items) != 1 || items[0].Here || !items[0].Stale {
+		t.Errorf("%+v", items)
+	}
+	wantErr(t, "Write", c.Write("a.md", []byte("two"), noted, []byte("one")), ErrChanged, ErrNotHere)
+	wantErr(t, "Remove", c.Remove("a.md", []byte("one")), ErrChanged, ErrNotHere)
+	is(t, c, "a.md", "one")
+	stale = false
+	if items, err = c.List(""); err != nil || !items[0].Here {
+		t.Errorf("%+v, %v", items, err)
+	}
+	do(t, c.Remove("a.md", []byte("one")))
+}
+
+// Who is signed in is known again from what the state keeps of it.
+func TestAccount(t *testing.T) {
+	c, _ := testCloud(t)
+	as := "one"
+	c.token = func() objc.ID { return nsString(as) }
+	one, same := c.Account(nil)
+	if len(one) == 0 || !same {
+		t.Fatalf("%d bytes, %v", len(one), same)
+	}
+	if _, same = c.Account(one); !same {
+		t.Error("the same account is another")
+	}
+	if _, same = c.Account([]byte("damaged")); !same {
+		t.Error("one not known is another")
+	}
+	as = "two"
+	if _, same = c.Account(one); same {
+		t.Error("another account is the same")
+	}
+}
+
 // BenchmarkList500 lists 500 notes, asking iCloud about each, and with its
 // answers known.
 func BenchmarkList500(b *testing.B) {
 	dir := b.TempDir()
 	c := newICloud(dir, "Gocast", filepath.Join(dir, "caches"))
-	c.signedIn = func() bool { return true }
+	c.token = noToken
 	if err := c.Open(true); err != nil {
 		b.Fatal(err)
 	}
@@ -506,7 +581,7 @@ func BenchmarkList500(b *testing.B) {
 func BenchmarkWrite(b *testing.B) {
 	dir := b.TempDir()
 	c := newICloud(dir, "Gocast", filepath.Join(dir, "caches"))
-	c.signedIn = func() bool { return true }
+	c.token = noToken
 	if err := c.Open(true); err != nil {
 		b.Fatal(err)
 	}

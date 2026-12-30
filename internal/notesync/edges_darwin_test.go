@@ -5,8 +5,6 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
-
-	"howett.net/plist"
 )
 
 // onDisk is a Mac whose iCloud Drive is a folder on the disk.
@@ -68,21 +66,32 @@ func TestNameInOtherCaseOnDisk(t *testing.T) {
 	is(t, c, "note.md", "one, two")
 }
 
-// A file macOS 13 took off the Mac to save room, which nobody changed, is
-// not downloaded again.
-func TestStubNotDownloaded(t *testing.T) {
+// A note deleted here as another device's text of it is on its way stays, with
+// that text.
+func TestDeletedAsNewerComes(t *testing.T) {
 	m, c, s := onDisk(t)
-	m.write("a", "a note")
-	for range 5 {
-		m.w.now = m.w.now.Add(20 * time.Second)
-		s.run()
+	c.pretend = true
+	m.write("a", "one")
+	run := func() {
+		for range 10 {
+			m.w.now = m.w.now.Add(20 * time.Second)
+			s.run()
+		}
 	}
-	do(t, os.Remove(filepath.Join(c.root, "a.md")))
-	stub, err := plist.Marshal(map[string]any{"NSURLFileSizeKey": len("a note")}, plist.BinaryFormat)
-	do(t, err)
-	put(t, c, ".a.md.icloud", string(stub))
-	s.run()
-	if _, ok := s.fetched["a.md"]; ok {
-		t.Error("a file nobody changed is downloaded again")
+	run()
+	stale := true
+	c.stale = func(path string) bool { return stale && filepath.Base(path) == "a.md" }
+	m.remove("a")
+	s.Deleted("a")
+	run()
+	is(t, c, "a.md", "one")
+	if _, asked := s.fetched["a.md"]; !asked {
+		t.Error("not asked for")
+	}
+	stale = false
+	put(t, c, "a.md", "one, from the iPhone")
+	run()
+	if got := m.read("a"); got != "one, from the iPhone" {
+		t.Errorf("the note has %q", got)
 	}
 }

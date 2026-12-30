@@ -57,7 +57,7 @@ func Folder() string {
 // for trying Gocast with others on one Mac.
 func Pretend(dir string) Cloud {
 	c := newICloud(filepath.Dir(dir), filepath.Base(dir), filepath.Join(filepath.Dir(dir), tmpPrefix+"writing"))
-	c.signedIn = func() bool { return true }
+	c.token = noToken
 	c.pretend = true
 	return c
 }
@@ -69,13 +69,20 @@ type icloud struct {
 	root  string // Gocast's folder in it
 	tmp   string // where files are written first: the same volume, not synced
 
-	signedIn func() bool
-	pretend  bool          // Pretend: a file is sent once it is written
-	wait     time.Duration // patience
-	now      func() time.Time
+	// token is who is signed in to iCloud (ubiquityIdentityToken), 0 for no
+	// one.
+	token   func() objc.ID
+	pretend bool          // Pretend: a file is sent once it is written
+	wait    time.Duration // patience
+	now     func() time.Time
 	// evicted reports whether a file's or a folder's content is in iCloud
 	// alone.
 	evicted func(*syscall.Stat_t) bool
+	// stale reports whether iCloud has a newer text of the file at path.
+	stale func(path string) bool
+	// textAt is where the text of an NSFileVersion is, "" for nowhere any
+	// more.
+	textAt func(version objc.ID) string
 	// versions is what NSFileVersion is asked for the conflicts.
 	versions objc.SEL
 
@@ -103,8 +110,20 @@ func newICloud(drive, name, tmp string) *icloud {
 		drive: drive,
 		root:  filepath.Join(drive, name),
 		tmp:   tmp,
-		signedIn: func() bool {
-			return mac.manager.Send(selManager).Send(selToken) != 0
+		token: func() objc.ID { return mac.manager.Send(selManager).Send(selToken) },
+		stale: func(path string) bool {
+			values := fileURL(path).Send(selValues, mac.status, uintptr(0))
+			if values == 0 {
+				return false
+			}
+			v := values.Send(selFor, mac.keyStatus)
+			return v != 0 && objc.Send[bool](v, selIsEqual, mac.downloaded)
+		},
+		textAt: func(version objc.ID) string {
+			if url := version.Send(selURL); url != 0 {
+				return goString(url.Send(selPath))
+			}
+			return ""
 		},
 		wait: patience,
 		now:  time.Now,
@@ -116,6 +135,26 @@ func newICloud(drive, name, tmp string) *icloud {
 		sent:     map[string]map[string]sentAs{},
 		told:     map[string][]objc.ID{},
 	}
+}
+
+// noToken is a token for a folder that is not in iCloud Drive.
+func noToken() objc.ID { return nsString("no one") }
+
+func (c *icloud) signedIn() bool { return c.token() != 0 }
+
+func (c *icloud) Account(was []byte) (now []byte, same bool) {
+	same = true
+	err := onThread(func() error {
+		token := c.token()
+		now = archived(token)
+		// Apple has the token compared by isEqual:, not by what it is as
+		// data. One that can't be read any more says nothing.
+		if old := unarchived(was); old != 0 && token != 0 {
+			same = objc.Send[bool](old, selIsEqual, token)
+		}
+		return nil
+	})
+	return now, same || err != nil
 }
 
 func (c *icloud) Open(create bool) error {
@@ -342,7 +381,9 @@ func (c *icloud) list(sub string) ([]Item, error) {
 		} else {
 			ask(path, &it)
 			it.Sent = it.Sent || c.pretend
-			if it.Sent && it.Err == nil && !it.Conflicts && now.Sub(time.Unix(st.Ctimespec.Unix())) > sentSettles {
+			it.Stale = c.stale(path)
+			it.Here = !it.Stale
+			if it.Sent && it.Here && it.Err == nil && !it.Conflicts && now.Sub(time.Unix(st.Ctimespec.Unix())) > sentSettles {
 				sent[name] = as
 			}
 		}
@@ -440,6 +481,10 @@ func (c *icloud) still(path string, was []byte) error {
 		return err
 	case was == nil || !bytes.Equal(data, was):
 		return ErrChanged
+	case c.stale(path):
+		// iCloud has another text already, which this would do away with.
+		_ = c.download(path)
+		return fmt.Errorf("%w: %w", ErrChanged, ErrNotHere)
 	}
 	return nil
 }
@@ -618,7 +663,7 @@ func (c *icloud) Fetch(name string) error {
 		if err != nil {
 			return c.problem(err)
 		}
-		if f.here {
+		if f.here && !c.stale(path) {
 			return nil
 		}
 		return c.problem(c.download(path))
@@ -649,26 +694,20 @@ func (c *icloud) Conflicts(name string) (all []Version, err error) {
 			if err != nil {
 				return
 			}
-			var at string
-			if url := v.Send(selURL); url != 0 {
-				at = goString(url.Send(selPath))
-			}
-			data, _, rerr := []byte(nil), time.Time{}, fs.ErrNotExist
-			if at != "" {
-				data, _, rerr = c.read(at)
-			}
-			switch rerr = notHere(rerr); {
-			case rerr == nil:
-				all = append(all, Version{Data: data, Modified: goTime(v.Send(selModified))})
-			case errors.Is(rerr, fs.ErrNotExist):
-				// Its text is gone from the Mac: nothing to keep of it, and
-				// it is settled with the others.
-			default:
+			// Without a place its text is gone: nothing to keep of it, and it
+			// is settled with the others.
+			if at := c.textAt(v); at != "" {
+				data, _, rerr := c.read(at)
+				if rerr = notHere(rerr); errors.Is(rerr, fs.ErrNotExist) {
+					rerr = ErrNotHere // it has one, and may still come
+				}
 				if errors.Is(rerr, ErrNotHere) {
 					_ = c.download(at)
 				}
-				err = rerr
-				return
+				if err = rerr; err != nil {
+					return
+				}
+				all = append(all, Version{Data: data, Modified: goTime(v.Send(selModified))})
 			}
 			told = append(told, v.Send(selIdentifier).Send(selRetain))
 		})

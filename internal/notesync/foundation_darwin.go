@@ -1,6 +1,7 @@
 package notesync
 
 import (
+	"bytes"
 	"errors"
 	"math"
 	"runtime"
@@ -45,6 +46,12 @@ var (
 	selDownload = objc.RegisterName("startDownloadingUbiquitousItemAtURL:error:")
 	selValues   = objc.RegisterName("resourceValuesForKeys:error:")
 
+	selArchive   = objc.RegisterName("archivedDataWithRootObject:requiringSecureCoding:error:")
+	selUnarchive = objc.RegisterName("unarchiveTopLevelObjectWithData:error:")
+	selData      = objc.RegisterName("dataWithBytes:length:")
+	selBytes     = objc.RegisterName("bytes")
+	selLength    = objc.RegisterName("length")
+
 	selPresenter  = objc.RegisterName("initWithFilePresenter:")
 	selCoordinate = objc.RegisterName("coordinateWritingItemAtURL:options:error:byAccessor:")
 	selCancel     = objc.RegisterName("cancel")
@@ -61,11 +68,15 @@ var mac struct {
 	once sync.Once
 	err  error
 
-	pool, str, url, array, manager, coordinator, version objc.ID
+	pool, str, url, array, manager, coordinator, version, data, archiver, unarchiver objc.ID
 
 	// keys are the NSURLResourceKeys List asks for, an NSArray for as long
 	// as Gocast runs.
 	keyUploaded, keyUploadError, keyConflicts, keys objc.ID
+	// keyStatus is the key of a file's downloading status, status an NSArray
+	// of it, and downloaded the status of one that is on the Mac while
+	// iCloud has a newer one.
+	keyStatus, status, downloaded objc.ID
 
 	getPolicy func(kind, scope int32) int32
 	setPolicy func(kind, scope, policy int32) int32
@@ -89,6 +100,7 @@ func loadMac() error {
 		for name, c := range map[string]*objc.ID{
 			"NSAutoreleasePool": &mac.pool, "NSString": &mac.str, "NSURL": &mac.url, "NSArray": &mac.array,
 			"NSFileManager": &mac.manager, "NSFileCoordinator": &mac.coordinator, "NSFileVersion": &mac.version,
+			"NSData": &mac.data, "NSKeyedArchiver": &mac.archiver, "NSKeyedUnarchiver": &mac.unarchiver,
 		} {
 			if *c = objc.ID(objc.GetClass(name)); *c == 0 {
 				mac.err = errors.New("no class " + name)
@@ -98,6 +110,7 @@ func loadMac() error {
 		for name, k := range map[string]*objc.ID{
 			"NSURLUbiquitousItemIsUploadedKey": &mac.keyUploaded, "NSURLUbiquitousItemUploadingErrorKey": &mac.keyUploadError,
 			"NSURLUbiquitousItemHasUnresolvedConflictsKey": &mac.keyConflicts,
+			"NSURLUbiquitousItemDownloadingStatusKey":      &mac.keyStatus, "NSURLUbiquitousItemDownloadingStatusDownloaded": &mac.downloaded,
 		} {
 			p, err := purego.Dlsym(purego.RTLD_DEFAULT, name)
 			if err != nil {
@@ -117,6 +130,7 @@ func loadMac() error {
 		defer runtime.UnlockOSThread()
 		pool := mac.pool.Send(selNew)
 		mac.keys = mac.array.Send(selArray, &keys[0], uint(len(keys))).Send(selRetain)
+		mac.status = mac.array.Send(selArray, &mac.keyStatus, uint(1)).Send(selRetain)
 		pool.Send(selDrain)
 	})
 	return mac.err
@@ -170,6 +184,30 @@ func each(array objc.ID, fn func(objc.ID)) {
 	for i := range objc.Send[uint](array, selCount) {
 		fn(array.Send(selAt, i))
 	}
+}
+
+// archived is obj as data, nil when it can't be; unarchived the other way.
+func archived(obj objc.ID) []byte {
+	if obj == 0 {
+		return nil
+	}
+	data := mac.archiver.Send(selArchive, obj, false, uintptr(0))
+	if data == 0 {
+		return nil
+	}
+	n := objc.Send[uint](data, selLength)
+	if n == 0 {
+		return nil
+	}
+	return bytes.Clone(unsafe.Slice(objc.Send[*byte](data, selBytes), n))
+}
+
+func unarchived(data []byte) objc.ID {
+	if len(data) == 0 {
+		return 0
+	}
+	d := mac.data.Send(selData, &data[0], uint(len(data)))
+	return mac.unarchiver.Send(selUnarchive, d, uintptr(0))
 }
 
 // goTime is an NSDate's time, zero for nil.
