@@ -28,6 +28,7 @@ const (
 	pageShortcuts = "shortcuts"
 	pagePresets   = "presets"
 	pageClipboard = "clipboard"
+	pageNotes     = "notes"
 	pageGeneral   = "general"
 	pageAbout     = "about"
 )
@@ -86,6 +87,9 @@ type prefsWindow struct {
 	nameInput     ui.Element
 	confirmDelete bool // the editor asks before deleting
 
+	// Notes: 用 iCloud 同步笔记 (syncprefs.go).
+	syncNotes *ui.Signal[bool]
+
 	// General.
 	login      *ui.Signal[bool]
 	autoUpdate *ui.Signal[bool] // 自动检查更新 (design.md 4.5)
@@ -94,6 +98,7 @@ type prefsWindow struct {
 	autoRelaunch *ui.Signal[bool]
 	searchOnly   *ui.Signal[bool] // the search panel opens with its search field alone
 	calculator   *ui.Signal[bool] // the search panel calculates (design.md 2.3a)
+	cli          cliRow           // the gocast command (cliinstall.go)
 	screenOff    *ui.Signal[bool] // Keep Awake lets the screen turn off (design.md 2.10)
 	termLook     *ui.Signal[int]  // the floating terminal's look chosen: its index in settings.TerminalLooks
 	fontSize     *ui.Signal[float64]
@@ -145,7 +150,8 @@ func makePrefs(g *gocast) *prefsWindow {
 		g: g, page: pageShortcuts,
 		editing: ui.NewSignal(false), draftName: ui.NewSignal(""), draftCommand: ui.NewSignal(""),
 		envText: ui.NewSignal(""), envOpen: ui.NewSignal(false), makeDefault: ui.NewSignal(false),
-		login: ui.NewSignal(false), autoUpdate: ui.NewSignal(false), autoRelaunch: ui.NewSignal(false), searchOnly: ui.NewSignal(false),
+		syncNotes: ui.NewSignal(false),
+		login:     ui.NewSignal(false), autoUpdate: ui.NewSignal(false), autoRelaunch: ui.NewSignal(false), searchOnly: ui.NewSignal(false),
 		calculator: ui.NewSignal(false), screenOff: ui.NewSignal(false), termLook: ui.NewSignal(0),
 		fontSize: ui.NewSignal(0.0), termPos: ui.NewSignal(""), termWidth: ui.NewSignal(0.0),
 		termHeight: ui.NewSignal(0.0), hideBlur: ui.NewSignal(false), termBackend: ui.NewSignal(""),
@@ -172,6 +178,8 @@ func newPrefsWindow(g *gocast) *prefsWindow {
 		p.checkDefaultFolder()
 		p.checkRex()
 		p.checkHerdr()
+		p.g.checkSync() // the sync too, as after System Settings
+		p.checkCLI()
 		p.changed()
 	})
 	p.win.OnClose(func(e *mygo.CloseEvent) {
@@ -200,6 +208,7 @@ func (p *prefsWindow) show(page string) {
 	if p.page == pageShortcuts {
 		p.enterShortcuts()
 	}
+	p.syncNotes.Set(p.g.settings.SyncNotes)
 	p.login.Set(mygo.App.OpenAtLogin())
 	p.autoUpdate.Set(p.g.settings.AutoUpdates())
 	p.autoRelaunch.Set(p.g.settings.AutoRelaunches())
@@ -215,6 +224,7 @@ func (p *prefsWindow) show(page string) {
 	p.checkDefaultFolder()
 	p.checkRex()
 	p.checkHerdr()
+	p.enterGeneral()
 	p.loadClipboard()
 	if !p.win.IsVisible() {
 		p.win.Center()
@@ -272,6 +282,8 @@ func (p *prefsWindow) view() {
 									p.presetsPage(k)
 								case pageClipboard:
 									p.clipboardPage(k)
+								case pageNotes:
+									p.notesPage(k)
 								case pageGeneral:
 									p.generalPage(k)
 								default:
@@ -317,6 +329,8 @@ func pageName(page string) string {
 		return locales.PagePresets()
 	case pageClipboard:
 		return locales.PageClipboard()
+	case pageNotes:
+		return locales.PageNotes()
 	case pageGeneral:
 		return locales.PageGeneral()
 	case pageAbout:
@@ -373,6 +387,7 @@ func (p *prefsWindow) sidebar(k tokens) {
 		{pageShortcuts, "keyboard", locales.PageShortcuts()},
 		{pagePresets, "apple.terminal", locales.PagePresets()},
 		{pageClipboard, "doc.on.clipboard", locales.PageClipboard()},
+		{pageNotes, "note.text", locales.PageNotes()},
 		{pageGeneral, "gearshape", locales.PageGeneral()},
 		{pageAbout, "info.circle", locales.PageAbout()},
 	}
@@ -436,6 +451,7 @@ func (p *prefsWindow) goTo(page string) {
 	if page == pageGeneral {
 		p.autoUpdate.Set(p.g.settings.AutoUpdates())
 		p.autoRelaunch.Set(p.g.settings.AutoRelaunches())
+		p.enterGeneral()
 	}
 	if page == pageClipboard {
 		p.loadClipboard()
@@ -1160,6 +1176,7 @@ func (p *prefsWindow) generalPage(k tokens) {
 			})
 		})
 	})
+	p.cliGroup(k)
 	newGroup(k, func(g *group) {
 		g.row(k, locales.GeneralAppearance(), "", func() {
 			ui.Text(locales.GeneralAppearanceHint()).Style(style.FontSize(12), style.TextColor(k.textSecondary))

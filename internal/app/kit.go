@@ -443,6 +443,9 @@ func noticeOf[N noticeValue](n N) func() notice {
 	return func() notice { return v }
 }
 
+// noticeFade is how long a notice capsule fades in and out.
+const noticeFade = 150 * time.Millisecond
+
 // noticeCapsule shows a notice at the bottom left, inset from the left
 // and bottom from the bottom, at most maxWidth wide,
 // its text cut at the end if it must, which its label and tooltip say
@@ -463,7 +466,7 @@ func noticeCapsule[B, W s.LengthValue, N noticeValue](k tokens, inset float32, b
 	e := capsule(k, bottom).Style(s.Left(inset), s.MaxWidth(maxWidth), s.Padding(0, 14), s.Gap(6),
 		s.When(func() bool { return said().extra != nil }, s.Padding(0, 8, 0, 14))).Label(text).Tooltip(text)
 	if !ui.Untrack(c.Preferences).ReduceMotion {
-		e.Style(fadeInOut(150*time.Millisecond, 0))
+		e.Style(fadeInOut(noticeFade, 0))
 	}
 	e.Children(func() {
 		ui.DynamicOn(func() noticeLook { return said().look() }, func(noticeLook) {

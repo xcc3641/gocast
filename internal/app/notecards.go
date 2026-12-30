@@ -606,7 +606,12 @@ func (n *notesWindow) browseRow(k tokens, r browseRow, lr ui.ListRow) {
 	if note.Title() == "" {
 		title, titleColor = locales.NotesUntitled, k.textOnGlass
 	}
-	when := n.of(func() string { return n.noteWhen(note) })
+	when := n.of(func() string {
+		if n.store.Copy(note.ID) {
+			return locales.SyncOtherCopy(n.noteWhen(note))
+		}
+		return n.noteWhen(note)
+	})
 	// On the list's row, whose press chooses it.
 	lr.Element().OnClick(func() {
 		b.pick(lr.Index())
@@ -695,9 +700,14 @@ func (n *notesWindow) browseLabel(r browseRow) string {
 	if title == "" {
 		title = locales.NotesUntitled()
 	}
-	when := n.noteWhen(r.m.Note)
-	if r.pinned {
+	when, other := n.noteWhen(r.m.Note), n.store.Copy(r.m.Note.ID)
+	switch {
+	case r.pinned && other:
+		return locales.NotesRowLabelPinned(title, locales.SyncOtherCopy(when))
+	case r.pinned:
 		return locales.NotesRowLabelPinned(title, when)
+	case other:
+		return locales.SyncRowLabelCopy(title, when)
 	}
 	return locales.NotesRowLabel(title, when)
 }
