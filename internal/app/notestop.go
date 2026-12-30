@@ -10,6 +10,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"gocast/internal/notesync"
 	"gocast/locales"
 )
 
@@ -24,17 +25,36 @@ const (
 // stopCloseGap is the gap from the banner's button to its ×.
 const stopCloseGap = 6
 
-// noteStop is whether the sync is stopped, the banner of this stop closed,
-// and read out.
-type noteStop struct{ stopped, closed, said bool }
+// noteStop is whether the sync is stopped, and of this stop: how it stood,
+// the banner closed, and read out.
+type noteStop struct {
+	stopped      bool
+	why          notesync.State
+	closed, said bool
+}
 
-// syncStopped follows the sync, stopped for the user to act or not.
-func (n *notesWindow) syncStopped(stopped bool) {
-	if n == nil || n.stop.stopped == stopped {
+// syncStands follows how the sync stands, as it is shown. While it is at
+// work it is not known yet if it goes on: neither the banner nor the icon
+// shows, but the same stop after it is not a new one.
+func (n *notesWindow) syncStands(st notesync.State) {
+	if n == nil {
 		return
 	}
-	n.stop = noteStop{stopped: stopped}
-	n.redraw()
+	was := n.stop
+	switch {
+	case st.NeedsUser():
+		if !was.stopped && was.why != st {
+			n.stop = noteStop{}
+		}
+		n.stop.stopped, n.stop.why = true, st
+	case busyState(st):
+		n.stop.stopped = false
+	default:
+		n.stop = noteStop{}
+	}
+	if n.stop != was {
+		n.redraw()
+	}
 }
 
 // stopBanner reports whether the banner shows: that of a note not saved

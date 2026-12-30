@@ -100,6 +100,9 @@ func TestMain(m *testing.M) {
 	// goes to the Trash (sysTrash above; useFakeUninstall).
 	sysMole = func() (string, []uninstall.Entry) { return "", nil }
 	sysConfirmTrashApp = func(string) bool { return false }
+	// Nor of the notes' sync: its status waits on no timer (useFakeSync).
+	sysSyncNow = func() time.Time { return notesNow }
+	sysSyncAfter = func(time.Duration, func()) func() { return func() {} }
 	sysNotesBackground = func(_ *notesWindow, work func() func()) { work()() }
 	sysAppQuit = func() {} // no test quits the test binary's app
 	sysNotesKey = func(*notesWindow) bool { return false }

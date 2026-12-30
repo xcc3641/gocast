@@ -1,0 +1,183 @@
+package app
+
+import (
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"gocast/locales"
+)
+
+// capsuleShows reports whether the capsule says text.
+func (nt *notesTest) capsuleShows(text string) bool {
+	nt.tt.Advance(time.Second) // faded in, or out
+	nt.frame()
+	_, ok := nt.tt.AccessNamed(text)
+	return ok
+}
+
+func TestNotesKeptBoth(t *testing.T) {
+	// Its button goes back and forth between the two copies, the capsule
+	// the same all along, and what shows is read out (design.md 11.14).
+	nt := notesTester(t, "Plan\nhere\n", "Plan\nthere\n")
+	nt.tt.UseScreenReader()
+	said := locales.SyncKeptBoth("Plan")
+	nt.keptBoth(noteID(0), noteID(1))
+	if !nt.capsuleShows(said) || nt.curID() != noteID(0) {
+		t.Fatalf("showing %s: %q", nt.curID(), nt.tt.Texts())
+	}
+	if got := nt.tt.Announcements(); !slices.Equal(got, []string{said}) {
+		t.Errorf("said %q", got)
+	}
+	for _, want := range []string{noteID(1), noteID(0)} {
+		click(t, nt.tt, locales.SyncOpenOther())
+		if nt.curID() != want || !nt.capsuleShows(said) {
+			t.Errorf("showing %s, want %s: %q", nt.curID(), want, nt.tt.Texts())
+		}
+		if got := nt.tt.Announcements(); !slices.Equal(got, []string{locales.SyncOtherSpoken("Plan")}) {
+			t.Errorf("said %q", got)
+		}
+	}
+}
+
+func TestNotesKeptBothEnds(t *testing.T) {
+	// The capsule stays until it is closed, another note is shown, or the
+	// window is hidden, and does not come back (design.md 11.14).
+	inLocale(t, "en")
+	said := locales.SyncKeptBoth("Plan")
+	for _, c := range []struct {
+		name string
+		end  func(nt *notesTest)
+	}{
+		{"closed", func(nt *notesTest) { click(t, nt.tt, locales.Dismiss()) }},
+		{"another note", func(nt *notesTest) { nt.showNote(noteID(2)) }},
+		{"hidden", func(nt *notesTest) { nt.hide(); nt.open(notesShow) }},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			nt := notesTester(t, "Plan\nhere\n", "Plan\nthere\n", "other\n")
+			nt.keptBoth(noteID(0), noteID(1))
+			nt.fire() // no timer ends it
+			if !nt.capsuleShows(said) {
+				t.Fatalf("not shown: %q", nt.tt.Texts())
+			}
+			c.end(nt)
+			if nt.capsuleShows(said) {
+				t.Error("still shows")
+			}
+			nt.showNote(noteID(0))
+			if nt.capsuleShows(said) {
+				t.Error("came back")
+			}
+		})
+	}
+}
+
+func TestNotesKeptBothWaits(t *testing.T) {
+	// The capsule waits for the window to show, and for another notice to
+	// fade (design.md 11.14).
+	nt := notesTester(t, "Plan\nhere\n", "Plan\nthere\n")
+	said := locales.SyncKeptBoth("Plan")
+	nt.hide()
+	nt.tt.UseScreenReader()
+	nt.keptBoth(noteID(0), noteID(1))
+	if nt.capsuleShows(said) || len(nt.tt.Announcements()) != 0 {
+		t.Error("shown or said in a hidden window")
+	}
+	nt.open(notesShow)
+	if !nt.capsuleShows(said) {
+		t.Fatalf("not as it opened: %q", nt.tt.Texts())
+	}
+	nt.key(ui.Cmd|ui.Shift, ui.KeyP)
+	if nt.capsuleShows(said) || !nt.tt.HasText(locales.NotesPinned()) {
+		t.Errorf("not the other notice: %q", nt.tt.Texts())
+	}
+	nt.fire()
+	if !nt.capsuleShows(said) {
+		t.Errorf("not back: %q", nt.tt.Texts())
+	}
+}
+
+func TestNotesKeptSeveral(t *testing.T) {
+	// Several notes are said in one capsule, whose button opens Browse
+	// Notes and is done with it (design.md 11.14).
+	nt := notesTester(t, "Plan\n", "Plan\nthere\n", "List\n", "List\nthere\n")
+	nt.keptBoth(noteID(0), noteID(1))
+	nt.keptBoth(noteID(2), noteID(3))
+	nt.keptBoth(noteID(2), noteID(3)) // the same note again counts once
+	said := locales.SyncKeptSeveral(2)
+	if !nt.capsuleShows(said) {
+		t.Fatalf("not shown: %q", nt.tt.Texts())
+	}
+	nt.browseKept()
+	if !nt.browse.open || nt.capsuleShows(said) {
+		t.Errorf("browse %v: %q", nt.browse.open, nt.tt.Texts())
+	}
+}
+
+func TestNotesKeptBothDeleted(t *testing.T) {
+	// Deleting a copy, whichever shows, ends the capsule: only Moved to
+	// Trash is said (design.md 11.14).
+	for _, other := range []bool{false, true} {
+		useFakeTrash(t)
+		nt := notesTester(t, "Plan\nhere\n", "Plan\nthere\n")
+		nt.keptBoth(noteID(0), noteID(1))
+		nt.frame()
+		if other {
+			nt.openOther()
+			nt.frame()
+		}
+		nt.key(ui.Ctrl, ui.KeyX)
+		if !nt.tt.HasText(locales.NotesTrashed()) {
+			t.Errorf("other %v: %q", other, nt.tt.Texts())
+		}
+		nt.fire()
+		if nt.capsuleShows(locales.SyncKeptBoth("Plan")) {
+			t.Errorf("other %v: the capsule came back", other)
+		}
+	}
+}
+
+func TestNotesKeptBothLongTitle(t *testing.T) {
+	// A long title is cut, not that both copies were kept, in the smallest
+	// window's three lines (design.md 11.14).
+	for _, c := range []struct{ locale, title string }{
+		{"en", "Notes from the quarterly planning meeting with the whole team"},
+		{"zh-Hans", "和整个团队一起开的季度计划会议的全部笔记和后续安排"},
+	} {
+		inLocale(t, c.locale)
+		room := keptRoom(notesMinWidth, locales.SyncOpenOther())
+		text := keptText(locales.SyncKeptBoth, c.title, room, keptLines)
+		_, end, _ := strings.Cut(locales.SyncKeptBoth("|"), "|")
+		if !strings.HasSuffix(text, "…"+end) || textLines(text, 12, room) > keptLines {
+			t.Errorf("%s: %q in %d lines", c.locale, text, textLines(text, 12, room))
+		}
+	}
+}
+
+func TestNotesBrowseOtherCopy(t *testing.T) {
+	// Browse Notes marks the other copy, to tell two notes of one title
+	// apart, until it is edited (design.md 11.6).
+	nt := notesTester(t, "Plan\nhere\n", "Plan\nthere\n")
+	if err := nt.store.SetCopy(noteID(1), noteID(0)); err != nil {
+		t.Fatal(err)
+	}
+	mark, _, _ := strings.Cut(locales.SyncOtherCopy("|"), "|")
+	marked := func() bool {
+		nt.key(ui.Cmd, ui.KeyP)
+		defer nt.key(0, ui.KeyEscape)
+		return slices.ContainsFunc(nt.tt.Texts(), func(s string) bool { return strings.HasPrefix(s, mark) })
+	}
+	if !marked() {
+		t.Errorf("not marked: %q", nt.tt.Texts())
+	}
+	nt.showNote(noteID(1))
+	nt.frame()
+	nt.typ("more")
+	nt.fire()
+	if marked() {
+		t.Error("marked still, edited")
+	}
+}

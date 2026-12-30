@@ -60,7 +60,7 @@ func (g *gocast) syncChanged() {
 		})
 	}
 	g.prefsChanged()
-	g.notes.syncStopped(st.State.NeedsUser())
+	g.notes.syncStands(st.State)
 }
 
 // checkSync has the sync look again now: Settings came to the front.
