@@ -3310,9 +3310,9 @@
   "@syncStoppedTip": {
     "description": "Notes: the tooltip and label of the small icon in the top bar while syncing is stopped, the banner dismissed (copy.md 25.3)."
   },
-  "syncKeptBoth": "“{title}” was edited on two devices. Both copies were kept.",
+  "syncKeptBoth": "“{title}” was also edited elsewhere. Both copies were kept.",
   "@syncKeptBoth": {
-    "description": "Notes: the capsule at the bottom left after a note was edited on two devices, with syncOpenOther (copy.md 25.4).",
+    "description": "Notes: the capsule at the bottom left after a note was edited elsewhere too, on another device or in another app, with syncOpenOther (copy.md 25.4).",
     "placeholders": {
       "title": {
         "type": "String",
@@ -3324,7 +3324,7 @@
   "@syncOpenOther": {
     "description": "Notes: the button of syncKeptBoth, which shows the other of the two copies, and back (copy.md 25.4)."
   },
-  "syncKeptSeveral": "{n} notes were edited on two devices. Both copies of each were kept.",
+  "syncKeptSeveral": "{n} notes were also edited elsewhere. Both copies of each were kept.",
   "@syncKeptSeveral": {
     "description": "Notes: syncKeptBoth for several notes at once, two or more, with notesBrowse as its button (copy.md 25.4).",
     "placeholders": {

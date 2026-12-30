@@ -11,8 +11,12 @@ English.
 ## [0.4.2] - 2026-12-30
 
 - 新增终端命令 gocast：在任何终端里记笔记、找笔记、开关保持唤醒，例如 `gocast note "买牛奶"`、`gocast awake 2h`，脚本和 AI 助手也能用。`gocast help` 列出所有命令。它不能删除或覆盖笔记，也读不到剪贴板历史。
+- 想用这个命令，先到设置 › 通用，在「终端命令 gocast」右边点「安装」，系统可能会要你输入密码。以前用 Homebrew 装的 Gocast 也要点一次。
+- 在别的应用里改了笔记文件，笔记窗口会马上显示新内容。两边都改过时，两份都会留下。
 
 - New gocast terminal command: write and find notes and control Keep Awake from any terminal, like `gocast note "Buy milk"` or `gocast awake 2h`. Scripts and AI assistants can use it too. `gocast help` lists every command. It can’t delete or overwrite notes, and it can’t read your clipboard history.
+- To use the command, go to Settings › General and click Install next to gocast Terminal Command. macOS may ask for your password. If you installed Gocast with Homebrew before this version, you need to do this once too.
+- When you change a note’s file in another app, the notes window shows the change right away. If it was edited in both places, both copies are kept.
 
 ## [0.4.1] - 2026-12-28
 

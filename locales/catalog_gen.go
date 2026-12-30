@@ -12162,20 +12162,22 @@ func (msgs Messages) SyncStoppedTip() string {
 	return Catalog.Format(msgs.locale, "syncStoppedTip", nil)
 }
 
-// SyncKeptBoth says "“{title}” was edited on two devices. Both copies were kept."
+// SyncKeptBoth says "“{title}” was also edited elsewhere. Both copies were kept."
 // in the language the app shows.
 //
-// Notes: the capsule at the bottom left after a note was edited on two
-// devices, with syncOpenOther (copy.md 25.4).
+// Notes: the capsule at the bottom left after a note was edited elsewhere
+// too, on another device or in another app, with syncOpenOther (copy.md
+// 25.4).
 func SyncKeptBoth(title string) string {
 	return Catalog.Say("syncKeptBoth", map[string]any{"title": title})
 }
 
-// SyncKeptBoth says "“{title}” was edited on two devices. Both copies were kept."
+// SyncKeptBoth says "“{title}” was also edited elsewhere. Both copies were kept."
 // in the language of msgs.
 //
-// Notes: the capsule at the bottom left after a note was edited on two
-// devices, with syncOpenOther (copy.md 25.4).
+// Notes: the capsule at the bottom left after a note was edited elsewhere
+// too, on another device or in another app, with syncOpenOther (copy.md
+// 25.4).
 func (msgs Messages) SyncKeptBoth(title string) string {
 	return Catalog.Format(msgs.locale, "syncKeptBoth", map[string]any{"title": title})
 }
@@ -12198,7 +12200,7 @@ func (msgs Messages) SyncOpenOther() string {
 	return Catalog.Format(msgs.locale, "syncOpenOther", nil)
 }
 
-// SyncKeptSeveral says "{n} notes were edited on two devices. Both copies of each were kept."
+// SyncKeptSeveral says "{n} notes were also edited elsewhere. Both copies of each were kept."
 // in the language the app shows.
 //
 // Notes: syncKeptBoth for several notes at once, two or more, with
@@ -12207,7 +12209,7 @@ func SyncKeptSeveral(n int) string {
 	return Catalog.Say("syncKeptSeveral", map[string]any{"n": n})
 }
 
-// SyncKeptSeveral says "{n} notes were edited on two devices. Both copies of each were kept."
+// SyncKeptSeveral says "{n} notes were also edited elsewhere. Both copies of each were kept."
 // in the language of msgs.
 //
 // Notes: syncKeptBoth for several notes at once, two or more, with
