@@ -21,9 +21,14 @@ import (
 	"gocast/internal/notes"
 )
 
-// remoteWait is how long a request may wait for the main thread and what
-// it does there, less than the command waits for its answer.
-const remoteWait = 8 * time.Second
+var (
+	// remoteWait is how long a request may wait for the main thread and
+	// what it does there, less than the command waits for its answer.
+	remoteWait = 8 * time.Second
+	// sysCommandPost runs fn on the main thread; the tests stand in for
+	// it.
+	sysCommandPost = func(g *gocast, fn func()) { g.notes.post(fn) }
+)
 
 // runCommand runs this executable, exe, as the gocast command, and
 // returns its exit code. No UI starts.
@@ -82,7 +87,7 @@ func (g *gocast) command(req cli.Request) cli.Reply {
 	)
 	var state atomic.Int32
 	got := make(chan cli.Reply, 1)
-	g.notes.post(func() {
+	sysCommandPost(g, func() {
 		if !state.CompareAndSwap(waiting, started) {
 			return
 		}
