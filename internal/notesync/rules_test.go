@@ -234,7 +234,7 @@ func TestMissing(t *testing.T) {
 	}
 }
 
-func TestFolderGone(t *testing.T) {
+func TestWholeFolderGone(t *testing.T) {
 	w := newWorld(t, 1, 2)
 	a, b := w.macs[0], w.macs[1]
 	ids := w.some(2)
@@ -418,5 +418,89 @@ func BenchmarkQuiet(b *testing.B) {
 		if st, err := w.macs[0].sync(); st.State != Synced || err != nil {
 			b.Fatal(st, err)
 		}
+	}
+}
+
+// iCloud put aside the text of this Mac for one from an iPhone, which has
+// no Gocast to keep either: this Mac does, though its text had been sent.
+func TestPutAside(t *testing.T) {
+	for _, theirsNewer := range []bool{true, false} {
+		w := newWorld(t, 1, 1)
+		a := w.macs[0]
+		id := w.some(1)[0]
+		w.settleDown()
+		mine, mod := a.read(id), w.files[id+".md"].mod
+		theirs, at := w.token(), mod.Add(time.Minute)
+		if !theirsNewer {
+			at = mod.Add(-time.Minute)
+		}
+		w.n++
+		w.files[id+".md"] = simVersion{data: []byte(theirs), mod: at, n: w.n}
+		w.aside[id+".md"] = []Version{{[]byte(mine), mod}}
+		w.settleDown()
+		a.wantKept(1)
+		if theirsNewer && a.read(id) != theirs || !theirsNewer && a.read(id) != mine {
+			t.Errorf("%v: %v", theirsNewer, a.all())
+		}
+	}
+}
+
+// Gocast quit just after it wrote a note to iCloud Drive: it knows its own
+// text again.
+func TestQuitAfterWriting(t *testing.T) {
+	w := newWorld(t, 1, 1)
+	a := w.macs[0]
+	id := w.some(1)[0]
+	w.settleDown()
+	a.edit(id)
+	for n := 1; a.files[id+".md"].dirty == false; n++ {
+		a.crashIn = n
+		a.sync()
+	}
+	a.crashIn = 0
+	a.edit(id)
+	w.settleDown()
+	a.wantKept(0)
+}
+
+// A note back from the Trash is one like any other: gone from iCloud with
+// many, it is not taken for deleted.
+func TestBackThenMissing(t *testing.T) {
+	w := newWorld(t, 1, 2)
+	a, b := w.macs[0], w.macs[1]
+	ids := w.some(4)
+	w.settleDown()
+	for _, id := range ids {
+		text := a.read(id)
+		a.remove(id)
+		a.s.Deleted(id)
+		if !w.rest() {
+			t.Fatal("no rest")
+		}
+		b.write(id, text)
+		w.settleDown()
+	}
+	w.lose(ids)
+	for a.carry() || b.carry() {
+	}
+	a.sync()
+	b.sync()
+	w.now = w.now.Add(time.Minute)
+	a.wantStatus(Status{State: Missing, Notes: 4})
+	b.wantStatus(Status{State: Missing, Notes: 4})
+}
+
+// What was pinned or unpinned last counts, with a clock that is behind.
+func TestPinsWithClockBehind(t *testing.T) {
+	w := newWorld(t, 1, 2)
+	a, b := w.macs[0], w.macs[1]
+	b.drift = -time.Hour
+	ids := w.some(3)
+	a.pinned = slices.Clone(ids)
+	w.settleDown()
+	b.pinned = []string{ids[2], ids[0]}
+	w.settleDown()
+	if want := []string{ids[2], ids[0]}; !slices.Equal(a.pinned, want) {
+		t.Errorf("%v, want %v", a.pinned, want)
 	}
 }

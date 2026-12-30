@@ -540,6 +540,10 @@ func (p *pass) trash(id string, l *side) error {
 	if err != nil {
 		return err
 	}
+	if _, _, err := p.s.cloud.Read(id + notes.Ext); !errors.Is(err, fs.ErrNotExist) {
+		p.busy = true // there after all, or no one can tell
+		return nil
+	}
 	if err := p.s.local.Trash(l.id(), was); err != nil {
 		return err
 	}

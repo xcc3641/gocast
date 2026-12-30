@@ -16,9 +16,10 @@ import (
 )
 
 const (
-	// slowAfter is how long something takes before it is said: a pass that
-	// only looks, or a system that answers at once, is not.
-	slowAfter = time.Second
+	// lookEvery is how long until the next look at what is under way, more
+	// as it lasts, up to lookLate.
+	lookEvery = time.Second
+	lookLate  = 15 * time.Second
 	// failedAfter is how many passes in a row go wrong before it is said.
 	failedAfter = 3
 	// settle is how long changes are waited for to end before a pass, and
@@ -57,6 +58,7 @@ type Sync struct {
 	todo    todo     // about the notes missing
 	soon    bool     // not to wait for changes to end
 	started bool
+	over    bool // quit, in tests
 	wake    chan struct{}
 
 	// Of the goroutine that makes the passes alone.
@@ -156,6 +158,14 @@ func (s *Sync) Deleted(id string) {
 	s.poke()
 }
 
+// quit ends the goroutine, for the tests: Gocast quits as it is.
+func (s *Sync) quit() {
+	s.mu.Lock()
+	s.on, s.over = false, true
+	s.mu.Unlock()
+	s.poke()
+}
+
 // poke has the goroutine look; many are one.
 func (s *Sync) poke() {
 	select {
@@ -212,7 +222,11 @@ func (s *Sync) loop() {
 		s.mu.Lock()
 		on, soon := s.on, s.soon
 		s.soon = false
+		over := s.over
 		s.mu.Unlock()
+		if over {
+			return
+		}
 		if !on {
 			timer.Stop()
 			busy, fails = time.Time{}, 0
@@ -256,22 +270,15 @@ func (s *Sync) loop() {
 		if err == nil {
 			fails = 0
 		}
-		if st.State == Syncing {
-			if busy.IsZero() {
-				busy = time.Now()
-			}
-			took := time.Since(busy)
-			if err == nil {
-				next = min(max(took/4, slowAfter), 15*time.Second)
-			}
-			// Synced a moment ago, it says otherwise only when that lasts.
-			if took >= slowAfter || s.Status().State != Synced {
-				s.set(st)
-			}
-		} else {
+		if st.State != Syncing {
 			busy = time.Time{}
-			s.set(st)
+		} else if busy.IsZero() {
+			busy = time.Now()
 		}
+		if st.State == Syncing && err == nil {
+			next = min(max(time.Since(busy)/4, lookEvery), lookLate)
+		}
+		s.set(st)
 		timer.Reset(next)
 	}
 }
@@ -282,27 +289,15 @@ func (s *Sync) pass() (Status, error) {
 	if s.st == nil {
 		s.load()
 	}
-	slow := time.AfterFunc(slowAfter, func() {
-		s.mu.Lock()
-		allowed := s.allowed
-		s.mu.Unlock()
-		if allowed {
-			s.set(Status{State: Syncing})
-		} else {
-			s.set(Status{State: Asking})
-		}
-	})
-	defer slow.Stop()
 	if !s.allowed {
-		if err := s.cloud.Open(false); err != nil && !errors.Is(err, ErrNoFolder) {
+		// The system may ask the user, however long that takes: what shows
+		// the status says so only once it does take long.
+		s.set(Status{State: Asking})
+		if err := s.cloud.Open(false); err != nil && !errors.Is(err, ErrNoFolder) && !errors.Is(err, ErrNotHere) {
 			return Status{}, err
 		}
-		s.mu.Lock()
 		s.allowed = true
-		s.mu.Unlock()
-		if s.Status().State == Asking {
-			s.set(Status{State: Syncing})
-		}
+		s.set(Status{State: Syncing})
 	}
 	s.mu.Lock()
 	t := s.todo
@@ -310,10 +305,12 @@ func (s *Sync) pass() (Status, error) {
 	s.mu.Unlock()
 	s.do(t)
 	st, err := s.run()
-	if errors.Is(err, ErrNoPermission) {
-		s.mu.Lock()
+	switch {
+	case errors.Is(err, ErrNoPermission):
 		s.allowed = false
-		s.mu.Unlock()
+	case errors.Is(err, ErrNotHere), errors.Is(err, ErrNoFolder):
+		// The folder itself is still to come, or went just now.
+		st, err = Status{State: Syncing}, nil
 	}
 	if err == nil && st.State != Missing && s.unwatch == nil && s.o.Watch != nil {
 		if s.unwatch, err = s.o.Watch(s.poke); err != nil {

@@ -64,7 +64,7 @@ type Item struct {
 	// iCloud alone, and reading it would wait for the network.
 	Here bool
 	// Sent reports whether iCloud has it as it is here. Right after a
-	// write it may still say so of the text before (Cloud.Settled).
+	// write it may still say so of the text before.
 	Sent bool
 	// Err is why it could not be sent, nil for none: ErrFull or another.
 	Err error
@@ -84,6 +84,9 @@ type Version struct {
 // long as the system asks the user for permission. They never wait for a
 // download.
 type Cloud interface {
+	// ErrNotHere from any of them but Read is the folder itself, not
+	// downloaded; ErrNoFolder the whole folder gone.
+	//
 	// Open checks that iCloud Drive is on (ErrNoDrive), that Gocast may
 	// read it (ErrNoPermission) and that the folder is there
 	// (ErrNoFolder); create makes the folder when it is not.
