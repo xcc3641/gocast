@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 // Ext is the extension of a note's file.
@@ -329,11 +331,21 @@ func Write(dir, id, md string, mod time.Time) (fs.FileInfo, error) {
 // were two.
 var copyID = regexp.MustCompile(`(-[0-9a-f]{8}(-\d+)?)+$`)
 
+// maxCopyOf is how much of a note's ID, in bytes, is in its copy's: a
+// file's name has 255 at most, and the disk may spell letters with accents
+// longer.
+const maxCopyOf = 160
+
 // CopyID is the ID of md kept as the other copy of the note id: the same
 // on every Mac that keeps it, for them not to make one each. A copy's own
-// copy is named after the first note.
+// copy is named after the first note, by its start if the name would be too
+// long for a file.
 func CopyID(id string, md []byte) string {
-	return copyID.ReplaceAllString(id, "") + "-" + Sum(md)[:8]
+	id = norm.NFC.String(copyID.ReplaceAllString(id, ""))
+	if len(id) > maxCopyOf {
+		id = strings.ToValidUTF8(id[:maxCopyOf], "")
+	}
+	return id + "-" + Sum(md)[:8]
 }
 
 // WriteCopy keeps md, modified at mod, as the other copy of the note id in
