@@ -5,12 +5,12 @@ import check as K
 from check import say, check, run, procs, hosts, ver, wait, shot, stop, install, settings, crashes, key, staged, fails, APP, DATA, BASE, mac
 CLI = APP + "/Contents/Resources/bin/gocast"; NOTES = DATA + "/Notes"; ME = getpass.getuser()
 DMG = glob.glob("next/*.dmg")[0]; ADMIN = "cliadmin"; PW = "check-Pw-4291"; MAYBE = "may not have finished"
-class R: pass
+class Result: pass
 fed = []
 def feed():
     if not fed: fed.append(1); K.feed()
 def cmd(*a, exe=CLI, timeout=60, **k):
-    r, t = R(), time.time(); r.start = t
+    r, t = Result(), time.time(); r.start = t
     try: p = subprocess.run([exe, *a], capture_output=True, text=True, timeout=timeout, **k); r.rc, r.out, r.err = p.returncode, p.stdout.strip(), p.stderr.strip()
     except OSError as e: r.rc, r.out, r.err = 127, "", "exec: %s" % e.strerror
     except subprocess.TimeoutExpired: r.rc, r.out, r.err = -9, "", "TIMED OUT"
