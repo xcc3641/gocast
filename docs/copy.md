@@ -1,4 +1,6 @@
-# Gocast 界面文案 v1.58（搜索面板 · 悬浮终端 · 笔记 · 设置）
+# Gocast 界面文案 v1.59（搜索面板 · 悬浮终端 · 笔记 · 设置）
+
+v1.59 改动：25.4「在两台设备上都改过」改成「在别处也改过」：没开同步时，在别的应用里改了笔记文件也会出这句（0.4.2 起）。
 
 v1.58 改动：26.3 加「太长」「没能输出全部内容」，删掉「还在从 iCloud 下载」；27.4 README 的安装说法改成怎么装的都通（Pluso 2990）。
 
@@ -1761,12 +1763,12 @@ herdr 没有 App 可开，Gocast 用到时自己在后台把它起起来，所�
 
 | 情况 | 中文 | English | 按钮 |
 |---|---|---|---|
-| 一篇 | “{标题}”在两台设备上都改过，两份都留下了。 | “{title}” was edited on two devices. Both copies were kept. | 打开另一份 / Open Other Copy |
-| 几篇一起 | {n} 篇笔记在两台设备上都改过，每篇都留了两份。 | {n} notes were edited on two devices. Both copies of each were kept. | 浏览笔记 / Browse Notes |
+| 一篇 | “{标题}”在别处也改过，两份都留下了。 | “{title}” was also edited elsewhere. Both copies were kept. | 打开另一份 / Open Other Copy |
+| 几篇一起 | {n} 篇笔记在别处也改过，每篇都留了两份。 | {n} notes were also edited elsewhere. Both copies of each were kept. | 浏览笔记 / Browse Notes |
 | 正在看的那篇在另一台设备上删了，窗口换到下一篇（4 秒淡出） | “{标题}”在另一台设备上删掉了，已移到废纸篓 | “{title}” was deleted on another device and moved to the Trash | |
 | 浏览列表里，另一份那行的小字前面 | 另一份 · {修改时间} | Other copy · {modified} | |
 
-- 写「两台设备」不写「两台 Mac」：在 iPhone 的“文件”里也能改。
+- 写「别处」：可能是另一台 Mac、iPhone 的“文件”，也可能是这台 Mac 上别的应用。没开同步的人也会看到，不能说「两台设备」。
 - 不改笔记里的字，标题后面也不加“2”“副本”。两份标题一样，靠列表里的「另一份」分清；用户改过或删掉其中一份以后，这三个字就去掉。
 - 「留了两份」的胶囊不自己消失，规则见 design.md 11.14。「删掉了」那条照 16.6，4 秒淡出、不加句号；没有标题的写「未命名 / Untitled」。
 
