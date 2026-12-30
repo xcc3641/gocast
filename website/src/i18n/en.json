@@ -162,6 +162,11 @@
         "p": "Theme, font and colors, same as Ghostty."
       },
       {
+        "icon": "square-terminal",
+        "t": "Works from the terminal",
+        "p": "Type gocast note \"Buy milk\" to save a note."
+      },
+      {
         "icon": "keyboard",
         "t": "A shortcut for anything",
         "p": "Apps, presets and actions, each with its own key."
@@ -286,7 +291,7 @@
     },
     {
       "h": "What stays on your Mac",
-      "text": "Your presets, settings, notes and clipboard history are files in <code>~/Library/Application Support/com.hugo.gocast/</code>, readable only by your Mac user. They are never uploaded. Clipboard history is kept as plain files, not encrypted. Gocast also keeps a record of what you open from search and which search led to it, so the things you use come first. That record is a plain file in the same folder; each search is kept for 17 days, and turning clipboard history off does not touch it. Passwords copied from password managers are never kept, and you can choose apps whose copies are never kept.\n\nNotes are Markdown files in its Notes folder. Like clipboard history, they aren’t encrypted. They aren’t synced either, and Gocast has no server of its own. A deleted note goes to the Trash and is gone for good once you empty it."
+      "text": "Your presets, settings, notes and clipboard history are files in <code>~/Library/Application Support/com.hugo.gocast/</code>, readable only by your Mac user. They are never uploaded. Clipboard history is kept as plain files, not encrypted. Gocast also keeps a record of what you open from search and which search led to it, so the things you use come first. That record is a plain file in the same folder; each search is kept for 17 days, and turning clipboard history off does not touch it. Passwords copied from password managers are never kept, and you can choose apps whose copies are never kept.\n\nNotes are Markdown files in its Notes folder. Like clipboard history, they aren’t encrypted. They aren’t synced either, and Gocast has no server of its own. A deleted note goes to the Trash and is gone for good once you empty it.\n\nThe gocast terminal command works only on this Mac and opens no network port. Scripts and AI assistants you let use it can read your notes, and what they do with them is up to those tools."
     },
     {
       "h": "When Gocast goes online",
