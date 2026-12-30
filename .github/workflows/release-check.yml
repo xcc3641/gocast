@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-15, macos-26]
-        what: [ABCDE, FJI, GH]
+        what: [ABCDE, FJI, GH, Z]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     env:
@@ -23,7 +23,9 @@ jobs:
           gh release download v0.4.1 -R xcc3641/gocast -D new
           gh release download next-test -R xcc3641/gocast -D next
           gh release download next-test2 -R xcc3641/gocast -D next2
+          gh release download next-test3 -R xcc3641/gocast -D back
           (cd new && shasum -a 256 -c SHA256SUMS)
+          (cd next && shasum -a 256 -c SHA256SUMS && cat SHA256SUMS)
           swiftc -O .github/check/windows.swift -o windows
           swiftc -O .github/check/ui.swift -o ui
       - name: Check

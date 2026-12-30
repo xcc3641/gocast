@@ -244,6 +244,17 @@ def H():
     [t.join() for t in ts]; on[0] = False; lt.join(); time.sleep(1); check("H 0.4.2 → 0.4.3 by itself while commands run", until is not None and ver_() == "0.4.3", (ver_(), procs())); settled("H", res)
     ok = sorted(r.end for _, r in res if r.rc == 0); gaps = sorted(((y - x, x - t0) for x, y in zip(ok, ok[1:])), reverse=True)[:3]; say("H the gap between two that worked: %s" % ", ".join("%.1f s (at %.0f s)" % g for g in gaps)); s = sorted(res, key=lambda x: -x[1].secs)[:5]; say("H the longest waits:", [(t, "%.1f s" % r.secs, r.rc) for t, r in s]); say("H not worked:", [(t, "%.1f" % (r.start - t0), tell(r)) for t, r in res if r.rc][:25])
     check("H it says 0.4.3", cmd("--version").out == "gocast 0.4.3", cmd("--version").out); r = cmd("note", "after 0.4.3"); check("H and works", r.rc == 0, tell(r)); check("H one Gocast", len(procs()) == 1, procs()); check("H no copies", len(notes()) == 4, list(notes().values())[:3] if len(notes()) < 9 else len(notes())); check("H no window came", not K.visible()); crashes("H")
+def Z():
+    """0.4.2 taken back: 0.4.3 with 0.4.1's code (the draft in back/), as an update."""
+    for whose in ("root", ME):
+        install(DMG); d = dict(BASE, fontSize=15, keepAwakeScreenOff=True, calculatorOff=True); settings(d); run("sudo", "rm", "-f", LINK); rootdir(); run("sudo", "chown", whose, "/usr/local/bin"); run("sudo", "ln", "-s", CLI, LINK)
+        a = ident(cmd("note", "Z one")); cmd("note", "append", a, "with a line"); cmd("note", "Z two\n\n- item"); check("Z the command works before", "Z one" in fresh("gocast note list"), fresh("gocast note list")); before = notes(); quit_(); K.SERVE = "back"; feed(); updates("Z", "0.4.2", "0.4.3"); shot("Z-updated-" + whose)
+        now = json.load(open(DATA + "/settings.json")); check("Z notes all there", notes() == before and len(before) == 2, notes()); check("Z settings kept", all(now.get(k) == v for k, v in d.items()), now); check("Z this one has no command", not os.path.lexists(CLI)); say("   the link dangles:", os.path.lexists(LINK) and not os.path.exists(LINK), "| typed:", fresh("gocast note lost; echo rc $?")); say("   Sockets left:", glob.glob(DATA + "/command.*"))
+        K.works("rolled back", "0.4.3"); key("key code 53"); run("open", APP); time.sleep(3); shot("Z-panel-" + whose); key('keystroke "Z one"'); time.sleep(2); shot("Z-search-" + whose); key("key code 53"); key("key code 53")
+        quit_(); run("open", APP); check("Z opens again", bool(wait(procs, 20))); time.sleep(3); stop(); crashes("Z")
+        # A later version with the command: the link works again, or Settings puts it right.
+        kept = DATA + ".kept"; shutil.rmtree(kept, ignore_errors=True); run("ditto", DATA, kept); shutil.move(APP, "/tmp/back.app"); install(DMG); shutil.rmtree(DATA, ignore_errors=True); shutil.move(kept, DATA); w = fresh("gocast note back-again"); check("Z with 0.4.2 back, the command works again", count("back-again") == 1, w); t = general("Z-settings-" + whose); check("   Settings: installed", row(t) == "Installed. Open", row(t)); stop(); shutil.rmtree(APP); shutil.move("/tmp/back.app", APP)
+        r = run("sh", "back/install.sh", "--uninstall", stdin=subprocess.DEVNULL); check("Z the rollback's install.sh --uninstall", r.returncode == 0 and not os.path.exists(APP), (r.stdout, r.stderr)); say("   the link is left:", os.path.lexists(LINK), "| told how:", "sudo rm" in r.stdout); check("   the notes stay", count("Z two") == 1)
 if __name__ == "__main__":
     say("macOS", mac, sys.argv[1])
     for p in sys.argv[1]:
