@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -13,18 +14,25 @@ import (
 
 // stamp tells a file from the same file changed, without reading it.
 type stamp struct {
-	Size int64 `json:"size,omitempty"`
-	Mod  int64 `json:"mod,omitempty"` // nanoseconds
+	Size    int64 `json:"size,omitempty"`
+	Mod     int64 `json:"mod,omitempty"` // nanoseconds, 0 for not known
+	Changed int64 `json:"changed,omitempty"`
 }
 
-func stampOf(size int64, mod time.Time) stamp { return stamp{size, mod.UnixNano()} }
+func stampOf(size int64, mod time.Time) stamp {
+	if mod.IsZero() {
+		return stamp{Size: size}
+	}
+	return stamp{Size: size, Mod: mod.UnixNano()}
+}
 
 func (s stamp) time() time.Time { return time.Unix(0, s.Mod) }
 
 // known is a file's text by its sum, as of a stamp.
 type known struct {
 	stamp
-	sum string
+	info fs.FileInfo
+	sum  string
 }
 
 // record is what the sync knows of a note: what tells a change here from
@@ -42,18 +50,82 @@ type record struct {
 	// Past are the texts the one here was made from, the last ones: one of
 	// them iCloud puts aside is nothing anyone would miss.
 	Past []string `json:"past,omitempty"`
+	// Seen are all the texts the note had here (brief): one of them come
+	// again, with its old time, is no change.
+	Seen []string `json:"seen,omitempty"`
+	// Gone: it went from iCloud Drive with no one saying why. What has its
+	// name there next need not be made from the text here.
+	Gone bool `json:"gone,omitempty"`
+	// Met are when other Macs deleted the note, of the deletions it came
+	// back after, and Answered those it was sent back after.
+	Met      []time.Time `json:"met,omitempty"`
+	Answered []time.Time `json:"answered,omitempty"`
+}
+
+// brief is enough of a sum to know a text a note had.
+func brief(sum string) string { return sum[:min(len(sum), 16)] }
+
+// saw notes that the note had the text sum.
+func (r *record) saw(sum string) {
+	if sum = brief(sum); sum != "" {
+		r.Seen = append(slices.DeleteFunc(r.Seen, func(v string) bool { return v == sum }), sum)
+		r.Seen = r.Seen[max(0, len(r.Seen)-seen):]
+	}
+}
+
+// knew reports whether the note had the text sum.
+func (r *record) knew(sum string) bool { return slices.Contains(r.Seen, brief(sum)) }
+
+// unsure is the record of a note whose text in iCloud Drive is not known
+// to be made from the one here, or the other way round.
+func (r *record) unsure() *record {
+	r.saw(r.Base)
+	r.saw(r.Sent)
+	return &record{Past: r.Past, Seen: r.Seen, Met: r.Met, Answered: r.Answered}
+}
+
+func (r *record) clone() *record {
+	c := *r
+	c.Past, c.Seen = slices.Clone(r.Past), slices.Clone(r.Seen)
+	return &c
+}
+
+// deletion is that the note is deleted, with what it had.
+func (r *record) deletion(at time.Time, sum string) deletion {
+	r.saw(r.Base)
+	r.saw(r.Sent)
+	return deletion{At: at, Sum: sum, Seen: slices.Clone(r.Seen)}
+}
+
+// knows reports whether the file c is as it was when its text was read.
+func (r *record) knows(c *side, now time.Time) bool {
+	switch {
+	case r.Sum == "" || r.Stamp.Size != c.Size:
+		return false
+	case c.item.Here:
+		return r.Stamp == c.stamp
+	case r.Stamp == c.stamp:
+		return true
+	case c.Mod != 0:
+		// Written just now, it may be another of the same size and second.
+		return r.Stamp.Mod == c.Mod && now.Sub(c.time()) >= lately
+	}
+	// What stands in for it now has a time of its own: it was taken off the
+	// Mac to save room, if it was here before.
+	return r.Stamp.Mod != 0
 }
 
 // sending notes that sum is written to iCloud Drive.
 func (r *record) sending(sum string) {
 	r.had(r.Base, sum)
 	r.had(r.Sent, sum)
-	r.Sent = sum
+	r.Sent, r.Gone = sum, false
 }
 
 // had notes that sum follows the text was.
 func (r *record) had(was, sum string) {
 	if was != "" && was != sum {
+		r.saw(was)
 		r.Past = append(slices.DeleteFunc(r.Past, func(v string) bool { return v == was || v == sum }), was)
 		r.Past = r.Past[max(0, len(r.Past)-past):]
 	}
@@ -61,7 +133,9 @@ func (r *record) had(was, sum string) {
 
 // took notes that the text here is what c, in iCloud, has.
 func (r *record) took(c *side) {
-	*r = record{Base: c.sum, Sum: c.sum, Stamp: c.stamp, Past: r.Past}
+	u := r.unsure()
+	*r = *u
+	r.Base, r.Sum, r.Stamp = c.sum, c.sum, c.stamp
 }
 
 // state is what the sync keeps between runs, in a file on this Mac.
@@ -84,8 +158,24 @@ type state struct {
 	Since time.Time `json:"since,omitzero"`
 	// Merged: the notes both sides had at first are put together.
 	Merged bool `json:"merged,omitempty"`
-	// Paused for notes missing from iCloud (Missing).
-	Paused bool `json:"paused,omitempty"`
+	// Merging are the notes about to give way to another of the same text.
+	Merging map[string]string `json:"merging,omitempty"`
+	// Paused for notes missing from iCloud (Missing). Asked is when the user
+	// said last what to do.
+	Paused bool      `json:"paused,omitempty"`
+	Asked  time.Time `json:"asked,omitzero"`
+	// Doubts are the notes moved to the Trash with no Mac saying it deleted
+	// them: one may say yet that it deleted another text.
+	Doubts map[string]doubt `json:"doubts,omitempty"`
+}
+
+// doubt is a note moved to the Trash, to be put back whole.
+type doubt struct {
+	ID       string      `json:"id"`
+	Text     []byte      `json:"text"`
+	Mod      int64       `json:"mod"`
+	At       time.Time   `json:"at"`
+	Answered []time.Time `json:"answered,omitempty"`
 }
 
 // device is what a Mac says of its notes, in a file of its own in iCloud
@@ -98,11 +188,18 @@ type device struct {
 	Copies map[string]copyOf `json:"copies,omitempty"`
 }
 
-// deletion is that a note was deleted, and with what text.
+// deletion is that a note was deleted, with what text, and which it had
+// before (brief): a Mac with another one keeps the note.
 type deletion struct {
-	At  time.Time `json:"at"`
-	Sum string    `json:"sum,omitempty"`
+	At   time.Time `json:"at"`
+	Sum  string    `json:"sum,omitempty"`
+	Seen []string  `json:"seen,omitempty"`
+	// Back is the text the note came back with there, "" for none yet:
+	// another Mac's need not be what others have of it.
+	Back string `json:"back,omitempty"`
 }
+
+func (d deletion) of(sum string) bool { return d.Sum == sum || slices.Contains(d.Seen, brief(sum)) }
 
 // pin is that a note was pinned, or unpinned, and when.
 type pin struct {
@@ -118,15 +215,17 @@ type copyOf struct {
 	Sum string    `json:"sum"`
 }
 
-func (d *device) make() {
-	if d.Deleted == nil {
-		d.Deleted = map[string]deletion{}
-	}
-	if d.Pins == nil {
-		d.Pins = map[string]pin{}
-	}
-	if d.Copies == nil {
-		d.Copies = map[string]copyOf{}
+// deleted reports whether the note id is deleted on the Mac, with what.
+func (d *device) deleted(id string) (deletion, bool) {
+	v, ok := d.Deleted[id]
+	return v, ok && v.Back == ""
+}
+
+// back notes that the note id is there again, with the text sum.
+func (d *device) back(id, sum string) {
+	if v, ok := d.deleted(id); ok && sum != "" {
+		v.Back = sum
+		d.Deleted[id] = v
 	}
 }
 
@@ -140,7 +239,26 @@ func (d *device) encode() ([]byte, error) {
 func parseDevice(data []byte) (device, error) {
 	var d device
 	err := json.Unmarshal(data, &d)
+	d.keys()
 	return d, err
+}
+
+// keys has all the notes by their keys: an earlier Gocast wrote their
+// names as they are.
+func (d *device) keys() {
+	d.Deleted, d.Pins, d.Copies = byKey(d.Deleted), byKey(d.Pins), byKey(d.Copies)
+	for other, v := range d.Copies {
+		v.Of = key(v.Of)
+		d.Copies[other] = v
+	}
+}
+
+func byKey[V any](m map[string]V) map[string]V {
+	all := make(map[string]V, len(m))
+	for id, v := range m {
+		all[key(id)] = v
+	}
+	return all
 }
 
 // newDevice is a name for this Mac's file in iCloud Drive.
@@ -153,30 +271,33 @@ func newDevice() string {
 func itoa(i int) string { return strconv.Itoa(i) }
 
 // loadState reads the state of the file path; damaged or not there, a new
-// one.
-func loadState(path string) *state {
-	st := &state{}
-	if data, err := os.ReadFile(path); err == nil {
-		if json.Unmarshal(data, st) != nil {
-			st = &state{}
-		}
+// one, which it says.
+func loadState(path string) (st *state, fresh bool) {
+	st = &state{}
+	data, err := os.ReadFile(path)
+	if err != nil || json.Unmarshal(data, st) != nil {
+		st, fresh = &state{}, true
 	}
 	if st.Device == "" {
 		st.Device = newDevice()
 	}
-	if st.Notes == nil {
-		st.Notes = map[string]*record{}
+	st.Notes, st.Told = byKey(st.Notes), byKey(st.Told)
+	for i, id := range st.Pinned {
+		st.Pinned[i] = key(id)
 	}
 	for id, r := range st.Notes {
 		if r == nil {
 			delete(st.Notes, id)
 		}
 	}
-	if st.Told == nil {
-		st.Told = map[string]time.Time{}
+	if st.Merging == nil {
+		st.Merging = map[string]string{}
 	}
-	st.Mine.make()
-	return st
+	if st.Doubts == nil {
+		st.Doubts = map[string]doubt{}
+	}
+	st.Mine.keys()
+	return st, fresh
 }
 
 // writeFile writes the file path whole or not at all.

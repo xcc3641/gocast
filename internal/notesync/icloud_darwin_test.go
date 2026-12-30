@@ -187,8 +187,8 @@ func TestFolderGone(t *testing.T) {
 	is(t, c, "", "-")
 }
 
-// The list has the files with their names, sizes and times, and neither
-// folders, nor files being written, nor Finder's own.
+// The list has the files with their names, sizes and times, says of a
+// folder that it is one, and has no files being written, nor Finder's own.
 func TestList(t *testing.T) {
 	c, evict := testCloud(t)
 	put(t, c, "a.md", "one")
@@ -201,6 +201,7 @@ func TestList(t *testing.T) {
 		t.Errorf("a folder not there: %v, %v", items, err)
 	}
 	put(t, c, ".gocast/b.json", "{}")
+	do(t, os.Mkdir(filepath.Join(c.root, "d.md"), 0o755))
 	// macOS 13's stand-in for a file that is only in iCloud.
 	stub, err := plist.Marshal(map[string]any{"NSURLFileSizeKey": 1234, "NSURLNameKey": "c.md"}, plist.BinaryFormat)
 	do(t, err)
@@ -210,6 +211,9 @@ func TestList(t *testing.T) {
 	do(t, err)
 	var got []string
 	for _, it := range items {
+		if it.Folder != (it.Name == "d.md") {
+			t.Errorf("%s a folder: %v", it.Name, it.Folder)
+		}
 		got = append(got, fmt.Sprint(it.Name, " ", it.Size, " here ", it.Here, " sent ", it.Sent))
 		if it.Name == "a.md" && !it.Modified.Equal(noted) {
 			t.Errorf("modified %v", it.Modified)
@@ -220,6 +224,7 @@ func TestList(t *testing.T) {
 		// Here is no iCloud, which would have a.md.
 		"a.md 3 here true sent false",
 		"c.md 1234 here false sent true",
+		"d.md 0 here false sent false",
 		"笔记.md 14 here false sent true",
 	}
 	if !slices.Equal(got, want) {

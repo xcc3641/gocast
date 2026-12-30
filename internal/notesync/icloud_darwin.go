@@ -316,21 +316,24 @@ func (c *icloud) list(sub string) ([]Item, error) {
 			return nil, c.problem(err)
 		}
 		if !f.Mode().IsRegular() {
+			if !strings.HasPrefix(name, ".") {
+				items = append(items, Item{Name: name, Folder: true})
+			}
 			continue
 		}
-		it := Item{Name: name, Size: f.Size(), Modified: f.ModTime(), Here: f.here}
+		st := f.Sys().(*syscall.Stat_t)
+		it := Item{Name: name, Size: f.Size(), Modified: f.ModTime(), Changed: st.Ctimespec.Nano(), Here: f.here}
 		if !f.here {
 			// What is only in iCloud is in iCloud.
 			it.Sent = true
 			if f.stub != "" {
-				it.Size = stubSize(f.stub)
+				it.Size, it.Modified = stubSize(f.stub), time.Time{}
 			}
 			items = append(items, it)
 			continue
 		}
 		// Asking iCloud about a file asks another process: only when the
 		// answer may be new.
-		st := f.Sys().(*syscall.Stat_t)
 		as := sentAs{st.Ino, st.Size, st.Ctimespec, now}
 		if a, ok := was[name]; ok && a.inode == as.inode && a.size == as.size && a.changed == as.changed &&
 			now.Sub(a.asked) >= 0 && now.Sub(a.asked) < sentAgain {

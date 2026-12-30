@@ -4,11 +4,14 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -26,6 +29,9 @@ const (
 	// watchLatency how long the system gathers them.
 	settle       = 200 * time.Millisecond
 	watchLatency = 300 * time.Millisecond
+	// deletedExt ends the name of the file of the notes deleted in Gocast
+	// and not taken yet, which stands by the state's.
+	deletedExt = ".deleted"
 )
 
 // Options are what a Sync works with.
@@ -64,18 +70,26 @@ type Sync struct {
 	// Of the goroutine that makes the passes alone.
 	st      *state
 	saved   []byte // the state as it is on the disk
+	fresh   bool   // there was no state: this Mac begins to sync
 	unsaved int    // notes sent since
 	create  bool   // the folder may be made anew
 	missing []string
-	seen    map[string]known     // the notes' texts here
+	seen    map[string]known     // the notes' texts here, by their files
 	fetched map[string]time.Time // downloads asked for
 	wrote   map[string]time.Time // when each was written to iCloud Drive, until it is known sent
 	sentAt  map[string]time.Time
 	absent  map[string]time.Time // since when each is gone from iCloud Drive
-	said    []byte               // this Mac's own file in iCloud Drive
-	meta    map[string]device    // the other Macs' as last read
-	allowed bool                 // the system let Gocast read iCloud Drive
-	unwatch func()
+	written map[string]time.Time // when each changed in two places was last written in the window
+	refused map[string]time.Time // since when iCloud does not take each file
+	unheard time.Time            // since when what another Mac says is to be downloaded
+	// noFolder is since when there is no folder in iCloud Drive to begin
+	// with.
+	noFolder time.Time
+	last     time.Time         // when the last pass was
+	said     []byte            // this Mac's own file in iCloud Drive
+	meta     map[string]device // the other Macs' as last read
+	allowed  bool              // the system let Gocast read iCloud Drive
+	unwatch  func()
 }
 
 type todo int
@@ -96,7 +110,7 @@ func New(o Options) *Sync {
 		wake:    make(chan struct{}, 1),
 		fetched: map[string]time.Time{}, wrote: map[string]time.Time{},
 		sentAt: map[string]time.Time{}, absent: map[string]time.Time{},
-		meta: map[string]device{},
+		written: map[string]time.Time{}, meta: map[string]device{},
 	}
 }
 
@@ -150,12 +164,34 @@ func (s *Sync) ask(t todo) {
 }
 
 // Deleted says that the note id was deleted in Gocast, not on another Mac:
-// the others follow.
+// the others follow, later if the sync is off or Gocast quits now.
 func (s *Sync) Deleted(id string) {
 	s.mu.Lock()
 	s.deleted = append(s.deleted, id)
+	if _, err := os.Stat(s.o.File); err == nil { // else it never synced
+		s.noteDeleted(os.O_APPEND, []string{id})
+	}
 	s.mu.Unlock()
 	s.poke()
+}
+
+// noteDeleted writes ids to the file of the notes deleted and not taken
+// yet, a line each. s.mu is held.
+func (s *Sync) noteDeleted(how int, ids []string) {
+	f, err := os.OpenFile(s.o.File+deletedExt, os.O_WRONLY|os.O_CREATE|how, 0o600)
+	if err == nil {
+		for _, id := range ids {
+			if err == nil {
+				_, err = fmt.Fprintf(f, "%q\n", id)
+			}
+		}
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+	}
+	if err != nil {
+		log.Printf("notes sync: %v", err)
+	}
 }
 
 // quit ends the goroutine, for the tests: Gocast quits as it is.
@@ -184,9 +220,18 @@ func (s *Sync) stopped() bool {
 func (s *Sync) takeDeleted() []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	ids := s.deleted
-	s.deleted = nil
-	return ids
+	return slices.Clone(s.deleted)
+}
+
+// tookDeleted says that the state has the first n of them.
+func (s *Sync) tookDeleted(n int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.deleted = s.deleted[n:]; len(s.deleted) > 0 {
+		s.noteDeleted(os.O_TRUNC, s.deleted)
+	} else if err := os.Remove(s.o.File + deletedExt); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		log.Printf("notes sync: %v", err)
+	}
 }
 
 // set has the status be st, unless the sync was turned off.
@@ -230,6 +275,7 @@ func (s *Sync) loop() {
 		if !on {
 			timer.Stop()
 			busy, fails = time.Time{}, 0
+			clear(s.absent) // not looked at from now on
 			if s.unwatch != nil {
 				s.unwatch()
 				s.unwatch = nil
@@ -257,12 +303,15 @@ func (s *Sync) loop() {
 		case errors.Is(err, ErrFull):
 			st, next = Status{State: Full}, time.Minute
 		case err != nil:
-			fails++
-			log.Printf("notes sync: %v", err)
-			if fails < failedAfter {
-				st, next = Status{State: Syncing}, 3*time.Second
-			} else {
-				st, next = Status{State: Failed}, time.Minute
+			if fails++; fails <= failedAfter {
+				log.Printf("notes sync: %v", err)
+			}
+			next = time.Minute
+			if st.State == Syncing {
+				next = lookLate // it is about a note, and the others go on
+			}
+			if st.State = Failed; fails < failedAfter {
+				st.State, next = Syncing, 3*time.Second
 			}
 		case st.State == Full, st.State == Missing, st.State == Offline:
 			next = 20 * time.Second
@@ -330,20 +379,31 @@ func (s *Sync) do(t todo) {
 	if t == nothing || len(s.missing) == 0 {
 		return
 	}
-	for _, id := range s.missing {
-		if t == trashToo {
-			name := id
+	for _, name := range s.missing {
+		id := key(name)
+		r := s.st.Notes[id]
+		if t == trashToo && r != nil {
 			data, err := os.ReadFile(filepath.Join(s.local.Dir(), name+notes.Ext))
+			if err == nil && notes.Sum(data) != r.Base {
+				err = ErrChanged // written since: it is not what went
+			}
 			if err == nil {
 				err = s.local.Trash(name, data)
 			}
-			if err != nil && !errors.Is(err, fs.ErrNotExist) {
-				log.Printf("notes sync: %s: %v", id, err) // it stays, and goes back
+			if err == nil {
+				delete(s.st.Notes, id)
+				continue
+			}
+			if !errors.Is(err, fs.ErrNotExist) {
+				log.Printf("notes sync: %s: %v", name, err) // it stays, and goes back
 			}
 		}
-		delete(s.st.Notes, id)
+		if r != nil {
+			s.st.Notes[id] = r.unsure()
+		}
 		delete(s.absent, id)
 	}
+	s.st.Asked = s.now()
 	s.missing = nil
 	s.create = true
 	s.st.Paused = false
@@ -356,7 +416,7 @@ func (s *Sync) readLocal(v *side) ([]byte, error) {
 	data, err := os.ReadFile(filepath.Join(s.local.Dir(), v.name))
 	if err == nil && notes.Sum(data) != v.sum {
 		err = ErrChanged
-		delete(s.seen, noteID(v.name)) // to be read again
+		delete(s.seen, v.name) // to be read again
 	}
 	return data, err
 }
@@ -376,7 +436,7 @@ func (s *Sync) readCloud(v *side) ([]byte, error) {
 	}
 	if err == nil && notes.Sum(data) != v.sum {
 		err = ErrChanged
-		if r := s.st.Notes[noteID(v.name)]; r != nil {
+		if r := s.st.Notes[key(noteID(v.name))]; r != nil {
 			r.Stamp = stamp{} // to be read again
 		}
 	}
@@ -384,14 +444,33 @@ func (s *Sync) readCloud(v *side) ([]byte, error) {
 }
 
 func (s *Sync) load() {
-	s.st = loadState(s.o.File)
-	if s.st.Since.IsZero() {
-		s.st.Since = s.now()
+	s.st, s.fresh = loadState(s.o.File)
+	for id, r := range s.st.Notes {
+		if r.Sent != "" {
+			s.wrote[id] = s.now() // it may have been just now
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.fresh {
+		_ = os.Remove(s.o.File + deletedExt) // of the state there was
+		return
+	}
+	data, err := os.ReadFile(s.o.File + deletedExt)
+	if err != nil {
+		return
+	}
+	s.deleted = nil // they are in the file too
+	for line := range strings.Lines(string(data)) {
+		if id, err := strconv.Unquote(strings.TrimSpace(line)); err == nil {
+			s.deleted = append(s.deleted, id)
+		}
 	}
 }
 
-// save writes the state, if it is another.
-func (s *Sync) save() {
+// save writes the state, if it is another, and reports whether the disk has
+// it.
+func (s *Sync) save() bool {
 	s.unsaved = 0
 	data, err := json.Marshal(s.st)
 	if err == nil && !bytes.Equal(data, s.saved) {
@@ -402,4 +481,5 @@ func (s *Sync) save() {
 	if err != nil {
 		log.Printf("notes sync: %v", err)
 	}
+	return err == nil
 }

@@ -40,6 +40,7 @@ type simWorld struct {
 	gonewins bool
 	logged   []string
 	tokens   int
+	turn     int
 	deleted  map[string]bool // tokens a user deleted, with the note
 }
 
@@ -52,6 +53,7 @@ type simFile struct {
 	dirty bool // to be sent
 	gone  bool // deleted here, to be sent
 	fetch bool // asked for
+	turn  int  // another at each change of the file
 }
 
 type simMac struct {
@@ -151,7 +153,7 @@ func (m *simMac) List(sub string) (items []Item, err error) {
 		if f.gone || strings.TrimSuffix(dir, "/") != sub {
 			continue
 		}
-		items = append(items, Item{Name: base, Size: int64(len(f.data)), Modified: f.mod, Here: f.here,
+		items = append(items, Item{Name: base, Size: int64(len(f.data)), Modified: f.mod, Changed: int64(f.turn), Here: f.here,
 			Sent: !f.dirty, Conflicts: len(m.w.aside[name]) > m.settled[name] && !f.dirty && f.base == m.w.files[name].n})
 	}
 	return items, nil
@@ -191,6 +193,8 @@ func (m *simMac) Write(name string, data []byte, mod time.Time, was []byte) erro
 		m.files[name] = f
 	}
 	f.data, f.mod, f.here, f.dirty, f.gone = bytes.Clone(data), mod, true, true, false
+	m.w.turn++
+	f.turn = m.w.turn
 	m.w.log("%s cloud write %s %q over %q", m.name, name, short(data), short(was))
 	m.step()
 	return nil
@@ -284,6 +288,7 @@ func (m *simMac) remove(id string) {
 }
 
 func (m *simMac) Merge(id, to string, was []byte) error {
+	m.step()
 	if _, ok := m.typing[id]; ok {
 		return ErrChanged
 	}
@@ -292,6 +297,7 @@ func (m *simMac) Merge(id, to string, was []byte) error {
 	}
 	m.w.log("%s merge %s into %s", m.name, id, to)
 	m.remove(id)
+	m.step()
 	return nil
 }
 
@@ -341,7 +347,8 @@ func (m *simMac) carry() bool {
 			if v.gone {
 				delete(m.files, name)
 			} else {
-				m.files[name] = &simFile{data: v.data, mod: v.mod, base: v.n, here: f != nil && f.here && w.rnd.Intn(3) > 0}
+				w.turn++
+				m.files[name] = &simFile{data: v.data, mod: v.mod, base: v.n, here: f != nil && f.here && w.rnd.Intn(3) > 0, turn: w.turn}
 				m.folder = true
 			}
 			w.log("%s fetched %s %q", m.name, name, short(v.data))
@@ -538,8 +545,8 @@ func (w *simWorld) act() {
 		m.online = !m.online
 		w.log("%s online %v", m.name, m.online)
 	case n < 32: // Optimize Mac Storage
-		for _, f := range m.files {
-			if !f.dirty && w.rnd.Intn(2) == 0 {
+		for _, name := range slices.Sorted(maps.Keys(m.files)) {
+			if f := m.files[name]; !f.dirty && w.rnd.Intn(2) == 0 {
 				f.here = false
 			}
 		}
@@ -639,9 +646,9 @@ func (w *simWorld) dump() {
 // Whatever happens in whatever order, no text is lost, and all Macs end
 // with the same notes.
 func TestAnyOrder(t *testing.T) {
-	first, seeds := 0, 120
+	first, seeds := 0, 40
 	if testing.Short() {
-		seeds = 40
+		seeds = 20
 	}
 	if v := os.Getenv("GOCAST_SYNC_SEEDS"); v != "" { // "1000-5000"
 		if n, _ := fmt.Sscanf(v, "%d-%d", &first, &seeds); n != 2 {

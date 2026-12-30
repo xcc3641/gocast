@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"errors"
+	"fmt"
 	"io/fs"
 	"log"
 	"maps"
@@ -13,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"golang.org/x/text/unicode/norm"
 
@@ -34,13 +36,35 @@ const (
 	absentFor = 20 * time.Second
 	// sendEvery is how often a note is sent while it is being written.
 	sendEvery = 5 * time.Second
+	// recordFor is how long what another Mac says is waited for, its file
+	// changed and not downloaded, before notes are taken for deleted or
+	// missing without it.
+	recordFor = 2 * time.Minute
+	// lately is how long notes gone one after the other count together.
+	lately = 10 * time.Minute
+	// firstFor is how long a Mac has just begun to sync: another one may
+	// have as well, and its notes are still to come.
+	firstFor = 2 * time.Minute
+	// writtenFor is how long after a note changed in two places was last
+	// written in the window both texts are kept: one copy, not one for each
+	// text that comes meanwhile.
+	writtenFor = 30 * time.Second
+	// refusedFor is how long iCloud must not take a file before it is said.
+	refusedFor = time.Minute
+	// doubtFor is how long a note moved to the Trash may be put back.
+	doubtFor = 30 * 24 * time.Hour
 	// fetchAgain is how long until a download is asked for again.
 	fetchAgain = 30 * time.Second
 	// keepRecords is how long a deletion is remembered.
 	keepRecords = 366 * 24 * time.Hour
 	// past is how many of the texts a note had here are remembered.
 	past = 16
+	// seen is how many of them are, to know one that comes again.
+	seen = 200
 )
+
+// errNotFile is a folder, or a link to one, with the name of a note.
+var errNotFile = errors.New("not a file")
 
 // many reports whether so many notes gone, of those synced, with no record
 // of who deleted them, is something gone wrong rather than someone tidying.
@@ -53,7 +77,8 @@ type side struct {
 	name string // its file's, as the folder has it
 	stamp
 	there bool
-	sum   string // "" when its text is not known: not downloaded
+	sum   string // "" when its text is not known: not downloaded, or err
+	err   error  // why it can't be read, here
 	item  Item   // in iCloud
 }
 
@@ -62,10 +87,12 @@ type side struct {
 func (v *side) id() string { return strings.TrimSuffix(v.name, notes.Ext) }
 
 // newer reports which of two texts of a note stays in it, the same on every
-// Mac.
+// Mac: some know a file's time by the second alone.
 func (v *side) newer(than *side) bool {
-	return cmp.Or(cmp.Compare(v.Mod, than.Mod), strings.Compare(v.sum, than.sum)) > 0
+	return cmp.Or(cmp.Compare(v.second(), than.second()), strings.Compare(v.sum, than.sum)) > 0
 }
+
+func (v *side) second() int64 { return v.time().Unix() }
 
 // pass is one reconcile: it looks at both sides once, and does what each
 // note needs. Anything that changes meanwhile is left for the next.
@@ -84,21 +111,54 @@ type pass struct {
 	away bool
 	// unmerged: a note here may be one in iCloud not downloaded.
 	unmerged bool
+	// unheard: what another Mac says now is not downloaded yet.
+	unheard bool
+	// noFolder: the notes' folder here is not there.
+	noFolder bool
+	// taken are the names in iCloud Drive of what is no file.
+	taken map[string]bool
 }
 
 // run does a pass, and says how the sync stands after it.
 func (s *Sync) run() (Status, error) {
 	p := &pass{s: s, now: s.now()}
-	err := s.cloud.Open(len(s.st.Notes) == 0 || s.create)
+	online := s.cloud.Online()
+	if !online || p.now.Sub(s.last) >= recordFor {
+		// What is waited for can't have come: no network, or the Mac slept.
+		clear(s.absent)
+		s.unheard = time.Time{}
+	}
+	s.last = p.now
+	fail := func(err error) (Status, error) {
+		clear(s.absent) // not looked at for a while
+		return Status{}, err
+	}
+	begins := len(s.st.Notes) == 0 && !s.create
+	err := s.cloud.Open(s.create)
+	if errors.Is(err, ErrNoFolder) && begins {
+		// Another Mac's may be there and not listed yet, on a Mac that just
+		// signed in: not made at once, for there not to be two.
+		if s.noFolder.IsZero() || !online {
+			s.noFolder = p.now
+		}
+		if !online {
+			return Status{State: Offline}, nil
+		}
+		if p.now.Sub(s.noFolder) < settleFor {
+			return Status{State: Syncing}, nil
+		}
+		err = s.cloud.Open(true)
+	}
 	if errors.Is(err, ErrNoFolder) {
 		// The folder, there once, is gone.
 		if err := p.readLocal(); err != nil {
-			return Status{}, err
+			return fail(err)
 		}
 		s.missing = nil
-		for id := range s.st.Notes {
-			if p.local[id] != nil {
-				s.missing = append(s.missing, id)
+		for id, r := range s.st.Notes {
+			r.Gone = true
+			if l := p.local[id]; l != nil {
+				s.missing = append(s.missing, l.id())
 			}
 		}
 		if n := len(s.missing); n > 0 {
@@ -109,25 +169,32 @@ func (s *Sync) run() (Status, error) {
 		err = s.cloud.Open(true)
 	}
 	if err != nil {
-		return Status{}, err
+		return fail(err)
 	}
-	s.create = false
+	s.create, s.noFolder = false, time.Time{}
 	if err := p.readLocal(); err != nil {
-		return Status{}, err
+		return fail(err)
 	}
 	p.takeDeleted()
 	if err := p.readCloud(); err != nil {
-		return Status{}, err
+		return fail(err)
+	}
+	if s.st.Since.IsZero() {
+		s.st.Since = p.now
 	}
 	switch n, wait := p.checkMissing(); {
 	case n > 0 && wait:
 		s.save()
+		if !online {
+			return Status{State: Offline}, nil
+		}
 		return Status{State: Syncing}, nil
 	case n > 0:
 		s.save()
 		return Status{State: Missing, Notes: n}, nil
 	}
 	p.checkLocal()
+	p.doubts()
 	p.settleConflicts()
 	p.mergeFirst()
 	ids := map[string]bool{}
@@ -145,7 +212,7 @@ func (s *Sync) run() (Status, error) {
 		}
 		p.fail(p.note(id))
 	}
-	if p.err == nil && !p.unmerged && !s.stopped() {
+	if !p.unmerged && p.now.Sub(s.st.Since) >= firstFor {
 		s.st.Merged = true
 	}
 	p.tellCopies()
@@ -153,11 +220,13 @@ func (s *Sync) run() (Status, error) {
 	p.fail(p.publish())
 	s.save()
 	switch {
+	case p.err != nil && p.busy: // the other notes go on
+		return Status{State: Syncing}, p.err
 	case p.err != nil:
 		return Status{}, p.err
 	case p.full:
 		return Status{State: Full}, nil
-	case !s.cloud.Online():
+	case !online:
 		return Status{State: Offline}, nil
 	case p.busy:
 		return Status{State: Syncing}, nil
@@ -182,8 +251,7 @@ func (p *pass) fail(err error) {
 // --- Looking ---
 
 // noteID is the ID of the note of the file name, "" for a file that is no
-// note. Names are compared composed: iCloud and the disk may spell one
-// name in two ways.
+// note, composed: iCloud and the disk may spell one name in two ways.
 func noteID(name string) string {
 	id, ok := strings.CutSuffix(name, notes.Ext)
 	if !ok || id == "" || strings.HasPrefix(id, ".") {
@@ -192,11 +260,48 @@ func noteID(name string) string {
 	return norm.NFC.String(id)
 }
 
+// key is what the sync calls the note id: the same for all names that the
+// disk takes for one, in capitals or not.
+func key(id string) string {
+	return norm.NFC.String(strings.Map(func(r rune) rune {
+		first := r
+		for o := unicode.SimpleFold(r); o != r; o = unicode.SimpleFold(o) {
+			first = min(first, o)
+		}
+		if first == r && unicode.SimpleFold(r) == r {
+			return r
+		}
+		return unicode.ToLower(first)
+	}, norm.NFD.String(id)))
+}
+
+// place puts the file v in m, by its name; a disk that tells capitals apart
+// may have two of one.
+func place(m map[string]*side, v *side) string {
+	id := key(noteID(v.name))
+	if m[id] != nil {
+		id += "/" + v.name
+	}
+	m[id] = v
+	return id
+}
+
+// name is the ID of the note id as its file spells it, here or in iCloud.
+func (p *pass) name(id string) string {
+	for _, m := range []map[string]*side{p.local, p.cloud} {
+		if v := m[id]; v != nil {
+			return norm.NFC.String(v.id())
+		}
+	}
+	return id
+}
+
 func (p *pass) readLocal() error {
 	p.local = map[string]*side{}
 	dir := p.s.local.Dir()
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
+		p.noFolder = true
 		return nil
 	}
 	if err != nil {
@@ -204,64 +309,100 @@ func (p *pass) readLocal() error {
 	}
 	seen := map[string]known{}
 	for _, e := range entries {
-		id := noteID(e.Name())
-		if id == "" || e.IsDir() {
+		if noteID(e.Name()) == "" {
 			continue
 		}
+		path := filepath.Join(dir, e.Name())
 		info, err := e.Info()
 		if err != nil {
 			continue // gone meanwhile
 		}
+		if to, err := os.Stat(path); err == nil {
+			info = to // of a link, what it leads to
+		}
 		v := &side{name: e.Name(), stamp: stampOf(info.Size(), info.ModTime()), there: true}
-		if k, ok := p.s.seen[id]; ok && k.stamp == v.stamp {
+		// One that can't be read is there all the same: never taken for gone,
+		// and left as it is.
+		if !info.Mode().IsRegular() {
+			v.err = fmt.Errorf("%s: %w", path, errNotFile)
+			place(p.local, v)
+			continue
+		}
+		if k, ok := p.s.seen[e.Name()]; ok && k.stamp == v.stamp && os.SameFile(k.info, info) {
 			v.sum = k.sum
 		} else {
-			data, err := os.ReadFile(filepath.Join(dir, e.Name()))
+			data, err := os.ReadFile(path)
 			if errors.Is(err, fs.ErrNotExist) {
 				continue
 			}
-			if err != nil {
-				return err // never taken for gone
+			if v.err = err; err == nil {
+				v.sum = notes.Sum(data)
 			}
-			v.sum = notes.Sum(data)
+			p.fail(err)
 		}
-		seen[id] = known{v.stamp, v.sum}
-		p.local[id] = v
+		if v.sum != "" {
+			seen[e.Name()] = known{v.stamp, info, v.sum}
+		}
+		place(p.local, v)
 	}
 	p.s.seen = seen
 	return nil
 }
 
+// ofAll reports whether err is about iCloud Drive or the whole folder, not
+// about one file.
+func ofAll(err error) bool {
+	return errors.Is(err, ErrNoPermission) || errors.Is(err, ErrNoDrive) || errors.Is(err, ErrNoFolder)
+}
+
 func (p *pass) readCloud() error {
-	p.cloud = map[string]*side{}
+	p.cloud, p.taken = map[string]*side{}, map[string]bool{}
 	items, err := p.s.cloud.List("")
 	if err != nil {
 		return err
 	}
+	refused := map[string]time.Time{}
 	for _, it := range items {
-		id := noteID(it.Name)
-		if id == "" {
+		if noteID(it.Name) == "" {
+			continue
+		}
+		if it.Folder {
+			p.taken[key(noteID(it.Name))] = true
 			continue
 		}
 		v := &side{name: it.Name, stamp: stampOf(it.Size, it.Modified), there: true, item: it}
-		p.cloud[id] = v
-		if r := p.s.st.Notes[id]; r != nil && r.Stamp == v.stamp {
-			v.sum = r.Sum
+		v.Changed = it.Changed
+		id := place(p.cloud, v)
+		if r := p.s.st.Notes[id]; r != nil && r.knows(v, p.now) {
+			v.sum, r.Stamp = r.Sum, v.stamp
 		} else if it.Here {
 			data, _, err := p.s.cloud.Read(it.Name)
 			switch {
 			case errors.Is(err, fs.ErrNotExist), errors.Is(err, ErrNotHere):
 				p.busy = true // changing: the next pass sees it
-			case err != nil:
+			case ofAll(err):
 				return err
+			case err != nil:
+				p.fail(err)
 			default:
 				v.sum = notes.Sum(data)
 			}
 		}
-		if errors.Is(it.Err, ErrFull) {
+		switch {
+		case errors.Is(it.Err, ErrFull):
 			p.full = true
+		case it.Err != nil:
+			at, ok := p.s.refused[it.Name]
+			if !ok {
+				at = p.now
+			}
+			refused[it.Name] = at
+			if p.now.Sub(at) >= refusedFor {
+				p.fail(fmt.Errorf("iCloud does not take %s: %v", it.Name, it.Err))
+			}
 		}
 	}
+	p.s.refused = refused
 	return p.readOthers()
 }
 
@@ -299,14 +440,18 @@ func (p *pass) sent(id string, v *side) bool {
 // Macs are to follow, however many.
 func (p *pass) takeDeleted() {
 	me := &p.s.st.Mine
-	for _, id := range p.s.takeDeleted() {
-		id = norm.NFC.String(id)
-		if p.s.st.Notes[id] != nil && p.local[id] == nil {
-			me.Deleted[id] = deletion{At: p.now}
+	ids := p.s.takeDeleted()
+	for _, id := range ids {
+		id = key(id)
+		if r := p.s.st.Notes[id]; r != nil && p.local[id] == nil {
+			me.Deleted[id] = r.deletion(p.now, cmp.Or(r.Sent, r.Base))
 		}
 	}
-	for id := range p.local {
-		delete(me.Deleted, id) // back, from the Trash or from another Mac
+	for id, l := range p.local {
+		me.back(id, l.sum) // from the Trash, or from another Mac
+	}
+	if len(ids) > 0 && p.s.save() {
+		p.s.tookDeleted(len(ids))
 	}
 }
 
@@ -319,28 +464,36 @@ func (p *pass) checkMissing() (n int, wait bool) {
 	var gone []string
 	synced := 0
 	for id, r := range st.Notes {
-		if p.cloud[id] != nil {
+		there := p.cloud[id] != nil || p.taken[id]
+		if there {
 			delete(p.s.absent, id)
 		}
 		if r.Base == "" {
 			continue
 		}
 		synced++
-		if p.cloud[id] != nil {
+		if there {
 			continue
 		}
+		r.Gone = true
 		at, ok := p.s.absent[id]
 		if !ok {
 			at = p.now
 			p.s.absent[id] = at
 		}
-		if p.local[id] != nil && !p.recorded(id) {
-			gone = append(gone, id)
-			wait = wait || p.now.Sub(at) < absentFor
+		if l := p.local[id]; l != nil && !p.recorded(id, r, r.Base) && !p.overruled(id, r) {
+			gone = append(gone, l.id())
+			wait = wait || p.unheard || p.now.Sub(at) < absentFor
 		}
 	}
 	p.s.missing = nil
-	if len(gone) == 0 || !st.Paused && !many(len(gone), synced) && (len(p.cloud) > 0 || len(gone) < 2) {
+	before := 0 // gone one by one, and in the Trash
+	for _, d := range st.Doubts {
+		if d.At.After(st.Asked) && p.now.Sub(d.At) < lately {
+			before++
+		}
+	}
+	if len(gone) == 0 || !st.Paused && !many(len(gone)+before, synced+before) && (len(p.cloud) > 0 || len(gone) < 2) {
 		st.Paused = false
 		return 0, false
 	}
@@ -363,11 +516,11 @@ func (p *pass) checkLocal() {
 			continue
 		}
 		synced++
-		if _, ok := p.s.st.Mine.Deleted[id]; !ok && p.local[id] == nil && p.cloud[id] != nil {
+		if _, ok := p.s.st.Mine.deleted(id); !ok && p.local[id] == nil && p.cloud[id] != nil {
 			gone = append(gone, id)
 		}
 	}
-	if len(gone) > 0 && (many(len(gone), synced) || len(p.local) == 0 && len(gone) > 1) {
+	if len(gone) > 0 && (many(len(gone), synced) || p.noFolder || len(p.local) == 0 && len(gone) > 1) {
 		log.Printf("notes sync: %d notes gone from the folder: back from iCloud", len(gone))
 		for _, id := range gone {
 			delete(p.s.st.Notes, id)
@@ -375,21 +528,99 @@ func (p *pass) checkLocal() {
 	}
 }
 
-// recorded reports whether another Mac says it deleted the note id.
-func (p *pass) recorded(id string) bool {
+// recorded reports whether another Mac says it deleted the note id, with
+// the text sum or one made from it.
+func (p *pass) recorded(id string, r *record, sum string) bool {
+	return sum != "" && p.says(id, r.Met, func(d deletion) bool { return d.of(sum) })
+}
+
+// overruled reports whether another Mac deleted the note id without having
+// seen its text here, which then stays.
+func (p *pass) overruled(id string, r *record) bool {
+	return !p.recorded(id, r, r.Base) && p.says(id, r.Answered, func(deletion) bool { return true })
+}
+
+// says reports whether another Mac deleted the note id, as is asks, but for
+// the deletions answered.
+func (p *pass) says(id string, answered []time.Time, is func(deletion) bool) bool {
 	return slices.ContainsFunc(p.others, func(d device) bool {
-		v, ok := d.Deleted[id]
-		return ok && p.now.Sub(v.At) < keepRecords
+		v, ok := d.deleted(id)
+		return ok && !slices.ContainsFunc(answered, v.At.Equal) && is(v)
 	})
 }
 
-// recordedAs reports whether another Mac says it deleted the note id when
-// its text was sum.
-func (p *pass) recordedAs(id, sum string) bool {
+// apart reports whether the note id in iCloud Drive may be no change of the
+// one here: it was deleted elsewhere, whoever had not seen the text here,
+// and came back with one not known here.
+func (p *pass) apart(id string, r *record) bool {
 	return slices.ContainsFunc(p.others, func(d device) bool {
 		v, ok := d.Deleted[id]
-		return ok && v.Sum == sum
+		return ok && !v.of(r.Base) && v.Back != r.Base && !r.knew(v.Back) && !slices.ContainsFunc(r.Met, v.At.Equal)
 	})
+}
+
+// met notes that the note id is there, whoever deleted it.
+func (p *pass) met(id string, r *record) {
+	var all []time.Time
+	for _, d := range p.others {
+		if v, ok := d.Deleted[id]; ok {
+			all = append(all, v.At)
+		}
+	}
+	if all != nil {
+		r.Met = all
+	}
+}
+
+// doubts puts back the notes moved to the Trash here with no Mac saying it
+// deleted them, once one says that it deleted another text.
+func (p *pass) doubts() {
+	st := p.s.st
+	for _, id := range slices.Sorted(maps.Keys(st.Doubts)) {
+		d, c := st.Doubts[id], p.cloud[id]
+		sum := notes.Sum(d.Text)
+		switch {
+		case p.local[id] != nil || p.taken[id] || p.now.Sub(d.At) >= doubtFor:
+		case p.deletedThis(id, d.Answered, sum):
+		case c != nil && c.sum == "":
+			if !c.item.Here {
+				p.fetch(c)
+			}
+			continue
+		case c != nil && c.sum != sum:
+			if err := p.keep(id, d.Text, time.Unix(0, d.Mod)); err != nil {
+				p.fail(err)
+				continue
+			}
+		case c != nil:
+		case p.says(id, d.Answered, func(deletion) bool { return true }):
+			mod := time.Unix(0, d.Mod)
+			if err := p.put(d.ID, d.Text, mod, nil); err != nil {
+				p.fail(err)
+				continue
+			}
+			p.local[id] = &side{name: d.ID + notes.Ext, stamp: stampOf(int64(len(d.Text)), mod), there: true, sum: sum}
+			delete(st.Notes, id)
+		default:
+			continue
+		}
+		delete(st.Doubts, id)
+	}
+}
+
+// deletedThis reports whether another Mac says it deleted the note id with
+// the text sum, whatever has its name now.
+func (p *pass) deletedThis(id string, answered []time.Time, sum string) bool {
+	return slices.ContainsFunc(p.others, func(d device) bool {
+		v := d.Deleted[id]
+		return v.of(sum) && !slices.ContainsFunc(answered, v.At.Equal)
+	})
+}
+
+// put writes the note id here, over was.
+func (p *pass) put(id string, data []byte, mod time.Time, was []byte) error {
+	delete(p.s.seen, id+notes.Ext) // to be read again
+	return p.s.local.Put(id, data, mod, was)
 }
 
 // --- A note ---
@@ -405,6 +636,18 @@ func (p *pass) note(id string) error {
 	if r == nil {
 		r = &record{}
 	}
+	if l != nil && l.sum == "" { // it can't be read
+		if c != nil || r.Base != "" || r.Sent != "" {
+			p.fail(l.err)
+		}
+		return nil
+	}
+	if p.taken[id] {
+		if l == nil {
+			return nil
+		}
+		return p.rename(id, l)
+	}
 	if c != nil && c.sum == "" { // not downloaded, and not what it was
 		if !c.item.Here {
 			p.fetch(c)
@@ -417,8 +660,8 @@ func (p *pass) note(id string) error {
 		p.same(id, r, c)
 		return nil
 	case c == nil && (r.Base == "" || mine):
-		if l.sum == r.Sent && p.recordedAs(id, l.sum) {
-			return p.trash(id, l) // it had come there, and was deleted
+		if l.sum == r.Sent && p.recorded(id, r, l.sum) {
+			return p.trash(id, r, l, true) // it had come there, and was deleted
 		}
 		if r.Base == "" && r.Sent == "" && p.maybeThere(l) {
 			p.busy = true
@@ -426,22 +669,33 @@ func (p *pass) note(id string) error {
 		}
 		// New here, or gone there and changed here since: it stays.
 		return p.send(id, r, l, nil)
+	case c == nil && p.overruled(id, r):
+		return p.send(id, r, l, nil)
 	case c == nil:
-		if at, ok := p.s.absent[id]; !p.recorded(id) && (!ok || p.now.Sub(at) < absentFor) {
+		sure := p.recorded(id, r, r.Base)
+		if at, ok := p.s.absent[id]; !sure && (!ok || p.unheard || p.now.Sub(at) < absentFor) {
 			p.busy = true
 			return nil
 		}
-		return p.trash(id, l)
+		return p.trash(id, r, l, sure)
 	case l == nil:
 		return p.gone(id, r, c)
 	}
 	theirs := c.sum != r.Base && c.sum != r.Sent
+	older := c.second() < l.second()
 	switch {
 	case c.item.Size == 0:
 		// Gocast never leaves a note empty: something else did.
 		return p.send(id, r, l, c)
-	case r.Base == "" && r.Sent == "", mine && theirs:
+	case theirs && older && r.knew(c.sum):
+		// What the note was once, come again: no one wrote it since.
+		return p.send(id, r, l, c)
+	case r.Base == "" && r.Sent == "", mine && theirs, theirs && (r.Gone || older || p.apart(id, r)):
 		return p.both(id, r, l, c)
+	case theirs && p.unheard:
+		// A note of its own, if the one here was deleted elsewhere.
+		p.busy = true
+		return nil
 	case theirs:
 		return p.take(id, r, l, c)
 	}
@@ -453,6 +707,9 @@ func (p *pass) note(id string) error {
 func (p *pass) same(id string, r *record, c *side) {
 	p.s.st.Notes[id] = r
 	r.Sum, r.Stamp = c.sum, c.stamp
+	if r.Base == c.sum && r.Sent == "" && !r.Gone {
+		return
+	}
 	if p.sent(id, c) {
 		r.took(c)
 		return
@@ -480,7 +737,7 @@ func (p *pass) send(id string, r *record, l, c *side) error {
 
 // write writes data as the note id in iCloud Drive, over c.
 func (p *pass) write(id string, r *record, data []byte, mod time.Time, c *side) error {
-	name := id + notes.Ext
+	name := p.name(id) + notes.Ext
 	var was []byte
 	if c != nil {
 		name = c.name
@@ -492,18 +749,24 @@ func (p *pass) write(id string, r *record, data []byte, mod time.Time, c *side) 
 	p.busy = true
 	// Noted before it is done: Gocast quitting in between, the text there
 	// is known for its own.
-	fresh := r.Base == "" && r.Sent == ""
+	fresh := r.Base == "" && r.Sent == "" && len(r.Seen) == 0
+	if c == nil {
+		p.met(id, r)
+		r.Answered = r.Met
+	}
+	before := *r.clone()
 	p.s.st.Notes[id] = r
 	r.sending(notes.Sum(data))
 	if p.s.unsaved++; !fresh || p.s.unsaved >= 50 { // a new one is no other text's
 		p.s.save()
 	}
 	if err := p.s.cloud.Write(name, data, mod, was); err != nil {
+		*r = before // not written: what is there is no text of ours
 		return err
 	}
 	p.s.wrote[id], p.s.sentAt[id] = p.now, p.now
 	delete(p.s.absent, id)
-	delete(p.s.st.Mine.Deleted, id)
+	p.s.st.Mine.back(id, r.Sent)
 	return nil
 }
 
@@ -517,34 +780,41 @@ func (p *pass) take(id string, r *record, l, c *side) error {
 		return nil
 	}
 	var was []byte
-	name := id
+	name := p.name(id)
 	if l != nil {
 		name = l.id()
 		if was, err = p.s.readLocal(l); err != nil {
 			return err
 		}
 	}
-	if err := p.s.local.Put(name, data, c.time(), was); err != nil {
+	if err := p.put(name, data, c.time(), was); err != nil {
 		return err
 	}
 	// It came from iCloud, which has it: what comes next is newer.
-	delete(p.s.st.Mine.Deleted, id)
+	p.met(id, r)
+	p.s.st.Mine.back(id, c.sum)
 	p.s.st.Notes[id] = r
 	r.took(c)
 	return nil
 }
 
-// trash moves the note, deleted elsewhere, to the Trash here.
-func (p *pass) trash(id string, l *side) error {
+// trash moves the note, deleted elsewhere, to the Trash here; unless sure
+// that this text was, it may be put back (doubts).
+func (p *pass) trash(id string, r *record, l *side, sure bool) error {
 	was, err := p.s.readLocal(l)
 	if err != nil {
 		return err
 	}
-	if _, _, err := p.s.cloud.Read(id + notes.Ext); !errors.Is(err, fs.ErrNotExist) {
+	if _, _, err := p.s.cloud.Read(l.name); !errors.Is(err, fs.ErrNotExist) {
 		p.busy = true // there after all, or no one can tell
 		return nil
 	}
+	if !sure {
+		p.s.st.Doubts[id] = doubt{ID: l.id(), Text: was, Mod: l.Mod, At: p.now, Answered: r.Answered}
+		p.s.save()
+	}
 	if err := p.s.local.Trash(l.id(), was); err != nil {
+		delete(p.s.st.Doubts, id)
 		return err
 	}
 	p.forget(id)
@@ -569,20 +839,34 @@ func (p *pass) gone(id string, r *record, c *side) error {
 	if err != nil {
 		return err
 	}
+	if err := p.remove(id, c, r, was); err != nil {
+		return err
+	}
+	p.forget(id)
+	return nil
+}
+
+// remove removes the note id, not here, from iCloud Drive.
+func (p *pass) remove(id string, c *side, r *record, was []byte) error {
+	if p.away {
+		return ErrNotHere // nothing can be said to the other Macs yet
+	}
 	// The record goes first: the other Macs are to know why.
 	at := p.now
-	if v, ok := p.s.st.Mine.Deleted[id]; ok {
+	if v, ok := p.s.st.Mine.deleted(id); ok {
 		at = v.At
 	}
-	p.s.st.Mine.Deleted[id] = deletion{At: at, Sum: c.sum}
+	p.s.st.Mine.Deleted[id] = r.deletion(at, c.sum)
 	if err := p.publish(); err != nil {
 		return err
 	}
 	p.busy = true
-	if err := p.s.cloud.Remove(c.name, was); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if _, err := os.Lstat(filepath.Join(p.s.local.Dir(), c.name)); !errors.Is(err, fs.ErrNotExist) {
+		return ErrChanged // back meanwhile
+	}
+	if err := p.s.cloud.Remove(c.name, was); !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	p.forget(id)
 	return nil
 }
 
@@ -590,6 +874,9 @@ func (p *pass) gone(id string, r *record, c *side) error {
 // note, unless it is being written here, the other as a note of its own
 // (copy.md 25.4).
 func (p *pass) both(id string, r *record, l, c *side) error {
+	if p.writing(id, l) {
+		return nil
+	}
 	mine, err := p.s.readLocal(l)
 	if err != nil {
 		return err
@@ -601,54 +888,112 @@ func (p *pass) both(id string, r *record, l, c *side) error {
 	if len(mine) == 0 {
 		return p.take(id, r, l, c)
 	}
-	if p.s.local.Writing(l.id()) || l.newer(c) {
+	if _, wrote := p.s.written[id]; wrote || l.newer(c) {
 		if err := p.keep(id, theirs, c.time()); err != nil {
 			return err
 		}
-		return p.write(id, r, mine, l.time(), c)
+		err = p.write(id, r, mine, l.time(), c)
+	} else {
+		if err := p.keep(id, mine, l.time()); err != nil {
+			return err
+		}
+		err = p.take(id, r, l, c)
 	}
-	if err := p.keep(id, mine, l.time()); err != nil {
-		return err
+	if err == nil {
+		p.met(id, r)
+		delete(p.s.written, id)
 	}
-	return p.take(id, r, l, c)
+	return err
+}
+
+// writing reports whether the note l, changed in two places, is being
+// written in the window, or was just now: both texts wait until it is not.
+func (p *pass) writing(id string, l *side) bool {
+	if p.s.local.Writing(l.id()) {
+		p.s.written[id] = p.now
+	}
+	at, ok := p.s.written[id]
+	if !ok || p.now.Sub(at) >= writtenFor {
+		return false
+	}
+	p.busy = true
+	return true
 }
 
 // keep keeps data as the other copy of the note id, here; the next pass
-// sends it. A note that has the text already does.
+// sends it. A copy that has the text already does.
 func (p *pass) keep(id string, data []byte, mod time.Time) error {
 	if len(data) == 0 {
 		return nil
 	}
 	sum := notes.Sum(data)
-	for other, v := range p.local {
-		if other != id && v.sum == sum {
-			return nil
-		}
+	other, err := p.free(id, data, sum)
+	if err != nil || p.local[key(other)] != nil {
+		return err
 	}
-	other := notes.CopyID(id, data)
-	for base, i := other, 2; ; i++ {
-		l, c := p.local[other], p.cloud[other]
-		if c != nil && c.sum == "" {
-			if !c.item.Here {
-				p.fetch(c)
-			}
-			return ErrNotHere
-		}
-		if c != nil && p.copied(other, sum) {
-			return nil // another Mac kept it, and it was changed since
-		}
-		if l == nil && (c == nil || c.sum == sum) {
-			break
-		}
-		other = base + "-" + itoa(i)
+	if c := p.cloud[key(other)]; c != nil && c.sum != sum {
+		return nil // another Mac kept it, and it was changed since
 	}
-	if err := p.s.local.Put(other, data, mod, nil); err != nil {
+	// Noted before it is done: it is said even if Gocast quits in between.
+	copies := p.s.st.Mine.Copies
+	copies[key(other)] = copyOf{Of: id, At: p.now, Sum: sum}
+	p.s.save()
+	if err := p.put(other, data, mod, nil); err != nil {
+		delete(copies, key(other))
 		return err
 	}
 	log.Printf("notes sync: %s was changed in two places: both kept", id)
-	p.local[other] = &side{name: other + notes.Ext, stamp: stampOf(int64(len(data)), mod), there: true, sum: sum}
+	p.local[key(other)] = &side{name: other + notes.Ext, stamp: stampOf(int64(len(data)), mod), there: true, sum: sum}
 	p.busy = true
-	p.s.st.Mine.Copies[other] = copyOf{Of: id, At: p.now, Sum: sum}
+	return nil
+}
+
+// free is the name for the text sum of the note id as another note: one
+// not taken, or of the note that has it, or had it when another Mac kept it.
+func (p *pass) free(id string, data []byte, sum string) (string, error) {
+	base := notes.CopyID(p.name(id), data)
+	for other, i := base, 2; ; i++ {
+		k := key(other)
+		l, c := p.local[k], p.cloud[k]
+		switch {
+		case l != nil && l.sum == sum:
+			return other, nil
+		case c != nil && c.sum == "":
+			if !c.item.Here {
+				p.fetch(c)
+			}
+			return "", ErrNotHere
+		case p.taken[k]:
+		case c != nil && p.copied(k, sum), l == nil && (c == nil || c.sum == sum):
+			return other, nil
+		}
+		other = base + "-" + itoa(i)
+	}
+}
+
+// rename gives the note another name: in iCloud Drive something that is no
+// file has its own.
+func (p *pass) rename(id string, l *side) error {
+	data, err := p.s.readLocal(l)
+	if err != nil {
+		return err
+	}
+	other, err := p.free(id, data, l.sum)
+	if err != nil {
+		return err
+	}
+	p.busy = true
+	k := key(other)
+	if p.local[k] == nil {
+		if err := p.put(other, data, l.time(), nil); err != nil {
+			return err
+		}
+		p.local[k] = &side{name: other + notes.Ext, stamp: l.stamp, there: true, sum: l.sum}
+	}
+	if err := p.merge(l, other, data); err != nil {
+		return err
+	}
+	p.forget(id)
 	return nil
 }
 
@@ -667,8 +1012,8 @@ func (p *pass) copied(other, sum string) bool {
 var strayCopy = regexp.MustCompile(`^(\d{4}-\d\d-\d\d-\d{6}\S*) \d+$`)
 
 // settleConflicts keeps the texts iCloud put aside, as it does with a file
-// changed on two devices, and tells it they are dealt with; and turns the
-// files it named after a note into the note's other copy.
+// changed on two devices, and tells it they are dealt with; and does the
+// same with the files it named after a note.
 func (p *pass) settleConflicts() {
 	for _, id := range slices.Sorted(maps.Keys(p.cloud)) {
 		c := p.cloud[id]
@@ -681,43 +1026,55 @@ func (p *pass) settleConflicts() {
 	}
 	for _, id := range slices.Sorted(maps.Keys(p.cloud)) {
 		c := p.cloud[id]
-		m := strayCopy.FindStringSubmatch(id)
+		m := strayCopy.FindStringSubmatch(noteID(c.name))
 		if m == nil || p.local[id] != nil || p.s.st.Notes[id] != nil {
 			continue
 		}
-		of := p.cloud[m[1]]
+		note := key(m[1])
+		of := p.cloud[note]
 		if of == nil {
 			continue
 		}
+		delete(p.cloud, id) // no note of its own
+		p.busy = true
 		if of.sum == "" || c.sum == "" {
 			for _, v := range []*side{of, c} {
 				if v.sum == "" && !v.item.Here {
 					p.fetch(v)
 				}
 			}
-			delete(p.cloud, id) // looked at once both are here
-			continue
+			continue // looked at once both are here
 		}
 		data, err := p.s.readCloud(c)
-		if err == nil && c.sum != of.sum {
-			err = p.keep(m[1], data, c.time())
+		if err == nil {
+			err = p.versions(note, of, []Version{{Data: data, Modified: c.time()}})
 		}
 		if err == nil {
-			err = p.s.cloud.Remove(c.name, data)
+			err = p.remove(id, c, &record{}, data)
 		}
 		p.fail(err)
-		p.busy = true
-		delete(p.cloud, id)
 	}
 }
 
-// settle keeps the texts iCloud put aside for the note id: the newest of
-// all in the note, on every Mac alike, the others as copies.
+// settle keeps the texts iCloud put aside for the note id.
 func (p *pass) settle(id string, c *side) error {
 	versions, err := p.s.cloud.Conflicts(c.name)
 	if err != nil {
 		return err
 	}
+	if err := p.versions(id, c, versions); err != nil {
+		return err
+	}
+	return p.s.cloud.Settle(c.name)
+}
+
+// versions keeps other texts of the note id, c in iCloud: the newest of all
+// in the note, on every Mac alike, the others as copies.
+func (p *pass) versions(id string, c *side, versions []Version) error {
+	if l := p.local[id]; l != nil && (l.sum == "" || p.writing(id, l)) {
+		return ErrNotHere // it can't be told yet
+	}
+	slices.SortStableFunc(versions, func(a, b Version) int { return b.Modified.Compare(a.Modified) })
 	for _, v := range versions {
 		sum := notes.Sum(v.Data)
 		r, l := p.s.st.Notes[id], p.local[id]
@@ -728,7 +1085,7 @@ func (p *pass) settle(id string, c *side) error {
 			// The text here lost: the two are compared as changed on both
 			// sides, whatever was sent.
 			if r != nil {
-				p.s.st.Notes[id] = &record{Past: r.Past}
+				p.s.st.Notes[id] = r.unsure()
 			}
 			continue
 		}
@@ -736,7 +1093,7 @@ func (p *pass) settle(id string, c *side) error {
 			continue // the text here was made from it
 		}
 		new := &side{name: c.name, stamp: stampOf(int64(len(v.Data)), v.Modified), there: true, sum: sum}
-		if l != nil && l.sum == c.sum && new.newer(c) && !p.s.local.Writing(l.id()) {
+		if _, wrote := p.s.written[id]; !wrote && l != nil && l.sum == c.sum && new.newer(c) {
 			// The newer goes into the note, which the next step sends.
 			data, err := p.s.readLocal(l)
 			if err != nil {
@@ -745,16 +1102,16 @@ func (p *pass) settle(id string, c *side) error {
 			if err := p.keep(id, data, l.time()); err != nil {
 				return err
 			}
-			if err := p.s.local.Put(l.id(), v.Data, v.Modified, data); err != nil {
-				return err
-			}
-			new.name = l.name
-			p.local[id] = new
 			if r == nil {
 				r = &record{}
 			}
 			p.s.st.Notes[id] = r
 			r.took(c)
+			if err := p.put(l.id(), v.Data, v.Modified, data); err != nil {
+				return err
+			}
+			new.name = l.name
+			p.local[id] = new
 			continue
 		}
 		if err := p.keep(id, v.Data, v.Modified); err != nil {
@@ -762,7 +1119,7 @@ func (p *pass) settle(id string, c *side) error {
 		}
 	}
 	p.s.save()
-	return p.s.cloud.Settle(c.name)
+	return nil
 }
 
 // --- The first time ---
@@ -785,49 +1142,86 @@ func (p *pass) maybeThere(l *side) bool {
 }
 
 // mergeFirst does, the first time only, for the notes both sides have
-// under two names with one text: the one in iCloud stays.
+// under two names with one text: the one in iCloud stays, and of two Macs
+// that begin together, the one whose name comes first.
 func (p *pass) mergeFirst() {
-	if p.s.st.Merged {
+	st := p.s.st
+	for id, to := range st.Merging { // Gocast quit in between
+		if l, t := p.local[id], p.local[to]; l != nil && t != nil && l.sum != "" && l.sum == t.sum {
+			p.fail(p.mergeInto(id, to))
+		}
+		delete(st.Merging, id)
+	}
+	if st.Merged {
 		return
 	}
 	bySum := map[string]string{}
 	for id, c := range p.cloud {
-		if c.sum != "" && c.item.Size > 0 && p.local[id] == nil && p.s.st.Notes[id] == nil {
+		if c.sum != "" && c.item.Size > 0 && p.local[id] == nil && st.Notes[id] == nil {
 			bySum[c.sum] = id
 		}
 	}
-	pins := p.s.local.Pins()
-	was := slices.Clone(pins)
 	for _, id := range slices.Sorted(maps.Keys(p.local)) {
-		l := p.local[id]
+		l, r, own := p.local[id], st.Notes[id], p.cloud[id]
 		to := bySum[l.sum]
-		if to == "" || p.cloud[id] != nil || p.s.st.Notes[id] != nil {
+		if to == "" || (own == nil) != (r == nil) || own != nil && own.sum != l.sum {
 			continue
 		}
-		data, err := p.s.readLocal(l)
-		if err == nil {
-			err = p.take(to, &record{}, nil, p.cloud[to])
-		}
-		if err != nil {
-			p.fail(err)
-			continue
-		}
-		p.local[to] = &side{name: to + notes.Ext, stamp: p.cloud[to].stamp, there: true, sum: l.sum}
 		delete(bySum, l.sum)
-		if err := p.s.local.Merge(l.id(), to, data); err != nil {
-			p.fail(err) // changed meanwhile: a note of its own
+		if own != nil && id < to {
+			// The Mac it is from does away with it, or it is a note after all.
+			delete(p.cloud, to)
+			p.busy = true
 			continue
 		}
-		p.forget(id)
-		if i := slices.Index(pins, id); i >= 0 {
-			pins[i] = to
+		st.Merging[id] = to
+		p.s.save()
+		c := p.cloud[to]
+		err := p.take(to, &record{}, nil, c)
+		if err == nil {
+			p.local[to] = &side{name: c.name, stamp: c.stamp, there: true, sum: l.sum}
+			err = p.mergeInto(id, to)
+		}
+		p.fail(err) // changed meanwhile: a note of its own
+		delete(st.Merging, id)
+	}
+}
+
+// mergeInto does away with the note id for the note to, both here with one
+// text.
+func (p *pass) mergeInto(id, to string) error {
+	l := p.local[id]
+	data, err := p.s.readLocal(l)
+	if err != nil {
+		return err
+	}
+	if err := p.merge(l, noteID(p.local[to].name), data); err != nil {
+		return err
+	}
+	if r := p.s.st.Notes[id]; r != nil && p.cloud[id] != nil {
+		p.s.st.Mine.Deleted[id] = r.deletion(p.now, l.sum) // there too, next
+		delete(p.local, id)
+		return nil
+	}
+	p.forget(id)
+	return nil
+}
+
+// merge has the note to, here with the same text, in the place of l, among
+// those pinned as well.
+func (p *pass) merge(l *side, to string, data []byte) error {
+	pins := p.s.local.Pins()
+	if err := p.s.local.Merge(l.id(), to, data); err != nil {
+		return err
+	}
+	if i := slices.Index(pins, l.id()); i >= 0 {
+		was := slices.Delete(slices.Clone(pins), i, i+1)
+		pins[i] = to
+		if !slices.Contains(was, to) {
+			p.s.local.SetPins(was, pins)
 		}
 	}
-	if !slices.Equal(pins, was) {
-		// Merge took the note out of the list, in the same way.
-		now := slices.DeleteFunc(was, func(id string) bool { return p.local[id] == nil })
-		p.s.local.SetPins(now, pins)
-	}
+	return nil
 }
 
 // --- What a Mac says of its notes ---
@@ -842,7 +1236,7 @@ func (p *pass) tellCopies() {
 	for _, other := range slices.Sorted(maps.Keys(all)) {
 		v := all[other]
 		l, of := p.local[other], p.local[v.Of]
-		if _, ok := p.s.st.Told[other]; ok || l == nil || of == nil {
+		if _, ok := p.s.st.Told[other]; ok || l == nil || of == nil || l.sum == "" {
 			continue
 		}
 		p.s.st.Told[other] = p.now
@@ -863,7 +1257,7 @@ func (p *pass) pins() {
 	names := p.s.local.Pins()
 	now := make([]string, len(names))
 	for i, id := range names {
-		now[i] = norm.NFC.String(id)
+		now[i] = key(id)
 	}
 	me := &p.s.st.Mine
 	last := maps.Clone(me.Pins)
@@ -899,7 +1293,7 @@ func (p *pass) pins() {
 	}
 	for _, id := range p.s.st.Pinned {
 		// Not a note that is only not here: deleted elsewhere, or not come.
-		_, deleted := me.Deleted[id]
+		_, deleted := me.deleted(id)
 		if !slices.Contains(now, id) && (p.local[id] != nil || deleted) {
 			set(id, false)
 		}
@@ -930,32 +1324,43 @@ func (p *pass) pins() {
 // readOthers reads what the other Macs say.
 func (p *pass) readOthers() error {
 	items, err := p.s.cloud.List(metaDir)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if ofAll(err) || errors.Is(err, ErrNotHere) {
 		return err
+	}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		p.fail(err)
+		p.away, p.unheard = true, true
+		p.others = slices.Collect(maps.Values(p.s.meta))
+		return nil
 	}
 	p.others = nil
 	own := false
 	for _, it := range items {
-		if !strings.HasSuffix(it.Name, ".json") {
+		if it.Folder || !strings.HasSuffix(it.Name, ".json") {
 			continue
 		}
 		name := metaDir + "/" + it.Name
 		data, _, err := p.s.cloud.Read(name)
 		switch {
-		case errors.Is(err, ErrNotHere):
-			p.fetch(&side{name: name})
+		case errors.Is(err, fs.ErrNotExist):
+			continue
+		case ofAll(err):
+			return err
+		case err != nil:
+			if errors.Is(err, ErrNotHere) {
+				p.fetch(&side{name: name})
+			} else {
+				p.fail(err)
+			}
 			if it.Name == p.s.st.Device+".json" {
 				own, p.away = true, true
 				continue
 			}
+			p.unheard = true
 			if old, ok := p.s.meta[it.Name]; ok {
 				p.others = append(p.others, old)
 			}
 			continue
-		case errors.Is(err, fs.ErrNotExist):
-			continue
-		case err != nil:
-			return err
 		}
 		if it.Name == p.s.st.Device+".json" {
 			if s := notes.Sum(data); s == p.s.st.Said || s == p.s.st.Saying {
@@ -981,6 +1386,13 @@ func (p *pass) readOthers() error {
 	if !own {
 		p.s.said, p.s.st.Said, p.s.st.Saying = nil, "", ""
 	}
+	if !p.unheard {
+		p.s.unheard = time.Time{}
+	} else if p.s.unheard.IsZero() {
+		p.s.unheard = p.now
+	} else if p.now.Sub(p.s.unheard) >= recordFor {
+		p.unheard = false // it may never come
+	}
 	return nil
 }
 
@@ -988,7 +1400,7 @@ func (p *pass) readOthers() error {
 func (p *pass) publish() error {
 	me := &p.s.st.Mine
 	for id, v := range me.Deleted {
-		if p.now.Sub(v.At) > keepRecords {
+		if long := p.now.Sub(v.At); long > keepRecords || v.Back != "" && long > doubtFor {
 			delete(me.Deleted, id)
 		}
 	}
