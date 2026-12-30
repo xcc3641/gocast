@@ -9,11 +9,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [XC, GH, FJAD, BEI, Z] # the first ones start first
+        what: [R, S, XC, GH, FJAD, BEI, Z] # the first ones start first
         os: [macos-15, macos-26]
-        exclude: # passed already, run 52757869555
-          - {what: GH, os: macos-15}
-          - {what: Z, os: macos-15}
+        exclude:
+          - {what: S, os: macos-15}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     env:
@@ -27,6 +26,7 @@ jobs:
           gh release download next-test -R xcc3641/gocast -D next
           gh release download next-test2 -R xcc3641/gocast -D next2
           gh release download next-test3 -R xcc3641/gocast -D back
+          gh release download next-test4 -R xcc3641/gocast -D old
           (cd new && shasum -a 256 -c SHA256SUMS)
           (cd next && shasum -a 256 -c SHA256SUMS && cat SHA256SUMS)
           swiftc -O .github/check/windows.swift -o windows

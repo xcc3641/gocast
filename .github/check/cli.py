@@ -283,12 +283,27 @@ def Z():
         # A later version with the command: the link works again, or Settings puts it right.
         kept = DATA + ".kept"; shutil.rmtree(kept, ignore_errors=True); run("ditto", DATA, kept); shutil.move(APP, "/tmp/back.app"); install(DMG); shutil.rmtree(DATA, ignore_errors=True); shutil.move(kept, DATA); w = fresh("gocast note back-again"); check("Z with 0.4.2 back, the command works again", count("back-again") == 1, w); t = general("Z-settings-" + whose); check("   Settings: installed", row(t) == "Installed. Open", row(t)); stop(); shutil.rmtree(APP); shutil.move("/tmp/back.app", APP)
         by = "back" if whose == "root" else "next"; r = run("sh", by + "/install.sh", "--uninstall", stdin=subprocess.DEVNULL); check("Z install.sh of " + by + "/ --uninstall", r.returncode == 0 and not os.path.exists(APP), (r.stdout, r.stderr)); say("   the link is left:", os.path.lexists(LINK), "| told how:", "sudo rm" in r.stdout); check("   the notes stay", count("Z two") == 1)
+def opened_once(dmg, name, rounds=24):
+    """No data folder, 10 commands at once, round after round: how often a window shows; half of them with the CPU busy, a third with the app just copied."""
+    bad, slow = [], []; install(dmg); say("   %s: %s" % (name, run("shasum", "-a", "256", dmg).stdout.split()[0][:12]))
+    for i in range(rounds):
+        if i % 3 == 0: install(dmg)
+        else: wipe()
+        textedit(); busy = [subprocess.Popen(["sh", "-c", "while :; do :; done"]) for _ in range(6 if i % 2 else 0)]
+        with Watch() as w:
+            with cf.ThreadPoolExecutor(10) as ex: res = list(ex.map(lambda k: cmd("note", "o%d-%d;" % (i, k)), range(10)))
+            time.sleep(1.5)
+        [b.kill() or b.wait() for b in busy]; slow.append("%.1f" % max(r.secs for r in res))
+        if w.wins or any(r.rc for r in res) or len(notes()) != 10: bad.append((i, w.wins, len(notes()), [tell(r) for r in res if r.rc][:2]))
+    say("   %s: longest per round:" % name, slow); say("   %s: %d of %d rounds with a window or a failure:" % (name, len(bad), rounds), bad); return bad
+def R(): opened_once("old/old042.dmg", "before the fix"); check("R after the fix: no window in any round", not opened_once(DMG, "after the fix")); crashes("R")
+def S(): check("S after the fix: no window in any round", not opened_once(DMG, "after the fix")); opened_once("old/old042.dmg", "before the fix"); crashes("S")
 if __name__ == "__main__":
     say("macOS", mac, sys.argv[1])
     for p in sys.argv[1]:
         say("=== " + p)
         try:
-            if p not in "AGHZ" and not os.path.exists(APP): install(DMG)
+            if p not in "AGHZRS" and not os.path.exists(APP): install(DMG)
             globals()[p]()
         except Exception: shot("error-" + p); check(p + " ran to the end", False, traceback.format_exc())
     say("FAILED: %s" % fails if fails else "ALL OK"); sys.exit(bool(fails))
