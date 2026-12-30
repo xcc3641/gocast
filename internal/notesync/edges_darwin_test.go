@@ -5,8 +5,6 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
-
-	"howett.net/plist"
 )
 
 // onDisk is a Mac whose iCloud Drive is a folder on the disk.
@@ -66,23 +64,4 @@ func TestNameInOtherCaseOnDisk(t *testing.T) {
 	m.write("note", "one, two")
 	run()
 	is(t, c, "note.md", "one, two")
-}
-
-// A file macOS 13 took off the Mac to save room, which nobody changed, is
-// not downloaded again.
-func TestStubNotDownloaded(t *testing.T) {
-	m, c, s := onDisk(t)
-	m.write("a", "a note")
-	for range 5 {
-		m.w.now = m.w.now.Add(20 * time.Second)
-		s.run()
-	}
-	do(t, os.Remove(filepath.Join(c.root, "a.md")))
-	stub, err := plist.Marshal(map[string]any{"NSURLFileSizeKey": len("a note")}, plist.BinaryFormat)
-	do(t, err)
-	put(t, c, ".a.md.icloud", string(stub))
-	s.run()
-	if _, ok := s.fetched["a.md"]; ok {
-		t.Error("a file nobody changed is downloaded again")
-	}
 }

@@ -70,6 +70,7 @@ type simMac struct {
 	settled map[string]int // how many of the versions put aside are settled here
 	online  bool
 	drive   bool
+	account string // the Apple Account, "" for the first
 	folder  bool
 	crashIn int // steps until it crashes, 0 for never
 	s       *Sync
@@ -84,7 +85,10 @@ type simMac struct {
 type crash struct{}
 
 // The disk is not waited for, thousands of times.
-func init() { flush = func(*os.File) error { return nil } }
+func init() {
+	flush = func(*os.File) error { return nil }
+	notes.Flush = flush
+}
 
 func newWorld(t testing.TB, seed int64, macs int) *simWorld {
 	w := &simWorld{t: t, rnd: rand.New(rand.NewSource(seed)), now: time.Date(2026, 12, 30, 9, 0, 0, 0, time.UTC),
@@ -240,6 +244,10 @@ func (m *simMac) Settle(name string) error {
 	m.settled[name] = len(m.w.aside[name])
 	m.step()
 	return nil
+}
+
+func (m *simMac) Account(was []byte) ([]byte, bool) {
+	return []byte("account" + m.account), was == nil || string(was) == "account"+m.account
 }
 
 func (m *simMac) Online() bool { return m.online }

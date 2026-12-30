@@ -68,20 +68,21 @@ type Sync struct {
 	wake    chan struct{}
 
 	// Of the goroutine that makes the passes alone.
-	st      *state
-	saved   []byte // the state as it is on the disk
-	fresh   bool   // there was no state: this Mac begins to sync
-	unsaved int    // notes sent since
-	create  bool   // the folder may be made anew
-	missing []string
-	seen    map[string]known     // the notes' texts here, by their files
-	fetched map[string]time.Time // downloads asked for
-	wrote   map[string]time.Time // when each was written to iCloud Drive, until it is known sent
-	sentAt  map[string]time.Time
-	absent  map[string]time.Time // since when each is gone from iCloud Drive
-	written map[string]time.Time // when each changed in two places was last written in the window
-	refused map[string]time.Time // since when iCloud does not take each file
-	unheard time.Time            // since when what another Mac says is to be downloaded
+	st       *state
+	saved    []byte // the state as it is on the disk
+	fresh    bool   // there was no state: this Mac begins to sync
+	unsaved  int    // notes sent since
+	create   bool   // the folder may be made anew
+	missing  []string
+	seen     map[string]known     // the notes' texts here, by their files
+	fetched  map[string]time.Time // downloads asked for
+	wrote    map[string]time.Time // when each was written to iCloud Drive, until it is known sent
+	sentAt   map[string]time.Time
+	absent   map[string]time.Time // since when each is gone from iCloud Drive
+	goneHere map[string]time.Time // since when each is gone from the notes' folder, not deleted in Gocast
+	written  map[string]time.Time // when each changed in two places was last written in the window
+	refused  map[string]time.Time // since when iCloud does not take each file
+	unheard  time.Time            // since when what another Mac says is to be downloaded
 	// noFolder is since when there is no folder in iCloud Drive to begin
 	// with.
 	noFolder time.Time
@@ -111,7 +112,8 @@ func New(o Options) *Sync {
 		wake:    make(chan struct{}, 1),
 		fetched: map[string]time.Time{}, wrote: map[string]time.Time{},
 		sentAt: map[string]time.Time{}, absent: map[string]time.Time{},
-		written: map[string]time.Time{}, meta: map[string]device{},
+		goneHere: map[string]time.Time{},
+		written:  map[string]time.Time{}, meta: map[string]device{},
 	}
 }
 
@@ -414,6 +416,7 @@ func (s *Sync) do(t todo) {
 		delete(s.absent, id)
 	}
 	s.st.Asked = s.now()
+	s.st.Account = nil // whosever it is now
 	s.missing = nil
 	s.create = true
 	s.st.Paused = false

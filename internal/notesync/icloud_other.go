@@ -21,4 +21,5 @@ func (noCloud) Remove(string, []byte) error                   { return ErrNoDriv
 func (noCloud) Fetch(string) error                            { return ErrNoDrive }
 func (noCloud) Conflicts(string) ([]Version, error)           { return nil, ErrNoDrive }
 func (noCloud) Settle(string) error                           { return ErrNoDrive }
+func (noCloud) Account([]byte) ([]byte, bool)                 { return nil, true }
 func (noCloud) Online() bool                                  { return false }

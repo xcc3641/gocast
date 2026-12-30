@@ -396,6 +396,10 @@ func writeFile(path string, data []byte) error {
 	return os.Rename(name, path)
 }
 
+// Flush has the disk have what was written to a file: a variable for the
+// tests that write thousands.
+var Flush = (*os.File).Sync
+
 // tempFile writes data to a hidden file of its own in dir (0600); sure, it
 // is on the disk before it returns: a file renamed over another before that
 // may be empty after a power cut, both texts gone.
@@ -409,7 +413,7 @@ func tempFile(dir string, data []byte, sure bool) (string, error) {
 		err = tmp.Chmod(0o600)
 	}
 	if err == nil && sure {
-		err = tmp.Sync()
+		err = Flush(tmp)
 	}
 	if cerr := tmp.Close(); err == nil {
 		err = cerr

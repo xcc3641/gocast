@@ -23,6 +23,13 @@ func (w *simWorld) settleDown() {
 	}
 }
 
+func do(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func (m *simMac) want(notes map[string]string) {
 	m.w.t.Helper()
 	if !maps.Equal(m.all(), notes) {

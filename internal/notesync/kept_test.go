@@ -106,7 +106,10 @@ func TestTypedThenReplacedThenDeleted(t *testing.T) {
 			if i < 0 {
 				t.Fatal("not a note")
 			}
-			b.delete(b.ids()[i]) // by the user, once
+			id := b.ids()[i] // which the user deletes
+			b.throw(id, keptTyped)
+			b.remove(id)
+			b.s.Deleted(id)
 			w.turns(30)
 			w.deletedElsewhere(b)
 		}, 1},

@@ -103,7 +103,7 @@ func (r *record) deletion(at time.Time, sum string) deletion {
 // knows reports whether the file c is as it was when its text was read.
 func (r *record) knows(c *side, now time.Time) bool {
 	switch {
-	case r.Sum == "" || r.Stamp.Size != c.Size:
+	case r.Sum == "" || r.Stamp.Size != c.Size || c.item.Stale:
 		return false
 	case c.item.Here:
 		return r.Stamp == c.stamp
@@ -113,9 +113,9 @@ func (r *record) knows(c *side, now time.Time) bool {
 		// Written just now, it may be another of the same size and second.
 		return r.Stamp.Mod == c.Mod && now.Sub(c.time()) >= lately
 	}
-	// What stands in for it now has a time of its own: it was taken off the
-	// Mac to save room, if it was here before.
-	return r.Stamp.Mod != 0
+	// What stands in for it now (macOS 13) says its size alone: taken off
+	// the Mac to save room, or changed elsewhere to a text as long.
+	return false
 }
 
 // sending notes that sum is written to iCloud Drive.
@@ -170,6 +170,8 @@ type state struct {
 	// Doubts are the notes moved to the Trash with no Mac saying it deleted
 	// them: one may say yet that it deleted another text.
 	Doubts map[string]doubt `json:"doubts,omitempty"`
+	// Account is whose iCloud Drive it is (Cloud.Account).
+	Account []byte `json:"account,omitempty"`
 	// Kept are the texts in keptDir, the last one last.
 	Kept []keptText `json:"kept,omitempty"`
 }
