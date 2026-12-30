@@ -121,6 +121,11 @@ type pass struct {
 
 // run does a pass, and says how the sync stands after it.
 func (s *Sync) run() (Status, error) {
+	if s.fresh {
+		if err := s.backUp(); err != nil {
+			return Status{}, err
+		}
+	}
 	p := &pass{s: s, now: s.now()}
 	online := s.cloud.Online()
 	if !online || p.now.Sub(s.last) >= recordFor {
