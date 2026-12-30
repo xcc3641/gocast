@@ -99,44 +99,56 @@ func TestThirdKeptThirtyDays(t *testing.T) {
 	}
 }
 
-// How many files land in the Trash with one note, written on this Mac and
-// reworded on the iPhone each day.
+// How many files land in the Trash besides the note, one used on this Mac and
+// on the iPhone each day for four weeks and then deleted in Gocast. No text is
+// lost whatever the number: it is about what the user finds there.
 func TestThirdHowManyInTheTrash(t *testing.T) {
-	for _, daily := range []bool{false, true} { // a line typed here each day
+	line := func(day int) string { return fmt.Sprintf("- [ ] thing %c%c of the Mac", 'a'+day/26, 'a'+day%26) }
+	for _, c := range []struct {
+		what   string
+		mac    func(day int, lines []string) []string // nil for only at first
+		iPhone func(day int, lines []string) []string
+		most   int
+	}{
+		{"the iPhone adds a line", nil, func(day int, l []string) []string { return append(l, fmt.Sprint("of the iPhone ", day)) }, 0},
+		{"the iPhone ticks one", nil, func(day int, l []string) []string {
+			l[day] = strings.Replace(l[day], "[ ]", "[x]", 1)
+			return l
+		}, 0},
+		{"the iPhone removes one", nil, func(_ int, l []string) []string { return l[1:] }, 1},
+		{"the iPhone rewords one", nil, func(day int, l []string) []string { l[day] = fmt.Sprint("reworded ", day); return l }, 1},
+		{"the Mac adds one, the iPhone removes it once done", func(day int, l []string) []string { return append(l, line(30+day)) },
+			func(_ int, l []string) []string { return l[:len(l)-1] }, 1},
+		{"the Mac adds one, the iPhone rewords it", func(day int, l []string) []string { return append(l, line(30+day)) },
+			func(day int, l []string) []string { l[len(l)-1] = fmt.Sprint("reworded ", day); return l }, 1},
+	} {
 		w := newWorld(t, 1, 1)
 		b := oddly(w.macs[0])
 		var lines []string
-		if !daily {
-			for i := range 28 {
-				lines = append(lines, fmt.Sprintf("line %d. of the Mac", i))
-			}
-		} else {
-			lines = []string{"Diary"}
+		for i := range 29 {
+			lines = append(lines, line(i))
 		}
 		b.write(keptNote, strings.Join(lines, "\n"))
 		w.settleDown()
 		for day := range 28 {
 			w.now = w.now.Add(20 * time.Hour)
-			at := day
-			if daily {
-				lines = append(lines, fmt.Sprintf("day %d. of the Mac", day))
-				at = len(lines) - 1
+			if c.mac != nil {
+				lines = c.mac(day, lines)
 				b.write(keptNote, strings.Join(lines, "\n"))
 				w.turns(40)
 			}
-			lines[at] = fmt.Sprintf("reworded on day %d", day)
+			lines = c.iPhone(day, lines)
 			w.elsewhere(b, strings.Join(lines, "\n"))
 			w.turns(3)
 		}
 		b.throw(keptNote, b.read(keptNote))
-		before := len(b.thrown)
 		b.remove(keptNote)
 		b.s.Deleted(keptNote)
 		w.turns(30)
-		n := len(b.thrown) - before
-		t.Logf("a line typed here each day %v: %d files in the Trash besides the note", daily, n)
-		if n > 5 {
-			t.Errorf("%d files in the Trash besides the note deleted", n)
+		n := len(b.thrown) - 1
+		t.Logf("%s: %d files besides the note", c.what, n)
+		if n > c.most {
+			t.Errorf("%s: %d files in the Trash besides the note, want %d at most", c.what, n, c.most)
 		}
 	}
 }
@@ -215,8 +227,9 @@ func TestThirdTypedHereAndBackFromICloud(t *testing.T) {
 	}
 }
 
-// The sync turned off as it takes many notes from iCloud ends soon: it does
-// not first keep each of them, of which none gives way to anything.
+// The sync turned off as it takes many notes from iCloud keeps those it read,
+// which may be gone from there before it is on again: the disk is waited for
+// once for each, and what the sync knows is not written once for each.
 func TestThirdTurnedOffAtFirst(t *testing.T) {
 	w := newWorld(t, 1, 1)
 	b := oddly(w.macs[0])
@@ -231,9 +244,8 @@ func TestThirdTurnedOffAtFirst(t *testing.T) {
 	was := flush
 	defer func() { flush = was }()
 	flush = func(*os.File) error { flushed++; return nil }
-	start := time.Now()
 	b.s.run()
-	if len(b.s.st.Kept) > 100 {
-		t.Errorf("%d texts kept, the disk waited for %d times, in %v but for that", len(b.s.st.Kept), flushed, time.Since(start).Round(time.Millisecond))
+	if len(b.s.st.Kept) != 1000 || flushed > 1100 {
+		t.Errorf("%d texts kept, the disk waited for %d times", len(b.s.st.Kept), flushed)
 	}
 }
