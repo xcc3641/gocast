@@ -11840,6 +11840,452 @@ func (msgs Messages) NotesRowLabelPinned(title string, modified string) string {
 	return Catalog.Format(msgs.locale, "notesRowLabelPinned", map[string]any{"title": title, "modified": modified})
 }
 
+// PageNotes says "Notes"
+// in the language the app shows.
+//
+// Settings: the sidebar item and the header of the Notes page (copy.md
+// 25.1).
+func PageNotes() string {
+	return Catalog.Say("pageNotes", nil)
+}
+
+// PageNotes says "Notes"
+// in the language of msgs.
+//
+// Settings: the sidebar item and the header of the Notes page (copy.md
+// 25.1).
+func (msgs Messages) PageNotes() string {
+	return Catalog.Format(msgs.locale, "pageNotes", nil)
+}
+
+// SyncSwitch says "Sync notes with iCloud"
+// in the language the app shows.
+//
+// Settings › Notes: the switch, off by default (copy.md 25.1).
+func SyncSwitch() string {
+	return Catalog.Say("syncSwitch", nil)
+}
+
+// SyncSwitch says "Sync notes with iCloud"
+// in the language of msgs.
+//
+// Settings › Notes: the switch, off by default (copy.md 25.1).
+func (msgs Messages) SyncSwitch() string {
+	return Catalog.Format(msgs.locale, "syncSwitch", nil)
+}
+
+// SyncHint says "Your notes go in the “Gocast” folder in your iCloud Drive. Turn this on for each Mac you want to sync. Only notes…"
+// in the language the app shows.
+//
+// Settings › Notes: the text under syncSwitch, there whether it is on or
+// off (copy.md 25.1).
+func SyncHint() string {
+	return Catalog.Say("syncHint", nil)
+}
+
+// SyncHint says "Your notes go in the “Gocast” folder in your iCloud Drive. Turn this on for each Mac you want to sync. Only notes…"
+// in the language of msgs.
+//
+// Settings › Notes: the text under syncSwitch, there whether it is on or
+// off (copy.md 25.1).
+func (msgs Messages) SyncHint() string {
+	return Catalog.Format(msgs.locale, "syncHint", nil)
+}
+
+// SyncAsking says "Allow Gocast to access iCloud Drive in the window that appears."
+// in the language the app shows.
+//
+// Settings › Notes: the status under the switch while the system asks for
+// permission (copy.md 25.2).
+func SyncAsking() string {
+	return Catalog.Say("syncAsking", nil)
+}
+
+// SyncAsking says "Allow Gocast to access iCloud Drive in the window that appears."
+// in the language of msgs.
+//
+// Settings › Notes: the status under the switch while the system asks for
+// permission (copy.md 25.2).
+func (msgs Messages) SyncAsking() string {
+	return Catalog.Format(msgs.locale, "syncAsking", nil)
+}
+
+// SyncSyncing says "Syncing…"
+// in the language the app shows.
+//
+// Settings › Notes: the status while notes are read, sent or fetched
+// (copy.md 25.2).
+func SyncSyncing() string {
+	return Catalog.Say("syncSyncing", nil)
+}
+
+// SyncSyncing says "Syncing…"
+// in the language of msgs.
+//
+// Settings › Notes: the status while notes are read, sent or fetched
+// (copy.md 25.2).
+func (msgs Messages) SyncSyncing() string {
+	return Catalog.Format(msgs.locale, "syncSyncing", nil)
+}
+
+// SyncSynced says "Synced"
+// in the language the app shows.
+//
+// Settings › Notes: the status once every note is the same on both sides
+// and sent (copy.md 25.2).
+func SyncSynced() string {
+	return Catalog.Say("syncSynced", nil)
+}
+
+// SyncSynced says "Synced"
+// in the language of msgs.
+//
+// Settings › Notes: the status once every note is the same on both sides
+// and sent (copy.md 25.2).
+func (msgs Messages) SyncSynced() string {
+	return Catalog.Format(msgs.locale, "syncSynced", nil)
+}
+
+// SyncOffline says "You’re offline. Syncing will continue when you reconnect."
+// in the language the app shows.
+//
+// Settings › Notes: the status with no network (copy.md 25.2).
+func SyncOffline() string {
+	return Catalog.Say("syncOffline", nil)
+}
+
+// SyncOffline says "You’re offline. Syncing will continue when you reconnect."
+// in the language of msgs.
+//
+// Settings › Notes: the status with no network (copy.md 25.2).
+func (msgs Messages) SyncOffline() string {
+	return Catalog.Format(msgs.locale, "syncOffline", nil)
+}
+
+// SyncNoPermission says "Gocast can’t access iCloud Drive, so notes aren’t syncing. Allow it in System Settings › Privacy & Security …"
+// in the language the app shows.
+//
+// Settings › Notes: the status once the user said no to the system, with
+// clipOpenSettings as its button (copy.md 25.2).
+func SyncNoPermission() string {
+	return Catalog.Say("syncNoPermission", nil)
+}
+
+// SyncNoPermission says "Gocast can’t access iCloud Drive, so notes aren’t syncing. Allow it in System Settings › Privacy & Security …"
+// in the language of msgs.
+//
+// Settings › Notes: the status once the user said no to the system, with
+// clipOpenSettings as its button (copy.md 25.2).
+func (msgs Messages) SyncNoPermission() string {
+	return Catalog.Format(msgs.locale, "syncNoPermission", nil)
+}
+
+// SyncNoDrive says "iCloud Drive is off on this Mac, so syncing is paused. Sign in to your Apple Account, then turn on iCloud Drive."
+// in the language the app shows.
+//
+// Settings › Notes: the status while iCloud Drive is off or no one is
+// signed in, with clipOpenSettings as its button (copy.md 25.2).
+func SyncNoDrive() string {
+	return Catalog.Say("syncNoDrive", nil)
+}
+
+// SyncNoDrive says "iCloud Drive is off on this Mac, so syncing is paused. Sign in to your Apple Account, then turn on iCloud Drive."
+// in the language of msgs.
+//
+// Settings › Notes: the status while iCloud Drive is off or no one is
+// signed in, with clipOpenSettings as its button (copy.md 25.2).
+func (msgs Messages) SyncNoDrive() string {
+	return Catalog.Format(msgs.locale, "syncNoDrive", nil)
+}
+
+// SyncFull says "Your iCloud storage is full, so new changes can’t be uploaded."
+// in the language the app shows.
+//
+// Settings › Notes: the status with no room left in iCloud, with
+// clipOpenSettings as its button (copy.md 25.2).
+func SyncFull() string {
+	return Catalog.Say("syncFull", nil)
+}
+
+// SyncFull says "Your iCloud storage is full, so new changes can’t be uploaded."
+// in the language of msgs.
+//
+// Settings › Notes: the status with no room left in iCloud, with
+// clipOpenSettings as its button (copy.md 25.2).
+func (msgs Messages) SyncFull() string {
+	return Catalog.Format(msgs.locale, "syncFull", nil)
+}
+
+// SyncMissing says "{n, plural, one {# note is missing from iCloud, so syncing is paused. It’s still on this Mac.} other {# notes are m…"
+// in the language the app shows.
+//
+// Settings › Notes: the status while many notes, or the folder, are gone
+// from iCloud, with syncPutBack and syncTrashToo as its buttons (copy.md
+// 25.2).
+func SyncMissing(n int) string {
+	return Catalog.Say("syncMissing", map[string]any{"n": n})
+}
+
+// SyncMissing says "{n, plural, one {# note is missing from iCloud, so syncing is paused. It’s still on this Mac.} other {# notes are m…"
+// in the language of msgs.
+//
+// Settings › Notes: the status while many notes, or the folder, are gone
+// from iCloud, with syncPutBack and syncTrashToo as its buttons (copy.md
+// 25.2).
+func (msgs Messages) SyncMissing(n int) string {
+	return Catalog.Format(msgs.locale, "syncMissing", map[string]any{"n": n})
+}
+
+// SyncPutBack says "Put Back in iCloud"
+// in the language the app shows.
+//
+// Settings › Notes: the first button beside syncMissing: writes the
+// missing notes back to iCloud (copy.md 25.2).
+func SyncPutBack() string {
+	return Catalog.Say("syncPutBack", nil)
+}
+
+// SyncPutBack says "Put Back in iCloud"
+// in the language of msgs.
+//
+// Settings › Notes: the first button beside syncMissing: writes the
+// missing notes back to iCloud (copy.md 25.2).
+func (msgs Messages) SyncPutBack() string {
+	return Catalog.Format(msgs.locale, "syncPutBack", nil)
+}
+
+// SyncTrashToo says "Move to Trash Too"
+// in the language the app shows.
+//
+// Settings › Notes: the second button beside syncMissing: moves the
+// missing notes to the Trash here too (copy.md 25.2).
+func SyncTrashToo() string {
+	return Catalog.Say("syncTrashToo", nil)
+}
+
+// SyncTrashToo says "Move to Trash Too"
+// in the language of msgs.
+//
+// Settings › Notes: the second button beside syncMissing: moves the
+// missing notes to the Trash here too (copy.md 25.2).
+func (msgs Messages) SyncTrashToo() string {
+	return Catalog.Format(msgs.locale, "syncTrashToo", nil)
+}
+
+// SyncTrashed says "{n, plural, one {Moved # note to the Trash} other {Moved # notes to the Trash}}"
+// in the language the app shows.
+//
+// Settings › Notes: the status for 4 seconds after syncTrashToo (copy.md
+// 25.2).
+func SyncTrashed(n int) string {
+	return Catalog.Say("syncTrashed", map[string]any{"n": n})
+}
+
+// SyncTrashed says "{n, plural, one {Moved # note to the Trash} other {Moved # notes to the Trash}}"
+// in the language of msgs.
+//
+// Settings › Notes: the status for 4 seconds after syncTrashToo (copy.md
+// 25.2).
+func (msgs Messages) SyncTrashed(n int) string {
+	return Catalog.Format(msgs.locale, "syncTrashed", map[string]any{"n": n})
+}
+
+// SyncFailed says "Couldn’t sync. Gocast will try again later. The notes on this Mac are safe."
+// in the language the app shows.
+//
+// Settings › Notes: the status when syncing failed for any other reason,
+// with notesTryAgain as its button (copy.md 25.2).
+func SyncFailed() string {
+	return Catalog.Say("syncFailed", nil)
+}
+
+// SyncFailed says "Couldn’t sync. Gocast will try again later. The notes on this Mac are safe."
+// in the language of msgs.
+//
+// Settings › Notes: the status when syncing failed for any other reason,
+// with notesTryAgain as its button (copy.md 25.2).
+func (msgs Messages) SyncFailed() string {
+	return Catalog.Format(msgs.locale, "syncFailed", nil)
+}
+
+// SyncBanner says "Notes aren’t syncing. What you write is saved on this Mac."
+// in the language the app shows.
+//
+// Notes: the banner under the top bar once syncing stopped and only the
+// user can make it go on (copy.md 25.3).
+func SyncBanner() string {
+	return Catalog.Say("syncBanner", nil)
+}
+
+// SyncBanner says "Notes aren’t syncing. What you write is saved on this Mac."
+// in the language of msgs.
+//
+// Notes: the banner under the top bar once syncing stopped and only the
+// user can make it go on (copy.md 25.3).
+func (msgs Messages) SyncBanner() string {
+	return Catalog.Format(msgs.locale, "syncBanner", nil)
+}
+
+// SyncSeeWhy says "See Why"
+// in the language the app shows.
+//
+// Notes: the button of syncBanner, which opens Settings › Notes (copy.md
+// 25.3).
+func SyncSeeWhy() string {
+	return Catalog.Say("syncSeeWhy", nil)
+}
+
+// SyncSeeWhy says "See Why"
+// in the language of msgs.
+//
+// Notes: the button of syncBanner, which opens Settings › Notes (copy.md
+// 25.3).
+func (msgs Messages) SyncSeeWhy() string {
+	return Catalog.Format(msgs.locale, "syncSeeWhy", nil)
+}
+
+// SyncStoppedTip says "Notes aren’t syncing"
+// in the language the app shows.
+//
+// Notes: the tooltip and label of the small icon in the top bar while
+// syncing is stopped, the banner dismissed (copy.md 25.3).
+func SyncStoppedTip() string {
+	return Catalog.Say("syncStoppedTip", nil)
+}
+
+// SyncStoppedTip says "Notes aren’t syncing"
+// in the language of msgs.
+//
+// Notes: the tooltip and label of the small icon in the top bar while
+// syncing is stopped, the banner dismissed (copy.md 25.3).
+func (msgs Messages) SyncStoppedTip() string {
+	return Catalog.Format(msgs.locale, "syncStoppedTip", nil)
+}
+
+// SyncKeptBoth says "“{title}” was edited on two devices. Both copies were kept."
+// in the language the app shows.
+//
+// Notes: the capsule at the bottom left after a note was edited on two
+// devices, with syncOpenOther (copy.md 25.4).
+func SyncKeptBoth(title string) string {
+	return Catalog.Say("syncKeptBoth", map[string]any{"title": title})
+}
+
+// SyncKeptBoth says "“{title}” was edited on two devices. Both copies were kept."
+// in the language of msgs.
+//
+// Notes: the capsule at the bottom left after a note was edited on two
+// devices, with syncOpenOther (copy.md 25.4).
+func (msgs Messages) SyncKeptBoth(title string) string {
+	return Catalog.Format(msgs.locale, "syncKeptBoth", map[string]any{"title": title})
+}
+
+// SyncOpenOther says "Open Other Copy"
+// in the language the app shows.
+//
+// Notes: the button of syncKeptBoth, which shows the other of the two
+// copies, and back (copy.md 25.4).
+func SyncOpenOther() string {
+	return Catalog.Say("syncOpenOther", nil)
+}
+
+// SyncOpenOther says "Open Other Copy"
+// in the language of msgs.
+//
+// Notes: the button of syncKeptBoth, which shows the other of the two
+// copies, and back (copy.md 25.4).
+func (msgs Messages) SyncOpenOther() string {
+	return Catalog.Format(msgs.locale, "syncOpenOther", nil)
+}
+
+// SyncKeptSeveral says "{n} notes were edited on two devices. Both copies of each were kept."
+// in the language the app shows.
+//
+// Notes: syncKeptBoth for several notes at once, two or more, with
+// notesBrowse as its button (copy.md 25.4).
+func SyncKeptSeveral(n int) string {
+	return Catalog.Say("syncKeptSeveral", map[string]any{"n": n})
+}
+
+// SyncKeptSeveral says "{n} notes were edited on two devices. Both copies of each were kept."
+// in the language of msgs.
+//
+// Notes: syncKeptBoth for several notes at once, two or more, with
+// notesBrowse as its button (copy.md 25.4).
+func (msgs Messages) SyncKeptSeveral(n int) string {
+	return Catalog.Format(msgs.locale, "syncKeptSeveral", map[string]any{"n": n})
+}
+
+// SyncDeletedElsewhere says "“{title}” was deleted on another device and moved to the Trash"
+// in the language the app shows.
+//
+// Notes: the notice at the bottom left, for 4 seconds, when the note
+// showing was deleted on another device (copy.md 25.4).
+func SyncDeletedElsewhere(title string) string {
+	return Catalog.Say("syncDeletedElsewhere", map[string]any{"title": title})
+}
+
+// SyncDeletedElsewhere says "“{title}” was deleted on another device and moved to the Trash"
+// in the language of msgs.
+//
+// Notes: the notice at the bottom left, for 4 seconds, when the note
+// showing was deleted on another device (copy.md 25.4).
+func (msgs Messages) SyncDeletedElsewhere(title string) string {
+	return Catalog.Format(msgs.locale, "syncDeletedElsewhere", map[string]any{"title": title})
+}
+
+// SyncOtherCopy says "Other copy · {modified}"
+// in the language the app shows.
+//
+// Browse Notes: the small text of a row that is the other copy of a note
+// edited on two devices (copy.md 25.4).
+func SyncOtherCopy(modified string) string {
+	return Catalog.Say("syncOtherCopy", map[string]any{"modified": modified})
+}
+
+// SyncOtherCopy says "Other copy · {modified}"
+// in the language of msgs.
+//
+// Browse Notes: the small text of a row that is the other copy of a note
+// edited on two devices (copy.md 25.4).
+func (msgs Messages) SyncOtherCopy(modified string) string {
+	return Catalog.Format(msgs.locale, "syncOtherCopy", map[string]any{"modified": modified})
+}
+
+// SyncRowLabelCopy says "{title}, other copy, {modified}"
+// in the language the app shows.
+//
+// Browse Notes: a row of syncOtherCopy as assistive technology reads it
+// (copy.md 25.6).
+func SyncRowLabelCopy(title string, modified string) string {
+	return Catalog.Say("syncRowLabelCopy", map[string]any{"title": title, "modified": modified})
+}
+
+// SyncRowLabelCopy says "{title}, other copy, {modified}"
+// in the language of msgs.
+//
+// Browse Notes: a row of syncOtherCopy as assistive technology reads it
+// (copy.md 25.6).
+func (msgs Messages) SyncRowLabelCopy(title string, modified string) string {
+	return Catalog.Format(msgs.locale, "syncRowLabelCopy", map[string]any{"title": title, "modified": modified})
+}
+
+// SyncOtherSpoken says "{title}, other copy"
+// in the language the app shows.
+//
+// Notes: read out as syncOpenOther shows the other copy (design.md 11.14).
+func SyncOtherSpoken(title string) string {
+	return Catalog.Say("syncOtherSpoken", map[string]any{"title": title})
+}
+
+// SyncOtherSpoken says "{title}, other copy"
+// in the language of msgs.
+//
+// Notes: read out as syncOpenOther shows the other copy (design.md 11.14).
+func (msgs Messages) SyncOtherSpoken(title string) string {
+	return Catalog.Format(msgs.locale, "syncOtherSpoken", map[string]any{"title": title})
+}
+
 // AwakeTitle says "Keep Awake"
 // in the language the app shows.
 //
@@ -12378,6 +12824,168 @@ func AwakeScreenOffNote() string {
 // Settings › General: the text under awakeScreenOff (copy.md 18.4).
 func (msgs Messages) AwakeScreenOffNote() string {
 	return Catalog.Format(msgs.locale, "awakeScreenOffNote", nil)
+}
+
+// CliTitle says "gocast Terminal Command"
+// in the language the app shows.
+//
+// Settings › General: the row that installs the gocast command (copy.md
+// 26.5).
+func CliTitle() string {
+	return Catalog.Say("cliTitle", nil)
+}
+
+// CliTitle says "gocast Terminal Command"
+// in the language of msgs.
+//
+// Settings › General: the row that installs the gocast command (copy.md
+// 26.5).
+func (msgs Messages) CliTitle() string {
+	return Catalog.Format(msgs.locale, "cliTitle", nil)
+}
+
+// CliHint says "Write and find notes and control Keep Awake from any terminal. Scripts and AI assistants can use it too."
+// in the language the app shows.
+//
+// Settings › General: the text under cliTitle while the command is not
+// installed (copy.md 26.5).
+func CliHint() string {
+	return Catalog.Say("cliHint", nil)
+}
+
+// CliHint says "Write and find notes and control Keep Awake from any terminal. Scripts and AI assistants can use it too."
+// in the language of msgs.
+//
+// Settings › General: the text under cliTitle while the command is not
+// installed (copy.md 26.5).
+func (msgs Messages) CliHint() string {
+	return Catalog.Format(msgs.locale, "cliHint", nil)
+}
+
+// CliInstall says "Install"
+// in the language the app shows.
+//
+// Settings › General: the button of cliTitle that installs the command
+// (copy.md 26.5).
+func CliInstall() string {
+	return Catalog.Say("cliInstall", nil)
+}
+
+// CliInstall says "Install"
+// in the language of msgs.
+//
+// Settings › General: the button of cliTitle that installs the command
+// (copy.md 26.5).
+func (msgs Messages) CliInstall() string {
+	return Catalog.Format(msgs.locale, "cliInstall", nil)
+}
+
+// CliInstalled says "Installed. Open a new terminal window and type gocast help."
+// in the language the app shows.
+//
+// Settings › General: the text under cliTitle once the command is
+// installed (copy.md 26.5).
+func CliInstalled() string {
+	return Catalog.Say("cliInstalled", nil)
+}
+
+// CliInstalled says "Installed. Open a new terminal window and type gocast help."
+// in the language of msgs.
+//
+// Settings › General: the text under cliTitle once the command is
+// installed (copy.md 26.5).
+func (msgs Messages) CliInstalled() string {
+	return Catalog.Format(msgs.locale, "cliInstalled", nil)
+}
+
+// CliRemove says "Remove"
+// in the language the app shows.
+//
+// Settings › General: the button of cliTitle that removes the command
+// (copy.md 26.5).
+func CliRemove() string {
+	return Catalog.Say("cliRemove", nil)
+}
+
+// CliRemove says "Remove"
+// in the language of msgs.
+//
+// Settings › General: the button of cliTitle that removes the command
+// (copy.md 26.5).
+func (msgs Messages) CliRemove() string {
+	return Catalog.Format(msgs.locale, "cliRemove", nil)
+}
+
+// CliHomebrew says "Installed with Homebrew. Type gocast help to see how it works."
+// in the language the app shows.
+//
+// Settings › General: the text under cliTitle when Homebrew installed the
+// command; there is no button (copy.md 26.5).
+func CliHomebrew() string {
+	return Catalog.Say("cliHomebrew", nil)
+}
+
+// CliHomebrew says "Installed with Homebrew. Type gocast help to see how it works."
+// in the language of msgs.
+//
+// Settings › General: the text under cliTitle when Homebrew installed the
+// command; there is no button (copy.md 26.5).
+func (msgs Messages) CliHomebrew() string {
+	return Catalog.Format(msgs.locale, "cliHomebrew", nil)
+}
+
+// CliOther says "This Mac already has another gocast command at {path}. Move it, then click Install."
+// in the language the app shows.
+//
+// Settings › General: the warning under cliTitle when another gocast
+// command is in the way (copy.md 26.5).
+func CliOther(path string) string {
+	return Catalog.Say("cliOther", map[string]any{"path": path})
+}
+
+// CliOther says "This Mac already has another gocast command at {path}. Move it, then click Install."
+// in the language of msgs.
+//
+// Settings › General: the warning under cliTitle when another gocast
+// command is in the way (copy.md 26.5).
+func (msgs Messages) CliOther(path string) string {
+	return Catalog.Format(msgs.locale, "cliOther", map[string]any{"path": path})
+}
+
+// CliInstallFailed says "Couldn’t install it. Try again."
+// in the language the app shows.
+//
+// Settings › General: the warning under cliTitle after installing failed
+// (copy.md 26.5).
+func CliInstallFailed() string {
+	return Catalog.Say("cliInstallFailed", nil)
+}
+
+// CliInstallFailed says "Couldn’t install it. Try again."
+// in the language of msgs.
+//
+// Settings › General: the warning under cliTitle after installing failed
+// (copy.md 26.5).
+func (msgs Messages) CliInstallFailed() string {
+	return Catalog.Format(msgs.locale, "cliInstallFailed", nil)
+}
+
+// CliRemoveFailed says "Couldn’t remove it. Try again."
+// in the language the app shows.
+//
+// Settings › General: the warning under cliTitle after removing failed
+// (copy.md 26.5).
+func CliRemoveFailed() string {
+	return Catalog.Say("cliRemoveFailed", nil)
+}
+
+// CliRemoveFailed says "Couldn’t remove it. Try again."
+// in the language of msgs.
+//
+// Settings › General: the warning under cliTitle after removing failed
+// (copy.md 26.5).
+func (msgs Messages) CliRemoveFailed() string {
+	return Catalog.Format(msgs.locale, "cliRemoveFailed", nil)
 }
 
 // AwakeTrayLabel says "Gocast, keeping awake"
