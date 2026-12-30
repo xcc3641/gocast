@@ -39,6 +39,7 @@ var (
 	notesFindEvent   = mygo.NewEvent[pageFind]("notes.find")
 	notesJumpEvent   = mygo.NewEvent[pageJump]("notes.jump")
 	notesFocusEvent  = mygo.NewEvent[pageKey]("notes.focus")
+	notesOfferEvent  = mygo.NewEvent[pageOffer]("notes.offer")
 	notesForgetEvent = mygo.NewEvent[pageKey]("notes.forget")
 )
 
@@ -52,6 +53,18 @@ type pageShow struct {
 	Base  uint64 `json:"base"`
 	Text  string `json:"text"`
 	Focus bool   `json:"focus"`
+}
+
+// pageOffer offers the page a text for the note Key in place of its own,
+// to be of Base: it takes it if it has nothing of the note Gocast does not
+// know, Seq being the last edit of it that came and no input method
+// composing in it, the caret and the scroll kept where they were. It says
+// which (NotesPage.Took).
+type pageOffer struct {
+	Key  int    `json:"key"`
+	Seq  int    `json:"seq"`
+	Base uint64 `json:"base"`
+	Text string `json:"text"`
 }
 
 // pageNow is the text of the note showing as the page has it now, given
@@ -152,6 +165,12 @@ func (p *NotesPage) Ready() { p.n.post(p.n.pageReady) }
 // from the text of base Gocast showed it; typed when a key typed it.
 func (p *NotesPage) Edited(key, seq int, base uint64, text string, typed bool) {
 	p.n.post(func() { p.n.pageEdited(key, seq, base, text, typed) })
+}
+
+// Took says whether the page took the text offered for the note key, to be
+// of base.
+func (p *NotesPage) Took(key int, base uint64, taken bool) {
+	p.n.post(func() { p.n.pageTook(key, base, taken) })
 }
 
 // Report gives the headings, the current one and the scroll.
@@ -319,6 +338,9 @@ func toPage[T any](n *notesWindow, e *mygo.Event[T], payload T) {
 func (n *notesWindow) pageReady() {
 	for _, d := range n.byKey {
 		d.seq = 0
+		if d.offer != nil {
+			n.refused(d) // the page asked is gone
+		}
 	}
 	n.pageLoaded = true
 	n.styled = pageStyle{}
@@ -334,13 +356,33 @@ func (n *notesWindow) showOnPage() {
 	}
 }
 
+// pageTook takes the page's answer to the text offered for the note key.
+func (n *notesWindow) pageTook(key int, base uint64, taken bool) {
+	d := n.byKey[key]
+	if d == nil || d.offer == nil || d.offer.base != base {
+		return
+	}
+	if taken {
+		n.took(d)
+	} else {
+		n.refused(d)
+	}
+	n.redraw()
+}
+
 // pageEdited takes the text of the note key, the seq-th the page sent
 // (they come on goroutines of their own: one sent before is dropped), of
 // the text of base; one of another base was made before the page was
-// shown the note read again from its file, and is dropped.
+// shown another text, and is dropped.
 func (n *notesWindow) pageEdited(key, seq int, base uint64, text string, typed bool) {
 	d := n.byKey[key]
-	if d == nil || base != d.base || seq <= d.seq {
+	if d == nil {
+		return
+	}
+	if d.offer != nil && base == d.offer.base {
+		n.took(d) // an edit of the text offered, come before the answer
+	}
+	if base != d.base || seq <= d.seq {
 		return
 	}
 	d.seq = seq
@@ -349,6 +391,11 @@ func (n *notesWindow) pageEdited(key, seq int, base uint64, text string, typed b
 	}
 	d.text = text
 	d.ver++
+	if d.gone && n.docs[d.id] == nil {
+		// Deleted on another device as this was typed: it stays.
+		d.gone = false
+		n.docs[d.id] = d
+	}
 	if d != n.cur {
 		n.save(d) // left already: written now
 		return

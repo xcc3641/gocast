@@ -8,6 +8,8 @@ package app
 // Notes, Cmd-K) in notecards.go.
 
 import (
+	"errors"
+	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
@@ -32,6 +34,9 @@ const (
 	// notesSaveDelay is how long after the last edit a note is written
 	// (notes brief: about 300 ms).
 	notesSaveDelay = 300 * time.Millisecond
+	// notesAgainDelay is how long after the page kept its own text the
+	// folder is read again.
+	notesAgainDelay = time.Second
 	// defaultDoubleClick is a double click's time where the system does
 	// not say (tests): the Mac's default.
 	defaultDoubleClick = 500 * time.Millisecond
@@ -109,9 +114,20 @@ type noteDoc struct {
 	failed         bool
 	// again: edited while being written, to write again once written.
 	again bool
-	// stamp is when its file changed as last read or written: changed
-	// since outside Gocast, it is read again.
+	// stamp is when its file changed as last read or written: another
+	// time, it changed outside this window, and is read again.
 	stamp time.Time
+	// offer is a text the page was offered in place of this one, nil for
+	// none: it takes it if it has nothing of its own (offerText).
+	offer *textOffer
+	// gone: deleted on another device and off the window, but kept until
+	// the window hides: an edit on its way brings it back (pageEdited).
+	gone bool
+	// file is the text its file had as last read or written, if onDisk: a
+	// file with another was changed elsewhere, and is not written over
+	// (write). Guarded by writeMu.
+	file   string
+	onDisk bool
 	// disk is the version written last, or removed (its file gone): an
 	// older one is not written after it. Guarded by writeMu.
 	disk uint64
@@ -179,6 +195,13 @@ type notesWindow struct {
 	// writeMu orders the writes of the notes' files, on the main thread
 	// and off it, and their removals (notesWindow.write).
 	writeMu sync.Mutex
+	// deleted, if set, is told of a note deleted here (the sync).
+	deleted func(id string)
+	// appends are the lines waiting to go into notes the page has
+	// (appendNote).
+	appends []*noteAppend
+	// rescanStop stops the scan waiting (rescanSoon).
+	rescanStop func()
 
 	find    noteFind
 	browse  noteBrowse
@@ -380,6 +403,11 @@ func (n *notesWindow) hide() {
 		n.closeCards()
 		n.clearFind()
 		n.shown = false
+		for _, d := range n.byKey {
+			if d.gone {
+				n.drop(d)
+			}
+		}
 	})
 	if n.win == nil {
 		return
@@ -447,40 +475,129 @@ func fitIn(r, a mygo.Rectangle) mygo.Rectangle {
 
 // --- The notes ---
 
-// scan reads the folder again, as the window opens: notes put back from
-// the Trash, changed or removed outside Gocast.
-func (n *notesWindow) scan() {
-	if _, err := n.store.Scan(); err != nil {
+// scan reads the folder again, as the window opens and as the folder
+// changes: notes put back from the Trash, changed or removed outside
+// this window. It reports whether the list changed.
+func (n *notesWindow) scan() bool {
+	changed, err := n.store.Scan()
+	if err != nil {
 		log.Printf("notes: %v", err)
 	}
 	for id, d := range n.docs {
 		note := n.store.Note(id)
 		switch {
+		case d.dirty() || d.writing != 0:
+			// Its text here is the newer: the write looks at the file.
 		case note == nil && d != n.cur:
 			n.drop(d) // gone: opened again from its file, if it comes back
-		case note != nil && !d.dirty() && d.writing == 0 && note.Modified.After(d.stamp):
-			// Changed outside Gocast, not here: read again.
-			if md, err := notesRead(n.store.Path(id)); err == nil {
-				d.stamp = note.Modified
-				if md != d.text {
-					d.text = md
-					d.ver++
-					d.saved = d.ver
-					d.base++
-					if d == n.cur {
-						n.showOnPage()
-					}
-				}
-			}
+		case note != nil && !note.Modified.Equal(d.stamp):
+			n.reload(d, note)
 		}
 	}
+	return changed
+}
+
+// rescan follows the folder changed while the window may show: the note
+// showing and Browse Notes too.
+func (n *notesWindow) rescan() {
+	if n.scan() {
+		n.browse.refilter(n, false)
+	}
+	n.redraw()
+}
+
+// rescanSoon scans again in a while: the page would not take a text, an
+// input method composing.
+func (n *notesWindow) rescanSoon() {
+	if n.rescanStop != nil {
+		n.rescanStop()
+	}
+	n.rescanStop = n.after(notesAgainDelay, func() {
+		n.rescanStop = nil
+		n.rescan()
+	})
+}
+
+// reload reads the file of the note d again, changed outside this window,
+// and shows its text in place of the old, which has nothing unsaved here;
+// if the page has (typed just now, or being composed), it stays, and the
+// next save keeps both.
+func (n *notesWindow) reload(d *noteDoc, note *notes.Note) {
+	if d.offer != nil {
+		return
+	}
+	md, err := notesRead(n.store.Path(d.id))
+	if err != nil {
+		return // gone meanwhile: the next scan sees
+	}
+	adopt := func() {
+		n.writeMu.Lock()
+		d.file, d.onDisk = md, true
+		n.writeMu.Unlock()
+		d.saved, d.stamp = d.ver, note.Modified
+	}
+	if md == d.text {
+		adopt()
+		return
+	}
+	n.offerText(d, md, func(taken bool) {
+		if taken {
+			adopt()
+		} else {
+			n.rescanSoon()
+		}
+	})
+}
+
+// textOffer is a text offered to the page for a note, which would be of
+// base; answered says whether it took it.
+type textOffer struct {
+	base     uint64
+	text     string
+	answered func(taken bool)
+}
+
+// offerText puts text in place of the note d's, unless the page has more
+// of the old one than Gocast knows: an edit on its way, or what an input
+// method composes. The page says (pageTook), and answered is told, on the
+// main thread, d.text the text by then if it took it. Without a page to
+// ask, it is taken at once.
+func (n *notesWindow) offerText(d *noteDoc, text string, answered func(taken bool)) {
+	d.offer = &textOffer{base: d.base + 1, text: text, answered: answered}
+	if !n.pageLoaded {
+		n.took(d)
+		if d == n.cur {
+			n.showOnPage()
+		}
+		return
+	}
+	toPage(n, notesOfferEvent, pageOffer{Key: d.key, Seq: d.seq, Base: d.offer.base, Text: text})
+}
+
+// took follows the page taking the text offered for the note d.
+func (n *notesWindow) took(d *noteDoc) {
+	o := d.offer
+	d.offer = nil
+	d.base = o.base
+	if d.text != o.text {
+		d.text = o.text
+		d.ver++
+	}
+	o.answered(true)
+}
+
+// refused follows the page keeping its own text of the note d.
+func (n *notesWindow) refused(d *noteDoc) {
+	o := d.offer
+	d.offer = nil
+	o.answered(false)
 }
 
 // newDoc is a note to edit, of the file id ("" for a new note) with
 // text.
 func (n *notesWindow) newDoc(id, text string) *noteDoc {
 	n.keys++
-	d := &noteDoc{id: id, key: n.keys, text: text, ver: 1, saved: 1, base: 1}
+	d := &noteDoc{id: id, key: n.keys, text: text, ver: 1, saved: 1, base: 1, file: text, onDisk: id != ""}
 	n.byKey[d.key] = d
 	return d
 }
@@ -491,6 +608,9 @@ func (n *notesWindow) drop(d *noteDoc) {
 		delete(n.docs, d.id)
 	}
 	delete(n.byKey, d.key)
+	if d.offer != nil {
+		n.refused(d)
+	}
 	toPage(n, notesForgetEvent, pageKey{Key: d.key})
 }
 
@@ -587,7 +707,14 @@ func (n *notesWindow) leave() {
 func (n *notesWindow) forget(d *noteDoc) {
 	n.writeMu.Lock()
 	d.disk = max(d.disk, d.ver) // a write of its text before is not to come after
-	err := n.store.Remove(d.id)
+	var err error
+	if cur, rerr := os.ReadFile(n.store.Path(d.id)); rerr != nil || string(cur) == d.file {
+		err = n.store.Remove(d.id)
+		if err == nil && rerr == nil && n.deleted != nil {
+			n.deleted(d.id)
+		}
+	} // else changed elsewhere: a note of its own from now on
+	d.file, d.onDisk = "", false
 	n.writeMu.Unlock()
 	if err != nil {
 		log.Printf("notes: %v", err)
@@ -623,40 +750,76 @@ func (n *notesWindow) save(d *noteDoc) {
 		return
 	}
 	if d.id == "" {
-		d.id = n.store.NewID(n.now())
+		d.id = n.newID()
 		n.docs[d.id] = d
 	}
 	md, ver, id, dir := d.text, d.ver, d.id, n.store.Dir()
 	d.writing = ver
 	sysNotesBackground(n, func() func() {
-		wrote, err := n.write(d, dir, id, ver, md)
-		return func() { n.written(d, ver, md, wrote, err) }
+		w, err := n.write(d, dir, id, ver, md)
+		return func() { n.written(d, ver, md, w, err) }
 	})
+}
+
+// newID is the ID of a note made now, no other's, written yet or not.
+func (n *notesWindow) newID() string {
+	at := n.now()
+	id := n.store.NewID(at)
+	for n.docs[id] != nil {
+		at = at.Add(time.Second)
+		id = n.store.NewID(at)
+	}
+	return id
+}
+
+// noteWrite is what a write did: the file written, nil if none was, and
+// the ID of the other copy kept, "" for none.
+type noteWrite struct {
+	info  fs.FileInfo
+	other string
 }
 
 // write writes version ver of the note d to the file id, as md, unless a
 // newer one was written since, or the note removed: a save off the main
 // thread that ends after the main thread wrote the note (flush, flushOne)
-// does not write an older text over it. It reports whether it wrote.
-func (n *notesWindow) write(d *noteDoc, dir, id string, ver uint64, md string) (bool, error) {
+// does not write an older text over it. A file changed elsewhere since it
+// was read keeps its text too, as a note of its own (copy.md 25.4): what
+// is typed here stays in the note.
+func (n *notesWindow) write(d *noteDoc, dir, id string, ver uint64, md string) (noteWrite, error) {
 	n.writeMu.Lock()
 	defer n.writeMu.Unlock()
 	if ver <= d.disk {
-		return false, nil
+		return noteWrite{}, nil
 	}
-	if err := notes.Write(dir, id, md); err != nil {
-		return false, err
+	var w noteWrite
+	path := filepath.Join(dir, id+notes.Ext)
+	there, err := os.ReadFile(path)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+	case err != nil:
+		return w, err
+	case string(there) != md && !(d.onDisk && string(there) == d.file) && len(there) > 0:
+		mod := n.now()
+		if info, err := os.Stat(path); err == nil {
+			mod = info.ModTime()
+		}
+		if w.other, err = notes.WriteCopy(dir, id, there, mod); err != nil {
+			return w, err
+		}
 	}
-	d.disk = ver
-	return true, nil
+	if w.info, err = notes.Write(dir, id, md, time.Time{}); err != nil {
+		return noteWrite{}, err
+	}
+	d.disk, d.file, d.onDisk = ver, md, true
+	return w, nil
 }
 
 // written follows the write of version ver of the note, as md: the list
 // knows it; a write that failed shows the banner (design.md 11.5), the
-// first that succeeds after one says Saved. Not wrote, a newer version
-// was written meanwhile on the main thread (flush, flushOne), which the
-// list knows, or the note removed.
-func (n *notesWindow) written(d *noteDoc, ver uint64, md string, wrote bool, err error) {
+// first that succeeds after one says Saved. Nothing written, a newer
+// version was written meanwhile on the main thread (flush, flushOne),
+// which the list knows, or the note removed.
+func (n *notesWindow) written(d *noteDoc, ver uint64, md string, w noteWrite, err error) {
 	d.writing = 0
 	if err != nil {
 		log.Printf("notes: writing %s: %v", d.id, err)
@@ -667,12 +830,8 @@ func (n *notesWindow) written(d *noteDoc, ver uint64, md string, wrote bool, err
 		n.redraw()
 		return
 	}
-	if wrote {
-		d.saved = max(d.saved, ver)
-		n.store.Written(d.id, md)
-		if note := n.store.Note(d.id); note != nil {
-			d.stamp = note.Modified
-		}
+	if w.info != nil {
+		n.wrote(d, ver, md, w)
 		if d == n.cur {
 			if err := n.store.SetLast(d.id); err != nil {
 				log.Printf("notes: %v", err)
@@ -690,6 +849,23 @@ func (n *notesWindow) written(d *noteDoc, ver uint64, md string, wrote bool, err
 		n.save(d)
 	}
 	n.redraw()
+}
+
+// wrote has the list know version ver of the note d written, as md, and
+// the other copy kept of it.
+func (n *notesWindow) wrote(d *noteDoc, ver uint64, md string, w noteWrite) {
+	d.saved = max(d.saved, ver)
+	d.stamp = w.info.ModTime()
+	n.store.Written(d.id, md, w.info)
+	if w.other == "" {
+		return
+	}
+	n.scan() // the copy
+	if err := n.store.SetCopy(w.other, d.id); err != nil {
+		log.Printf("notes: %v", err)
+	}
+	n.browse.refilter(n, false)
+	n.keptBoth(d.id, w.other)
 }
 
 // retry writes the note showing again, as the banner's button asks.
@@ -730,17 +906,7 @@ func (n *notesWindow) flush() bool {
 		if !d.dirty() {
 			continue
 		}
-		if d.id == "" {
-			d.id = n.store.NewID(n.now())
-			n.docs[d.id] = d
-		}
-		if _, err := n.write(d, n.store.Dir(), d.id, d.ver, d.text); err != nil {
-			log.Printf("notes: writing %s: %v", d.id, err)
-			d.failed, ok = true, false
-			continue
-		}
-		d.saved = d.ver
-		n.store.Written(d.id, d.text)
+		ok = n.flushOne(d) && ok
 	}
 	return ok
 }
@@ -756,6 +922,7 @@ func (n *notesWindow) quitting(e *mygo.QuitEvent) {
 	if p, ok := sysPageNow(n); ok {
 		n.pageEdited(p.Key, p.Seq, p.Base, p.Text, false)
 	}
+	n.appendNow()
 	if n.flush() || e.SessionEnding {
 		return
 	}
@@ -798,25 +965,29 @@ func (n *notesWindow) pinCurrent() {
 }
 
 // flushOne writes the note now, on the main thread: before it is
-// pinned or deleted, for the list to have it.
-func (n *notesWindow) flushOne(d *noteDoc) {
+// pinned or deleted, for the list to have it. It reports whether it is
+// written.
+func (n *notesWindow) flushOne(d *noteDoc) bool {
 	if d.id == "" {
-		d.id = n.store.NewID(n.now())
+		d.id = n.newID()
 		n.docs[d.id] = d
 	}
-	if _, err := n.write(d, n.store.Dir(), d.id, d.ver, d.text); err != nil {
+	ver, md := d.ver, d.text
+	w, err := n.write(d, n.store.Dir(), d.id, ver, md)
+	if err != nil {
 		log.Printf("notes: writing %s: %v", d.id, err)
 		d.failed = true
-		return
+		return false
 	}
-	d.saved = d.ver
-	n.store.Written(d.id, d.text)
+	if w.info != nil {
+		n.wrote(d, ver, md, w)
+	}
+	d.saved = max(d.saved, ver)
+	return true
 }
 
-// remove moves the note id to the Trash (copy.md 16.5, no confirmation):
-// the note showing, if it was, is the one after it in the list next, or
-// before it when it was the last, or the empty state (design.md 11.6,
-// 11.7); in Browse Notes, the one chosen next.
+// remove moves the note id to the Trash (copy.md 16.5, no confirmation),
+// another shown if it was showing (showAfter).
 func (n *notesWindow) remove(id string) {
 	showing := n.cur != nil && n.cur.id == id
 	if showing && n.cur.dirty() {
@@ -839,15 +1010,24 @@ func (n *notesWindow) remove(id string) {
 	}
 	n.tell(notice{icon: "trash", text: locales.NotesTrashed()})
 	n.browse.removed(n, id)
-	if !showing {
-		return
+	if n.deleted != nil {
+		n.deleted(id)
 	}
+	if showing {
+		n.showAfter(at)
+	}
+}
+
+// showAfter shows the note after the one showing, which is gone from
+// place at of the list, or before it when it was the last, or the empty
+// state (design.md 11.6, 11.7); in Browse Notes, the one chosen next.
+func (n *notesWindow) showAfter(at int) {
 	n.cur = nil
 	next := ""
 	if n.browse.open {
 		next = n.browse.chosenID()
 	}
-	if list = n.store.List(); next == "" && len(list) > 0 {
+	if list := n.store.List(); next == "" && len(list) > 0 {
 		next = list[min(max(at, 0), len(list)-1)].ID
 	}
 	if next == "" {

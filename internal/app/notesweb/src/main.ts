@@ -17,6 +17,7 @@ import { pasteSpec, pasteText } from './paste.ts'
 import { tickAt } from './commands.ts'
 import { headings, current, jump, type Head } from './toc.ts'
 import { codeCopy, copyLabels } from './codecopy.ts'
+import { replaceText, placeIn } from './replace.ts'
 
 // --- What Gocast says ---
 
@@ -25,6 +26,13 @@ interface Show {
   base: number // the version of the text, Gocast's: one more as it reads the file again
   text: string
   focus: boolean
+}
+
+interface Offer {
+  key: number
+  seq: number // the last edit of the note that came to Gocast, 0 for none
+  base: number // what the text's base will be
+  text: string
 }
 
 interface Style {
@@ -59,6 +67,7 @@ let curKey = -1
 let base = 0 // of the note showing: its edits are of it
 const kept = new Map<number, { state: EditorState; scroll: number; base: number }>()
 const sent = new Map<number, string>() // the text Gocast has, by note
+const told = new Map<number, number>() // the last edit sent, by note
 let seq = 0
 let typedSinceMove = false
 let copier: ReturnType<typeof codeCopy> | null = null
@@ -145,7 +154,8 @@ function push(state: EditorState, typed: boolean) {
   if (sent.get(curKey) === text) return
   sent.set(curKey, text)
   if (typed) typedSinceMove = true
-  call('Edited', curKey, ++seq, base, text, typed)
+  told.set(curKey, ++seq)
+  call('Edited', curKey, seq, base, text, typed)
 }
 
 let heads: Head[] = []
@@ -243,6 +253,52 @@ function show(s: Show) {
   if (s.focus) view.focus()
 }
 
+// offer puts a text changed elsewhere in place of a note's, unless there
+// is something of it here that Gocast does not know: an edit on its way,
+// or what an input method composes, which nothing may move. It tells
+// Gocast which.
+function offer(o: Offer) {
+  const was = kept.get(o.key)
+  const state = o.key === curKey ? view.state : was?.state
+  if (state && ((told.get(o.key) ?? 0) !== o.seq || state.field(composing) || (o.key === curKey && view.composing))) {
+    call('Took', o.key, o.base, false)
+    return
+  }
+  if (state) sent.set(o.key, o.text)
+  if (o.key === curKey) {
+    base = o.base
+    if (noteText(state!) !== o.text) replaceShown(o.text)
+  } else if (was) {
+    // Shown again, it is laid out anew: the first line it showed is not
+    // worth keeping.
+    const spec = replaceText(was.state, o.text)
+    kept.set(o.key, { state: spec ? was.state.update(spec).state : anew(was.state, o.text), scroll: was.scroll, base: o.base })
+  }
+  call('Took', o.key, o.base, true)
+}
+
+// anew is a state of text, the caret where it was in state.
+function anew(state: EditorState, text: string): EditorState {
+  const s = newState(text)
+  return s.update({ selection: { anchor: placeIn(state, s) } }).state
+}
+
+// replaceShown makes the text showing text, the first line in sight
+// staying where it is.
+function replaceShown(text: string) {
+  const top = view.scrollSnapshot()
+  const spec = replaceText(view.state, text)
+  if (spec) {
+    const changes = view.state.changes(spec.changes)
+    view.dispatch({ ...spec, changes, effects: top.map(changes) ?? [] })
+  }
+  if (noteText(view.state) !== text) {
+    view.setState(anew(view.state, text))
+    view.dispatch({ effects: looks() })
+  }
+  copier?.update()
+}
+
 function applyStyle(s: Style) {
   style = s
   const root = document.documentElement.style
@@ -260,6 +316,7 @@ function applyStyle(s: Style) {
 }
 
 on<Show>('notes.show', show)
+on<Offer>('notes.offer', offer)
 on<Style>('notes.style', applyStyle)
 // find finds what Gocast's bar looks for, marks it, and says how often.
 // The matches are found again as the text changes while the bar is open.
@@ -317,6 +374,7 @@ on<{ key: number }>('notes.focus', f => {
 on<{ key: number }>('notes.forget', f => {
   kept.delete(f.key)
   sent.delete(f.key)
+  told.delete(f.key)
 })
 
 // --- The page never goes anywhere (11.13) ---
@@ -363,7 +421,8 @@ window.addEventListener('resize', reportSoon)
     if (curKey < 0) return null
     const text = noteText(view.state)
     sent.set(curKey, text)
-    return { key: curKey, seq: ++seq, base, text }
+    told.set(curKey, ++seq)
+    return { key: curKey, seq, base, text }
   },
   view,
   text: () => noteText(view.state),

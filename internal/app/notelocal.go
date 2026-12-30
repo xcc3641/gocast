@@ -1,0 +1,154 @@
+package app
+
+// The notes' folder as the sync with iCloud Drive changes it
+// (notesync.Local): through the notes window, for a note open in it to
+// show what came, and never to lose what is typed.
+
+import (
+	"bytes"
+	"errors"
+	"io/fs"
+	"log"
+	"os"
+	"slices"
+	"time"
+
+	"gocast/internal/notes"
+	"gocast/internal/notesync"
+)
+
+// notesLocal is the notes window's folder, for the sync's goroutine.
+type notesLocal struct{ n *notesWindow }
+
+func (l notesLocal) Dir() string { return l.n.store.Dir() }
+
+// onMain runs fn on the main thread, and waits until it says it is done.
+func (l notesLocal) onMain(fn func(done func())) {
+	c := make(chan struct{})
+	l.n.post(func() { fn(func() { close(c) }) })
+	<-c
+}
+
+func (l notesLocal) Put(id string, md []byte, mod time.Time, was []byte) error {
+	n := l.n
+	n.writeMu.Lock()
+	err := isStill(n.store.Path(id), was)
+	if err == nil {
+		_, err = notes.Write(n.store.Dir(), id, string(md), mod)
+	}
+	n.writeMu.Unlock()
+	if err == nil {
+		n.post(n.rescan)
+	}
+	return err
+}
+
+func (l notesLocal) Trash(id string, was []byte) (err error) {
+	l.onMain(func(done func()) {
+		l.n.trashFor(id, was, func(e error) { err = e; done() })
+	})
+	return err
+}
+
+func (l notesLocal) Kept(id, other string) {
+	l.n.post(func() {
+		n := l.n
+		n.scan()
+		if err := n.store.SetCopy(other, id); err != nil {
+			log.Printf("notes: %v", err)
+		}
+		n.browse.refilter(n, false)
+		n.keptBoth(id, other)
+	})
+}
+
+func (l notesLocal) Pins() (ids []string) {
+	l.onMain(func(done func()) { ids = l.n.store.PinnedIDs(); done() })
+	return ids
+}
+
+func (l notesLocal) SetPins(ids []string) {
+	l.n.post(func() {
+		n := l.n
+		n.scan()
+		if changed, err := n.store.SetPins(ids); err != nil {
+			log.Printf("notes: %v", err)
+		} else if changed {
+			n.browse.regroup(n)
+		}
+	})
+}
+
+// isStill is nil if the file path is still was, nil for not there, else
+// notesync.ErrChanged.
+func isStill(path string, was []byte) error {
+	there, err := os.ReadFile(path)
+	switch {
+	case errors.Is(err, fs.ErrNotExist) && was == nil:
+		return nil
+	case errors.Is(err, fs.ErrNotExist), err == nil && (was == nil || !bytes.Equal(there, was)):
+		return notesync.ErrChanged
+	}
+	return err
+}
+
+// trashFor moves the note id, deleted on another device, to the Trash,
+// unless its file is no longer was or the window has something of it
+// unsaved: then it stays, and done is told notesync.ErrChanged. Showing,
+// another takes its place, and the window says why (design.md 11.14).
+func (n *notesWindow) trashFor(id string, was []byte, done func(error)) {
+	trash := func() error {
+		n.writeMu.Lock()
+		defer n.writeMu.Unlock()
+		if err := isStill(n.store.Path(id), was); err != nil {
+			return err
+		}
+		return n.store.Delete(id)
+	}
+	n.scan()
+	d := n.docs[id]
+	if d == nil {
+		err := trash()
+		if err == nil {
+			n.browse.removed(n, id)
+		}
+		done(err)
+		return
+	}
+	if d.dirty() || d.writing != 0 || d.offer != nil {
+		done(notesync.ErrChanged)
+		return
+	}
+	// The page's own text, offered again: it takes it when it has no more.
+	n.offerText(d, d.text, func(taken bool) {
+		if !taken {
+			done(notesync.ErrChanged)
+			return
+		}
+		title := noteTitle(d.text)
+		at := slices.IndexFunc(n.store.List(), func(note *notes.Note) bool { return note.ID == id })
+		if err := trash(); err != nil {
+			done(err)
+			return
+		}
+		n.writeMu.Lock()
+		d.disk, d.file, d.onDisk = max(d.disk, d.ver), "", false
+		n.writeMu.Unlock()
+		delete(n.docs, id)
+		d.gone = true // until the window hides: a key may be on its way
+		if !n.shown {
+			n.drop(d)
+		}
+		n.browse.removed(n, id)
+		if n.cur == d {
+			if n.shown {
+				n.showAfter(at)
+				n.deletedElsewhere(title)
+			} else {
+				n.cur = nil // the note shown last, as it opens next
+			}
+		}
+		n.redraw()
+		done(nil)
+	})
+}

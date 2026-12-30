@@ -109,3 +109,24 @@ type Cloud interface {
 	// Online reports whether the Mac has a network.
 	Online() bool
 }
+
+// Local is the notes' folder here, as the notes window has it. Its methods
+// are called on the sync's goroutine.
+type Local interface {
+	// Dir is the folder, which the sync reads itself.
+	Dir() string
+	// Put writes the note id, modified at mod, if its file is still was
+	// (nil for none), else ErrChanged. What is typed in the window and not
+	// saved yet stays there: its save keeps both.
+	Put(id string, md []byte, mod time.Time, was []byte) error
+	// Trash moves the note id to the Trash, if its file is still was and
+	// the window has nothing of it unsaved, else ErrChanged.
+	Trash(id string, was []byte) error
+	// Kept says that other is the other copy of the note id, both here:
+	// changed in two places.
+	Kept(id, other string)
+	// Pins are the notes pinned, in order; SetPins pins these, and those
+	// alone.
+	Pins() []string
+	SetPins(ids []string)
+}

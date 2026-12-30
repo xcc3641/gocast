@@ -139,10 +139,11 @@ func TestStoreWritesLazily(t *testing.T) {
 	if _, err := os.Stat(dir); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("the folder made before a note is written")
 	}
-	if err := Write(dir, id, "hello\n"); err != nil {
+	info, err := Write(dir, id, "hello\n", time.Time{})
+	if err != nil {
 		t.Fatal(err)
 	}
-	s.Written(id, "hello\n")
+	s.Written(id, "hello\n", info)
 	for path, mode := range map[string]os.FileMode{dir: 0o700, s.Path(id): 0o600} {
 		fi, err := os.Stat(path)
 		if err != nil || fi.Mode().Perm() != mode {
@@ -164,7 +165,7 @@ func TestStoreOrderAndIndex(t *testing.T) {
 	dir := t.TempDir()
 	base := time.Date(2026, 11, 17, 9, 0, 0, 0, time.Local)
 	for i, id := range []string{"old", "mid", "new"} {
-		if err := Write(dir, id, id+"\n"); err != nil {
+		if _, err := Write(dir, id, id+"\n", time.Time{}); err != nil {
 			t.Fatal(err)
 		}
 		at := base.Add(time.Duration(i) * time.Hour)
@@ -206,7 +207,7 @@ func TestStoreOrderAndIndex(t *testing.T) {
 // (copy.md 16.6).
 func TestStoreDeleteAndPutBack(t *testing.T) {
 	dir, trash := t.TempDir(), t.TempDir()
-	if err := Write(dir, "n", "note\n"); err != nil {
+	if _, err := Write(dir, "n", "note\n", time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	s := Open(dir)
@@ -238,7 +239,7 @@ func TestStoreDeleteAndPutBack(t *testing.T) {
 // changed is not.
 func TestStoreScanReadsChanges(t *testing.T) {
 	dir := t.TempDir()
-	if err := Write(dir, "n", "before\n"); err != nil {
+	if _, err := Write(dir, "n", "before\n", time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	s := Open(dir)
@@ -246,7 +247,7 @@ func TestStoreScanReadsChanges(t *testing.T) {
 	if changed, _ := s.Scan(); changed {
 		t.Error("nothing changed, yet changed")
 	}
-	if err := Write(dir, "n", "after, longer\n"); err != nil {
+	if _, err := Write(dir, "n", "after, longer\n", time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	if changed, _ := s.Scan(); !changed || s.Note("n").Title() != "after, longer" {
@@ -303,5 +304,54 @@ func TestPlainTitle(t *testing.T) {
 		if got := Plain(md); len(got) == 0 || got[0] != want {
 			t.Errorf("Plain(%q) = %q, want %q first", md, got, want)
 		}
+	}
+}
+
+func TestStoreCopies(t *testing.T) {
+	// A text kept as the other copy of a note is one note however often it
+	// is kept, never over another, with its own time; it is said to be one
+	// until either of the two changes.
+	dir := t.TempDir()
+	mod := time.Date(2026, 12, 30, 9, 0, 0, 0, time.Local)
+	const id = "2026-12-30-194600"
+	if _, err := Write(dir, id, "mine\n", time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	other, err := WriteCopy(dir, id, []byte("theirs\n"), mod)
+	if err != nil || other == id {
+		t.Fatalf("kept as %q, %v", other, err)
+	}
+	if again, err := WriteCopy(dir, id, []byte("theirs\n"), mod); err != nil || again != other {
+		t.Errorf("kept again as %q, %v, want %q", again, err, other)
+	}
+	if of := CopyID(other, []byte("third\n")); !strings.HasPrefix(of, id+"-") || len(of) != len(other) {
+		t.Errorf("a copy's copy: %q", of)
+	}
+	s := Open(dir)
+	_, _ = s.Scan()
+	if n := s.Note(other); n == nil || !n.Modified.Equal(mod) || n.Title() != "theirs" {
+		t.Fatalf("the copy: %+v", n)
+	}
+	if err := s.SetCopy(other, id); err != nil {
+		t.Fatal(err)
+	}
+	s = Open(dir)
+	_, _ = s.Scan()
+	if !s.Copy(other) || s.Copy(id) {
+		t.Errorf("copy %v, the note %v", s.Copy(other), s.Copy(id))
+	}
+	if _, err := Write(dir, id, "mine, more\n", time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = s.Scan()
+	if s.Copy(other) {
+		t.Error("still a copy, the note changed")
+	}
+	// The copy was changed: the text kept again goes beside it.
+	if _, err := Write(dir, other, "theirs, more\n", time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	if again, err := WriteCopy(dir, id, []byte("theirs\n"), mod); err != nil || again == other {
+		t.Errorf("kept over a copy changed: %q, %v", again, err)
 	}
 }

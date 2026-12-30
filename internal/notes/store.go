@@ -1,11 +1,15 @@
 package notes
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -30,6 +34,8 @@ type Note struct {
 	// Lines are the note's lines as plain text, without the Markdown
 	// around them (Plain); lower the same in lower case, for the search.
 	Lines, lower []string
+	// Sum tells its text from any other (Sum).
+	Sum string
 	// size and stamp are what the file was when read: read again only
 	// when either changed.
 	size  int64
@@ -78,12 +84,12 @@ type index struct {
 	Copies map[string]otherCopy `json:"copies,omitempty"`
 }
 
-// otherCopy is what a note kept as the other copy of the note Of has:
-// neither of them changed since, by their times.
+// otherCopy is what a note kept as the other copy of the note Of was, and
+// what that one was, by their texts' sums.
 type otherCopy struct {
-	Of   string    `json:"of"`
-	At   time.Time `json:"at"`   // the copy's file, as written
-	OfAt time.Time `json:"ofAt"` // the other's
+	Of    string `json:"of"`
+	Sum   string `json:"sum"`
+	OfSum string `json:"ofSum"`
 }
 
 // Scan reads the folder again: the notes that came (as Put Back brings
@@ -152,7 +158,13 @@ func noteOf(id, md string, stamp time.Time, size int64) *Note {
 	for i, l := range lines {
 		lower[i] = strings.ToLower(l)
 	}
-	return &Note{ID: id, Modified: stamp, Lines: lines, lower: lower, size: size, stamp: stamp}
+	return &Note{ID: id, Modified: stamp, Lines: lines, lower: lower, Sum: Sum([]byte(md)), size: size, stamp: stamp}
+}
+
+// Sum tells a text from any other: the first half of its SHA-256.
+func Sum(md []byte) string {
+	sum := sha256.Sum256(md)
+	return hex.EncodeToString(sum[:16])
 }
 
 // Note is the note id, nil if there is none.
@@ -203,6 +215,17 @@ func (s *Store) SetPinned(id string, on bool) error {
 	return s.saveIndex()
 }
 
+// SetPins has the notes ids pinned, in that order, and no other; those not
+// here are left out. It reports whether that changed any.
+func (s *Store) SetPins(ids []string) (bool, error) {
+	pinned := slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return s.notes[id] == nil })
+	if slices.Equal(pinned, s.pinned) {
+		return false, nil
+	}
+	s.pinned = pinned
+	return true, s.saveIndex()
+}
+
 // Last is the note shown last, "" for none or one gone.
 func (s *Store) Last() string {
 	if s.notes[s.last] == nil {
@@ -229,7 +252,7 @@ func (s *Store) SetCopy(id, of string) error {
 	if a == nil || b == nil {
 		return nil
 	}
-	copies := map[string]otherCopy{id: {Of: of, At: a.Modified, OfAt: b.Modified}}
+	copies := map[string]otherCopy{id: {Of: of, Sum: a.Sum, OfSum: b.Sum}}
 	for k := range s.copies {
 		if k != id && s.Copy(k) {
 			copies[k] = s.copies[k] // those said no more are forgotten
@@ -247,7 +270,7 @@ func (s *Store) Copy(id string) bool {
 		return false
 	}
 	a, b := s.notes[id], s.notes[c.Of]
-	return a != nil && b != nil && a.Modified.Equal(c.At) && b.Modified.Equal(c.OfAt)
+	return a != nil && b != nil && a.Sum == c.Sum && b.Sum == c.OfSum
 }
 
 func (s *Store) saveIndex() error {
@@ -261,13 +284,10 @@ func (s *Store) saveIndex() error {
 	return writeFile(filepath.Join(s.dir, indexName), append(data, '\n'))
 }
 
-// idLayout is a note's ID: when it was made.
-const idLayout = "2006-01-02-150405"
-
 // NewID is the ID of a note made at now: its date and time, with a
 // number after it should another have them.
 func (s *Store) NewID(now time.Time) string {
-	base := now.Format(idLayout)
+	base := now.Format("2006-01-02-150405")
 	id := base
 	for i := 2; s.notes[id] != nil || fileExists(s.Path(id)); i++ {
 		id = base + "-" + strconv.Itoa(i)
@@ -282,38 +302,64 @@ func fileExists(path string) bool {
 
 // Write writes md as the note id's file, in the folder dir, creating
 // the folder (0700) and the file (0600) the first time, whole or not at
-// all. It is safe to call on any goroutine, for one note at a time.
-func Write(dir, id, md string) error {
+// all, modified at mod (zero for now), and returns the file's info, for
+// Written. It is safe to call on any goroutine, for one note at a time.
+func Write(dir, id, md string, mod time.Time) (fs.FileInfo, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
-	return writeFile(filepath.Join(dir, id+Ext), []byte(md))
-}
-
-// WriteNew writes md as a note of its own in the folder dir, made at now,
-// and returns its ID: never over a file there. It is safe to call on any
-// goroutine.
-func WriteNew(dir string, now time.Time, md string) (string, error) {
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return "", err
+		return nil, err
 	}
 	tmp, err := tempFile(dir, []byte(md))
+	if err != nil {
+		return nil, err
+	}
+	defer os.Remove(tmp) // after the rename, nothing
+	if !mod.IsZero() {
+		if err := os.Chtimes(tmp, mod, mod); err != nil {
+			return nil, err
+		}
+	}
+	info, err := os.Lstat(tmp)
+	if err != nil {
+		return nil, err
+	}
+	return info, os.Rename(tmp, filepath.Join(dir, id+Ext))
+}
+
+// copyID matches the end CopyID gives an ID.
+var copyID = regexp.MustCompile(`-[0-9a-f]{8}$`)
+
+// CopyID is the ID of md kept as the other copy of the note id: the same
+// on every Mac that keeps it, for them not to make one each. A copy's own
+// copy is named after the first note.
+func CopyID(id string, md []byte) string {
+	return copyID.ReplaceAllString(id, "") + "-" + Sum(md)[:8]
+}
+
+// WriteCopy keeps md, modified at mod, as the other copy of the note id in
+// the folder dir, and returns its ID (CopyID); a copy there already stays,
+// md then beside it if it is not its text. It is safe to call on any
+// goroutine.
+func WriteCopy(dir, id string, md []byte, mod time.Time) (string, error) {
+	tmp, err := tempFile(dir, md)
 	if err != nil {
 		return "", err
 	}
 	defer os.Remove(tmp)
-	base := now.Format(idLayout)
-	id := base
-	for i := 2; ; i++ {
-		// A link, which fails where a file is already.
-		err := os.Link(tmp, filepath.Join(dir, id+Ext))
-		if err == nil {
-			return id, nil
-		}
-		if !errors.Is(err, fs.ErrExist) {
+	if err := os.Chtimes(tmp, mod, mod); err != nil {
+		return "", err
+	}
+	base := CopyID(id, md)
+	for i, name := 2, base; ; i, name = i+1, base+"-"+strconv.Itoa(i) {
+		path := filepath.Join(dir, name+Ext)
+		// A link, which fails where there is a file already.
+		if err := os.Link(tmp, path); err == nil {
+			return name, nil
+		} else if !errors.Is(err, fs.ErrExist) {
 			return "", err
 		}
-		id = base + "-" + strconv.Itoa(i)
+		if there, err := os.ReadFile(path); err == nil && bytes.Equal(there, md) {
+			return name, nil
+		}
 	}
 }
 
@@ -348,14 +394,10 @@ func tempFile(dir string, data []byte) (string, error) {
 	return tmp.Name(), nil
 }
 
-// Written notes that Write wrote md as the note id: the list knows it
-// as it is now, as the next Scan would.
-func (s *Store) Written(id, md string) {
-	path := s.Path(id)
-	info, err := os.Stat(path)
-	if err != nil {
-		return
-	}
+// Written notes that Write wrote md as the note id, the file info: the
+// list knows it as it was then, and the next Scan reads it again if it
+// changed since.
+func (s *Store) Written(id, md string, info fs.FileInfo) {
 	s.notes[id] = noteOf(id, md, info.ModTime(), info.Size())
 }
 
