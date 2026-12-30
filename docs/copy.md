@@ -1,4 +1,10 @@
-# Gocast 界面文案 v1.52（搜索面板 · 悬浮终端 · 笔记 · 设置）
+# Gocast 界面文案 v1.55（搜索面板 · 悬浮终端 · 笔记 · 设置）
+
+v1.55 改动：25.2 iCloud 里少了很多笔记时写出篇数，加第二个按钮「也移到废纸篓」（Ato 2977）。
+
+v1.54 改动：加第 25 节笔记用 iCloud 同步、第 26 节命令行 gocast、第 27 节官网、隐私页和 README 要改的话。16.3 的说明等同步公开时改成「会自动保存」。
+
+v1.53 改动：18.6 保持唤醒在退出、更新、重启电脑后接着，只在用户停止或到时间时结束。界面上的字不变。
 
 v1.52 改动：笔记加 16.4a 浏览列表的右键菜单、16.4b 行上图钉、16.5b 顶栏「⋯」（打开 ⌘K）；删除只用 ⌃X，不加 ⌘⌫；浏览列表去掉「已置顶 / 最近」两个小标题；界面里的中文引号统一用弯引号“”（直角引号只在这份文档里用来标出界面字），改了快捷键页两句空状态和保持唤醒说明；删除和置顶沿用原有的字。
 
@@ -1695,3 +1701,377 @@ herdr 没有 App 可开，Gocast 用到时自己在后台把它起起来，所�
 ### 24.3 不变的
 
 第 12 节的胶囊、空搜索框那一行、菜单栏那一行照旧：开关关着，或者还没等到合适的时候，用户照样可以自己点「重新打开」。
+
+## 25. 笔记用 iCloud 同步（v1.54；需求见 gocast-icloud-cli-brief，位置和样子以 design.md 为准）
+
+### 25.0 用词
+
+- 叫「同步 / Sync」。不说「备份」：同步会把删除也带过去，叫备份会让人以为删了还能找回。
+- 「iCloud 云盘 / iCloud Drive」指放文件的地方，「iCloud」指服务。账户写「Apple 账户 / Apple Account」。
+- 两边都改过时说「另一份 / other copy」。不说「冲突」「版本」「副本」。
+- 状态只说用户看得懂的结果，具体错误写进日志。
+
+### 25.1 设置里的开关
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 开关 | 用 iCloud 同步笔记 | Sync notes with iCloud |
+| 说明 | 笔记会放进你 iCloud 云盘的“Gocast”文件夹，每台要同步的 Mac 都要打开这个开关。只同步笔记。关掉后，这台 Mac 和 iCloud 里的笔记都会留着。 | Your notes go in the “Gocast” folder in your iCloud Drive. Turn this on for each Mac you want to sync. Only notes are synced. If you turn it off, your notes stay both on this Mac and in iCloud. |
+
+默认关。
+
+### 25.2 开关下面的一行状态
+
+| 情况 | 中文 | English | 按钮 |
+|---|---|---|---|
+| 等系统弹窗的回答 | 请在弹出的窗口里允许 Gocast 访问 iCloud 云盘。 | Allow Gocast to access iCloud Drive in the window that appears. | |
+| 正在同步（包括等文件下载、等文件传上去） | 正在同步… | Syncing… | |
+| 都同步好了 | 已同步 | Synced | |
+| 没网 | 没有网络，连上后会接着同步。 | You’re offline. Syncing will continue when you reconnect. | |
+| 没给权限 | Gocast 不能访问 iCloud 云盘，所以没有同步。请在系统设置 › 隐私与安全性 › 文件与文件夹里允许。 | Gocast can’t access iCloud Drive, so notes aren’t syncing. Allow it in System Settings › Privacy & Security › Files & Folders. | 打开系统设置 / Open System Settings |
+| 没登录，或 iCloud 云盘关着 | 这台 Mac 没有打开 iCloud 云盘，同步已暂停。请先登录 Apple 账户，再打开 iCloud 云盘。 | iCloud Drive is off on this Mac, so syncing is paused. Sign in to your Apple Account, then turn on iCloud Drive. | 打开系统设置 / Open System Settings |
+| iCloud 空间满了 | iCloud 空间满了，新的改动传不上去。 | Your iCloud storage is full, so new changes can’t be uploaded. | 打开系统设置 / Open System Settings |
+| iCloud 里的笔记不见了，或一下少了很多 | iCloud 里少了 {n} 篇笔记，同步已暂停。它们在这台 Mac 上都还在。 | {n} notes are missing from iCloud, so syncing is paused. They’re still on this Mac. | 放回 iCloud / Put Back in iCloud；也移到废纸篓 / Move to Trash Too |
+| 其他原因 | 没能同步，稍后会再试。这台 Mac 上的笔记都还在。 | Couldn’t sync. Gocast will try again later. The notes on this Mac are safe. | 再试一次 / Try Again |
+
+- 「已同步」要等文件真的传上去才写。系统还在传就写「正在同步…」，不然用户合上盖子就走，另一台上却没有。
+- 两个按钮管的都是少了的那 {n} 篇，不动别的笔记，点完接着同步。「放回 iCloud」排前面；「也移到废纸篓」用普通按钮，不用红色，也不弹确认：在废纸篓里能找回。
+- 移完以后，状态行先写「已把 {n} 篇笔记移到废纸篓 / Moved {n} notes to the Trash」，几秒后换回平常的状态。
+- 在 Gocast 里删的笔记会记下来，另一台照着删，删再多也不出这一行（Ato 2977）。
+- 状态不写「上次同步于…」，也不写篇数和进度。
+
+### 25.3 同步停了、又没开着设置时（笔记窗口顶栏下面的横幅，跟 16.7 同一个位置）
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 横幅 | 笔记没有在同步。写的字都会存在这台 Mac 上。 | Notes aren’t syncing. What you write is saved on this Mac. |
+| 按钮 | 看看原因 | See Why |
+
+「看看原因」打开设置里的那一行。没网和「稍后会再试」不出横幅，只有要用户动手的四种才出：没给权限、没打开 iCloud 云盘、空间满了、少了很多。每次停下只出一次，可以关掉。笔记没能保存（16.7）时先出那一条。
+
+### 25.4 两台都改了同一篇（笔记窗口左下角胶囊；窗口没开着就等下次打开时出，只出一次）
+
+| 情况 | 中文 | English | 按钮 |
+|---|---|---|---|
+| 一篇 | “{标题}”在两台设备上都改过，两份都留下了。 | “{title}” was edited on two devices. Both copies were kept. | 打开另一份 / Open Other Copy |
+| 几篇一起 | {n} 篇笔记在两台设备上都改过，每篇都留了两份。 | {n} notes were edited on two devices. Both copies of each were kept. | 浏览笔记 / Browse Notes |
+| 浏览列表里，另一份那行的小字前面 | 另一份 · {修改时间} | Other copy · {modified} | |
+
+- 写「两台设备」不写「两台 Mac」：在 iPhone 的“文件”里也能改。
+- 不改笔记里的字，标题后面也不加“2”“副本”。两份标题一样，靠列表里的「另一份」分清；用户改过或删掉其中一份以后，这三个字就去掉。
+- 这条胶囊有按钮，多留一会儿，时间由 Colo 定。
+
+### 25.5 系统弹窗里的用途说明（接第 5 节）
+
+| 键 | 中文 | English |
+|---|---|---|
+| NSFileProviderDomainUsageDescription | 同步笔记，或者悬浮终端里的命令要用 iCloud 云盘里的文件时，需要这个权限。 | Gocast needs this to sync your notes, or when commands in the floating terminal use files in iCloud Drive. |
+
+悬浮终端里的命令去读 iCloud 云盘，弹的可能也是同一个窗口，所以两种用途都写。
+
+### 25.6 读屏
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 状态行变了 | 读出整句状态；「正在同步…」和「已同步」来回变时不读 | Same |
+| 浏览列表里的另一份 | {标题}，另一份，{修改时间} | {title}, other copy, {modified} |
+
+### 25.7 跟着改的旧字
+
+| 位置 | 原来 | 改成 |
+|---|---|---|
+| 16.3 没有笔记时的说明 | 随手记点什么，会自动保存在这台 Mac 上。/ Jot something down. It’s saved automatically on this Mac. | 随手记点什么，会自动保存。/ Jot something down. It’s saved automatically. |
+
+剪贴板那句「只存在这台 Mac 上，不会上传。」不变。删除后的「已移到废纸篓」也不变。
+
+## 26. 命令行 gocast（v1.54；需求同第 25 节）
+
+### 26.0 命令定稿
+
+| 命令 | 做什么 |
+|---|---|
+| `gocast note "<文字>"` | 新建一篇笔记。`gocast note new "<文字>"` 的简写 |
+| `gocast note new "<文字>"` | 同上。文字的第一个词正好是 list、show 这类命令名时用它 |
+| `gocast note append <笔记> "<文字>"` | 加到这篇的末尾，另起一行 |
+| `gocast note list` | 列出所有笔记 |
+| `gocast note search <关键词>` | 搜索标题和正文 |
+| `gocast note show <笔记>` | 输出整篇 |
+| `gocast note open <笔记>` | 在 Gocast 里打开 |
+| `gocast awake [时长]` | 保持唤醒，不写时长就一直开着 |
+| `gocast awake stop` / `gocast awake status` | 停止 / 看状态 |
+| `gocast help`、`gocast --version` | 帮助、版本 |
+
+- 用 `note` 不用 `notes`：一次多半只碰一篇，也少打一个字母。`notes` 当别名收下，不写进帮助。
+- 新建和追加不给文字时，从别的命令接过来（管道）。没有管道就报 26.3 的「没写内容」，不要停在那里等输入。
+- `<笔记>` 可以写编号或完整标题。编号就是现在的文件名（如 2026-12-30-194600），不会变；不用 1、2、3 这种行号，列表一变就指错了。
+- `gocast note list` 后面多写了别的词就报错，不当成新笔记。
+
+### 26.1 帮助（`gocast help`、`gocast --help`、只打 `gocast`）
+
+中文：
+
+```
+在终端里用 Gocast。
+
+用法：
+  gocast note "<文字>"                   新建一篇笔记
+  gocast note append <笔记> "<文字>"     在一篇笔记末尾加一行
+  gocast note list                       列出所有笔记
+  gocast note search <关键词>            搜索标题和正文
+  gocast note show <笔记>                输出整篇笔记
+  gocast note open <笔记>                在 Gocast 里打开
+  gocast awake [时长]                    让 Mac 保持唤醒，不写时长就一直开着
+  gocast awake stop                      停止保持唤醒
+  gocast awake status                    看保持唤醒的状态
+  gocast help                            显示这份帮助
+
+<笔记> 可以写编号或完整标题。编号用 gocast note list 看。
+
+选项：
+  --json       输出 JSON，可用于 list、search、show 和 awake status
+  --version    显示版本
+
+例子：
+  gocast note "买牛奶"
+  git diff | gocast note
+  gocast note append "购物清单" "鸡蛋"
+  gocast note search 发票 --json
+  gocast awake 2h
+
+笔记以某个命令名开头时，请用 new：
+  gocast note new "list of ideas"
+
+Gocast 没开着时，会自动在后台打开。
+命令行不能删除或覆盖笔记。
+```
+
+English：
+
+```
+Use Gocast from the terminal.
+
+Usage:
+  gocast note "<text>"                  Create a note
+  gocast note append <note> "<text>"    Add a line to the end of a note
+  gocast note list                      List all notes
+  gocast note search <words>            Search titles and text
+  gocast note show <note>               Print a note
+  gocast note open <note>               Open a note in Gocast
+  gocast awake [duration]               Keep your Mac awake, until you stop it if no duration is given
+  gocast awake stop                     Stop keeping awake
+  gocast awake status                   Show whether your Mac is being kept awake
+  gocast help                           Show this help
+
+<note> is a note’s ID or its full title. Find IDs with gocast note list.
+
+Options:
+  --json       Print JSON. Works with list, search, show and awake status
+  --version    Print the version
+
+Examples:
+  gocast note "Buy milk"
+  git diff | gocast note
+  gocast note append "Shopping list" "Eggs"
+  gocast note search invoice --json
+  gocast awake 2h
+
+If a note starts with the name of a command, use new:
+  gocast note new "list of ideas"
+
+If Gocast isn’t open, it opens in the background.
+The command line can’t delete or overwrite notes.
+```
+
+`gocast note --help`、`gocast awake --help` 也出这一份，不另写。
+
+### 26.2 做成了（写到标准输出）
+
+| 情况 | 中文 | English |
+|---|---|---|
+| 新建 | 已新建“{标题}”，编号 {编号} | Created “{title}”, ID {id} |
+| 追加 | 已加到“{标题}” | Added to “{title}” |
+| 打开 | 不输出 | Nothing |
+| 列表、搜索的一行 | {编号}  {修改时间}  {标题}；置顶的在标题后面加「（已置顶）」 | {id}  {modified}  {title}; pinned ones end in “(pinned)” |
+| 输出整篇 | 只输出原文，前后不加字 | The note’s text only |
+| 开始保持唤醒、停止、看状态 | 用 18.2 那几句：正在保持唤醒，还剩 {时长}…… | Same as 18.2 |
+| 看状态，没开着 | 没有在保持唤醒 | Not keeping awake |
+| 本来就没开着，又打了 stop | 没有在保持唤醒（算成功，返回 0） | Not keeping awake (exit 0) |
+
+没有标题的写「未命名 / Untitled」。
+
+没有笔记、没搜到不算出错，返回 0。这句写到错误输出，标准输出留空；加了 `--json` 就输出 `[]`，不写这句：
+
+| 情况 | 中文 | English |
+|---|---|---|
+| 一篇都没有 | 还没有笔记 | No notes yet |
+| 没搜到 | 没有匹配的笔记 | No matching notes |
+
+### 26.3 出错（写到错误输出，返回非零，每句前面加 `gocast: `）
+
+| 情况 | 中文 | English |
+|---|---|---|
+| 没有这个命令 | 没有“{命令}”这个命令。用 gocast help 看所有命令。 | Unknown command “{command}”. Run gocast help to see all commands. |
+| 没有这个选项 | 没有“{选项}”这个选项。用 gocast help 看用法。 | Unknown option “{option}”. Run gocast help for usage. |
+| 多写了东西 | “{命令}”后面不能再写“{多的}”。用 gocast help 看用法。 | “{command}” doesn’t take “{extra}”. Run gocast help for usage. |
+| `note list` 后面多写了词 | “note list”后面不能再写别的。想记下这句话，请用 gocast note new "<文字>"。 | “note list” takes nothing after it. To save this as a note, run gocast note new "<text>". |
+| 新建或追加时没写内容 | 没有要记的内容。例如：gocast note "买牛奶" | Nothing to write. For example: gocast note "Buy milk" |
+| 接过来的不是文字 | 接过来的内容不是文字，没有记下。 | The input isn’t text, so nothing was saved. |
+| 没写是哪篇 | 请写上笔记的编号或标题。用 gocast note list 看有哪些。 | Add a note’s ID or title. Run gocast note list to see them. |
+| 没写要搜什么 | 请写上要搜的词。例如：gocast note search 发票 | Add something to search for. For example: gocast note search invoice |
+| 找不到这篇 | 找不到笔记“{写的}”。用 gocast note list 看有哪些。 | No note matches “{input}”. Run gocast note list to see your notes. |
+| 有几篇同名（下面逐行列出，格式同列表） | 有 {n} 篇笔记叫“{标题}”，请改用编号： | {n} notes are called “{title}”. Use an ID instead: |
+| 笔记没存上 | 没能保存这篇笔记，请再试一次。 | Couldn’t save the note. Try again. |
+| 笔记还在从 iCloud 下载 | 这篇笔记还在从 iCloud 下载，请稍后再试。 | This note is still downloading from iCloud. Try again soon. |
+| 时长看不懂 | 看不懂时长“{写的}”。可以写 30m、2h 或 1h30m，最长 99h。 | Can’t read the duration “{input}”. Use 30m, 2h or 1h30m, up to 99h. |
+| 没能开始保持唤醒 | 没能开始保持唤醒，请再试一次。 | Couldn’t start keeping awake. Try again. |
+| Gocast 打不开 | 没能打开 Gocast。请先手动打开它，再试一次。 | Couldn’t open Gocast. Open it yourself, then try again. |
+| Gocast 没回应 | Gocast 没有回应。{命令}可能没有做完，请先看一眼再重试。 | Gocast didn’t respond. {command} may not have finished, so check before you try again. |
+| 命令行和开着的 Gocast 版本对不上 | Gocast 已经更新，请重新打开它，再试一次。 | Gocast was updated. Relaunch it, then try again. |
+
+- 「没回应」不能只写“请再试一次”：追加其实可能已经写进去，再试就会多一行。
+- 加了 `--json` 时，出错也是这几句，写到错误输出。
+- 「没写内容」对空白、只有换行的输入也一样。
+- 「还在下载」只在本地那份确实没有时才用；本地有就直接用本地的。
+
+### 26.4 JSON（字段名固定英文，由 Pluso 定稿）
+
+我的建议：笔记用 `id`、`title`、`modified`、`pinned`，`show` 另加 `text`，`search` 另加 `snippet`；保持唤醒用 `active`、`ends`（一直开着是 null）。时间用 ISO 8601，带时区。没有标题时 `title` 是空字符串，不写「未命名」。
+
+### 26.5 设置里的安装入口
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 名字 | 终端命令 gocast | gocast Terminal Command |
+| 说明 | 在终端里记笔记、找笔记、开关保持唤醒，脚本和 AI 助手也能用。 | Write and find notes and control Keep Awake from any terminal. Scripts and AI assistants can use it too. |
+| 按钮（没装） | 安装 | Install |
+| 装好以后的说明 | 已安装。新开一个终端窗口，输入 gocast help 试试。 | Installed. Open a new terminal window and type gocast help. |
+| 按钮（装好了） | 移除 | Remove |
+| Homebrew 装的（没有按钮） | 已随 Homebrew 安装。输入 gocast help 看用法。 | Installed with Homebrew. Type gocast help to see how it works. |
+| 已经有别的 gocast 命令 | 这台 Mac 上已经有另一个 gocast 命令，在 {路径}。先移走它，再点安装。 | This Mac already has another gocast command at {path}. Move it, then click Install. |
+| 没装上 | 没能安装，请再试一次。 | Couldn’t install it. Try again. |
+| 没移除掉 | 没能移除，请再试一次。 | Couldn’t remove it. Try again. |
+
+- 叫「终端命令」不叫「命令行工具」：苹果有个要另外下载的东西就叫「命令行工具」，会混。「安装」只在这里和卸载里用，更新照旧说「重新打开」。
+- 用户在系统的密码框里点了取消，不算没装上，什么都不说。
+
+## 27. 官网、隐私页、README 要改的话（v1.54）
+
+分两批，跟着各自的功能上线，不要提前放：
+
+- 同步那批：27.1 到 27.3，等同步公开那天。
+- 命令行那批：27.4，等命令行发布那天。
+
+官网和隐私页上线前由 Ato 问 Hugo。隐私页的生效日期改成上线当天。
+
+### 27.1 官网首页
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 三步里的最后一条 · 标题 | 默认只留在这台 Mac 上 | Stays on this Mac by default |
+| 同上 · 小字 | 没有账号，笔记可以用你的 iCloud 同步 | No account. Notes can sync with your iCloud |
+| 笔记介绍的最后一句 | 每篇一个文件，存在这台 Mac 上，也可以用 iCloud 同步。 | One file per note, kept on this Mac, with iCloud sync if you want it. |
+| 常见问题「我的数据存在哪？」 | 预设、设置和剪贴板历史只存在这台 Mac 上，不会上传。笔记也存在这台 Mac 上；打开 iCloud 同步后，还会放进你自己的 iCloud 云盘。除此之外，Gocast 只在检查更新和每天取一次汇率时联网，两样都能关。<a href="{privacy}">隐私政策 →</a> | Presets, settings and clipboard history stay on this Mac and are never uploaded. Notes are kept on this Mac too, and also go in your own iCloud Drive if you turn on iCloud sync. Other than that, Gocast only goes online to check for updates and fetch exchange rates once a day; both can be turned off. <a href="{privacy}">Privacy →</a> |
+| 常见问题 · 新加 · 问 | 笔记能同步到另一台 Mac 吗？ | Can I sync notes to another Mac? |
+| 同上 · 答 | 能。两台 Mac 登录同一个 Apple 账户，都在 Gocast 的设置里打开「用 iCloud 同步笔记」。同一篇在两边都改过时，两份都会留下。笔记是 iCloud 云盘“Gocast”文件夹里的 Markdown 文件，在 iPhone 的“文件”里也能看到。 | Yes. Sign in to the same Apple Account on both Macs and turn on Sync notes with iCloud in Gocast’s settings on each. If a note was edited on both, both copies are kept. Notes are Markdown files in the “Gocast” folder in iCloud Drive, so you can see them in Files on your iPhone too. |
+
+### 27.2 隐私页
+
+开头那句和「收集哪些数据」不变：笔记进的是用户自己的 iCloud，我们收不到。
+
+**存在你 Mac 上的东西**，第一段把「预设、设置、笔记和剪贴板历史都是文件，……不会上传。」换成：
+
+> 预设、设置、笔记和剪贴板历史都是文件，放在 `~/Library/Application Support/com.hugo.gocast/`，只有你这个 Mac 用户能读。除了你选择用 iCloud 同步的笔记，都不会上传。
+
+> Your presets, settings, notes and clipboard history are files in `~/Library/Application Support/com.hugo.gocast/`, readable only by your Mac user. None of them are uploaded, except notes if you choose to sync them with iCloud.
+
+第二段（笔记）整段换成：
+
+> 笔记是 Notes 子文件夹里的 Markdown 文件，跟剪贴板历史一样没有加密。删掉的笔记会进废纸篓，清倒废纸篓后才会从这台 Mac 上真正删除。
+
+> Notes are Markdown files in its Notes folder. Like clipboard history, they aren’t encrypted. A deleted note goes to the Trash and is gone from this Mac once you empty it.
+
+**新加一节，放在它后面：用 iCloud 同步笔记 / Syncing notes with iCloud**
+
+> 这项默认关着。在设置里打开「用 iCloud 同步笔记」后，Gocast 会把笔记和置顶放进你 iCloud 云盘的“Gocast”文件夹，由 macOS 传到你的 iCloud，再到你其他也打开了同步的 Mac。剪贴板历史、预设、设置和使用记录都不同步。
+>
+> Gocast 没有自己的服务器，我们看不到这些笔记。它们存在 Apple 那里，按 Apple 的隐私政策处理。
+>
+> 打开同步时删掉一篇笔记，其他同步的 Mac 上也会移到废纸篓。iCloud 可能会把删掉的文件再留最多 30 天。关掉同步不会删除 iCloud 里的笔记；不想留着，就在 iCloud 云盘里删掉“Gocast”文件夹。
+
+> This is off by default. When you turn on Sync notes with iCloud in Settings, Gocast puts your notes, and which ones are pinned, in the “Gocast” folder in your iCloud Drive. macOS uploads them to your iCloud, and from there they reach your other Macs with syncing on. Clipboard history, presets, settings and the record of what you open are not synced.
+>
+> Gocast has no server of its own, and we can’t see these notes. Apple stores them under its own privacy policy.
+>
+> When you delete a note with syncing on, it moves to the Trash on your other syncing Macs too. iCloud may keep deleted files for up to 30 more days. Turning syncing off doesn’t delete the notes in iCloud. If you don’t want them there, delete the “Gocast” folder in iCloud Drive.
+
+**什么时候联网**，开头和结尾各改一句：
+
+| 原来 | 中文改成 | English |
+|---|---|---|
+| 只有两种情况，都不带你输入或拷贝的任何内容： | Gocast 自己只在两种情况下联网，都不带你输入或拷贝的任何内容： | Gocast itself goes online only for two things, and neither request carries anything you typed or copied: |
+| 除此之外 Gocast 不发送任何东西。 | 除此之外 Gocast 不发送任何东西。打开 iCloud 同步后，笔记由 macOS 上传到你的 iCloud。 | Gocast sends them nothing else. If you turn on iCloud sync, macOS uploads your notes to your iCloud. |
+
+**第三方**：
+
+> Gocast 不和任何人分享数据。它只会连上面这两个外部服务；打开同步后，笔记还会存进你自己的 iCloud。
+
+> Gocast shares no data with anyone. The only outside services it contacts are the two above. If you turn on syncing, your notes are also stored in your own iCloud.
+
+**保存多久、怎么删除**，最后加一句：
+
+> 用过 iCloud 同步的话，先关掉每台 Mac 上的同步，再删掉 iCloud 云盘里的“Gocast”文件夹。
+
+> If you used iCloud sync, turn it off on each Mac first, then also delete the “Gocast” folder in iCloud Drive.
+
+**撤回同意**：第一句里的「剪贴板历史、」后面加「iCloud 同步、」；英文 “Turn off clipboard history in Settings › Clipboard” 后面加 “, iCloud sync in Settings”。最后半句「因为我们本来就没有你的数据」不变。
+
+### 27.3 两份 README 的「你的数据」
+
+> Gocast 只在检查更新（有新版本时会下载）和每天取一次汇率时联网，两样都能关。预设、设置、笔记、剪贴板历史，还有你从搜索里打开过什么、用哪个词打开的（用来把常用的排前面，搜索词只留 17 天），都在 `~/Library/Application Support/com.hugo.gocast/`，不会上传。只有笔记例外：你打开 iCloud 同步后，它们还会放进你自己的 iCloud 云盘。[隐私政策 →](https://gocast.yichenlab.com/zh/privacy/)
+
+> Gocast only goes online to check for updates (and download them when there is one) and to fetch exchange rates once a day, and both can be turned off. Your presets, settings, notes, clipboard history, and a record of what you open from search and the words you typed to find it (so your usual picks come first; the words are kept for 17 days) all stay in `~/Library/Application Support/com.hugo.gocast/` and are never uploaded. Notes are the one exception: if you turn on iCloud sync, they also go in your own iCloud Drive. [Privacy policy →](https://gocast.yichenlab.com/privacy/)
+
+「安装」里 Homebrew 那段，`--zap` 后面加一句：「iCloud 云盘里的笔记不会删。」/ “Notes in iCloud Drive are not deleted.”
+
+### 27.4 命令行
+
+官网首页「还有这些」加一项：
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 标题 | 在终端里也能用 | Works from the terminal |
+| 说明 | 打 gocast note "买牛奶"，就记下一篇。 | Type gocast note "Buy milk" to save a note. |
+
+README 在「安装」后面加一节：
+
+> ## 命令行
+>
+> 不离开终端也能记笔记、找笔记、开关保持唤醒：
+>
+> ```sh
+> gocast note "买牛奶"
+> git diff | gocast note
+> gocast note search 发票 --json
+> gocast awake 2h
+> ```
+>
+> 用 Homebrew 装的自带这个命令，其他方式装的在 Gocast 的设置里点一下「安装」。`gocast help` 列出所有命令。它不能删除或覆盖笔记，也读不到剪贴板历史。
+
+> ## Command line
+>
+> Write and find notes, and control Keep Awake, without leaving the terminal:
+>
+> ```sh
+> gocast note "Buy milk"
+> git diff | gocast note
+> gocast note search invoice --json
+> gocast awake 2h
+> ```
+>
+> It comes with the Homebrew install. Otherwise, click Install in Gocast’s settings. `gocast help` lists every command. It can’t delete or overwrite notes, and it can’t read your clipboard history.
+
+隐私页「存在你 Mac 上的东西」最后加一段：
+
+> 终端命令 gocast 只在这台 Mac 上工作，不开网络端口。你让脚本或 AI 助手用它时，它们能读到你的笔记，之后怎么处理由那些工具决定。
+
+> The gocast terminal command works only on this Mac and opens no network port. Scripts and AI assistants you let use it can read your notes, and what they do with them is up to those tools.
