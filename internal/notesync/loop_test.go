@@ -60,6 +60,8 @@ func after(s *Sync, d time.Duration) {
 	s.Status()
 }
 
+// On, the sync goes from asking to synced, sees a change when told of it, and
+// does nothing while off.
 func TestLoop(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w, c, s, said := running(t)
@@ -109,6 +111,7 @@ func TestLoop(t *testing.T) {
 	})
 }
 
+// Turned off as the system asks, the sync writes nothing once it is answered.
 func TestLoopTurnedOffWhileAsking(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w, c, s, _ := running(t)
@@ -125,6 +128,7 @@ func TestLoopTurnedOffWhileAsking(t *testing.T) {
 	})
 }
 
+// What goes wrong is said, once it lasts, and no more when it is over.
 func TestLoopProblems(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		_, c, s, _ := running(t)
@@ -165,6 +169,8 @@ func TestLoopProblems(t *testing.T) {
 	})
 }
 
+// Notes gone from iCloud Drive are said to be missing, and Put Back writes
+// them there again.
 func TestLoopMissing(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w, c, s, _ := running(t)
