@@ -109,7 +109,8 @@ func (n *notesWindow) appendNext() {
 		again()
 		return
 	}
-	n.offerText(d, withLine(d.text, a.text), func(taken bool) {
+	before := d.text
+	n.offerText(d, withLine(before, a.text), func(taken bool) {
 		if len(n.appends) == 0 || n.appends[0] != a {
 			return // written as Gocast quit
 		}
@@ -118,7 +119,9 @@ func (n *notesWindow) appendNext() {
 			return
 		}
 		if !n.flushOne(d) {
-			next(errNotSaved) // it stays in the window, which says so
+			// Whoever added it is told, and adds it again: it goes out of
+			// the window, unless more was typed.
+			n.offerText(d, before, func(bool) { next(errNotSaved) })
 			return
 		}
 		next(nil)
@@ -151,9 +154,10 @@ func (n *notesWindow) appendNow() {
 // the note's line breaks.
 func withLine(md, text string) string {
 	nl := "\n"
+	text = strings.ReplaceAll(text, "\r\n", "\n")
 	if c := strings.Count(md, "\r\n"); c > 0 && c == strings.Count(md, "\n") {
 		nl = "\r\n"
-		text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\n", nl)
+		text = strings.ReplaceAll(text, "\n", nl)
 	}
 	if md == "" {
 		return text

@@ -64,6 +64,19 @@ brew install xcc3641/tap/gocast
 
 需要 macOS 13 或更高版本，Apple 芯片。系统默认把 ⌘Space 给了聚焦搜索，所以在你关掉聚焦的快捷键之前，Gocast 先用 ⌥⇧Space；[怎么关](https://gocast.yichenlab.com/zh/support/)。
 
+## 命令行
+
+不离开终端也能记笔记、找笔记、开关保持唤醒：
+
+```sh
+gocast note "买牛奶"
+git diff | gocast note
+gocast note search 发票 --json
+gocast awake 2h
+```
+
+用 Homebrew 装的自带这个命令，其他方式装的在 Gocast 的设置里点一下「安装」。`gocast help` 列出所有命令。它不能删除或覆盖笔记，也读不到剪贴板历史。
+
 ## 你的数据
 
 Gocast 只在检查更新（有新版本时会下载）和每天取一次汇率时联网，两样都能关。预设、设置、笔记、剪贴板历史，还有你从搜索里打开过什么、用哪个词打开的（用来把常用的排前面，搜索词只留 17 天），都在 `~/Library/Application Support/com.hugo.gocast/`，不会上传。[隐私政策 →](https://gocast.yichenlab.com/zh/privacy/)

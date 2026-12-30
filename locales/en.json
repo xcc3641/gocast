@@ -3907,5 +3907,199 @@
   "termHerdrReconnected": "Reconnected to herdr",
   "@termHerdrReconnected": {
     "description": "Floating terminal: the pill that shows for a moment once herdr can be reached again, after its tab said it couldn't (copy.md 23.2)."
+  },
+  "cliHelp": "Use Gocast from the terminal.\n\nUsage:\n  gocast note \"<text>\"                  Create a note\n  gocast note append <note> \"<text>\"    Add a line to the end of a note\n  gocast note list                      List all notes\n  gocast note search <words>            Search titles and text\n  gocast note show <note>               Print a note\n  gocast note open <note>               Open a note in Gocast\n  gocast awake [duration]               Keep your Mac awake, until you stop it if no duration is given\n  gocast awake stop                     Stop keeping awake\n  gocast awake status                   Show whether your Mac is being kept awake\n  gocast help                           Show this help\n\n<note> is a note’s ID or its full title. Find IDs with gocast note list.\n\nOptions:\n  --json       Print JSON. Works with list, search, show and awake status\n  --version    Print the version\n\nExamples:\n  gocast note \"Buy milk\"\n  git diff | gocast note\n  gocast note append \"Shopping list\" \"Eggs\"\n  gocast note search invoice --json\n  gocast awake 2h\n\nIf a note starts with the name of a command, use new:\n  gocast note new \"list of ideas\"\n\nIf Gocast isn’t open, it opens in the background.\nThe command line can’t delete or overwrite notes.",
+  "@cliHelp": {
+    "description": "The gocast command: gocast help, the whole text (copy.md 26.1). A terminal shows it in fixed-width columns: keep the second column aligned."
+  },
+  "cliCreated": "Created “{title}”, ID {id}",
+  "@cliCreated": {
+    "description": "The gocast command made a note (copy.md 26.2).",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Shopping list"
+      },
+      "id": {
+        "type": "String",
+        "example": "2026-12-30-194600"
+      }
+    }
+  },
+  "cliAdded": "Added to “{title}”",
+  "@cliAdded": {
+    "description": "The gocast command added text to the end of a note (copy.md 26.2).",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Shopping list"
+      }
+    }
+  },
+  "cliNoteLine": "{id}  {modified}  {title}",
+  "@cliNoteLine": {
+    "description": "The gocast command: a line of note list and note search, two spaces between its parts (copy.md 26.2).",
+    "placeholders": {
+      "id": {
+        "type": "String",
+        "example": "2026-12-30-194600"
+      },
+      "modified": {
+        "type": "String",
+        "example": "2026-12-30 19:46"
+      },
+      "title": {
+        "type": "String",
+        "example": "Shopping list"
+      }
+    }
+  },
+  "cliNoteLinePinned": "{id}  {modified}  {title} (pinned)",
+  "@cliNoteLinePinned": {
+    "description": "The gocast command: the line of a pinned note (copy.md 26.2).",
+    "placeholders": {
+      "id": {
+        "type": "String",
+        "example": "2026-12-30-194600"
+      },
+      "modified": {
+        "type": "String",
+        "example": "2026-12-30 19:46"
+      },
+      "title": {
+        "type": "String",
+        "example": "Shopping list"
+      }
+    }
+  },
+  "cliAwakeOff": "Not keeping awake",
+  "@cliAwakeOff": {
+    "description": "The gocast command: Keep Awake is off, for awake status and awake stop (copy.md 26.2)."
+  },
+  "cliNoNotes": "No notes yet",
+  "@cliNoNotes": {
+    "description": "The gocast command: note list with no notes (copy.md 26.2)."
+  },
+  "cliNoMatches": "No matching notes",
+  "@cliNoMatches": {
+    "description": "The gocast command: note search found nothing (copy.md 26.2)."
+  },
+  "cliUnknownCommand": "Unknown command “{command}”. Run gocast help to see all commands.",
+  "@cliUnknownCommand": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3).",
+    "placeholders": {
+      "command": {
+        "type": "String",
+        "example": "nota"
+      }
+    }
+  },
+  "cliUnknownOption": "Unknown option “{option}”. Run gocast help for usage.",
+  "@cliUnknownOption": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3).",
+    "placeholders": {
+      "option": {
+        "type": "String",
+        "example": "--jsn"
+      }
+    }
+  },
+  "cliExtra": "“{command}” doesn’t take “{extra}”. Run gocast help for usage.",
+  "@cliExtra": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3).",
+    "placeholders": {
+      "command": {
+        "type": "String",
+        "example": "note show"
+      },
+      "extra": {
+        "type": "String",
+        "example": "eggs"
+      }
+    }
+  },
+  "cliListExtra": "“note list” takes nothing after it. To save this as a note, run gocast note new \"<text>\".",
+  "@cliListExtra": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliNoText": "Nothing to write. For example: gocast note \"Buy milk\"",
+  "@cliNoText": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliNotText": "The input isn’t text, so nothing was saved.",
+  "@cliNotText": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliNoNote": "Add a note’s ID or title. Run gocast note list to see them.",
+  "@cliNoNote": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliNoQuery": "Add something to search for. For example: gocast note search invoice",
+  "@cliNoQuery": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliNotFound": "No note matches “{input}”. Run gocast note list to see your notes.",
+  "@cliNotFound": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3).",
+    "placeholders": {
+      "input": {
+        "type": "String",
+        "example": "Shoping list"
+      }
+    }
+  },
+  "cliAmbiguous": "{n} notes are called “{title}”. Use an ID instead:",
+  "@cliAmbiguous": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3).",
+    "placeholders": {
+      "n": {
+        "type": "String",
+        "example": "3"
+      },
+      "title": {
+        "type": "String",
+        "example": "Shopping list"
+      }
+    }
+  },
+  "cliSaveFailed": "Couldn’t save the note. Try again.",
+  "@cliSaveFailed": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliDownloading": "This note is still downloading from iCloud. Try again soon.",
+  "@cliDownloading": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliBadDuration": "Can’t read the duration “{input}”. Use 30m, 2h or 1h30m, up to 99h.",
+  "@cliBadDuration": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3).",
+    "placeholders": {
+      "input": {
+        "type": "String",
+        "example": "2x"
+      }
+    }
+  },
+  "cliAwakeFailed": "Couldn’t start keeping awake. Try again.",
+  "@cliAwakeFailed": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliCantOpen": "Couldn’t open Gocast. Open it yourself, then try again.",
+  "@cliCantOpen": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliNoAnswer": "Gocast didn’t respond. {command} may not have finished, so check before you try again.",
+  "@cliNoAnswer": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3).",
+    "placeholders": {
+      "command": {
+        "type": "String",
+        "example": "gocast note append"
+      }
+    }
+  },
+  "cliUpdated": "Gocast was updated. Relaunch it, then try again.",
+  "@cliUpdated": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
   }
 }

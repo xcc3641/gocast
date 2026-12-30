@@ -68,6 +68,18 @@ var sysBundleID = func() string {
 // build, mygo dev (com.hugo.gocast.dev), a debug build. Each gets a folder
 // of its own, named after its identifier, in dev-terminals.
 func termHostDir(dir, bundleID string, dev bool) string {
+	d := instanceDir(dir, bundleID, dev)
+	if d != dir {
+		if err := os.MkdirAll(d, 0o700); err != nil {
+			log.Printf("terminal host: %v", err)
+		}
+	}
+	return d
+}
+
+// instanceDir is termHostDir's folder, not made: where the build listens
+// for its gocast command too (remote.go).
+func instanceDir(dir, bundleID string, dev bool) string {
 	if !dev && bundleID == identifier {
 		return dir
 	}
@@ -83,11 +95,7 @@ func termHostDir(dir, bundleID string, dev bool) string {
 			name += "-dev"
 		}
 	}
-	d := filepath.Join(dir, "dev-terminals", name)
-	if err := os.MkdirAll(d, 0o700); err != nil {
-		log.Printf("terminal host: %v", err)
-	}
-	return d
+	return filepath.Join(dir, "dev-terminals", name)
 }
 
 // termHost is Gocast's side of the terminal host, or of the backend

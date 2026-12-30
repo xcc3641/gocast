@@ -345,6 +345,7 @@ macos_uninstall() {
 	fi
 	quit_app
 	stop_terminal_host
+	remove_command "$app"
 	rm -rf "$app" || fail "could not remove $app"
 	# The version an update replaced waits beside the bundle until the new
 	# one has started well.
@@ -376,6 +377,18 @@ stop_terminal_host() {
 		[ "$i" -le 10 ] || break
 		sleep 1
 	done
+}
+
+# remove_command removes the gocast command that Settings installed: only
+# a link to the one in the app $1. Its folder is often root's, which this
+# script never becomes: then it says how to.
+# Added to the script mygo build writes: keep it when copying a new one.
+remove_command() {
+	link=/usr/local/bin/gocast
+	[ -L "$link" ] || return 0
+	[ "$(readlink "$link")" = "$1/Contents/Resources/bin/gocast" ] || return 0
+	rm -f "$link" 2>/dev/null ||
+		echo "The gocast command is left. To remove it: sudo rm $link"
 }
 
 # app_folder prints the folder of the app on macOS: the one that holds it,

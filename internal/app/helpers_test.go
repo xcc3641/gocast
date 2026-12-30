@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"gocast/internal/cli"
 	"gocast/internal/ghosttyconf"
 	"gocast/internal/herdr"
 	"gocast/internal/keepawake"
@@ -38,6 +39,11 @@ var fakeAppPaths = map[string]string{
 // a test must not open, hide or quit the user's apps). None runs, none
 // is in front.
 func TestMain(m *testing.M) {
+	// The gocast command, as a test runs it (commandTest): this binary,
+	// through a link of that name, as the app's is.
+	if exe, ok := cli.Invoked(); ok {
+		os.Exit(runCommand(exe, os.Args[1:]))
+	}
 	sysIsRunning = func(string) bool { return false }
 	sysAppPath = func(id string) string { return fakeAppPaths[strings.ToLower(id)] }
 	sysFrontmost = func() (string, bool) { return "", false }

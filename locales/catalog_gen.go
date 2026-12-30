@@ -13879,3 +13879,409 @@ func TermHerdrReconnected() string {
 func (msgs Messages) TermHerdrReconnected() string {
 	return Catalog.Format(msgs.locale, "termHerdrReconnected", nil)
 }
+
+// CliHelp says "Use Gocast from the terminal.\n\nUsage:\n  gocast note \"<text>\"                  Create a note\n  gocast note append <not…"
+// in the language the app shows.
+//
+// The gocast command: gocast help, the whole text (copy.md 26.1). A
+// terminal shows it in fixed-width columns: keep the second column aligned.
+func CliHelp() string {
+	return Catalog.Say("cliHelp", nil)
+}
+
+// CliHelp says "Use Gocast from the terminal.\n\nUsage:\n  gocast note \"<text>\"                  Create a note\n  gocast note append <not…"
+// in the language of msgs.
+//
+// The gocast command: gocast help, the whole text (copy.md 26.1). A
+// terminal shows it in fixed-width columns: keep the second column aligned.
+func (msgs Messages) CliHelp() string {
+	return Catalog.Format(msgs.locale, "cliHelp", nil)
+}
+
+// CliCreated says "Created “{title}”, ID {id}"
+// in the language the app shows.
+//
+// The gocast command made a note (copy.md 26.2).
+func CliCreated(title string, id string) string {
+	return Catalog.Say("cliCreated", map[string]any{"title": title, "id": id})
+}
+
+// CliCreated says "Created “{title}”, ID {id}"
+// in the language of msgs.
+//
+// The gocast command made a note (copy.md 26.2).
+func (msgs Messages) CliCreated(title string, id string) string {
+	return Catalog.Format(msgs.locale, "cliCreated", map[string]any{"title": title, "id": id})
+}
+
+// CliAdded says "Added to “{title}”"
+// in the language the app shows.
+//
+// The gocast command added text to the end of a note (copy.md 26.2).
+func CliAdded(title string) string {
+	return Catalog.Say("cliAdded", map[string]any{"title": title})
+}
+
+// CliAdded says "Added to “{title}”"
+// in the language of msgs.
+//
+// The gocast command added text to the end of a note (copy.md 26.2).
+func (msgs Messages) CliAdded(title string) string {
+	return Catalog.Format(msgs.locale, "cliAdded", map[string]any{"title": title})
+}
+
+// CliNoteLine says "{id}  {modified}  {title}"
+// in the language the app shows.
+//
+// The gocast command: a line of note list and note search, two spaces
+// between its parts (copy.md 26.2).
+func CliNoteLine(id string, modified string, title string) string {
+	return Catalog.Say("cliNoteLine", map[string]any{"id": id, "modified": modified, "title": title})
+}
+
+// CliNoteLine says "{id}  {modified}  {title}"
+// in the language of msgs.
+//
+// The gocast command: a line of note list and note search, two spaces
+// between its parts (copy.md 26.2).
+func (msgs Messages) CliNoteLine(id string, modified string, title string) string {
+	return Catalog.Format(msgs.locale, "cliNoteLine", map[string]any{"id": id, "modified": modified, "title": title})
+}
+
+// CliNoteLinePinned says "{id}  {modified}  {title} (pinned)"
+// in the language the app shows.
+//
+// The gocast command: the line of a pinned note (copy.md 26.2).
+func CliNoteLinePinned(id string, modified string, title string) string {
+	return Catalog.Say("cliNoteLinePinned", map[string]any{"id": id, "modified": modified, "title": title})
+}
+
+// CliNoteLinePinned says "{id}  {modified}  {title} (pinned)"
+// in the language of msgs.
+//
+// The gocast command: the line of a pinned note (copy.md 26.2).
+func (msgs Messages) CliNoteLinePinned(id string, modified string, title string) string {
+	return Catalog.Format(msgs.locale, "cliNoteLinePinned", map[string]any{"id": id, "modified": modified, "title": title})
+}
+
+// CliAwakeOff says "Not keeping awake"
+// in the language the app shows.
+//
+// The gocast command: Keep Awake is off, for awake status and awake stop
+// (copy.md 26.2).
+func CliAwakeOff() string {
+	return Catalog.Say("cliAwakeOff", nil)
+}
+
+// CliAwakeOff says "Not keeping awake"
+// in the language of msgs.
+//
+// The gocast command: Keep Awake is off, for awake status and awake stop
+// (copy.md 26.2).
+func (msgs Messages) CliAwakeOff() string {
+	return Catalog.Format(msgs.locale, "cliAwakeOff", nil)
+}
+
+// CliNoNotes says "No notes yet"
+// in the language the app shows.
+//
+// The gocast command: note list with no notes (copy.md 26.2).
+func CliNoNotes() string {
+	return Catalog.Say("cliNoNotes", nil)
+}
+
+// CliNoNotes says "No notes yet"
+// in the language of msgs.
+//
+// The gocast command: note list with no notes (copy.md 26.2).
+func (msgs Messages) CliNoNotes() string {
+	return Catalog.Format(msgs.locale, "cliNoNotes", nil)
+}
+
+// CliNoMatches says "No matching notes"
+// in the language the app shows.
+//
+// The gocast command: note search found nothing (copy.md 26.2).
+func CliNoMatches() string {
+	return Catalog.Say("cliNoMatches", nil)
+}
+
+// CliNoMatches says "No matching notes"
+// in the language of msgs.
+//
+// The gocast command: note search found nothing (copy.md 26.2).
+func (msgs Messages) CliNoMatches() string {
+	return Catalog.Format(msgs.locale, "cliNoMatches", nil)
+}
+
+// CliUnknownCommand says "Unknown command “{command}”. Run gocast help to see all commands."
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliUnknownCommand(command string) string {
+	return Catalog.Say("cliUnknownCommand", map[string]any{"command": command})
+}
+
+// CliUnknownCommand says "Unknown command “{command}”. Run gocast help to see all commands."
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliUnknownCommand(command string) string {
+	return Catalog.Format(msgs.locale, "cliUnknownCommand", map[string]any{"command": command})
+}
+
+// CliUnknownOption says "Unknown option “{option}”. Run gocast help for usage."
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliUnknownOption(option string) string {
+	return Catalog.Say("cliUnknownOption", map[string]any{"option": option})
+}
+
+// CliUnknownOption says "Unknown option “{option}”. Run gocast help for usage."
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliUnknownOption(option string) string {
+	return Catalog.Format(msgs.locale, "cliUnknownOption", map[string]any{"option": option})
+}
+
+// CliExtra says "“{command}” doesn’t take “{extra}”. Run gocast help for usage."
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliExtra(command string, extra string) string {
+	return Catalog.Say("cliExtra", map[string]any{"command": command, "extra": extra})
+}
+
+// CliExtra says "“{command}” doesn’t take “{extra}”. Run gocast help for usage."
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliExtra(command string, extra string) string {
+	return Catalog.Format(msgs.locale, "cliExtra", map[string]any{"command": command, "extra": extra})
+}
+
+// CliListExtra says "“note list” takes nothing after it. To save this as a note, run gocast note new \"<text>\"."
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliListExtra() string {
+	return Catalog.Say("cliListExtra", nil)
+}
+
+// CliListExtra says "“note list” takes nothing after it. To save this as a note, run gocast note new \"<text>\"."
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliListExtra() string {
+	return Catalog.Format(msgs.locale, "cliListExtra", nil)
+}
+
+// CliNoText says "Nothing to write. For example: gocast note \"Buy milk\""
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliNoText() string {
+	return Catalog.Say("cliNoText", nil)
+}
+
+// CliNoText says "Nothing to write. For example: gocast note \"Buy milk\""
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliNoText() string {
+	return Catalog.Format(msgs.locale, "cliNoText", nil)
+}
+
+// CliNotText says "The input isn’t text, so nothing was saved."
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliNotText() string {
+	return Catalog.Say("cliNotText", nil)
+}
+
+// CliNotText says "The input isn’t text, so nothing was saved."
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliNotText() string {
+	return Catalog.Format(msgs.locale, "cliNotText", nil)
+}
+
+// CliNoNote says "Add a note’s ID or title. Run gocast note list to see them."
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliNoNote() string {
+	return Catalog.Say("cliNoNote", nil)
+}
+
+// CliNoNote says "Add a note’s ID or title. Run gocast note list to see them."
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliNoNote() string {
+	return Catalog.Format(msgs.locale, "cliNoNote", nil)
+}
+
+// CliNoQuery says "Add something to search for. For example: gocast note search invoice"
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliNoQuery() string {
+	return Catalog.Say("cliNoQuery", nil)
+}
+
+// CliNoQuery says "Add something to search for. For example: gocast note search invoice"
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliNoQuery() string {
+	return Catalog.Format(msgs.locale, "cliNoQuery", nil)
+}
+
+// CliNotFound says "No note matches “{input}”. Run gocast note list to see your notes."
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliNotFound(input string) string {
+	return Catalog.Say("cliNotFound", map[string]any{"input": input})
+}
+
+// CliNotFound says "No note matches “{input}”. Run gocast note list to see your notes."
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliNotFound(input string) string {
+	return Catalog.Format(msgs.locale, "cliNotFound", map[string]any{"input": input})
+}
+
+// CliAmbiguous says "{n} notes are called “{title}”. Use an ID instead:"
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliAmbiguous(n string, title string) string {
+	return Catalog.Say("cliAmbiguous", map[string]any{"n": n, "title": title})
+}
+
+// CliAmbiguous says "{n} notes are called “{title}”. Use an ID instead:"
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliAmbiguous(n string, title string) string {
+	return Catalog.Format(msgs.locale, "cliAmbiguous", map[string]any{"n": n, "title": title})
+}
+
+// CliSaveFailed says "Couldn’t save the note. Try again."
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliSaveFailed() string {
+	return Catalog.Say("cliSaveFailed", nil)
+}
+
+// CliSaveFailed says "Couldn’t save the note. Try again."
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliSaveFailed() string {
+	return Catalog.Format(msgs.locale, "cliSaveFailed", nil)
+}
+
+// CliDownloading says "This note is still downloading from iCloud. Try again soon."
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliDownloading() string {
+	return Catalog.Say("cliDownloading", nil)
+}
+
+// CliDownloading says "This note is still downloading from iCloud. Try again soon."
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliDownloading() string {
+	return Catalog.Format(msgs.locale, "cliDownloading", nil)
+}
+
+// CliBadDuration says "Can’t read the duration “{input}”. Use 30m, 2h or 1h30m, up to 99h."
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliBadDuration(input string) string {
+	return Catalog.Say("cliBadDuration", map[string]any{"input": input})
+}
+
+// CliBadDuration says "Can’t read the duration “{input}”. Use 30m, 2h or 1h30m, up to 99h."
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliBadDuration(input string) string {
+	return Catalog.Format(msgs.locale, "cliBadDuration", map[string]any{"input": input})
+}
+
+// CliAwakeFailed says "Couldn’t start keeping awake. Try again."
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliAwakeFailed() string {
+	return Catalog.Say("cliAwakeFailed", nil)
+}
+
+// CliAwakeFailed says "Couldn’t start keeping awake. Try again."
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliAwakeFailed() string {
+	return Catalog.Format(msgs.locale, "cliAwakeFailed", nil)
+}
+
+// CliCantOpen says "Couldn’t open Gocast. Open it yourself, then try again."
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliCantOpen() string {
+	return Catalog.Say("cliCantOpen", nil)
+}
+
+// CliCantOpen says "Couldn’t open Gocast. Open it yourself, then try again."
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliCantOpen() string {
+	return Catalog.Format(msgs.locale, "cliCantOpen", nil)
+}
+
+// CliNoAnswer says "Gocast didn’t respond. {command} may not have finished, so check before you try again."
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliNoAnswer(command string) string {
+	return Catalog.Say("cliNoAnswer", map[string]any{"command": command})
+}
+
+// CliNoAnswer says "Gocast didn’t respond. {command} may not have finished, so check before you try again."
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliNoAnswer(command string) string {
+	return Catalog.Format(msgs.locale, "cliNoAnswer", map[string]any{"command": command})
+}
+
+// CliUpdated says "Gocast was updated. Relaunch it, then try again."
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliUpdated() string {
+	return Catalog.Say("cliUpdated", nil)
+}
+
+// CliUpdated says "Gocast was updated. Relaunch it, then try again."
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliUpdated() string {
+	return Catalog.Format(msgs.locale, "cliUpdated", nil)
+}
