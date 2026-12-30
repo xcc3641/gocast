@@ -226,6 +226,62 @@ func TestQuitAsKept(t *testing.T) {
 	}
 }
 
+// The note coming back as Gocast quits with the text half way to the Trash,
+// the text goes there all the same: its file is no note that is never synced.
+func TestQuitAndBack(t *testing.T) {
+	for n, quits := 1, 0; ; n++ {
+		w, b := givesWay(t, "theirs")
+		b.s.run()
+		w.phoneDeletes(keptNote + ".md")
+		b.carryAll()
+		b.s.run()
+		w.now = w.now.Add(time.Minute)
+		crashed := b.crash(n)
+		w.elsewhere(b, "theirs, back")
+		w.turns(60)
+		for _, id := range b.ids() {
+			if b.read(id) != string(w.files[id+".md"].data) {
+				w.dump()
+				t.Fatalf("quit at %d: %s is not in iCloud: %q", n, id, b.read(id))
+			}
+		}
+		if b.times(keptTyped) > 1 {
+			t.Fatalf("quit at %d: %q", n, b.thrown)
+		}
+		if !crashed {
+			if quits < 3 {
+				t.Errorf("only %d steps", quits)
+			}
+			break
+		}
+		quits++
+	}
+}
+
+// A text in iCloud that has to wait is kept as it was read, though it is
+// another by the end of the pass.
+func TestReadThenGone(t *testing.T) {
+	w := newWorld(t, 1, 1)
+	b := oddly(w.macs[0])
+	w.phone(keptNote+".md", "one")
+	w.settleDown()
+	w.now = w.now.Add(time.Hour)
+	b.write(keptNote, "typed here")
+	b.typeIn(keptNote) // both texts wait
+	w.phone(keptNote+".md", "of the iPhone")
+	b.carryAll()
+	b.download()
+	p := &pass{s: b.s, now: w.now}
+	do(t, p.readLocal())
+	do(t, p.readCloud())
+	w.phoneDeletes(keptNote + ".md")
+	delete(b.files, keptNote+".md")
+	p.keepRead()
+	if !b.hasKept("of the iPhone", false) {
+		t.Error("not kept")
+	}
+}
+
 // A text that can't be kept does not give way, nor go; the other notes do,
 // and it does once there is room again.
 func TestCannotKeep(t *testing.T) {

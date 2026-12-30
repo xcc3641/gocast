@@ -201,11 +201,7 @@ func (p *pass) keepRead() {
 		if r := p.s.st.Notes[id]; here[c.sum] || r != nil && r.Base == c.sum || p.s.isKept(id, c.sum) {
 			continue
 		}
-		data, err := p.s.readCloud(c)
-		if err != nil {
-			continue // another by now, for the next pass
-		}
-		if err := p.keepSeen(id, noteID(c.name), data, c.time()); err != nil {
+		if err := p.keepSeen(id, noteID(c.name), c.data, c.time()); err != nil {
 			log.Printf("notes sync: %v", err)
 		}
 	}
@@ -312,7 +308,14 @@ func (p *pass) trashLost() {
 	of := map[string][]*keptText{} // by the notes that are gone
 	for i := range st.Kept {
 		k := &st.Kept[i]
-		if k.Lost == nil || p.local[k.Of] != nil || p.cloud[k.Of] != nil || p.taken[k.Of] || p.noFolder {
+		if k.Lost == nil || p.noFolder {
+			continue
+		}
+		if k.As != "" { // under way: its file is no note, though the other is back
+			of[k.Of] = append(of[k.Of], k)
+			continue
+		}
+		if p.local[k.Of] != nil || p.cloud[k.Of] != nil || p.taken[k.Of] {
 			continue
 		}
 		if d, ok := st.Mine.deleted(k.Of); ok && d.At.Sub(k.At) >= lately {

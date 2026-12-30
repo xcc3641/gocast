@@ -65,3 +65,33 @@ func TestNameInOtherCaseOnDisk(t *testing.T) {
 	run()
 	is(t, c, "note.md", "one, two")
 }
+
+// A note deleted here as another device's text of it is on its way stays, with
+// that text.
+func TestDeletedAsNewerComes(t *testing.T) {
+	m, c, s := onDisk(t)
+	c.pretend = true
+	m.write("a", "one")
+	run := func() {
+		for range 10 {
+			m.w.now = m.w.now.Add(20 * time.Second)
+			s.run()
+		}
+	}
+	run()
+	stale := true
+	c.stale = func(path string) bool { return stale && filepath.Base(path) == "a.md" }
+	m.remove("a")
+	s.Deleted("a")
+	run()
+	is(t, c, "a.md", "one")
+	if _, asked := s.fetched["a.md"]; !asked {
+		t.Error("not asked for")
+	}
+	stale = false
+	put(t, c, "a.md", "one, from the iPhone")
+	run()
+	if got := m.read("a"); got != "one, from the iPhone" {
+		t.Errorf("the note has %q", got)
+	}
+}

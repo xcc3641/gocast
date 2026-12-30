@@ -27,6 +27,7 @@ type may struct {
 	lag       bool // iCloud says it sent a file, meaning the text before
 	errs      bool // reading and writing fail now and then
 	deleteWin bool // a deletion may win over a newer text
+	asideGone bool // files with a text put aside are deleted elsewhere, often
 }
 
 type more struct {
@@ -310,6 +311,18 @@ func (o *moreMac) do(t todo) {
 }
 
 func (w *more) act() {
+	if w.asideGone && w.rnd.Intn(12) == 0 {
+		for _, name := range slices.Sorted(maps.Keys(w.aside)) {
+			if v := w.files[name]; !v.gone && !strings.HasPrefix(name, metaDir) && w.rnd.Intn(3) == 0 {
+				w.log("iPhone deleted %s, a text of it put aside", name)
+				w.phoneDeletes(name)
+				delete(w.aside, name)
+				for _, m := range w.macs {
+					delete(m.settled, name)
+				}
+			}
+		}
+	}
 	o := w.odds[w.rnd.Intn(len(w.odds))]
 	m := o.simMac
 	ids := m.ids()
@@ -465,7 +478,7 @@ func TestAnyOrderAndMore(t *testing.T) {
 				return r.Intn(3) == 0
 			}
 			y := may{has("iPhone"), has("vanish"), has("signOut"), has("buttons"), has("off"), has("late"),
-				has("whole"), has("lag"), has("errs"), has("deleteWin")}
+				has("whole"), has("lag"), has("errs"), has("deleteWin"), has("asideGone")}
 			w := newMore(t, seed, 2+int(seed%2), y)
 			w.strays = seed%3 == 0
 			w.lines = true

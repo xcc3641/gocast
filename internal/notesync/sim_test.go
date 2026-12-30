@@ -734,15 +734,15 @@ func (w *simWorld) checkFound(unread map[string]bool) {
 }
 
 // hasKept reports whether the Mac keeps a text with tok; here, one of a note
-// that is there, or was deleted on it.
+// that is there, or was deleted on it a while after.
 func (m *simMac) hasKept(tok string, here bool) bool {
 	return slices.ContainsFunc(m.s.st.Kept, func(k keptText) bool {
 		data, err := os.ReadFile(m.s.keptPath(k.Sum))
 		if err != nil || !strings.Contains(string(data), tok) {
 			return false
 		}
-		_, deleted := m.s.st.Mine.deleted(k.Of)
-		return !here || deleted || slices.ContainsFunc(m.ids(), func(id string) bool { return key(id) == k.Of })
+		d, ok := m.s.st.Mine.deleted(k.Of)
+		return !here || ok && d.At.Sub(k.At) >= lately || slices.ContainsFunc(m.ids(), func(id string) bool { return key(id) == k.Of })
 	})
 }
 

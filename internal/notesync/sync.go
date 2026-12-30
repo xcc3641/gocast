@@ -94,6 +94,11 @@ func (v *side) newer(than *side) bool {
 
 func (v *side) second() int64 { return v.time().Unix() }
 
+type readText struct {
+	*side
+	data []byte
+}
+
 // pass is one reconcile: it looks at both sides once, and does what each
 // note needs. Anything that changes meanwhile is left for the next.
 type pass struct {
@@ -119,7 +124,7 @@ type pass struct {
 	// noFolder: the notes' folder here is not there.
 	noFolder bool
 	// read are the texts read in iCloud Drive, by their notes.
-	read map[string]*side
+	read map[string]readText
 	// taken are the names in iCloud Drive of what is no file.
 	taken map[string]bool
 }
@@ -374,7 +379,7 @@ func ofAll(err error) bool {
 }
 
 func (p *pass) readCloud() error {
-	p.cloud, p.read, p.taken = map[string]*side{}, map[string]*side{}, map[string]bool{}
+	p.cloud, p.read, p.taken = map[string]*side{}, map[string]readText{}, map[string]bool{}
 	items, err := p.s.cloud.List("")
 	if err != nil {
 		return err
@@ -404,7 +409,7 @@ func (p *pass) readCloud() error {
 				p.fail(err)
 			default:
 				v.sum = notes.Sum(data)
-				p.read[id] = v
+				p.read[id] = readText{v, data}
 			}
 		}
 		switch {
