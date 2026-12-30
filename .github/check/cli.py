@@ -1,0 +1,255 @@
+"""The gocast command of 0.4.2, on a fresh Mac. sys.argv[1]: the points to check, as letters."""
+import base64, collections, concurrent.futures as cf, getpass, glob, json, os, random, re, shutil, signal, subprocess, sys, threading, time, traceback
+sys.path.insert(0, os.path.dirname(__file__))
+import check as K
+from check import say, check, run, procs, hosts, ver, wait, shot, stop, install, settings, crashes, key, staged, fails, APP, DATA, BASE, mac
+CLI = APP + "/Contents/Resources/bin/gocast"; NOTES = DATA + "/Notes"; ME = getpass.getuser()
+DMG = glob.glob("next/*.dmg")[0]; PW = "check-Pw-4291"; MAYBE = "may not have finished"
+class R: pass
+fed = []
+def feed():
+    if not fed: fed.append(1); K.feed()
+def cmd(*a, exe=CLI, timeout=60, **k):
+    r, t = R(), time.time(); r.start = t
+    try: p = subprocess.run([exe, *a], capture_output=True, text=True, timeout=timeout, **k); r.rc, r.out, r.err = p.returncode, p.stdout.strip(), p.stderr.strip()
+    except OSError as e: r.rc, r.out, r.err = 127, "", "exec: %s" % e.strerror
+    except subprocess.TimeoutExpired: r.rc, r.out, r.err = -9, "", "TIMED OUT"
+    r.end = time.time(); r.secs = r.end - t; return r
+def tell(r): return "rc %d in %.2f s: %s %s" % (r.rc, r.secs, r.out[:200], r.err[:300])
+def notes():
+    d = {}
+    for p in glob.glob(NOTES + "/*.md"):
+        try: d[os.path.basename(p)[:-3]] = open(p, encoding="utf-8").read()
+        except FileNotFoundError: pass
+    return d
+def count(tok): return sum(t.count(tok) for t in notes().values())
+def ident(r): m = re.search(r"ID (\S+)$", r.out); return m and m[1]
+def ui(*a): return run("./ui", *a).stdout.strip()
+def quit_(): # as its Quit does, not a signal
+    ui("quit"); ok = wait(lambda: not procs(), 20)
+    if ok is None: say("   it would not quit"); stop()
+def wipe(): quit_() if procs() else None; stop(); shutil.rmtree(DATA, ignore_errors=True)
+class Watch: # Gocast's windows and the app in front, all along
+    def __enter__(s): s.f = open("/tmp/watch", "w"); s.p = subprocess.Popen(["./ui", "watch"], stdout=s.f); time.sleep(1); return s
+    def __exit__(s, *a):
+        s.p.kill(); s.p.wait(); s.f.close(); l = [x.rstrip("\n").split(" ", 2) for x in open("/tmp/watch")]; l = [x for x in l if len(x) == 3]
+        s.n = len(l); s.front = list(dict.fromkeys(x[1] for x in l)); s.wins = list(dict.fromkeys(x[2] for x in l if x[2]))
+def textedit():
+    open("/tmp/a.txt", "w").write("the user writes here\n"); run("open", "-a", "TextEdit", "/tmp/a.txt"); wait(lambda: ui("front") == "TextEdit", 20); time.sleep(2)
+def settled(label, res):
+    """Each command that said it did it did so once; one that failed, not at all, unless it said it may have."""
+    allnotes = "\n\0".join(notes().values()); bad, maybe, tally = [], [], collections.Counter()
+    for tok, r in res:
+        n = allnotes.count(tok); m = MAYBE in r.err
+        tally[(r.rc, re.sub(r"“.*?”|[0-9]{4}-[0-9-]+", "…", (r.err or r.out)[:90]))] += 1
+        if m: maybe.append((tok, n))
+        if n != 1 if r.rc == 0 else n > (1 if m else 0): bad.append((tok, n, tell(r)))
+    for k, v in tally.most_common(): say("   %4d × rc %d %s" % (v, *k))
+    if maybe: say("   may not have finished:", maybe)
+    return check(label + ": each of %d commands there as often as it said" % len(res), not bad, bad[:12] or "")
+
+def A():
+    install(DMG); textedit()
+    with Watch() as w: r = cmd("note", "x from A"); time.sleep(6)
+    say("  ", tell(r)); check("A clean, closed: the command works", r.rc == 0); check("A note file there", count("x from A") == 1, notes()); check("A no window", not w.wins, w.wins); check("A TextEdit stays in front", w.front == ["TextEdit"], (w.front, w.n)); check("A it runs", len(procs()) == 1, procs()); shot("A-after")
+    say("A how long, closed: %.2f s" % r.secs); say("A how long, open: %.2f s" % cmd("note", "x2").secs)
+    for i in range(3): quit_(); r = cmd("note", "again %d" % i); say("A closed again:", tell(r))
+    quit_(); r = cmd("note", "secret", env=dict(os.environ, FOO_SECRET="1", GOCAST_ACTIONS_DRY="1")); time.sleep(2); p = procs()[0][0]; e = run("sudo", "ps", "eww", "-p", str(p)).stdout
+    check("A with a secret: works", r.rc == 0 and count("secret") == 1, tell(r)); check("A the secret isn't in Gocast's environment", "FOO_SECRET" not in e and "PATH=" in e, e.splitlines()[-1][-700:])
+    quit_(); subprocess.Popen(["open", "-g", APP, "--args", "--relaunched"], env=dict(os.environ, FOO_SECRET="1")); wait(procs, 20); time.sleep(2); e = run("sudo", "ps", "eww", "-p", str(procs()[0][0])).stdout; say("   control, by a plain open: ps shows it:", "FOO_SECRET" in e); quit_(); crashes("A")
+def B():
+    for round_ in ("no data folder", "data there", "data there 2", "data there 3"):
+        if round_ == "no data folder": wipe()
+        else: quit_()
+        textedit(); seen, on = set(), [True]
+        def look():
+            while on[0]: seen.update(p for p, _ in procs()); time.sleep(.05)
+        t = threading.Thread(target=look); t.start()
+        with Watch() as w:
+            with cf.ThreadPoolExecutor(10) as ex: res = [(tok, f.result()) for tok, f in [(tok, ex.submit(cmd, "note", tok)) for tok in ["b%s-%d;" % (round_[-1], i) for i in range(10)]]]
+            time.sleep(3)
+        on[0] = False; t.join(); say("B %s: %.2f to %.2f s" % (round_, min(r.secs for _, r in res), max(r.secs for _, r in res))); settled("B " + round_, res)
+        check("B %s: all 10 worked" % round_, all(r.rc == 0 for _, r in res), [tell(r) for _, r in res if r.rc]); check("B %s: 10 notes" % round_, len({ident(r) for _, r in res}) == 10); check("B %s: one process" % round_, len(seen) == 1, seen); check("B %s: no window, TextEdit in front" % round_, not w.wins and w.front == ["TextEdit"], (w.wins, w.front))
+    wipe(); settings(BASE)
+    for at in (-.3, -.1, 0, .1, .3, .7, 1.5):
+        quit_() if procs() else None; textedit(); tok = "user%s;" % at; o = []
+        def user(): o.append(run("open", "-a", "Gocast"))
+        with Watch() as w:
+            a, b = (threading.Timer(max(0, -at), lambda: o.append(cmd("note", tok))), threading.Timer(max(0, at), user)); a.start(); b.start(); a.join(); b.join(); time.sleep(4)
+        r = [x for x in o if isinstance(x, R)][0]; u = [x for x in o if not isinstance(x, R)][0]
+        check("B the user opens it %+.1f s: note saved" % at, r.rc == 0 and count(tok) == 1, tell(r)); check("   one process", len(procs()) == 1, procs()); check("   the panel shows for the user", bool(w.wins), (u.returncode, u.stderr, w.wins, w.front))
+    crashes("B")
+def keys(s): return subprocess.Popen(["osascript", "-e", 'tell application "System Events"\n%s\nend tell' % s], stderr=subprocess.PIPE, text=True)
+def C():
+    wipe(); settings(BASE); n = ident(cmd("note", "C note")); r = cmd("note", "open", n); say("   open:", tell(r)); time.sleep(4); check("C the note's window is in front", ui("front") == "Gocast", ui("front")); shot("C-0-open")
+    keys('key code 125 using command down\nkeystroke " typed-first"').wait(); time.sleep(.6); shot("C-1-before")
+    k = keys('keystroke " typed-unsaved"'); k.wait(); f = notes()[n]; r = cmd("note", "append", n, "the appended line"); f2 = notes()[n]; time.sleep(.3); shot("C-2-after")
+    say("   the file as the command began:", repr(f), "; right after:", repr(f2)); check("C the text wasn't saved yet as the line came", "typed-unsaved" not in f); check("C appended", r.rc == 0, tell(r)); check("C typed text kept, line there", f2 == "C note typed-first typed-unsaved\nthe appended line", repr(f2)); say("   the window:", ui("tree", "Gocast")[:3000])
+    words = ["w%03d" % i for i in range(1, 121)]; typed = " " + " ".join(words); k = keys("\n".join('keystroke " %s"\ndelay 0.03' % w for w in words)); time.sleep(1); res = []; t = time.time()
+    for i in range(12): res.append(("seq%02d;" % i, cmd("note", "append", n, "seq%02d;" % i)))
+    with cf.ThreadPoolExecutor(6) as ex: res += [(tok, f.result()) for tok, f in [(tok, ex.submit(cmd, "note", "append", n, tok)) for tok in ["par%02d;" % i for i in range(18)]]]
+    say("C 30 appends took %.1f s; still typing: %s" % (time.time() - t, k.poll() is None)); k.wait(); time.sleep(1.5); shot("C-3-end"); f = notes()[n]; print(f)
+    check("C all 30 worked", all(r.rc == 0 for _, r in res), [tell(r) for _, r in res if r.rc]); settled("C 30 appends", res); check("C typed text whole", typed in f.replace("\n", "\n"), ""); l = f.split("\n"); check("C every line is one of its own", all(l.count(tok) == 1 for tok, _ in res)); check("C no other copy of the note", len(notes()) == 1, list(notes())); crashes("C")
+def D():
+    wipe(); settings(BASE); a, b = ident(cmd("note", "D closed")), ident(cmd("note", "D opened")); res, on, quits = [], [True], []
+    def work(i):
+        k = 0
+        while on[0]:
+            k += 1; tok = "d%d-%04d;" % (i, k); r = cmd(*[("note", "append", a, tok), ("note", "append", b, tok), ("note", "new", tok), ("note", "append", b, tok)][i]); res.append((tok, r)); time.sleep(random.random() * .1)
+    for label, end in (("quit", lambda: ui("quit")), ("SIGTERM", lambda: [os.kill(p, signal.SIGTERM) for p, _ in procs()])):
+        on[0] = True; res.clear(); ts = [threading.Thread(target=work, args=(i,)) for i in range(4)]; [t.start() for t in ts]; k = 0
+        for k in range(12 if label == "quit" else 5):
+            time.sleep(1); 
+            if k % 2: cmd("note", "open", b)
+            time.sleep(random.random() * 1.5); was = procs(); end(); w = wait(lambda: not set(procs()) & set(was), 15); quits.append(w is not None)
+        time.sleep(2); on[0] = False; [t.join() for t in ts]; time.sleep(1); check("D %s, %d times: it went each time" % (label, len(quits)), all(quits), quits); quits = []
+        settled("D " + label, res); say("   longest: %.1f s" % max(r.secs for _, r in res)); check("D %s: no copies of a note" % label, len(notes()) - 2 <= sum(1 for t, r in res if t.startswith("d2")) * (1 if label == "quit" else 99), len(notes())); f = notes(); check("D %s: each line of its own" % label, all(re.fullmatch(r"(d\d-\d{4};)?|D closed|D opened", x) for i in (a, b) for x in f[i].split("\n")), [x for i in (a, b) for x in f[i].split("\n") if not re.fullmatch(r"(d\d-\d{4};)?|D closed|D opened", x)][:5])
+    crashes("D")
+def E():
+    say("   the shell of", ME, run("dscl", ".", "-read", "/Users/" + ME, "UserShell").stdout.strip(), os.environ.get("SHELL")); check("E nothing installed", not os.path.lexists("/usr/local/bin/gocast") and not os.path.lexists("/opt/homebrew/bin/gocast"))
+    for sh in ("/bin/bash", "/bin/zsh"):
+        wipe(); settings(dict(BASE)); run("open", "-g", "--env", "SHELL=" + sh, APP, "--args", "--relaunched"); wait(procs, 20); time.sleep(4); textedit()
+        key("key code 17 using {control down, option down}"); time.sleep(6); say("   terminal:", hosts()); n = os.path.basename(sh)
+        key('keystroke "gocast note from-the-terminal-%s"' % n); key("key code 36"); time.sleep(2); key('keystroke "echo $0 $PATH > /tmp/where; type gocast >> /tmp/where"'); key("key code 36"); key('keystroke "Gocast note caps-in-%s; echo $?"' % n); key("key code 36"); time.sleep(2); shot("E-" + n)
+        say("  ", open("/tmp/where").read().strip() if os.path.exists("/tmp/where") else "nothing typed"); run("rm", "-f", "/tmp/where")
+        check("E %s in the floating terminal: works, nothing installed" % n, count("from-the-terminal-" + n) == 1, notes()); check("E Gocast in capitals there (%s)" % n, count("caps-in-" + n) == 1, notes()); key("key code 17 using {control down, option down}")
+    for how in ("open", "closed"):
+        if how == "closed": quit_()
+        textedit()
+        with Watch() as w: r = run("/bin/bash", "-c", 'PATH="$PATH:%s"; Gocast note caps-%s' % (os.path.dirname(CLI), how)); time.sleep(3)
+        check("E Gocast note caps from bash, Gocast %s: works" % how, r.returncode == 0 and count("caps-" + how) == 1, (r.stdout, r.stderr)); check("   no window", not w.wins and w.front == ["TextEdit"], (w.wins, w.front))
+    crashes("E")
+def fresh(c="command -v gocast; gocast --version", sh="/bin/zsh"):
+    r = run("env", "-i", "HOME=" + os.environ["HOME"], "USER=" + ME, "LOGNAME=" + ME, "TERM=xterm", "SHELL=" + sh, sh, "-lic", c, stdin=subprocess.DEVNULL, cwd="/tmp"); return (r.stdout.strip() + " | " + r.stderr.strip()[-300:]).strip(" |")
+def general(name):
+    if not procs(): run("open", APP); wait(procs, 20); time.sleep(4)
+    if "Settings" not in ui("tree", "Gocast") or not K.visible():
+        if not K.visible(): run("open", APP); time.sleep(3)
+        key('keystroke "," using command down'); time.sleep(3)
+    say("   General:", ui("press", "Gocast", "General")); time.sleep(2); t = ui("tree", "Gocast"); shot(name)
+    if "Terminal Command" not in t: say(t[:6000])
+    return t
+def row(t): # of the command, in Settings
+    for s in ("Installed with Homebrew", "Installed. Open", "another gocast command", "Couldn", "Write and find notes"):
+        if s in t: return s
+    return "?"
+AGENT = 'tell application "System Events" to tell (first process whose name is "SecurityAgent")\n%s\nend tell'
+def agent(): return [l.split(None, 1)[1] for l in run("ps", "-axo", "pid=,comm=").stdout.splitlines() if "SecurityAgent" in l and "Helper" not in l]
+def answer(name, cancel=False):
+    """The system's dialog for an administrator: a picture of it, then the password, or Cancel."""
+    a = wait(agent, 15); time.sleep(3); shot(name); say("   dialog:", a, "osascript:", [l for l in run("ps", "-axo", "args=").stdout.splitlines() if "administrator privileges" in l][:1])
+    if not a: return False
+    r = run("osascript", "-e", AGENT % "get {role, name, description, value} of every UI element of window 1", timeout=30); say("   in it:", r.stdout.strip()[:1500], r.stderr.strip()[:300])
+    if cancel:
+        r = run("osascript", "-e", AGENT % 'click (first button of window 1 whose name is "Cancel")', timeout=30); say("   Cancel:", r.stdout.strip(), r.stderr.strip()[:300])
+        if r.returncode: key("key code 53")
+        return wait(lambda: not dialog(), 10) is not None
+    r = run("osascript", "-e", AGENT % ('set value of text field 1 of window 1 to "%s"\ndelay 0.3\nset value of text field 2 of window 1 to "%s"' % (ME, PW)), timeout=30); say("   filled in:", r.returncode, r.stderr.strip()[:300]); time.sleep(.5)
+    if r.returncode: key('keystroke "%s"' % PW)
+    shot(name + "-filled"); r = run("osascript", "-e", AGENT % 'click (first button of window 1 whose name is "OK")', timeout=30); say("   OK:", r.stdout.strip(), r.stderr.strip()[:300])
+    if r.returncode: key("key code 36")
+    return wait(lambda: not dialog(), 15) is not None
+def dialog(): return any("administrator privileges" in l for l in run("ps", "-axo", "args=").stdout.splitlines())
+LINK = "/usr/local/bin/gocast"
+def rootdir(): run("sudo", "mkdir", "-p", "/usr/local/bin"); run("sudo", "chown", "root:wheel", "/usr/local/bin"); run("sudo", "chmod", "755", "/usr/local/bin"); say("  ", run("ls", "-ld", "/usr/local/bin").stdout.strip())
+def F():
+    r = run("sudo", "dscl", ".", "-passwd", "/Users/" + ME, PW); say("password set:", r.returncode, r.stderr.strip()); say("it is right:", run("dscl", ".", "-authonly", ME, PW).returncode)
+    wipe(); settings(BASE); rootdir(); t = general("F-0-settings"); check("F Settings offers Install", row(t) == "Write and find notes", row(t))
+    say("   Install:", ui("press", "Gocast", "Install")); ok = answer("F-1-dialog-cancel", True); time.sleep(2); t = general("F-2-canceled"); check("F canceled: nothing installed, nothing said", ok and not os.path.lexists(LINK) and row(t) == "Write and find notes", (ok, row(t)))
+    say("   Install:", ui("press", "Gocast", "Install")); ok = answer("F-3-dialog"); check("F the dialog took the password", ok); time.sleep(3); t = general("F-4-installed"); check("F installed", row(t) == "Installed. Open", row(t)); say("  ", run("ls", "-l", LINK).stdout.strip(), run("ls", "-l", LINK).stderr.strip())
+    w = fresh(); check("F in a fresh login zsh", w.split("\n")[0] == LINK and "0.4.2" in w, w); r = fresh("gocast note from-fresh-zsh"); check("F and it works", count("from-fresh-zsh") == 1, r); say("   bash:", fresh(sh="/bin/bash"))
+    if not ok: return
+    say("   Remove:", ui("press", "Gocast", "Remove")); ok = answer("F-5-dialog-remove"); time.sleep(3); t = general("F-6-removed"); check("F removed", ok and not os.path.lexists(LINK) and row(t) == "Write and find notes", (os.path.lexists(LINK), row(t))); w = fresh("command -v gocast"); check("F gone from a fresh zsh", LINK not in w, w)
+    say("   Install again:", ui("press", "Gocast", "Install")); answer("F-7-again"); time.sleep(3); say("   there:", os.path.lexists(LINK)); crashes("F")
+def J():
+    for how in ("root's folder", "the user's folder"):
+        if not os.path.exists(APP): install(DMG)
+        if how == "the user's folder":
+            run("sudo", "rm", "-f", LINK); run("sudo", "chown", ME, "/usr/local/bin"); wipe(); settings(BASE); t = general("J-user-before"); say("   Install:", ui("press", "Gocast", "Install")); time.sleep(3); check("J folder of the user's own: installed, no dialog", os.path.lexists(LINK) and not dialog(), os.path.lexists(LINK)); general("J-user-installed")
+        elif not os.path.lexists(LINK): rootdir(); run("sudo", "ln", "-s", CLI, LINK); say("   link made by hand")
+        cmd("note", "kept-%s;" % how); r = run("sh", "next/install.sh", "--uninstall", stdin=subprocess.DEVNULL); say("  ", r.returncode, r.stdout.strip(), r.stderr.strip())
+        check("J %s: the app is gone, not running" % how, r.returncode == 0 and not os.path.exists(APP) and not procs() and not hosts(), (procs(), hosts())); check("J %s: the notes stay" % how, count("kept-%s;" % how) == 1)
+        if how == "root's folder": say("J root's: the command is left:", os.path.lexists(LINK), run("ls", "-ld", "/usr/local/bin").stdout.strip()); check("J root's: it says how to remove it", "sudo rm " + LINK in r.stdout or not os.path.lexists(LINK)); say("   by its words:", run("sudo", "rm", LINK).returncode)
+        check("J %s: the command is gone" % how, not os.path.lexists(LINK)); w = fresh("command -v gocast"); check("   from a fresh zsh too", w == "", w)
+    crashes("J")
+def rootowned(): return run("sudo", "find", DATA, "-not", "-user", ME).stdout.split("\n")[:-1]
+def allprocs(): return [l for l in run("ps", "-axo", "user=,pid=,args=").stdout.splitlines() if "Gocast.app/Contents" in l]
+def I():
+    if not os.path.exists(APP): install(DMG)
+    wipe(); settings(BASE); home = os.environ["HOME"]; os.makedirs(home + "/.ssh", 0o700, exist_ok=True); run("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", "/tmp/sshkey"); open(home + "/.ssh/authorized_keys", "a").write(open("/tmp/sshkey.pub").read()); os.chmod(home + "/.ssh/authorized_keys", 0o600)
+    say("Remote Login:", run("sudo", "launchctl", "load", "-w", "/System/Library/LaunchDaemons/ssh.plist").stderr.strip()); run("sudo", "dseditgroup", "-o", "edit", "-a", ME, "-t", "user", "com.apple.access_ssh"); time.sleep(3)
+    ssh = lambda c: run("ssh", "-i", "/tmp/sshkey", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "BatchMode=yes", "-o", "LogLevel=ERROR", "localhost", c, stdin=subprocess.DEVNULL, timeout=90)
+    r = ssh("echo $SSH_CONNECTION; launchctl managername"); check("I ssh works", r.returncode == 0, (r.stdout.strip(), r.stderr.strip())); say("   asuser here:", run("launchctl", "managername").stdout.strip())
+    for how in ("closed", "open"):
+        textedit(); check("   Gocast is " + how, bool(procs()) == (how == "open"), procs())
+        with Watch() as w: t = time.time(); r = ssh("'%s' note ssh-%s" % (CLI, how)); t = time.time() - t; time.sleep(3)
+        check("I from ssh, Gocast %s: works" % how, r.returncode == 0 and count("ssh-" + how) == 1, "%.1f s %s %s" % (t, r.stdout.strip(), r.stderr.strip())); check("   no window", not w.wins and w.front == ["TextEdit"], (w.wins, w.front)); say("  ", allprocs())
+    r = run("sudo", "sysadminctl", "-addUser", "cliother", "-password", "other-Pw-1"); say("another user:", run("id", "cliother").stdout.strip()[:120]); cmd("note", "private-text"); before = notes()
+    other = lambda *a, h=None: cmd("-u", "cliother", "-H", "env", *(["HOME=" + h] if h else []), *a, exe="sudo", cwd="/tmp")
+    for how in ("open", "closed"):
+        if how == "closed": quit_()
+        for a in (("note", "from-other"), ("note", "list"), ("note", "search", "private"), ("awake", "status")):
+            for h in (None, home): r = other(CLI, *a, h=h); check("I another user, Gocast %s, HOME %s, %s: refused" % (how, "of the owner" if h else "his own", " ".join(a)), r.rc not in (0, 127) and "private" not in r.out, tell(r))
+        say("   Gocasts:", allprocs()); check("   none of his", not [l for l in allprocs() if l.startswith("cliother")]); 
+        for a in (("ls", DATA), ("ls", NOTES), ("cat", NOTES + "/" + list(before)[0] + ".md"), ("sh", "-c", 'echo {} | nc -U "%s/command.sock"' % DATA)): r = other(*a); check("   he can't: " + a[0], r.rc != 0 and not r.out, tell(r))
+    say("   mode:", run("ls", "-lde", DATA, NOTES).stdout.strip()); check("I the notes are as they were", notes() == before, len(notes()))
+    for how in ("closed", "open"):
+        if how == "open": cmd("note", "opens it"); 
+        for a in ((CLI, "note", "from-root"), ("-H", CLI, "note", "from-root"), (CLI, "note", "list")):
+            r = cmd(*a, exe="sudo"); check("I sudo %s, Gocast %s: refused" % (" ".join(a).replace(APP + "/Contents/Resources/bin/", ""), how), r.rc != 0 and count("from-root") == 0 and "private" not in r.out, tell(r))
+        check("   none of root's runs, none started", not [l for l in allprocs() if l.startswith("root")] and bool(procs()) == (how == "open"), allprocs()); check("   nothing of root's in the data folder", not rootowned(), rootowned()); check("   nor a folder of root's own", run("sudo", "ls", "/var/root/Library/Application Support/com.hugo.gocast").returncode != 0)
+    r = cmd("note", "after-root"); check("I the user's own works after it", r.rc == 0, tell(r)); crashes("I")
+def brew(*a, **k): r = run("brew", *a, timeout=900, stdin=subprocess.DEVNULL, env=dict(os.environ, HOMEBREW_NO_AUTO_UPDATE="1", HOMEBREW_NO_ENV_HINTS="1", HOMEBREW_NO_INSTALL_CLEANUP="1", **k)); say("   brew", " ".join(a), "→", r.returncode); print((r.stdout + r.stderr).strip()[-3000:], flush=True); return r
+def G():
+    import hashlib
+    stop(); shutil.rmtree(APP, ignore_errors=True); shutil.rmtree(DATA, ignore_errors=True); run("sudo", "rm", "-f", LINK); print(run("brew", "--version").stdout); say("Gatekeeper:", run("spctl", "--status").stdout.strip())
+    subprocess.Popen([sys.executable, "-m", "http.server", "8099", "--bind", "127.0.0.1", "-d", "next"], stderr=subprocess.DEVNULL); time.sleep(1)
+    brew("tap", "xcc3641/tap"); repo = run("brew", "--repository", "xcc3641/tap").stdout.strip(); src = open(repo + "/Casks/gocast.rb").read(); sha = hashlib.sha256(open(DMG, "rb").read()).hexdigest()
+    s = re.sub(r'version ".*?"', 'version "0.4.2"', src); s = re.sub(r'sha256 ".*?"', 'sha256 "%s"' % sha, s); s = s.replace('  app "Gocast.app"\n', '  app "Gocast.app"\n  binary "#{appdir}/Gocast.app/Contents/Resources/bin/gocast"\n'); real = s
+    s = re.sub(r'url "https.*?"', 'url "http://127.0.0.1:8099/gocast-#{version}-arm64.dmg"', s); assert s.count("binary") == 1 and s != real
+    brew("tap-new", "--no-git", "check/local"); lr = run("brew", "--repository", "check/local").stdout.strip(); os.makedirs(lr + "/Casks", exist_ok=True); cask = lr + "/Casks/gocast.rb"
+    open(cask, "w").write(real); print(real[:900]); r = brew("style", "check/local/gocast"); check("G brew style", r.returncode == 0); r = brew("audit", "--cask", "check/local/gocast"); check("G brew audit --cask (the real URL, offline)", r.returncode == 0)
+    open(cask, "w").write(s); r = brew("trust", "check/local") if "trust" in run("brew", "commands", "--quiet").stdout.split() else None; r = brew("install", "--cask", "check/local/gocast"); check("G brew install", r.returncode == 0 and os.path.exists(APP))
+    say("  ", run("ls", "-l", "/opt/homebrew/bin/gocast").stdout.strip(), "| quarantine:", run("xattr", "-p", "com.apple.quarantine", APP).stdout.strip()); w = fresh(); check("G the command in a fresh zsh", w.split("\n")[0] == "/opt/homebrew/bin/gocast" and "0.4.2" in w, w); textedit()
+    with Watch() as wt: t = time.time(); r = fresh("gocast note brewed-first"); t = time.time() - t; shot("G-1-first-note"); time.sleep(3)
+    check("G its first note, Gocast never opened", count("brewed-first") == 1, "%.1f s: %s" % (t, r)); say("   windows:", wt.wins, wt.front, allprocs(), [l for l in run("ps", "-axo", "comm=").stdout.splitlines() if "CoreServicesUIAgent" in l])
+    if count("brewed-first") != 1: # Gatekeeper asks: the user says Open
+        print(run("osascript", "-e", 'tell application "System Events" to tell process "CoreServicesUIAgent" to get {role, name, value} of every UI element of window 1').stdout); say(run("osascript", "-e", 'tell application "System Events" to tell process "CoreServicesUIAgent" to click button "Open" of window 1').stderr); time.sleep(5); shot("G-2-after-open"); say("   ", allprocs()); r = fresh("gocast note brewed-second"); check("G a note once it was opened", count("brewed-second") == 1, r)
+    t = general("G-3-settings"); check("G Settings: installed with Homebrew", row(t) == "Installed with Homebrew", row(t)); shot("G-3-settings"); r = brew("uninstall", "--cask", "check/local/gocast"); check("G brew uninstall removes both", r.returncode == 0 and not os.path.exists(APP) and not os.path.lexists("/opt/homebrew/bin/gocast"), (os.path.exists(APP), os.path.lexists("/opt/homebrew/bin/gocast"))); w = fresh("command -v gocast"); check("   gone from a fresh zsh", w == "", w); say("   left running:", allprocs()); check("   the notes stay", count("brewed-first") + count("brewed-second") > 0); stop()
+    brew("untap", "-f", "check/local"); shutil.rmtree(DATA, ignore_errors=True)
+    r = brew("install", "--cask", "xcc3641/tap/gocast"); check("G 0.4.1 by the real tap", r.returncode == 0 and ver() == "0.4.1"); run("xattr", "-dr", "com.apple.quarantine", APP); settings(BASE); K.SERVE = "next"; feed(); updates("G", "0.4.1", "0.4.2")
+    r = cmd("note", "after-brew-update"); check("G the bundle's command works", r.rc == 0 and count("after-brew-update") == 1, tell(r)); say("   brew says:", run("brew", "list", "--cask", "--versions").stdout.strip(), os.path.lexists("/opt/homebrew/bin/gocast")); t = general("G-4-settings-updated"); check("G Settings offers Install", row(t) == "Write and find notes", row(t))
+    run("sudo", "mkdir", "-p", "/usr/local/bin"); run("sudo", "chown", ME, "/usr/local/bin"); say("   Install:", ui("press", "Gocast", "Install")); time.sleep(3); t = general("G-5-installed"); check("   and installs it", row(t) == "Installed. Open" and "0.4.2" in fresh(), (row(t), fresh())); crashes("G")
+def updates(label, old, new):
+    """The running old, updating itself to new."""
+    run("open", APP, "--args", "--relaunched"); p = wait(procs, 20); check("%s %s runs" % (label, old), bool(p) and ver() == old, ver()); say("   staged:", wait(staged, 120)); t = time.time()
+    n = wait(lambda: [q for q in procs() if q[0] != p[0][0]] if ver_() == new else None, 300); check("%s %s → %s by itself" % (label, old, new), bool(n), (procs(), ver_())); say("   %.0f s after it was ready" % (time.time() - t)); time.sleep(6)
+def ver_():
+    try: return ver()
+    except Exception: return None
+def H():
+    install(glob.glob("new/*.dmg")[0]); settings(BASE); K.SERVE = "next"; feed(); check("H 0.4.1 has no command", not os.path.lexists(CLI)); updates("H", "0.4.1", "0.4.2"); r = cmd("note", "after 0.4.2"); check("H the command works right after", r.rc == 0, tell(r)); check("H it says 0.4.2", cmd("--version").out == "gocast 0.4.2", cmd("--version").out)
+    a, b = ident(cmd("note", "H closed")), ident(cmd("note", "H opened")); cmd("note", "open", b); time.sleep(3); shot("H-opened"); key('keystroke "w" using command down'); check("   the window closed", not K.visible(), K.windows()); quit_()
+    d = json.load(open(DATA + "/settings.json")); d.pop("updatesCheckedAt", None); json.dump(d, open(DATA + "/settings.json", "w")); K.SERVE = "next2"; run("open", APP, "--args", "--relaunched"); old = wait(procs, 20); cmd("note", "open", b); time.sleep(2); key('keystroke "w" using command down'); say("   staged:", wait(staged, 120), procs(), ver()); res, ts, seen, on = [], [], [], [True]
+    def one(tok, k): r = cmd("note", "append", (a, b)[k % 2], tok); r.v = ver_(); res.append((tok, r))
+    def look():
+        while on[0]:
+            s = (ver_(), tuple(p for p, _ in procs()));
+            if not seen or seen[-1][1] != s: seen.append((time.time(), s)); say("   now", s)
+            time.sleep(.05)
+    lt = threading.Thread(target=look); lt.start(); k, until, t0 = 0, None, time.time()
+    while time.time() - t0 < 330 and (until is None or time.time() < until):
+        t = threading.Thread(target=one, args=("h%04d;" % k, k)); t.start(); ts.append(t); k += 1; time.sleep(.3)
+        if until is None and ver_() == "0.4.3" and procs() and procs()[0][0] != old[0][0]: until = time.time() + 20
+    [t.join() for t in ts]; on[0] = False; lt.join(); time.sleep(1); check("H 0.4.2 → 0.4.3 by itself while commands run", until is not None and ver_() == "0.4.3", (ver_(), procs())); settled("H", res)
+    ok = sorted(r.end for _, r in res if r.rc == 0); gaps = sorted(((y - x, x - t0) for x, y in zip(ok, ok[1:])), reverse=True)[:3]; say("H the gap between two that worked: %s" % ", ".join("%.1f s (at %.0f s)" % g for g in gaps)); s = sorted(res, key=lambda x: -x[1].secs)[:5]; say("H the longest waits:", [(t, "%.1f s" % r.secs, r.rc) for t, r in s]); say("H not worked:", [(t, "%.1f" % (r.start - t0), tell(r)) for t, r in res if r.rc][:25])
+    check("H it says 0.4.3", cmd("--version").out == "gocast 0.4.3", cmd("--version").out); r = cmd("note", "after 0.4.3"); check("H and works", r.rc == 0, tell(r)); check("H one Gocast", len(procs()) == 1, procs()); check("H no copies", len(notes()) == 4, list(notes().values())[:3] if len(notes()) < 9 else len(notes())); check("H no window came", not K.visible()); crashes("H")
+if __name__ == "__main__":
+    say("macOS", mac, sys.argv[1])
+    for p in sys.argv[1]:
+        say("=== " + p)
+        try:
+            if p in "BCDEFIJ" and not os.path.exists(APP): install(DMG)
+            globals()[p]()
+        except Exception: shot("error-" + p); check(p + " ran to the end", False, traceback.format_exc())
+    say("FAILED: %s" % fails if fails else "ALL OK"); sys.exit(bool(fails))

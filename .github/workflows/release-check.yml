@@ -5,17 +5,14 @@ on:
 permissions:
   contents: write # a draft release can only be read with it
 jobs:
-  opens:
+  cli:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {os: macos-15, what: logout}
-          - {os: macos-26, what: logout}
-          - {os: macos-15, what: awake}
-          - {os: macos-26, what: restart}
+        os: [macos-15, macos-26]
+        what: [ABCDE, FJI, GH]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 50
     env:
       GH_TOKEN: ${{ github.token }}
       WHAT: ${{ matrix.what }}
@@ -24,13 +21,14 @@ jobs:
       - name: Get the versions
         run: |
           gh release download v0.4.1 -R xcc3641/gocast -D new
-          gh release download v0.4.0 -R xcc3641/gocast -D old -p '*.dmg'
           gh release download next-test -R xcc3641/gocast -D next
+          gh release download next-test2 -R xcc3641/gocast -D next2
           (cd new && shasum -a 256 -c SHA256SUMS)
           swiftc -O .github/check/windows.swift -o windows
+          swiftc -O .github/check/ui.swift -o ui
       - name: Check
         run: |
-          case $WHAT in logout|restart) python3 -u .github/check/check.py away;; *) python3 -u .github/check/check.py $WHAT;; esac
+          python3 -u .github/check/cli.py $WHAT
       - uses: actions/upload-artifact@v4
         if: always()
         with:

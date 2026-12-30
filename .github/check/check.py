@@ -156,7 +156,8 @@ def away():
     plistlib.dump({"Label": "away", "ProgramArguments": [py, "/var/away/away.py"], "RunAtLoad": True, "StandardOutPath": "/var/away/out", "StandardErrorPath": "/var/away/err"}, open("/tmp/away.plist", "wb"))
     run("sudo", "cp", "/tmp/away.plist", "/Library/LaunchDaemons/away.plist"); run("sudo", "chown", "root:wheel", "/Library/LaunchDaemons/away.plist")
     r = run("sudo", "launchctl", "bootstrap", "system", "/Library/LaunchDaemons/away.plist"); say("daemon:", r.returncode, r.stderr); time.sleep(3); say(run("sudo", "cat", "/var/away/out", "/var/away/err").stdout); time.sleep(300)
-say("macOS", mac, sys.argv[1])
-try: {"clean": clean, "update": lambda: update(False), "quit": lambda: update(True), "awake": awake, "awakeupdate": awakeupdate, "away": away}[sys.argv[1]]()
-except Exception as e: shot("error"); check("ran to the end", False, repr(e))
-say("FAILED: %s" % fails if fails else "ALL OK"); sys.exit(bool(fails))
+if __name__ == "__main__":
+    say("macOS", mac, sys.argv[1])
+    try: {"clean": clean, "update": lambda: update(False), "quit": lambda: update(True), "awake": awake, "awakeupdate": awakeupdate, "away": away}[sys.argv[1]]()
+    except Exception as e: shot("error"); check("ran to the end", False, repr(e))
+    say("FAILED: %s" % fails if fails else "ALL OK"); sys.exit(bool(fails))
