@@ -33,7 +33,10 @@ func RunningApp(b Bundle, exe string) (running bool, since time.Time) {
 		if len(comm) == 0 || !bytes.HasPrefix(name, comm) || p.Proc.P_stat == zombie {
 			continue
 		}
-		path, args := processArgs(int(p.Proc.P_pid))
+		path, args, err := processArgs(int(p.Proc.P_pid))
+		if err != nil { // it only starts, or is about to be gone
+			return true, time.Unix(p.Proc.P_starttime.Unix())
+		}
 		if !strings.Contains(path, ".app/Contents/MacOS/") || slices.Contains(args, termhost.Flag) {
 			continue
 		}
@@ -50,10 +53,13 @@ const zombie = 5 // SZOMB (sys/proc.h)
 // processArgs is the path the process pid was started with, and its
 // arguments: the count of them, the path, zeros, the arguments, each
 // ended by a zero (KERN_PROCARGS2).
-func processArgs(pid int) (path string, args []string) {
+func processArgs(pid int) (path string, args []string, err error) {
 	b, err := unix.SysctlRaw("kern.procargs2", pid)
-	if err != nil || len(b) < 4 {
-		return "", nil
+	if err != nil {
+		return "", nil, err
+	}
+	if len(b) < 4 {
+		return "", nil, unix.EINVAL
 	}
 	n := int(binary.LittleEndian.Uint32(b))
 	p, rest, _ := bytes.Cut(b[4:], []byte{0})
@@ -65,5 +71,5 @@ func processArgs(pid int) (path string, args []string) {
 		}
 		args, rest = append(args, string(a)), r
 	}
-	return string(p), args
+	return string(p), args, nil
 }

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -124,14 +125,28 @@ func TestNeverTaken(t *testing.T) {
 	}
 }
 
-// Two commands before Gocast ever ran open it once.
+// Commands before Gocast ever ran open it once, though it makes its data
+// folder in the meantime: all of them lock the folder that one goes in.
 func TestNoFolderOpensOnce(t *testing.T) {
-	_, g := newMac(t)
-	g.Lock = filepath.Join(filepath.Dir(g.Path), "none", "command.lock")
-	first := g.lock()
-	// The second command, a process of its own.
-	if second := g.lock(); first && second && opening == nil {
-		t.Error("with no data folder every command has the lock")
+	m, g := newMac(t)
+	data := filepath.Join(g.Lock, "data")
+	g.Path = filepath.Join(data, SocketName)
+	first, err := os.Open(g.Lock) // the first command's, a process of its own
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Close()
+	if err := syscall.Flock(int(first.Fd()), syscall.LOCK_EX); err != nil {
+		t.Fatal(err)
+	}
+	m.at[2*time.Second] = func() {
+		if err := os.Mkdir(data, 0o700); err != nil {
+			t.Error(err)
+		}
+	}
+	m.at[4*time.Second] = func() { serve(t, g.Path, ok) }
+	if _, err := g.Ask(Request{Op: OpAdd}); err != nil || m.opens != 0 {
+		t.Errorf("%v, opened %d times", err, m.opens)
 	}
 }
 

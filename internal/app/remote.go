@@ -47,7 +47,7 @@ func runCommand(exe string, args []string) int {
 	if base, err := os.UserConfigDir(); err == nil {
 		dir := instanceDir(filepath.Join(base, identifier), bundle.ID, mygo.IsDev())
 		c.Gocast.Path = cli.SocketPath(dir)
-		c.Gocast.Lock = filepath.Join(dir, "command.lock")
+		c.Gocast.Lock = filepath.Dir(dir)
 	}
 	if bundled && cli.OwnHome() {
 		c.Gocast.Running = func() (bool, time.Time) { return cli.RunningApp(bundle, exe) }
