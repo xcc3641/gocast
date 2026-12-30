@@ -38,10 +38,11 @@ type Note struct {
 	Lines, lower []string
 	// Sum tells its text from any other (Sum).
 	Sum string
-	// size and stamp are what the file was when read: read again only
-	// when either changed.
+	// size, stamp and info are what the file was when read: read again
+	// only when one changed, or another file is in its place.
 	size  int64
 	stamp time.Time
+	info  fs.FileInfo
 }
 
 // Title is the note's first line, "" for none (Untitled).
@@ -121,14 +122,22 @@ func (s *Store) Scan() (bool, error) {
 			continue
 		}
 		seen[id] = true
-		if n := s.notes[id]; n != nil && n.size == info.Size() && n.stamp.Equal(info.ModTime()) {
+		was := s.notes[id]
+		same := was != nil && was.size == info.Size() && was.stamp.Equal(info.ModTime())
+		if same && os.SameFile(was.info, info) {
 			continue
 		}
 		data, err := os.ReadFile(filepath.Join(s.dir, name))
 		if err != nil {
 			continue
 		}
-		s.notes[id] = noteOf(id, string(data), info.ModTime(), info.Size())
+		if same && was.Sum == Sum(data) {
+			was.info = info
+			continue
+		}
+		n := noteOf(id, string(data), info.ModTime(), info.Size())
+		n.info = info
+		s.notes[id] = n
 		changed = true
 	}
 	for id := range s.notes {
@@ -411,7 +420,9 @@ func tempFile(dir string, data []byte) (string, error) {
 // list knows it as it was then, and the next Scan reads it again if it
 // changed since.
 func (s *Store) Written(id, md string, info fs.FileInfo) {
-	s.notes[id] = noteOf(id, md, info.ModTime(), info.Size())
+	n := noteOf(id, md, info.ModTime(), info.Size())
+	n.info = info
+	s.notes[id] = n
 }
 
 // Remove removes the note id's file and forgets it, unpinned: a note
