@@ -8,7 +8,7 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
-## [Unreleased]
+## [0.4.2] - 2026-12-30
 
 - 新增终端命令 gocast：在任何终端里记笔记、找笔记、开关保持唤醒，例如 `gocast note "买牛奶"`、`gocast awake 2h`，脚本和 AI 助手也能用。`gocast help` 列出所有命令。它不能删除或覆盖笔记，也读不到剪贴板历史。
 
