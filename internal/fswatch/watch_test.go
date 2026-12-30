@@ -18,7 +18,8 @@ func watching(t *testing.T, paths ...string) (next func(what string), none func(
 		t.Fatal(err)
 	}
 	t.Cleanup(stop)
-	// quiet waits till the calls of the last change are over.
+	// quiet waits till the calls of the last change are over, but for one
+	// of awaitFolders, which may come later.
 	quiet := func() {
 		for {
 			select {

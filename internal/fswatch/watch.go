@@ -16,7 +16,8 @@ import (
 // as one more after it; the calls are made one at a time, on a goroutine of
 // their own. The caller's own changes count as well.
 //
-// A path that is not there yet is reported once it appears. Watch looks
+// A path that is not there yet is reported once it appears; one that goes
+// because a folder above it is moved away is not. Watch looks
 // the paths up, so for a folder in iCloud Drive it waits as long as the
 // system asks the user for permission: call it once that is given.
 //

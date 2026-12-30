@@ -5,21 +5,20 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sync"
 	"time"
 
 	"github.com/ebitengine/purego"
 )
 
-// FSEventStreamCreateFlags.
 const (
-	flagWatchRoot  = 0x00000004 // kFSEventStreamCreateFlagWatchRoot
 	flagFileEvents = 0x00000010 // kFSEventStreamCreateFlagFileEvents
-)
+	sinceNow       = ^uint64(0) // kFSEventStreamEventIdSinceNow
+	cfUTF8         = 0x08000100 // kCFStringEncodingUTF8
 
-const (
-	sinceNow = ^uint64(0) // kFSEventStreamEventIdSinceNow
-	cfUTF8   = 0x08000100 // kCFStringEncodingUTF8
+	// every is how often awaitFolders looks.
+	every = 2 * time.Second
 )
 
 var lib struct {
@@ -113,7 +112,7 @@ func watch(paths []string, latency time.Duration, signal func()) (func(), error)
 	if err := load(); err != nil {
 		return nil, err
 	}
-	flags := uint32(flagFileEvents)
+	var missing []string // the folders of paths that are not there
 	refs := make([]uintptr, 0, len(paths))
 	defer func() {
 		for _, r := range refs {
@@ -126,11 +125,7 @@ func watch(paths []string, latency time.Duration, signal func()) (func(), error)
 			return nil, err
 		}
 		if !parent {
-			// FSEvents tells by its name when a path appears, but nothing
-			// when a folder above it is moved into place with the path
-			// already in it. WatchRoot does, by keeping the folders above
-			// open: only where it is needed.
-			flags |= flagWatchRoot
+			missing = append(missing, filepath.Dir(path))
 		}
 		ref := lib.cfString(0, path, cfUTF8)
 		if ref == 0 {
@@ -155,7 +150,7 @@ func watch(paths []string, latency time.Duration, signal func()) (func(), error)
 		streams.Unlock()
 	}
 	context := &streamContext{info: id}
-	stream := lib.create(0, lib.callback, context, array, sinceNow, latency.Seconds(), flags)
+	stream := lib.create(0, lib.callback, context, array, sinceNow, latency.Seconds(), flagFileEvents)
 	runtime.KeepAlive(context)
 	if stream == 0 {
 		forget()
@@ -173,10 +168,39 @@ func watch(paths []string, latency time.Duration, signal func()) (func(), error)
 		end()
 		return nil, errors.New("fswatch: FSEventStreamStart failed")
 	}
+	done := make(chan struct{})
+	if len(missing) > 0 {
+		go awaitFolders(missing, signal, done)
+	}
 	return func() {
+		close(done)
 		lib.stop(stream)
 		end()
 	}, nil
+}
+
+// awaitFolders calls signal as each of folders appears, till done. FSEvents
+// tells by its name when a path appears, but nothing when a folder above it
+// is moved into place with the path in it already; its WatchRoot flag, meant
+// for that, misses some moves. So for a path whose folder is not there,
+// which is rare, this looks.
+func awaitFolders(folders []string, signal func(), done <-chan struct{}) {
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for len(folders) > 0 {
+		select {
+		case <-done:
+			return
+		case <-t.C:
+		}
+		folders = slices.DeleteFunc(folders, func(f string) bool {
+			_, err := os.Lstat(f)
+			if err == nil {
+				signal()
+			}
+			return err == nil
+		})
+	}
 }
 
 // resolve is path without symbolic links, as FSEvents names what changes:
