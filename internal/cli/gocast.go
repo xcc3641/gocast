@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"io"
-	"io/fs"
 	"net"
 	"os"
 	"os/exec"
@@ -46,8 +45,9 @@ var (
 
 // Gocast is the Gocast a command asks.
 type Gocast struct {
-	// Path is its socket (SocketPath), Lock the file held while a command
-	// opens it.
+	// Path is its socket (SocketPath), Lock the folder locked while a
+	// command opens it: the one its data folder goes in, which is there
+	// before Gocast first makes that.
 	Path, Lock string
 	// Version is the command's.
 	Version string
@@ -180,8 +180,15 @@ func (g *Gocast) connect(deadline time.Time) (net.Conn, error) {
 			}
 			// Another command that opens it holds the lock: this one
 			// waits for the same Gocast.
+			held := opening != nil
 			if !g.lock() {
 				break
+			}
+			if !held && opening != nil {
+				// Looked at again: the one that had the lock may have
+				// opened Gocast meanwhile and be done. Opened twice, it
+				// shows the search panel, as for the user.
+				continue
 			}
 			if err := g.Open(); err != nil {
 				if failures++; failures == openTries {
@@ -196,20 +203,16 @@ func (g *Gocast) connect(deadline time.Time) (net.Conn, error) {
 	}
 }
 
-// opening is the lock file, held until the command exits.
+// opening is the folder locked, held until the command exits.
 var opening *os.File
 
 // lock takes the lock of who opens Gocast, false while another command
-// has it. Without a data folder, which Gocast makes as it first opens,
-// bringing over an older one's, the folder that one goes in is locked.
+// has it. When there is nothing to lock, each opens it.
 func (g *Gocast) lock() bool {
 	if opening != nil {
 		return true
 	}
-	f, err := os.OpenFile(g.Lock, os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0o600)
-	if errors.Is(err, fs.ErrNotExist) {
-		f, err = os.Open(filepath.Dir(filepath.Dir(g.Lock)))
-	}
+	f, err := os.Open(g.Lock)
 	if err != nil {
 		return true
 	}

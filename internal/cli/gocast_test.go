@@ -38,7 +38,7 @@ func newMac(t *testing.T) (*mac, *Gocast) {
 	})
 	return m, &Gocast{
 		Path:    filepath.Join(dir, SocketName),
-		Lock:    filepath.Join(dir, "command.lock"),
+		Lock:    dir,
 		Running: func() (bool, time.Time) { return m.running, m.since },
 		Open: func() error {
 			m.opens++
@@ -81,7 +81,7 @@ func TestAskOpens(t *testing.T) {
 // While another command opens Gocast, this one waits for the same.
 func TestAskWaitsForOther(t *testing.T) {
 	m, g := newMac(t)
-	other, err := os.Create(g.Lock)
+	other, err := os.Open(g.Lock)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,6 +90,24 @@ func TestAskWaitsForOther(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.at[3*time.Second] = func() { serve(t, g.Path, ok) }
+	if _, err := g.Ask(Request{Op: OpAdd}); err != nil || m.opens != 0 {
+		t.Fatalf("%v, opened %d times", err, m.opens)
+	}
+}
+
+// Gocast may have been opened, and the lock be free again, since this
+// command looked for it: it looks again before it opens it, which would
+// show the search panel.
+func TestAskLocksLate(t *testing.T) {
+	m, g := newMac(t)
+	looked := 0
+	g.Running = func() (bool, time.Time) {
+		if looked++; looked == 2 { // not there yet, and there right after
+			m.at[m.slept+time.Second] = func() { serve(t, g.Path, ok) }
+			defer func() { m.running, m.since = true, m.now }()
+		}
+		return m.running, m.since
+	}
 	if _, err := g.Ask(Request{Op: OpAdd}); err != nil || m.opens != 0 {
 		t.Fatalf("%v, opened %d times", err, m.opens)
 	}
