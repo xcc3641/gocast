@@ -50,6 +50,7 @@ type noteAppend struct {
 	done func(error)
 	// offered: the page has it to answer; late: past appendWait.
 	offered, late bool
+	added         bool   // it is in the note
 	stop          func() // the timer of appendWait
 }
 
@@ -139,7 +140,16 @@ func (n *notesWindow) appendNext() {
 	a.offered = true
 	n.offerText(d, withLine(before, a.text), func(taken bool) {
 		if len(n.appends) == 0 || n.appends[0] != a {
-			return // written as Gocast quit
+			if taken && !a.added {
+				// Given up, and taken all the same: whoever added it was told
+				// that it is not there.
+				n.offerText(d, before, func(taken bool) {
+					if taken {
+						n.save(d)
+					}
+				})
+			}
+			return
 		}
 		if !taken {
 			a.offered = false
@@ -150,6 +160,9 @@ func (n *notesWindow) appendNext() {
 			// Whoever added it is told, and adds it again: it goes out of
 			// the window, unless more was typed.
 			n.offerText(d, before, func(taken bool) {
+				if len(n.appends) == 0 || n.appends[0] != a {
+					return // said already
+				}
 				if taken {
 					next(errNotSaved)
 				} else {
@@ -158,6 +171,7 @@ func (n *notesWindow) appendNext() {
 			})
 			return
 		}
+		a.added = true
 		next(nil)
 	})
 }
@@ -176,6 +190,7 @@ func (n *notesWindow) appendNow() {
 	n.appends = nil
 	for _, a := range waiting {
 		a.stop()
+		a.added = true
 		if n.docs[a.d.id] == a.d { // not deleted or closed meanwhile
 			a.d.text = withLine(a.d.text, a.text)
 			a.d.ver++

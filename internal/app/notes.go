@@ -37,6 +37,16 @@ const (
 	// notesAgainDelay is how long after the page kept its own text the
 	// folder is read again.
 	notesAgainDelay = time.Second
+	// offerWait is how long the page has to answer a text offered
+	// (offerText): an error in it, or a message lost, holds up nothing for
+	// good.
+	offerWait = 5 * time.Second
+	// unansweredMost is how many offers in a row the page may leave
+	// unanswered before it is asked no more.
+	unansweredMost = 20
+	// putDelay is how long the notes the sync writes gather before the list
+	// is read again: the first time they may be thousands.
+	putDelay = 200 * time.Millisecond
 	// defaultDoubleClick is a double click's time where the system does
 	// not say (tests): the Mac's default.
 	defaultDoubleClick = 500 * time.Millisecond
@@ -122,6 +132,11 @@ type noteDoc struct {
 	// offer is a text the page was offered in place of this one, nil for
 	// none: it takes it if it has nothing of its own (offerText).
 	offer *textOffer
+	// unanswered are the offers given up (offerWait): the page may have
+	// taken one all the same, and says so late. offered is the last one's
+	// base.
+	unanswered []*textOffer
+	offered    uint64
 	// gone: deleted on another device and off the window, but kept until
 	// the window hides: an edit on its way brings it back (pageEdited).
 	gone bool
@@ -204,6 +219,7 @@ type notesWindow struct {
 	appends []*noteAppend
 	// rescanStop stops the scan waiting (rescanSoon).
 	rescanStop func()
+	putWaits   bool // a scan waits for what the sync writes (putSoon)
 
 	find    noteFind
 	browse  noteBrowse
@@ -524,6 +540,18 @@ func (n *notesWindow) rescanSoon() {
 	})
 }
 
+// putSoon scans again once for all the sync writes in a moment.
+func (n *notesWindow) putSoon() {
+	if n.putWaits {
+		return
+	}
+	n.putWaits = true
+	n.after(putDelay, func() {
+		n.putWaits = false
+		n.rescan()
+	})
+}
+
 // reload reads the file of the note d again, changed outside this window,
 // and shows its text in place of the old, which has nothing unsaved here;
 // if the page has (typed just now, or being composed), it stays, and the
@@ -561,29 +589,64 @@ type textOffer struct {
 	base     uint64
 	text     string
 	answered func(taken bool)
+	stop     func() // the timer of offerWait
 }
 
 // offerText puts text in place of the note d's, unless the page has more
 // of the old one than Gocast knows: an edit on its way, or what an input
 // method composes. The page says (pageTook), and answered is told, on the
 // main thread, d.text the text by then if it took it. Without a page to
-// ask, it is taken at once.
+// ask, it is taken at once. One it doesn't answer in offerWait it has not
+// taken; should it say later that it did, d.text is the text from then on,
+// and answered is told again.
 func (n *notesWindow) offerText(d *noteDoc, text string, answered func(taken bool)) {
-	d.offer = &textOffer{base: d.base + 1, text: text, answered: answered}
+	// A base of its own for each: which one the page speaks of is known.
+	d.offered = max(d.offered, d.base) + 1
+	o := &textOffer{base: d.offered, text: text, answered: answered, stop: func() {}}
+	if n.pageLoaded && len(d.unanswered) >= unansweredMost {
+		answered(false)
+		return
+	}
+	d.offer = o
 	if !n.pageLoaded {
-		n.took(d)
+		n.took(d, o)
 		if d == n.cur {
 			n.showOnPage()
 		}
 		return
 	}
-	toPage(n, notesOfferEvent, pageOffer{Key: d.key, Seq: d.seq, Base: d.offer.base, Text: text})
+	o.stop = n.after(offerWait, func() {
+		if d.offer == o {
+			log.Printf("notes: the page does not answer")
+			d.unanswered = append(d.unanswered, o)
+			n.refused(d)
+			n.redraw()
+		}
+	})
+	toPage(n, notesOfferEvent, pageOffer{Key: d.key, Seq: d.seq, Base: o.base, Text: text})
 }
 
-// took follows the page taking the text offered for the note d.
-func (n *notesWindow) took(d *noteDoc) {
-	o := d.offer
-	d.offer = nil
+// offerOf is the text offered of base that the page may have taken, nil for
+// none.
+func (d *noteDoc) offerOf(base uint64) *textOffer {
+	if d.offer != nil && d.offer.base == base {
+		return d.offer
+	}
+	for _, o := range d.unanswered {
+		if o.base == base {
+			return o
+		}
+	}
+	return nil
+}
+
+// took follows the page taking the text o offered for the note d.
+func (n *notesWindow) took(d *noteDoc, o *textOffer) {
+	if o.stop(); d.offer == o {
+		d.offer = nil
+	}
+	// Those before it are answered as well, or were.
+	d.unanswered = slices.DeleteFunc(d.unanswered, func(u *textOffer) bool { return u.base <= o.base })
 	d.base = o.base
 	if d.text != o.text {
 		d.text = o.text
@@ -596,6 +659,7 @@ func (n *notesWindow) took(d *noteDoc) {
 func (n *notesWindow) refused(d *noteDoc) {
 	o := d.offer
 	d.offer = nil
+	o.stop()
 	o.answered(false)
 }
 
@@ -702,7 +766,9 @@ func (n *notesWindow) leave() {
 		return
 	}
 	if d.text == "" {
-		if d.id != "" {
+		// One that was empty as it was read may have lost its text, which the
+		// sync is to bring back: only one emptied here goes.
+		if d.id != "" && !(d.edited.IsZero() && n.g.settings.SyncNotes) {
 			n.forget(d)
 		}
 		return

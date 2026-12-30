@@ -341,6 +341,7 @@ func (n *notesWindow) pageReady() {
 		if d.offer != nil {
 			n.refused(d) // the page asked is gone
 		}
+		d.unanswered = nil
 	}
 	n.pageLoaded = true
 	n.styled = pageStyle{}
@@ -359,13 +360,19 @@ func (n *notesWindow) showOnPage() {
 // pageTook takes the page's answer to the text offered for the note key.
 func (n *notesWindow) pageTook(key int, base uint64, taken bool) {
 	d := n.byKey[key]
-	if d == nil || d.offer == nil || d.offer.base != base {
+	if d == nil {
 		return
 	}
-	if taken {
-		n.took(d)
-	} else {
+	o := d.offerOf(base)
+	switch {
+	case o == nil:
+		return
+	case taken:
+		n.took(d, o)
+	case o == d.offer:
 		n.refused(d)
+	default: // said late, as was taken for granted
+		d.unanswered = slices.DeleteFunc(d.unanswered, func(u *textOffer) bool { return u == o })
 	}
 	n.redraw()
 }
@@ -379,8 +386,8 @@ func (n *notesWindow) pageEdited(key, seq int, base uint64, text string, typed b
 	if d == nil {
 		return
 	}
-	if d.offer != nil && base == d.offer.base {
-		n.took(d) // an edit of the text offered, come before the answer
+	if o := d.offerOf(base); o != nil {
+		n.took(d, o) // an edit of the text offered, come before the answer
 	}
 	if base != d.base || seq <= d.seq {
 		return
