@@ -5,6 +5,7 @@ package app
 // window to show what changes in it; and the gocast command's installer.
 
 import (
+	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
@@ -71,15 +72,10 @@ func (g *gocast) setUpNotes(dir string) {
 }
 
 // folderSum tells whether a folder's files changed since it last looked:
-// their names, sizes and times.
+// their names, sizes and times, or another in a file's place.
 type folderSum struct {
 	dir  string
-	last map[string]fileStamp
-}
-
-type fileStamp struct {
-	size int64
-	mod  time.Time
+	last map[string]fs.FileInfo
 }
 
 func newFolderSum(dir string) *folderSum {
@@ -90,20 +86,20 @@ func newFolderSum(dir string) *folderSum {
 
 // changed looks again. It is called on one goroutine at a time.
 func (f *folderSum) changed() bool {
-	now := map[string]fileStamp{}
+	now := map[string]fs.FileInfo{}
 	entries, _ := os.ReadDir(f.dir)
 	for _, e := range entries {
 		if e.Name()[0] == '.' {
 			continue
 		}
 		if info, err := e.Info(); err == nil {
-			now[e.Name()] = fileStamp{info.Size(), info.ModTime()}
+			now[e.Name()] = info
 		}
 	}
 	same := len(now) == len(f.last)
 	for name, s := range now {
 		was, ok := f.last[name]
-		same = same && ok && was.size == s.size && was.mod.Equal(s.mod)
+		same = same && ok && was.Size() == s.Size() && was.ModTime().Equal(s.ModTime()) && os.SameFile(was, s)
 	}
 	f.last = now
 	return !same

@@ -340,3 +340,29 @@ func TestNotesMergedAndPinnedFromElsewhere(t *testing.T) {
 		t.Error("written, long after")
 	}
 }
+
+func TestFolderSumSeesAnotherFile(t *testing.T) {
+	// A file put in another's place, of its size and time, is a change.
+	dir := t.TempDir()
+	at := time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
+	put := func(name, text string) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(filepath.Join(dir, name), at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("a.md", "- [ ] milk")
+	f := newFolderSum(dir)
+	if f.changed() {
+		t.Error("nothing changed")
+	}
+	put(".tmp", "- [x] milk")
+	if err := os.Rename(filepath.Join(dir, ".tmp"), filepath.Join(dir, "a.md")); err != nil {
+		t.Fatal(err)
+	}
+	if !f.changed() {
+		t.Error("the other file is not seen")
+	}
+}
