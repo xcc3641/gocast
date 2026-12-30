@@ -116,13 +116,13 @@ def D():
             k += 1; tok = "%s%d-%04d;" % (mark[0], i, k); r = cmd(*[("note", "append", a, tok), ("note", "append", b, tok), ("note", "new", tok), ("note", "append", b, tok)][i]); res.append((tok, r)); time.sleep(random.random() * .1)
     mark = ["d"]
     for label, end in (("quit", lambda: ui("quit")), ("SIGTERM", lambda: [os.kill(p, signal.SIGTERM) for p, _ in procs()])):
-        on[0] = True; res.clear(); mark[0] = "d" if label == "quit" else "s"; ts = [threading.Thread(target=work, args=(i,)) for i in range(4)]; [t.start() for t in ts]; k = 0
+        on[0] = True; res.clear(); before = len(notes()); mark[0] = "d" if label == "quit" else "s"; ts = [threading.Thread(target=work, args=(i,)) for i in range(4)]; [t.start() for t in ts]; k = 0
         for k in range(12 if label == "quit" else 5):
             time.sleep(1); 
             if k % 2: cmd("note", "open", b)
             time.sleep(random.random() * 1.5); was = procs(); end(); w = wait(lambda: not set(procs()) & set(was), 15); quits.append(w is not None)
         time.sleep(2); on[0] = False; [t.join() for t in ts]; time.sleep(1); check("D %s, %d times: it went each time" % (label, len(quits)), all(quits), quits); quits = []
-        settled("D " + label, res); say("   longest: %.1f s" % max(r.secs for _, r in res)); check("D %s: no copies of a note" % label, len(notes()) - 2 <= sum(1 for t, r in res if t.startswith("d2")) * (1 if label == "quit" else 99), len(notes())); f = notes(); check("D %s: each line of its own" % label, all(re.fullmatch(r"([ds]\d-\d{4};)?|D closed|D opened", x) for i in (a, b) for x in f[i].split("\n")), [x for i in (a, b) for x in f[i].split("\n") if not re.fullmatch(r"([ds]\d-\d{4};)?|D closed|D opened", x)][:5])
+        settled("D " + label, res); say("   longest: %.1f s" % max(r.secs for _, r in res)); check("D %s: no copies of a note" % label, len(notes()) - before <= sum(1 for t, r in res if t[1] == "2"), (before, len(notes()))); f = notes(); check("D %s: each line of its own" % label, all(re.fullmatch(r"([ds]\d-\d{4};)?|D closed|D opened", x) for i in (a, b) for x in f[i].split("\n")), [x for i in (a, b) for x in f[i].split("\n") if not re.fullmatch(r"([ds]\d-\d{4};)?|D closed|D opened", x)][:5])
     crashes("D")
 def E():
     say("   the shell of", ME, run("dscl", ".", "-read", "/Users/" + ME, "UserShell").stdout.strip(), os.environ.get("SHELL")); check("E nothing installed", not os.path.lexists("/usr/local/bin/gocast") and not os.path.lexists("/opt/homebrew/bin/gocast"))
