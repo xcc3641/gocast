@@ -41,6 +41,10 @@ case "tree":
   for p in pids(a[2]) { print("pid", p); walk(AXUIElementCreateApplication(p), 0) { e, d in
     let r = str(e, "AXRole"), f = frame(e); if r == "AXMenuItem" || r == "AXMenuBarItem" || r == "AXMenu" { return }
     print(String(repeating: " ", count: d) + r, words(e).filter { $0 != "" }.map { String($0.prefix(160)) }, "\(Int(f.minX)),\(Int(f.minY)) \(Int(f.width))x\(Int(f.height))", (get(e, "AXEnabled") as? Bool) == false ? "disabled" : "") } }
+case "focus":
+  for p in pids(a[2]) { let e = AXUIElementCreateApplication(p)
+    let w = get(e, "AXFocusedWindow").map { str($0 as! AXUIElement, "AXTitle") } ?? "none", f = get(e, "AXFocusedUIElement").map { str($0 as! AXUIElement, "AXRole") + " " + String(str($0 as! AXUIElement, "AXDescription").prefix(60)) } ?? "none"
+    print("window:", w, "| focus:", f, "| front:", NSWorkspace.shared.frontmostApplication?.localizedName ?? "none") }
 case "press", "at":
   var hits: [AXUIElement] = []
   for p in pids(a[2]) { walk(AXUIElementCreateApplication(p), 0) { e, _ in if !str(e, "AXRole").hasPrefix("AXMenu"), words(e).contains(a[3]) { hits.append(e) } } }

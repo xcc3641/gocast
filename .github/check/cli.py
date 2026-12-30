@@ -90,20 +90,39 @@ def C():
     with cf.ThreadPoolExecutor(6) as ex: res += [(tok, f.result()) for tok, f in [(tok, ex.submit(cmd, "note", "append", n, tok)) for tok in ["par%02d;" % i for i in range(18)]]]
     say("C 30 appends took %.1f s; still typing: %s" % (time.time() - t, k.poll() is None)); k.wait(); time.sleep(1.5); shot("C-3-end"); f = notes()[n]; print(f)
     check("C all 30 worked", all(r.rc == 0 for _, r in res), [tell(r) for _, r in res if r.rc]); settled("C 30 appends", res); check("C typed text whole", typed in f.replace("\n", "\n"), ""); l = f.split("\n"); check("C every line is one of its own", all(l.count(tok) == 1 for tok, _ in res)); check("C no other copy of the note", len(notes()) == 1, list(notes())); crashes("C")
+def X():
+    """Whether what is typed after gocast note open goes into the note."""
+    def types(label, n):
+        time.sleep(3); f = ui("focus", "Gocast"); tok = "typed-%d;" % len(done); done.append(tok); key('keystroke "%s"' % tok); time.sleep(1.5); g = notes().get(n, ""); shot("X-%d" % len(done)); check("X %s: typing goes into the note" % label, tok in g, (f, "after: " + ui("focus", "Gocast"), g)); return tok in g
+    done = []
+    for front in ("TextEdit", "Terminal"):
+        for how in ("right after a command opened Gocast", "note open itself opens Gocast", "Gocast up for 8 s", "opened by the user, 8 s"):
+            wipe(); settings(BASE); n = ident(cmd("note", "X note")); textedit()
+            if front == "Terminal": run("open", "-a", "Terminal"); time.sleep(4)
+            quit_()
+            if "user" in how: run("open", APP); time.sleep(8); key("key code 53"); key("key code 53")
+            elif "itself" not in how: cmd("note", "list")
+            if "up for" in how: time.sleep(8)
+            say(front, how, tell(cmd("note", "open", n))); label = "%s in front, %s" % (front, how)
+            if not types(label, n):
+                say("   clicked into:", ui("press", "Gocast", "Note, X note")); types(label + ", after a click", n)
+            key('keystroke "w" using command down'); say("   closed:", not K.visible()); cmd("note", "open", n); types(label + ", closed and opened again", n); key('keystroke "w" using command down')
+    wipe(); settings(BASE); n = ident(cmd("note", "X note")); textedit(); run("open", APP); time.sleep(2); key('keystroke "notes"'); shot("X-panel"); key("key code 36"); types("control: from the search panel", n)
 def D():
     wipe(); settings(BASE); a, b = ident(cmd("note", "D closed")), ident(cmd("note", "D opened")); res, on, quits = [], [True], []
     def work(i):
         k = 0
         while on[0]:
-            k += 1; tok = "d%d-%04d;" % (i, k); r = cmd(*[("note", "append", a, tok), ("note", "append", b, tok), ("note", "new", tok), ("note", "append", b, tok)][i]); res.append((tok, r)); time.sleep(random.random() * .1)
+            k += 1; tok = "%s%d-%04d;" % (mark[0], i, k); r = cmd(*[("note", "append", a, tok), ("note", "append", b, tok), ("note", "new", tok), ("note", "append", b, tok)][i]); res.append((tok, r)); time.sleep(random.random() * .1)
+    mark = ["d"]
     for label, end in (("quit", lambda: ui("quit")), ("SIGTERM", lambda: [os.kill(p, signal.SIGTERM) for p, _ in procs()])):
-        on[0] = True; res.clear(); ts = [threading.Thread(target=work, args=(i,)) for i in range(4)]; [t.start() for t in ts]; k = 0
+        on[0] = True; res.clear(); mark[0] = "d" if label == "quit" else "s"; ts = [threading.Thread(target=work, args=(i,)) for i in range(4)]; [t.start() for t in ts]; k = 0
         for k in range(12 if label == "quit" else 5):
             time.sleep(1); 
             if k % 2: cmd("note", "open", b)
             time.sleep(random.random() * 1.5); was = procs(); end(); w = wait(lambda: not set(procs()) & set(was), 15); quits.append(w is not None)
         time.sleep(2); on[0] = False; [t.join() for t in ts]; time.sleep(1); check("D %s, %d times: it went each time" % (label, len(quits)), all(quits), quits); quits = []
-        settled("D " + label, res); say("   longest: %.1f s" % max(r.secs for _, r in res)); check("D %s: no copies of a note" % label, len(notes()) - 2 <= sum(1 for t, r in res if t.startswith("d2")) * (1 if label == "quit" else 99), len(notes())); f = notes(); check("D %s: each line of its own" % label, all(re.fullmatch(r"(d\d-\d{4};)?|D closed|D opened", x) for i in (a, b) for x in f[i].split("\n")), [x for i in (a, b) for x in f[i].split("\n") if not re.fullmatch(r"(d\d-\d{4};)?|D closed|D opened", x)][:5])
+        settled("D " + label, res); say("   longest: %.1f s" % max(r.secs for _, r in res)); check("D %s: no copies of a note" % label, len(notes()) - 2 <= sum(1 for t, r in res if t.startswith("d2")) * (1 if label == "quit" else 99), len(notes())); f = notes(); check("D %s: each line of its own" % label, all(re.fullmatch(r"([ds]\d-\d{4};)?|D closed|D opened", x) for i in (a, b) for x in f[i].split("\n")), [x for i in (a, b) for x in f[i].split("\n") if not re.fullmatch(r"([ds]\d-\d{4};)?|D closed|D opened", x)][:5])
     crashes("D")
 def E():
     say("   the shell of", ME, run("dscl", ".", "-read", "/Users/" + ME, "UserShell").stdout.strip(), os.environ.get("SHELL")); check("E nothing installed", not os.path.lexists("/usr/local/bin/gocast") and not os.path.lexists("/opt/homebrew/bin/gocast"))
