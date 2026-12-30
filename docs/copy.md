@@ -1,4 +1,6 @@
-# Gocast 界面文案 v1.55（搜索面板 · 悬浮终端 · 笔记 · 设置）
+# Gocast 界面文案 v1.56（搜索面板 · 悬浮终端 · 笔记 · 设置）
+
+v1.56 改动：25.4 加「正在看的笔记在另一台设备上删了」；25.1 设置页名「笔记」、25.3 小图标的提示；第 27 节写明在设置的哪一页（Colo 2983）。
 
 v1.55 改动：25.2 iCloud 里少了很多笔记时写出篇数，加第二个按钮「也移到废纸篓」（Ato 2977）。
 
@@ -1718,7 +1720,7 @@ herdr 没有 App 可开，Gocast 用到时自己在后台把它起起来，所�
 | 开关 | 用 iCloud 同步笔记 | Sync notes with iCloud |
 | 说明 | 笔记会放进你 iCloud 云盘的“Gocast”文件夹，每台要同步的 Mac 都要打开这个开关。只同步笔记。关掉后，这台 Mac 和 iCloud 里的笔记都会留着。 | Your notes go in the “Gocast” folder in your iCloud Drive. Turn this on for each Mac you want to sync. Only notes are synced. If you turn it off, your notes stay both on this Mac and in iCloud. |
 
-默认关。
+默认关。放在设置侧边栏单独一页，页名「笔记 / Notes」。
 
 ### 25.2 开关下面的一行状态
 
@@ -1749,17 +1751,20 @@ herdr 没有 App 可开，Gocast 用到时自己在后台把它起起来，所�
 
 「看看原因」打开设置里的那一行。没网和「稍后会再试」不出横幅，只有要用户动手的四种才出：没给权限、没打开 iCloud 云盘、空间满了、少了很多。每次停下只出一次，可以关掉。笔记没能保存（16.7）时先出那一条。
 
+横幅关掉、同步还停着时，顶栏左边的小图标：鼠标停留和读屏都是「笔记没有在同步 / Notes aren’t syncing」，不加句号，跟其他图标的提示一样。
+
 ### 25.4 两台都改了同一篇（笔记窗口左下角胶囊；窗口没开着就等下次打开时出，只出一次）
 
 | 情况 | 中文 | English | 按钮 |
 |---|---|---|---|
 | 一篇 | “{标题}”在两台设备上都改过，两份都留下了。 | “{title}” was edited on two devices. Both copies were kept. | 打开另一份 / Open Other Copy |
 | 几篇一起 | {n} 篇笔记在两台设备上都改过，每篇都留了两份。 | {n} notes were edited on two devices. Both copies of each were kept. | 浏览笔记 / Browse Notes |
+| 正在看的那篇在另一台设备上删了，窗口换到下一篇（4 秒淡出） | “{标题}”在另一台设备上删掉了，已移到废纸篓 | “{title}” was deleted on another device and moved to the Trash | |
 | 浏览列表里，另一份那行的小字前面 | 另一份 · {修改时间} | Other copy · {modified} | |
 
 - 写「两台设备」不写「两台 Mac」：在 iPhone 的“文件”里也能改。
 - 不改笔记里的字，标题后面也不加“2”“副本”。两份标题一样，靠列表里的「另一份」分清；用户改过或删掉其中一份以后，这三个字就去掉。
-- 这条胶囊有按钮，多留一会儿，时间由 Colo 定。
+- 「留了两份」的胶囊不自己消失，规则见 design.md 11.14。「删掉了」那条照 16.6，4 秒淡出、不加句号；没有标题的写「未命名 / Untitled」。
 
 ### 25.5 系统弹窗里的用途说明（接第 5 节）
 
@@ -1972,7 +1977,7 @@ The command line can’t delete or overwrite notes.
 | 笔记介绍的最后一句 | 每篇一个文件，存在这台 Mac 上，也可以用 iCloud 同步。 | One file per note, kept on this Mac, with iCloud sync if you want it. |
 | 常见问题「我的数据存在哪？」 | 预设、设置和剪贴板历史只存在这台 Mac 上，不会上传。笔记也存在这台 Mac 上；打开 iCloud 同步后，还会放进你自己的 iCloud 云盘。除此之外，Gocast 只在检查更新和每天取一次汇率时联网，两样都能关。<a href="{privacy}">隐私政策 →</a> | Presets, settings and clipboard history stay on this Mac and are never uploaded. Notes are kept on this Mac too, and also go in your own iCloud Drive if you turn on iCloud sync. Other than that, Gocast only goes online to check for updates and fetch exchange rates once a day; both can be turned off. <a href="{privacy}">Privacy →</a> |
 | 常见问题 · 新加 · 问 | 笔记能同步到另一台 Mac 吗？ | Can I sync notes to another Mac? |
-| 同上 · 答 | 能。两台 Mac 登录同一个 Apple 账户，都在 Gocast 的设置里打开「用 iCloud 同步笔记」。同一篇在两边都改过时，两份都会留下。笔记是 iCloud 云盘“Gocast”文件夹里的 Markdown 文件，在 iPhone 的“文件”里也能看到。 | Yes. Sign in to the same Apple Account on both Macs and turn on Sync notes with iCloud in Gocast’s settings on each. If a note was edited on both, both copies are kept. Notes are Markdown files in the “Gocast” folder in iCloud Drive, so you can see them in Files on your iPhone too. |
+| 同上 · 答 | 能。两台 Mac 登录同一个 Apple 账户，都在设置 › 笔记里打开「用 iCloud 同步笔记」。同一篇在两边都改过时，两份都会留下。笔记是 iCloud 云盘“Gocast”文件夹里的 Markdown 文件，在 iPhone 的“文件”里也能看到。 | Yes. Sign in to the same Apple Account on both Macs and turn on Sync notes with iCloud in Settings › Notes on each. If a note was edited on both, both copies are kept. Notes are Markdown files in the “Gocast” folder in iCloud Drive, so you can see them in Files on your iPhone too. |
 
 ### 27.2 隐私页
 
@@ -1992,13 +1997,13 @@ The command line can’t delete or overwrite notes.
 
 **新加一节，放在它后面：用 iCloud 同步笔记 / Syncing notes with iCloud**
 
-> 这项默认关着。在设置里打开「用 iCloud 同步笔记」后，Gocast 会把笔记和置顶放进你 iCloud 云盘的“Gocast”文件夹，由 macOS 传到你的 iCloud，再到你其他也打开了同步的 Mac。剪贴板历史、预设、设置和使用记录都不同步。
+> 这项默认关着。在设置 › 笔记里打开「用 iCloud 同步笔记」后，Gocast 会把笔记和置顶放进你 iCloud 云盘的“Gocast”文件夹，由 macOS 传到你的 iCloud，再到你其他也打开了同步的 Mac。剪贴板历史、预设、设置和使用记录都不同步。
 >
 > Gocast 没有自己的服务器，我们看不到这些笔记。它们存在 Apple 那里，按 Apple 的隐私政策处理。
 >
 > 打开同步时删掉一篇笔记，其他同步的 Mac 上也会移到废纸篓。iCloud 可能会把删掉的文件再留最多 30 天。关掉同步不会删除 iCloud 里的笔记；不想留着，就在 iCloud 云盘里删掉“Gocast”文件夹。
 
-> This is off by default. When you turn on Sync notes with iCloud in Settings, Gocast puts your notes, and which ones are pinned, in the “Gocast” folder in your iCloud Drive. macOS uploads them to your iCloud, and from there they reach your other Macs with syncing on. Clipboard history, presets, settings and the record of what you open are not synced.
+> This is off by default. When you turn on Sync notes with iCloud in Settings › Notes, Gocast puts your notes, and which ones are pinned, in the “Gocast” folder in your iCloud Drive. macOS uploads them to your iCloud, and from there they reach your other Macs with syncing on. Clipboard history, presets, settings and the record of what you open are not synced.
 >
 > Gocast has no server of its own, and we can’t see these notes. Apple stores them under its own privacy policy.
 >
@@ -2023,7 +2028,7 @@ The command line can’t delete or overwrite notes.
 
 > If you used iCloud sync, turn it off on each Mac first, then also delete the “Gocast” folder in iCloud Drive.
 
-**撤回同意**：第一句里的「剪贴板历史、」后面加「iCloud 同步、」；英文 “Turn off clipboard history in Settings › Clipboard” 后面加 “, iCloud sync in Settings”。最后半句「因为我们本来就没有你的数据」不变。
+**撤回同意**：第一句里的「剪贴板历史、」后面加「iCloud 同步、」；英文 “Turn off clipboard history in Settings › Clipboard” 后面加 “, iCloud sync in Settings › Notes”。最后半句「因为我们本来就没有你的数据」不变。
 
 ### 27.3 两份 README 的「你的数据」
 
@@ -2055,7 +2060,7 @@ README 在「安装」后面加一节：
 > gocast awake 2h
 > ```
 >
-> 用 Homebrew 装的自带这个命令，其他方式装的在 Gocast 的设置里点一下「安装」。`gocast help` 列出所有命令。它不能删除或覆盖笔记，也读不到剪贴板历史。
+> 用 Homebrew 装的自带这个命令，其他方式装的在设置 › 通用里点一下「安装」。`gocast help` 列出所有命令。它不能删除或覆盖笔记，也读不到剪贴板历史。
 
 > ## Command line
 >
@@ -2068,7 +2073,7 @@ README 在「安装」后面加一节：
 > gocast awake 2h
 > ```
 >
-> It comes with the Homebrew install. Otherwise, click Install in Gocast’s settings. `gocast help` lists every command. It can’t delete or overwrite notes, and it can’t read your clipboard history.
+> It comes with the Homebrew install. Otherwise, click Install in Settings › General. `gocast help` lists every command. It can’t delete or overwrite notes, and it can’t read your clipboard history.
 
 隐私页「存在你 Mac 上的东西」最后加一段：
 

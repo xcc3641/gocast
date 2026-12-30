@@ -53,6 +53,7 @@ type gocast struct {
 	herdrStore *herdrStore
 	prefs      *prefsWindow
 	notes      *notesWindow
+	noteSync   noteSync // the notes in iCloud Drive (notesync.go)
 	tray       *mygo.Tray
 	clip       *clipService
 	calc       *calcService

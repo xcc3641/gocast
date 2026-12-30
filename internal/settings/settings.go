@@ -183,6 +183,9 @@ type Settings struct {
 	// NotesFrame is where the user left the notes window, and its size;
 	// nil until it first shows (design.md 11.2).
 	NotesFrame *Frame `json:"notesWindow,omitempty"`
+	// SyncNotes syncs the notes with iCloud Drive (design.md 4.4), on this
+	// Mac.
+	SyncNotes bool `json:"syncNotes,omitempty"`
 }
 
 // Frame is a window's place and size, in DIPs of the desktop.

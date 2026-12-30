@@ -52,6 +52,9 @@ type Store struct {
 	notes  map[string]*Note
 	pinned []string
 	last   string
+	// copies are the notes kept as the other copy of one edited in two
+	// places (SetCopy), with what each is known by.
+	copies map[string]otherCopy
 	// Trash moves a file to the Trash (the system's, in Gocast), from
 	// where Finder's Put Back brings it back.
 	Trash func(path string) error
@@ -70,8 +73,17 @@ func (s *Store) Dir() string { return s.dir }
 func (s *Store) Path(id string) string { return filepath.Join(s.dir, id+Ext) }
 
 type index struct {
-	Pinned []string `json:"pinned,omitempty"`
-	Last   string   `json:"last,omitempty"`
+	Pinned []string             `json:"pinned,omitempty"`
+	Last   string               `json:"last,omitempty"`
+	Copies map[string]otherCopy `json:"copies,omitempty"`
+}
+
+// otherCopy is what a note kept as the other copy of the note Of has:
+// neither of them changed since, by their times.
+type otherCopy struct {
+	Of   string    `json:"of"`
+	At   time.Time `json:"at"`   // the copy's file, as written
+	OfAt time.Time `json:"ofAt"` // the other's
 }
 
 // Scan reads the folder again: the notes that came (as Put Back brings
@@ -82,7 +94,7 @@ func (s *Store) Scan() (bool, error) {
 	entries, err := os.ReadDir(s.dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		changed := len(s.notes) > 0
-		s.notes, s.pinned, s.last = map[string]*Note{}, nil, ""
+		s.notes, s.pinned, s.last, s.copies = map[string]*Note{}, nil, "", nil
 		return changed, nil
 	}
 	if err != nil {
@@ -129,6 +141,7 @@ func (s *Store) Scan() (bool, error) {
 		s.pinned, changed = pinned, true
 	}
 	s.last = ix.Last
+	s.copies = ix.Copies
 	return changed, nil
 }
 
@@ -209,8 +222,36 @@ func (s *Store) SetLast(id string) error {
 	return s.saveIndex()
 }
 
+// SetCopy notes that the note id is the other copy of the note of, both
+// in the list as they are now, until either changes (Copy).
+func (s *Store) SetCopy(id, of string) error {
+	a, b := s.notes[id], s.notes[of]
+	if a == nil || b == nil {
+		return nil
+	}
+	copies := map[string]otherCopy{id: {Of: of, At: a.Modified, OfAt: b.Modified}}
+	for k := range s.copies {
+		if k != id && s.Copy(k) {
+			copies[k] = s.copies[k] // those said no more are forgotten
+		}
+	}
+	s.copies = copies
+	return s.saveIndex()
+}
+
+// Copy reports whether the note id is the other copy of another, neither
+// changed nor gone since (copy.md 25.4).
+func (s *Store) Copy(id string) bool {
+	c, ok := s.copies[id]
+	if !ok {
+		return false
+	}
+	a, b := s.notes[id], s.notes[c.Of]
+	return a != nil && b != nil && a.Modified.Equal(c.At) && b.Modified.Equal(c.OfAt)
+}
+
 func (s *Store) saveIndex() error {
-	data, err := json.MarshalIndent(index{Pinned: s.pinned, Last: s.last}, "", "  ")
+	data, err := json.MarshalIndent(index{Pinned: s.pinned, Last: s.last, Copies: s.copies}, "", "  ")
 	if err != nil {
 		return err
 	}
@@ -220,10 +261,13 @@ func (s *Store) saveIndex() error {
 	return writeFile(filepath.Join(s.dir, indexName), append(data, '\n'))
 }
 
+// idLayout is a note's ID: when it was made.
+const idLayout = "2006-01-02-150405"
+
 // NewID is the ID of a note made at now: its date and time, with a
 // number after it should another have them.
 func (s *Store) NewID(now time.Time) string {
-	base := now.Format("2006-01-02-150405")
+	base := now.Format(idLayout)
 	id := base
 	for i := 2; s.notes[id] != nil || fileExists(s.Path(id)); i++ {
 		id = base + "-" + strconv.Itoa(i)
@@ -246,27 +290,62 @@ func Write(dir, id, md string) error {
 	return writeFile(filepath.Join(dir, id+Ext), []byte(md))
 }
 
+// WriteNew writes md as a note of its own in the folder dir, made at now,
+// and returns its ID: never over a file there. It is safe to call on any
+// goroutine.
+func WriteNew(dir string, now time.Time, md string) (string, error) {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	tmp, err := tempFile(dir, []byte(md))
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(tmp)
+	base := now.Format(idLayout)
+	id := base
+	for i := 2; ; i++ {
+		// A link, which fails where a file is already.
+		err := os.Link(tmp, filepath.Join(dir, id+Ext))
+		if err == nil {
+			return id, nil
+		}
+		if !errors.Is(err, fs.ErrExist) {
+			return "", err
+		}
+		id = base + "-" + strconv.Itoa(i)
+	}
+}
+
 // writeFile replaces path with data through a temporary file renamed
 // over it.
 func writeFile(path string, data []byte) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".tmp-*")
+	name, err := tempFile(filepath.Dir(path), data)
 	if err != nil {
 		return err
 	}
-	name := tmp.Name()
 	defer os.Remove(name) // after the rename, nothing
-	if _, err := tmp.Write(data); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Chmod(0o600); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
 	return os.Rename(name, path)
+}
+
+// tempFile writes data to a hidden file of its own in dir (0600).
+func tempFile(dir string, data []byte) (string, error) {
+	tmp, err := os.CreateTemp(dir, ".tmp-*")
+	if err != nil {
+		return "", err
+	}
+	_, err = tmp.Write(data)
+	if err == nil {
+		err = tmp.Chmod(0o600)
+	}
+	if cerr := tmp.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		os.Remove(tmp.Name())
+		return "", err
+	}
+	return tmp.Name(), nil
 }
 
 // Written notes that Write wrote md as the note id: the list knows it
