@@ -287,7 +287,7 @@ if __name__ == "__main__":
     for p in sys.argv[1]:
         say("=== " + p)
         try:
-            if p in "BCDEFIJ" and not os.path.exists(APP): install(DMG)
+            if p not in "AGHZ" and not os.path.exists(APP): install(DMG)
             globals()[p]()
         except Exception: shot("error-" + p); check(p + " ran to the end", False, traceback.format_exc())
     say("FAILED: %s" % fails if fails else "ALL OK"); sys.exit(bool(fails))

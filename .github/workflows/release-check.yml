@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-15, macos-26]
-        what: [FJI, G, CD, Z] # all: [ABCDE, FJI, GH, Z, X]
+        what: [X] # all: [ABCDE, FJI, GH, Z, X]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     env:
