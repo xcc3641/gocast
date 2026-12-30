@@ -112,6 +112,8 @@ type noteDoc struct {
 	// being written, failed the write that failed.
 	saved, writing uint64
 	failed         bool
+	// edited is when the page last changed it.
+	edited time.Time
 	// again: edited while being written, to write again once written.
 	again bool
 	// stamp is when its file changed as last read or written: another
@@ -210,6 +212,9 @@ type notesWindow struct {
 	noticeN int
 	stopN   func()
 	say     string // read out once the state is shown (settle)
+
+	stop noteStop   // the sync stopped (notestop.go)
+	kept noteCopies // notes edited on two devices (notecopies.go)
 }
 
 func newNotesWindow(g *gocast) *notesWindow {
@@ -408,6 +413,7 @@ func (n *notesWindow) hide() {
 				n.drop(d)
 			}
 		}
+		n.dropKept()
 	})
 	if n.win == nil {
 		return
@@ -682,6 +688,7 @@ func (n *notesWindow) afterSwitch() {
 	n.closeToc()
 	n.scrolled, n.selected = false, ""
 	n.focusText = true
+	n.keptLeft()
 	n.showOnPage()
 	n.redraw()
 }
@@ -1008,6 +1015,7 @@ func (n *notesWindow) remove(id string) {
 	if d := n.docs[id]; d != nil {
 		n.drop(d)
 	}
+	n.keptGone(id)
 	n.tell(notice{icon: "trash", text: locales.NotesTrashed()})
 	n.browse.removed(n, id)
 	if n.deleted != nil {

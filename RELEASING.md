@@ -52,8 +52,9 @@ anywhere, or keep them in the repository.
    signing an update"), which is fine for local builds, and `-upload`
    refuses to run.
 5. Copy the install script the build wrote over the one in the repository,
-   then put back what Gocast adds to it: `stop_terminal_host` and its call
-   in `macos_uninstall`, which end the terminals still running as
+   then put back what Gocast adds to it: `stop_terminal_host` and
+   `remove_command`, and their calls in `macos_uninstall`, which end the
+   terminals still running and remove the `gocast` command's link as
    `install.sh --uninstall` removes the app (`mygo build` has no hook for
    it; `git diff install.sh` shows them gone). Commit it if it changed: the
    README points people at it. Copy it back over the build's, for step 7
@@ -61,7 +62,7 @@ anywhere, or keep them in the repository.
 
    ```sh
    cp build/darwin-arm64/install.sh install.sh
-   git diff install.sh   # put stop_terminal_host back
+   git diff install.sh   # put stop_terminal_host and remove_command back
    cp install.sh build/darwin-arm64/install.sh
    ```
 
@@ -128,6 +129,11 @@ anywhere, or keep them in the repository.
     brew audit --cask --online xcc3641/tap/gocast   # with the tap tapped
     git commit -am "gocast x.y.z" && git push
     ```
+
+    From 0.4.2 on the cask also links the command, in a line after `app`
+    (add it once): `binary "#{appdir}/Gocast.app/Contents/Resources/bin/gocast"`.
+    It reaches new installs only: who has Gocast already clicks Install in
+    Settings.
 
     The cask says `auto_updates true`: installed apps still update
     themselves, and `brew upgrade` leaves them alone.

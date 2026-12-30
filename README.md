@@ -64,6 +64,19 @@ Gocast still updates itself after that. To uninstall, run `brew uninstall gocast
 
 Requires macOS 13 or later on Apple silicon. Spotlight uses ⌘Space by default, so Gocast starts on ⌥⇧Space until you turn Spotlight's shortcut off; [here's how](https://gocast.yichenlab.com/support/).
 
+## Command line
+
+Write and find notes, and control Keep Awake, without leaving the terminal:
+
+```sh
+gocast note "Buy milk"
+git diff | gocast note
+gocast note search invoice --json
+gocast awake 2h
+```
+
+First, find gocast Terminal Command in Settings › General. If there’s an Install button, click it. If it says Installed, you’re ready to go. `gocast help` lists every command. It can’t delete or overwrite notes, and it can’t read your clipboard history.
+
 ## Your data
 
 Gocast only goes online to check for updates (and download them when there is one) and to fetch exchange rates once a day, and both can be turned off. Your presets, settings, notes, clipboard history, and a record of what you open from search and the words you typed to find it (so your usual picks come first; the words are kept for 17 days) all stay in `~/Library/Application Support/com.hugo.gocast/` and are never uploaded. [Privacy policy →](https://gocast.yichenlab.com/privacy/)

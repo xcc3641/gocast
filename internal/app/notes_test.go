@@ -25,6 +25,8 @@ type notesTest struct {
 	*notesWindow
 	tt     *ui.Tester
 	timers []*func()
+	// late are those of the lines added from outside, run by giveUp.
+	late   []*func()
 	events []pageEvent
 	seq    int
 }
@@ -54,9 +56,13 @@ func notesTesterIn(t *testing.T, locale string, md ...string) *notesTest {
 	n.now = func() time.Time { return notesNow }
 	nt := &notesTest{notesWindow: n}
 	n.sent = func(name string, payload any) { nt.events = append(nt.events, pageEvent{name, payload}) }
-	n.after = func(_ time.Duration, fn func()) func() {
+	n.after = func(d time.Duration, fn func()) func() {
 		f := &fn
-		nt.timers = append(nt.timers, f)
+		if d == appendWait {
+			nt.late = append(nt.late, f)
+		} else {
+			nt.timers = append(nt.timers, f)
+		}
 		return func() { *f = nil }
 	}
 	nt.tt = ui.NewTester(n.view, notesWidth, notesHeight)
@@ -84,9 +90,14 @@ func writeNote(t *testing.T, dir, id, md string, mtime time.Time) {
 }
 
 // fire runs the timers due: the saves waiting, the notices fading.
-func (nt *notesTest) fire() {
-	ts := nt.timers
-	nt.timers = nil
+func (nt *notesTest) fire() { nt.run(&nt.timers) }
+
+// giveUp has appendWait pass.
+func (nt *notesTest) giveUp() { nt.run(&nt.late) }
+
+func (nt *notesTest) run(timers *[]*func()) {
+	ts := *timers
+	*timers = nil
 	for _, f := range ts {
 		if *f != nil {
 			(*f)()

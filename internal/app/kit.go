@@ -413,6 +413,9 @@ type notice struct {
 	iconColor, color s.Color
 	text             string
 	size             float32 // of the text: 12 unless set
+	// wraps has the text go on over up to keptLines lines, not cut at the
+	// end of one.
+	wraps bool
 	// extra comes after the text: a button, the × that dismisses.
 	extra func()
 }
@@ -423,11 +426,11 @@ type noticeLook struct {
 	iconColor, color s.Color
 	text             string
 	size             float32
-	extra            bool
+	wraps, extra     bool
 }
 
 func (n notice) look() noticeLook {
-	return noticeLook{n.icon, n.iconColor, n.color, n.text, n.size, n.extra != nil}
+	return noticeLook{n.icon, n.iconColor, n.color, n.text, n.size, n.wraps, n.extra != nil}
 }
 
 // noticeValue is a notice, or a function of the state returning the one
@@ -442,6 +445,9 @@ func noticeOf[N noticeValue](n N) func() notice {
 	v := any(n).(notice)
 	return func() notice { return v }
 }
+
+// noticeFade is how long a notice capsule fades in and out.
+const noticeFade = 150 * time.Millisecond
 
 // noticeCapsule shows a notice at the bottom left, inset from the left
 // and bottom from the bottom, at most maxWidth wide,
@@ -461,9 +467,10 @@ func noticeCapsule[B, W s.LengthValue, N noticeValue](k tokens, inset float32, b
 	}
 	text := func() string { return said().text }
 	e := capsule(k, bottom).Style(s.Left(inset), s.MaxWidth(maxWidth), s.Padding(0, 14), s.Gap(6),
-		s.When(func() bool { return said().extra != nil }, s.Padding(0, 8, 0, 14))).Label(text).Tooltip(text)
+		s.When(func() bool { return said().extra != nil }, s.Padding(0, 8, 0, 14)),
+		s.When(func() bool { return said().wraps }, s.Height(s.Auto), s.MinHeight(capsuleHeight), s.Padding(keptPadY, noticeCapsulePadL))).Label(text).Tooltip(text)
 	if !ui.Untrack(c.Preferences).ReduceMotion {
-		e.Style(fadeInOut(150*time.Millisecond, 0))
+		e.Style(fadeInOut(noticeFade, 0))
 	}
 	e.Children(func() {
 		ui.DynamicOn(func() noticeLook { return said().look() }, func(noticeLook) {
@@ -473,12 +480,20 @@ func noticeCapsule[B, W s.LengthValue, N noticeValue](k tokens, inset float32, b
 				size = 12
 			}
 			sfsymbols.Symbol(n.icon).Size(14).Color(n.iconColor)
-			ui.Text(n.text).Style(s.FontSize(size), s.TextColor(n.color), s.SingleLine(true), s.Shrink(1)).AccessHidden(true)
+			ui.Text(n.text).Style(s.FontSize(size), s.TextColor(n.color), s.Shrink(1), noticeLines(n)).AccessHidden(true)
 			if n.extra != nil {
 				n.extra()
 			}
 		})
 	})
+}
+
+// noticeLines is how the notice's text goes on lines.
+func noticeLines(n notice) s.Attr {
+	if n.wraps {
+		return s.Of(s.FixedLineHeight(keptLine), s.MaxLines(keptLines))
+	}
+	return s.SingleLine(true)
 }
 
 // fadeInOut is an element fading in as it shows and out as it goes, over

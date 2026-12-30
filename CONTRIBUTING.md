@@ -95,11 +95,13 @@ packages change, run the third-party notices script too (below).
 | `internal/app/notes.go`, `note*.go` | The notes window; `notepage.go` hosts the editor page, `notesweb/` is its source |
 | `internal/app/helpers_test.go` | `TestMain` and the fakes the tests share |
 | `internal/` | Also: app scanning, search and pinyin matching, usage ranking, presets, settings, shortcuts, running apps, clipboard, calculator, notes, system actions, the terminal host |
+| `internal/cli/`, `internal/cliinstall/`, `internal/app/remote.go` | The `gocast` terminal command; installing it; the app's side of it |
 | `locales/` | The UI text: `en.json` (source) and `zh-Hans.json`; `catalog_gen.go` is generated |
 | `icon/` | The icons, with `make-icon.py`, which draws them; `icon.go` embeds the ones the app draws |
 | `docs/` | `design.md` (the design spec), `copy.md` (the UI text), `dev-notes.md` |
 | `scripts/` | `gen-third-party-notices.go` and the license texts it uses |
 | `install.sh` | The install script `mygo build` writes, kept here so people can read it; the release carries the same file |
+| `resources/darwin/` | What `mygo build` copies into the bundle: translated Info.plist texts, and `bin/gocast`, the command's link |
 | `entitlements.plist` | The entitlements `mygo build` signs the app with (`macos.entitlements` in mygo.config.ts) |
 
 See [AGENTS.md](AGENTS.md) for how the tests are written, and "MyGo 1.0

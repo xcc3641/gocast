@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io/fs"
 	"log"
+	"slices"
 	"strings"
 	"time"
 
@@ -16,6 +17,11 @@ import (
 // appendRetry is how long until a line is offered again to a page that
 // would not take it: an edit on its way, or an input method composing.
 const appendRetry = 200 * time.Millisecond
+
+// appendWait is how long a line is offered before it is given up and said
+// not to be saved: under remoteWait, after which the command says it may
+// have been.
+const appendWait = 6 * time.Second
 
 // errNoNote is a note that is not there, or no longer.
 var errNoNote = errors.New("no such note")
@@ -42,6 +48,9 @@ type noteAppend struct {
 	d    *noteDoc
 	text string
 	done func(error)
+	// offered: the page has it to answer; late: past appendWait.
+	offered, late bool
+	stop          func() // the timer of appendWait
 }
 
 // appendNote adds text to the end of the note id, on a line of its own,
@@ -49,7 +58,19 @@ type noteAppend struct {
 // the page, nothing typed there lost, and shows at once.
 func (n *notesWindow) appendNote(id, text string, done func(err error)) {
 	if d := n.docs[id]; d != nil {
-		n.appends = append(n.appends, &noteAppend{d, text, done})
+		a := &noteAppend{d: d, text: text, done: done}
+		a.stop = n.after(appendWait, func() {
+			i := slices.Index(n.appends, a)
+			if a.late = true; i < 0 || a.offered {
+				return
+			}
+			n.appends = slices.Delete(n.appends, i, i+1)
+			done(errNotSaved)
+			if i == 0 {
+				n.appendNext()
+			}
+		})
+		n.appends = append(n.appends, a)
 		if len(n.appends) == 1 {
 			n.appendNext()
 		}
@@ -89,6 +110,7 @@ func (n *notesWindow) appendNext() {
 	a := n.appends[0]
 	next := func(err error) {
 		n.appends = n.appends[1:]
+		a.stop()
 		a.done(err)
 		n.appendNext()
 	}
@@ -99,6 +121,10 @@ func (n *notesWindow) appendNext() {
 		return
 	}
 	again := func() {
+		if a.late {
+			next(errNotSaved)
+			return
+		}
 		n.after(appendRetry, func() {
 			if len(n.appends) > 0 && n.appends[0] == a {
 				n.appendNext()
@@ -109,16 +135,27 @@ func (n *notesWindow) appendNext() {
 		again()
 		return
 	}
-	n.offerText(d, withLine(d.text, a.text), func(taken bool) {
+	before := d.text
+	a.offered = true
+	n.offerText(d, withLine(before, a.text), func(taken bool) {
 		if len(n.appends) == 0 || n.appends[0] != a {
 			return // written as Gocast quit
 		}
 		if !taken {
+			a.offered = false
 			again()
 			return
 		}
 		if !n.flushOne(d) {
-			next(errNotSaved) // it stays in the window, which says so
+			// Whoever added it is told, and adds it again: it goes out of
+			// the window, unless more was typed.
+			n.offerText(d, before, func(taken bool) {
+				if taken {
+					next(errNotSaved)
+				} else {
+					next(errStays)
+				}
+			})
 			return
 		}
 		next(nil)
@@ -128,16 +165,27 @@ func (n *notesWindow) appendNext() {
 // errNotSaved is a note whose file could not be written.
 var errNotSaved = errors.New("not saved")
 
+// errStays is a line whose note could not be written, but which stays in
+// the window, to be written once it can.
+var errStays = errors.New("not saved yet")
+
 // appendNow puts the lines waiting in their notes' texts, as Gocast quits:
 // what the page had is known by now.
 func (n *notesWindow) appendNow() {
-	for _, a := range n.appends {
-		a.d.text = withLine(a.d.text, a.text)
-		a.d.ver++
-	}
 	waiting := n.appends
 	n.appends = nil
 	for _, a := range waiting {
+		a.stop()
+		if n.docs[a.d.id] == a.d { // not deleted or closed meanwhile
+			a.d.text = withLine(a.d.text, a.text)
+			a.d.ver++
+		}
+	}
+	for _, a := range waiting {
+		if n.docs[a.d.id] != a.d {
+			a.done(n.appendFile(a.d.id, a.text))
+			continue
+		}
 		var err error
 		if !n.flushOne(a.d) {
 			err = errNotSaved
@@ -151,9 +199,10 @@ func (n *notesWindow) appendNow() {
 // the note's line breaks.
 func withLine(md, text string) string {
 	nl := "\n"
+	text = strings.ReplaceAll(text, "\r\n", "\n")
 	if c := strings.Count(md, "\r\n"); c > 0 && c == strings.Count(md, "\n") {
 		nl = "\r\n"
-		text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\n", nl)
+		text = strings.ReplaceAll(text, "\n", nl)
 	}
 	if md == "" {
 		return text

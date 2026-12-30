@@ -1,4 +1,10 @@
-# Gocast 界面文案 v1.56（搜索面板 · 悬浮终端 · 笔记 · 设置）
+# Gocast 界面文案 v1.59（搜索面板 · 悬浮终端 · 笔记 · 设置）
+
+v1.59 改动：25.4「在两台设备上都改过」改成「在别处也改过」：没开同步时，在别的应用里改了笔记文件也会出这句（0.4.2 起）。
+
+v1.58 改动：26.3 加「太长」「没能输出全部内容」，删掉「还在从 iCloud 下载」；27.4 README 的安装说法改成怎么装的都通（Pluso 2990）。
+
+v1.57 改动：25.2 少了笔记那句的中文改成一篇、几篇都通，英文补一篇时的写法；25.6 补又置顶又是另一份的读法（Pluso 2986）。
 
 v1.56 改动：25.4 加「正在看的笔记在另一台设备上删了」；25.1 设置页名「笔记」、25.3 小图标的提示；第 27 节写明在设置的哪一页（Colo 2983）。
 
@@ -1733,12 +1739,12 @@ herdr 没有 App 可开，Gocast 用到时自己在后台把它起起来，所�
 | 没给权限 | Gocast 不能访问 iCloud 云盘，所以没有同步。请在系统设置 › 隐私与安全性 › 文件与文件夹里允许。 | Gocast can’t access iCloud Drive, so notes aren’t syncing. Allow it in System Settings › Privacy & Security › Files & Folders. | 打开系统设置 / Open System Settings |
 | 没登录，或 iCloud 云盘关着 | 这台 Mac 没有打开 iCloud 云盘，同步已暂停。请先登录 Apple 账户，再打开 iCloud 云盘。 | iCloud Drive is off on this Mac, so syncing is paused. Sign in to your Apple Account, then turn on iCloud Drive. | 打开系统设置 / Open System Settings |
 | iCloud 空间满了 | iCloud 空间满了，新的改动传不上去。 | Your iCloud storage is full, so new changes can’t be uploaded. | 打开系统设置 / Open System Settings |
-| iCloud 里的笔记不见了，或一下少了很多 | iCloud 里少了 {n} 篇笔记，同步已暂停。它们在这台 Mac 上都还在。 | {n} notes are missing from iCloud, so syncing is paused. They’re still on this Mac. | 放回 iCloud / Put Back in iCloud；也移到废纸篓 / Move to Trash Too |
+| iCloud 里的笔记不见了，或一下少了很多 | iCloud 里少了 {n} 篇笔记，同步已暂停。这台 Mac 上还留着。 | {n} notes are missing from iCloud, so syncing is paused. They’re still on this Mac.<br>一篇：1 note is missing from iCloud, so syncing is paused. It’s still on this Mac. | 放回 iCloud / Put Back in iCloud；也移到废纸篓 / Move to Trash Too |
 | 其他原因 | 没能同步，稍后会再试。这台 Mac 上的笔记都还在。 | Couldn’t sync. Gocast will try again later. The notes on this Mac are safe. | 再试一次 / Try Again |
 
 - 「已同步」要等文件真的传上去才写。系统还在传就写「正在同步…」，不然用户合上盖子就走，另一台上却没有。
 - 两个按钮管的都是少了的那 {n} 篇，不动别的笔记，点完接着同步。「放回 iCloud」排前面；「也移到废纸篓」用普通按钮，不用红色，也不弹确认：在废纸篓里能找回。
-- 移完以后，状态行先写「已把 {n} 篇笔记移到废纸篓 / Moved {n} notes to the Trash」，几秒后换回平常的状态。
+- 移完以后，状态行先写「已把 {n} 篇笔记移到废纸篓 / Moved {n} notes to the Trash」（英文一篇：Moved 1 note to the Trash），几秒后换回平常的状态。
 - 在 Gocast 里删的笔记会记下来，另一台照着删，删再多也不出这一行（Ato 2977）。
 - 状态不写「上次同步于…」，也不写篇数和进度。
 
@@ -1757,12 +1763,12 @@ herdr 没有 App 可开，Gocast 用到时自己在后台把它起起来，所�
 
 | 情况 | 中文 | English | 按钮 |
 |---|---|---|---|
-| 一篇 | “{标题}”在两台设备上都改过，两份都留下了。 | “{title}” was edited on two devices. Both copies were kept. | 打开另一份 / Open Other Copy |
-| 几篇一起 | {n} 篇笔记在两台设备上都改过，每篇都留了两份。 | {n} notes were edited on two devices. Both copies of each were kept. | 浏览笔记 / Browse Notes |
+| 一篇 | “{标题}”在别处也改过，两份都留下了。 | “{title}” was also edited elsewhere. Both copies were kept. | 打开另一份 / Open Other Copy |
+| 几篇一起 | {n} 篇笔记在别处也改过，每篇都留了两份。 | {n} notes were also edited elsewhere. Both copies of each were kept. | 浏览笔记 / Browse Notes |
 | 正在看的那篇在另一台设备上删了，窗口换到下一篇（4 秒淡出） | “{标题}”在另一台设备上删掉了，已移到废纸篓 | “{title}” was deleted on another device and moved to the Trash | |
 | 浏览列表里，另一份那行的小字前面 | 另一份 · {修改时间} | Other copy · {modified} | |
 
-- 写「两台设备」不写「两台 Mac」：在 iPhone 的“文件”里也能改。
+- 写「别处」：可能是另一台 Mac、iPhone 的“文件”，也可能是这台 Mac 上别的应用。没开同步的人也会看到，不能说「两台设备」。
 - 不改笔记里的字，标题后面也不加“2”“副本”。两份标题一样，靠列表里的「另一份」分清；用户改过或删掉其中一份以后，这三个字就去掉。
 - 「留了两份」的胶囊不自己消失，规则见 design.md 11.14。「删掉了」那条照 16.6，4 秒淡出、不加句号；没有标题的写「未命名 / Untitled」。
 
@@ -1780,6 +1786,8 @@ herdr 没有 App 可开，Gocast 用到时自己在后台把它起起来，所�
 |---|---|---|
 | 状态行变了 | 读出整句状态；「正在同步…」和「已同步」来回变时不读 | Same |
 | 浏览列表里的另一份 | {标题}，另一份，{修改时间} | {title}, other copy, {modified} |
+| 又置顶、又是另一份 | {标题}，已置顶，另一份，{修改时间} | {title}, Pinned, other copy, {modified} |
+| 点「打开另一份」换过去 | {标题}，另一份 | {title}, other copy |
 
 ### 25.7 跟着改的旧字
 
@@ -1921,12 +1929,13 @@ The command line can’t delete or overwrite notes.
 | `note list` 后面多写了词 | “note list”后面不能再写别的。想记下这句话，请用 gocast note new "<文字>"。 | “note list” takes nothing after it. To save this as a note, run gocast note new "<text>". |
 | 新建或追加时没写内容 | 没有要记的内容。例如：gocast note "买牛奶" | Nothing to write. For example: gocast note "Buy milk" |
 | 接过来的不是文字 | 接过来的内容不是文字，没有记下。 | The input isn’t text, so nothing was saved. |
+| 一次记太多（超过 10 MB） | 内容太长，没有记下。最多 10 MB。 | The input is too long, so nothing was saved. The limit is 10 MB. |
 | 没写是哪篇 | 请写上笔记的编号或标题。用 gocast note list 看有哪些。 | Add a note’s ID or title. Run gocast note list to see them. |
 | 没写要搜什么 | 请写上要搜的词。例如：gocast note search 发票 | Add something to search for. For example: gocast note search invoice |
 | 找不到这篇 | 找不到笔记“{写的}”。用 gocast note list 看有哪些。 | No note matches “{input}”. Run gocast note list to see your notes. |
 | 有几篇同名（下面逐行列出，格式同列表） | 有 {n} 篇笔记叫“{标题}”，请改用编号： | {n} notes are called “{title}”. Use an ID instead: |
 | 笔记没存上 | 没能保存这篇笔记，请再试一次。 | Couldn’t save the note. Try again. |
-| 笔记还在从 iCloud 下载 | 这篇笔记还在从 iCloud 下载，请稍后再试。 | This note is still downloading from iCloud. Try again soon. |
+| 笔记读到了，但没能全部写出去（如磁盘满了） | 没能输出全部内容。 | Couldn’t write all of the output. |
 | 时长看不懂 | 看不懂时长“{写的}”。可以写 30m、2h 或 1h30m，最长 99h。 | Can’t read the duration “{input}”. Use 30m, 2h or 1h30m, up to 99h. |
 | 没能开始保持唤醒 | 没能开始保持唤醒，请再试一次。 | Couldn’t start keeping awake. Try again. |
 | Gocast 打不开 | 没能打开 Gocast。请先手动打开它，再试一次。 | Couldn’t open Gocast. Open it yourself, then try again. |
@@ -1936,7 +1945,7 @@ The command line can’t delete or overwrite notes.
 - 「没回应」不能只写“请再试一次”：追加其实可能已经写进去，再试就会多一行。
 - 加了 `--json` 时，出错也是这几句，写到错误输出。
 - 「没写内容」对空白、只有换行的输入也一样。
-- 「还在下载」只在本地那份确实没有时才用；本地有就直接用本地的。
+- 命令只读这台 Mac 上的笔记。还没从 iCloud 下载完的不在列表里，所以没有「还在下载」这句。
 
 ### 26.4 JSON（字段名固定英文，由 Pluso 定稿）
 
@@ -2060,7 +2069,7 @@ README 在「安装」后面加一节：
 > gocast awake 2h
 > ```
 >
-> 用 Homebrew 装的自带这个命令，其他方式装的在设置 › 通用里点一下「安装」。`gocast help` 列出所有命令。它不能删除或覆盖笔记，也读不到剪贴板历史。
+> 先到设置 › 通用里找到「终端命令 gocast」：右边有「安装」就点一下，写着「已安装」或「已随 Homebrew 安装」就可以直接用。`gocast help` 列出所有命令。它不能删除或覆盖笔记，也读不到剪贴板历史。
 
 > ## Command line
 >
@@ -2073,7 +2082,9 @@ README 在「安装」后面加一节：
 > gocast awake 2h
 > ```
 >
-> It comes with the Homebrew install. Otherwise, click Install in Settings › General. `gocast help` lists every command. It can’t delete or overwrite notes, and it can’t read your clipboard history.
+> First, find gocast Terminal Command in Settings › General. If there’s an Install button, click it. If it says Installed, you’re ready to go. `gocast help` lists every command. It can’t delete or overwrite notes, and it can’t read your clipboard history.
+
+README 不写「Homebrew 装的自带」：以前用 Homebrew 装的人靠 Gocast 自己更新，命令不会自动有，也得点「安装」。更新说明里同样要写。
 
 隐私页「存在你 Mac 上的东西」最后加一段：
 

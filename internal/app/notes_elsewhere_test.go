@@ -283,3 +283,60 @@ func TestNotesPutFromElsewhere(t *testing.T) {
 		t.Error("the old text kept")
 	}
 }
+
+func TestNotesMergedAndPinnedFromElsewhere(t *testing.T) {
+	trash := useFakeTrash(t)
+	nt := notesTester(t, "one", "two", "three")
+	nt.answerOffers(take)
+	l := notesLocal{nt.notesWindow}
+
+	// The note another Mac has under another name takes the place of this
+	// one, its text the same: nothing is said, nor in the Trash.
+	to := noteID(7)
+	if err := l.Put(to, []byte("one"), notesNow, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.Merge(noteID(0), to, []byte("one")); err != nil {
+		t.Fatal(err)
+	}
+	if nt.cur == nil || nt.cur.id != to || nt.store.Note(noteID(0)) != nil || nt.notice != nil {
+		t.Errorf("showing %+v, said %+v", nt.cur, nt.notice)
+	}
+	if left, _ := os.ReadDir(trash); len(left) != 0 {
+		t.Error("in the Trash")
+	}
+
+	// Pins, only over those it knows.
+	if err := nt.store.SetPinned(noteID(1), true); err != nil {
+		t.Fatal(err)
+	}
+	if l.SetPins(nil, []string{noteID(2)}) {
+		t.Error("pinned over another pin")
+	}
+	want := []string{noteID(2), noteID(1)}
+	if !l.SetPins(l.Pins(), want) || !slices.Equal(l.Pins(), want) {
+		t.Errorf("pinned %v", l.Pins())
+	}
+	if l.SetPins(want, []string{"none"}) {
+		t.Error("a note not here pinned")
+	}
+
+	// A note counts as being written till a while after the last key.
+	if l.Writing(to) {
+		t.Error("written, nobody typing")
+	}
+	now := notesNow
+	nt.now = func() time.Time { return now }
+	nt.typ("!")
+	if !l.Writing(to) {
+		t.Error("typed in, not written")
+	}
+	nt.fire()
+	if !l.Writing(to) {
+		t.Error("just saved, not written")
+	}
+	now = now.Add(time.Minute)
+	if l.Writing(to) || l.Writing(noteID(1)) {
+		t.Error("written, long after")
+	}
+}

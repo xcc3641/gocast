@@ -5,6 +5,10 @@ package notesync
 import "time"
 
 // ICloud is the folder Gocast in iCloud Drive: there is none but on macOS.
+func Folder() string { return "" }
+
+func Pretend(string) Cloud { return noCloud{} }
+
 func ICloud() Cloud { return noCloud{} }
 
 type noCloud struct{}

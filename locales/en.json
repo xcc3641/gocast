@@ -3044,7 +3044,7 @@
   "@notesEmptyTitle": {
     "description": "Notes: the title of the empty state, once the last note is deleted (copy.md 16.3)."
   },
-  "notesEmptyBody": "Jot something down. It’s saved automatically on this Mac.",
+  "notesEmptyBody": "Jot something down. It’s saved automatically.",
   "@notesEmptyBody": {
     "description": "Notes: the empty state's line (copy.md 16.3)."
   },
@@ -3223,6 +3223,172 @@
       "modified": {
         "type": "String",
         "example": "Today 14:05"
+      }
+    }
+  },
+  "pageNotes": "Notes",
+  "@pageNotes": {
+    "description": "Settings: the sidebar item and the header of the Notes page (copy.md 25.1)."
+  },
+  "syncSwitch": "Sync notes with iCloud",
+  "@syncSwitch": {
+    "description": "Settings › Notes: the switch, off by default (copy.md 25.1)."
+  },
+  "syncHint": "Your notes go in the “Gocast” folder in your iCloud Drive. Turn this on for each Mac you want to sync. Only notes are synced. If you turn it off, your notes stay both on this Mac and in iCloud.",
+  "@syncHint": {
+    "description": "Settings › Notes: the text under syncSwitch, there whether it is on or off (copy.md 25.1)."
+  },
+  "syncAsking": "Allow Gocast to access iCloud Drive in the window that appears.",
+  "@syncAsking": {
+    "description": "Settings › Notes: the status under the switch while the system asks for permission (copy.md 25.2)."
+  },
+  "syncSyncing": "Syncing…",
+  "@syncSyncing": {
+    "description": "Settings › Notes: the status while notes are read, sent or fetched (copy.md 25.2)."
+  },
+  "syncSynced": "Synced",
+  "@syncSynced": {
+    "description": "Settings › Notes: the status once every note is the same on both sides and sent (copy.md 25.2)."
+  },
+  "syncOffline": "You’re offline. Syncing will continue when you reconnect.",
+  "@syncOffline": {
+    "description": "Settings › Notes: the status with no network (copy.md 25.2)."
+  },
+  "syncNoPermission": "Gocast can’t access iCloud Drive, so notes aren’t syncing. Allow it in System Settings › Privacy & Security › Files & Folders.",
+  "@syncNoPermission": {
+    "description": "Settings › Notes: the status once the user said no to the system, with clipOpenSettings as its button (copy.md 25.2)."
+  },
+  "syncNoDrive": "iCloud Drive is off on this Mac, so syncing is paused. Sign in to your Apple Account, then turn on iCloud Drive.",
+  "@syncNoDrive": {
+    "description": "Settings › Notes: the status while iCloud Drive is off or no one is signed in, with clipOpenSettings as its button (copy.md 25.2)."
+  },
+  "syncFull": "Your iCloud storage is full, so new changes can’t be uploaded.",
+  "@syncFull": {
+    "description": "Settings › Notes: the status with no room left in iCloud, with clipOpenSettings as its button (copy.md 25.2)."
+  },
+  "syncMissing": "{n, plural, one {# note is missing from iCloud, so syncing is paused. It’s still on this Mac.} other {# notes are missing from iCloud, so syncing is paused. They’re still on this Mac.}}",
+  "@syncMissing": {
+    "description": "Settings › Notes: the status while many notes, or the folder, are gone from iCloud, with syncPutBack and syncTrashToo as its buttons (copy.md 25.2).",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "syncPutBack": "Put Back in iCloud",
+  "@syncPutBack": {
+    "description": "Settings › Notes: the first button beside syncMissing: writes the missing notes back to iCloud (copy.md 25.2)."
+  },
+  "syncTrashToo": "Move to Trash Too",
+  "@syncTrashToo": {
+    "description": "Settings › Notes: the second button beside syncMissing: moves the missing notes to the Trash here too (copy.md 25.2)."
+  },
+  "syncTrashed": "{n, plural, one {Moved # note to the Trash} other {Moved # notes to the Trash}}",
+  "@syncTrashed": {
+    "description": "Settings › Notes: the status for 4 seconds after syncTrashToo (copy.md 25.2).",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "syncFailed": "Couldn’t sync. Gocast will try again later. The notes on this Mac are safe.",
+  "@syncFailed": {
+    "description": "Settings › Notes: the status when syncing failed for any other reason, with notesTryAgain as its button (copy.md 25.2)."
+  },
+  "syncBanner": "Notes aren’t syncing. What you write is saved on this Mac.",
+  "@syncBanner": {
+    "description": "Notes: the banner under the top bar once syncing stopped and only the user can make it go on (copy.md 25.3)."
+  },
+  "syncSeeWhy": "See Why",
+  "@syncSeeWhy": {
+    "description": "Notes: the button of syncBanner, which opens Settings › Notes (copy.md 25.3)."
+  },
+  "syncStoppedTip": "Notes aren’t syncing",
+  "@syncStoppedTip": {
+    "description": "Notes: the tooltip and label of the small icon in the top bar while syncing is stopped, the banner dismissed (copy.md 25.3)."
+  },
+  "syncKeptBoth": "“{title}” was also edited elsewhere. Both copies were kept.",
+  "@syncKeptBoth": {
+    "description": "Notes: the capsule at the bottom left after a note was edited elsewhere too, on another device or in another app, with syncOpenOther (copy.md 25.4).",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Weekly meeting"
+      }
+    }
+  },
+  "syncOpenOther": "Open Other Copy",
+  "@syncOpenOther": {
+    "description": "Notes: the button of syncKeptBoth, which shows the other of the two copies, and back (copy.md 25.4)."
+  },
+  "syncKeptSeveral": "{n} notes were also edited elsewhere. Both copies of each were kept.",
+  "@syncKeptSeveral": {
+    "description": "Notes: syncKeptBoth for several notes at once, two or more, with notesBrowse as its button (copy.md 25.4).",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "syncDeletedElsewhere": "“{title}” was deleted on another device and moved to the Trash",
+  "@syncDeletedElsewhere": {
+    "description": "Notes: the notice at the bottom left, for 4 seconds, when the note showing was deleted on another device (copy.md 25.4).",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Weekly meeting"
+      }
+    }
+  },
+  "syncOtherCopy": "Other copy · {modified}",
+  "@syncOtherCopy": {
+    "description": "Browse Notes: the small text of a row that is the other copy of a note edited on two devices (copy.md 25.4).",
+    "placeholders": {
+      "modified": {
+        "type": "String",
+        "example": "Yesterday at 21:10"
+      }
+    }
+  },
+  "syncRowLabelCopy": "{title}, other copy, {modified}",
+  "@syncRowLabelCopy": {
+    "description": "Browse Notes: a row of syncOtherCopy as assistive technology reads it (copy.md 25.6).",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Weekly meeting"
+      },
+      "modified": {
+        "type": "String",
+        "example": "Yesterday at 21:10"
+      }
+    }
+  },
+  "syncRowLabelPinnedCopy": "{title}, Pinned, other copy, {modified}",
+  "@syncRowLabelPinnedCopy": {
+    "description": "Browse Notes: a pinned row of syncOtherCopy as assistive technology reads it (copy.md 25.6).",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Weekly meeting"
+      },
+      "modified": {
+        "type": "String",
+        "example": "Yesterday at 21:10"
+      }
+    }
+  },
+  "syncOtherSpoken": "{title}, other copy",
+  "@syncOtherSpoken": {
+    "description": "Notes: read out as syncOpenOther shows the other copy (design.md 11.14).",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Weekly meeting"
       }
     }
   },
@@ -3470,6 +3636,48 @@
   "@awakeScreenOffNote": {
     "description": "Settings › General: the text under awakeScreenOff (copy.md 18.4)."
   },
+  "cliTitle": "gocast Terminal Command",
+  "@cliTitle": {
+    "description": "Settings › General: the row that installs the gocast command (copy.md 26.5)."
+  },
+  "cliHint": "Write and find notes and control Keep Awake from any terminal. Scripts and AI assistants can use it too.",
+  "@cliHint": {
+    "description": "Settings › General: the text under cliTitle while the command is not installed (copy.md 26.5)."
+  },
+  "cliInstall": "Install",
+  "@cliInstall": {
+    "description": "Settings › General: the button of cliTitle that installs the command (copy.md 26.5)."
+  },
+  "cliInstalled": "Installed. Open a new terminal window and type gocast help.",
+  "@cliInstalled": {
+    "description": "Settings › General: the text under cliTitle once the command is installed (copy.md 26.5)."
+  },
+  "cliRemove": "Remove",
+  "@cliRemove": {
+    "description": "Settings › General: the button of cliTitle that removes the command (copy.md 26.5)."
+  },
+  "cliHomebrew": "Installed with Homebrew. Type gocast help to see how it works.",
+  "@cliHomebrew": {
+    "description": "Settings › General: the text under cliTitle when Homebrew installed the command; there is no button (copy.md 26.5)."
+  },
+  "cliOther": "This Mac already has another gocast command at {path}. Move it, then click Install.",
+  "@cliOther": {
+    "description": "Settings › General: the warning under cliTitle when another gocast command is in the way (copy.md 26.5).",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "/usr/local/bin/gocast"
+      }
+    }
+  },
+  "cliInstallFailed": "Couldn’t install it. Try again.",
+  "@cliInstallFailed": {
+    "description": "Settings › General: the warning under cliTitle after installing failed (copy.md 26.5)."
+  },
+  "cliRemoveFailed": "Couldn’t remove it. Try again.",
+  "@cliRemoveFailed": {
+    "description": "Settings › General: the warning under cliTitle after removing failed (copy.md 26.5)."
+  },
   "awakeTrayLabel": "Gocast, keeping awake",
   "@awakeTrayLabel": {
     "description": "The tray icon as assistive technology reads it while keeping awake (copy.md 18.5)."
@@ -3713,5 +3921,203 @@
   "termHerdrReconnected": "Reconnected to herdr",
   "@termHerdrReconnected": {
     "description": "Floating terminal: the pill that shows for a moment once herdr can be reached again, after its tab said it couldn't (copy.md 23.2)."
+  },
+  "cliHelp": "Use Gocast from the terminal.\n\nUsage:\n  gocast note \"<text>\"                  Create a note\n  gocast note append <note> \"<text>\"    Add a line to the end of a note\n  gocast note list                      List all notes\n  gocast note search <words>            Search titles and text\n  gocast note show <note>               Print a note\n  gocast note open <note>               Open a note in Gocast\n  gocast awake [duration]               Keep your Mac awake, until you stop it if no duration is given\n  gocast awake stop                     Stop keeping awake\n  gocast awake status                   Show whether your Mac is being kept awake\n  gocast help                           Show this help\n\n<note> is a note’s ID or its full title. Find IDs with gocast note list.\n\nOptions:\n  --json       Print JSON. Works with list, search, show and awake status\n  --version    Print the version\n\nExamples:\n  gocast note \"Buy milk\"\n  git diff | gocast note\n  gocast note append \"Shopping list\" \"Eggs\"\n  gocast note search invoice --json\n  gocast awake 2h\n\nIf a note starts with the name of a command, use new:\n  gocast note new \"list of ideas\"\n\nIf Gocast isn’t open, it opens in the background.\nThe command line can’t delete or overwrite notes.",
+  "@cliHelp": {
+    "description": "The gocast command: gocast help, the whole text (copy.md 26.1). A terminal shows it in fixed-width columns: keep the second column aligned."
+  },
+  "cliCreated": "Created “{title}”, ID {id}",
+  "@cliCreated": {
+    "description": "The gocast command made a note (copy.md 26.2).",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Shopping list"
+      },
+      "id": {
+        "type": "String",
+        "example": "2026-12-30-194600"
+      }
+    }
+  },
+  "cliAdded": "Added to “{title}”",
+  "@cliAdded": {
+    "description": "The gocast command added text to the end of a note (copy.md 26.2).",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Shopping list"
+      }
+    }
+  },
+  "cliNoteLine": "{id}  {modified}  {title}",
+  "@cliNoteLine": {
+    "description": "The gocast command: a line of note list and note search, two spaces between its parts (copy.md 26.2).",
+    "placeholders": {
+      "id": {
+        "type": "String",
+        "example": "2026-12-30-194600"
+      },
+      "modified": {
+        "type": "String",
+        "example": "2026-12-30 19:46"
+      },
+      "title": {
+        "type": "String",
+        "example": "Shopping list"
+      }
+    }
+  },
+  "cliNoteLinePinned": "{id}  {modified}  {title} (pinned)",
+  "@cliNoteLinePinned": {
+    "description": "The gocast command: the line of a pinned note (copy.md 26.2).",
+    "placeholders": {
+      "id": {
+        "type": "String",
+        "example": "2026-12-30-194600"
+      },
+      "modified": {
+        "type": "String",
+        "example": "2026-12-30 19:46"
+      },
+      "title": {
+        "type": "String",
+        "example": "Shopping list"
+      }
+    }
+  },
+  "cliAwakeOff": "Not keeping awake",
+  "@cliAwakeOff": {
+    "description": "The gocast command: Keep Awake is off, for awake status and awake stop (copy.md 26.2)."
+  },
+  "cliNoNotes": "No notes yet",
+  "@cliNoNotes": {
+    "description": "The gocast command: note list with no notes (copy.md 26.2)."
+  },
+  "cliNoMatches": "No matching notes",
+  "@cliNoMatches": {
+    "description": "The gocast command: note search found nothing (copy.md 26.2)."
+  },
+  "cliUnknownCommand": "Unknown command “{command}”. Run gocast help to see all commands.",
+  "@cliUnknownCommand": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3).",
+    "placeholders": {
+      "command": {
+        "type": "String",
+        "example": "nota"
+      }
+    }
+  },
+  "cliUnknownOption": "Unknown option “{option}”. Run gocast help for usage.",
+  "@cliUnknownOption": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3).",
+    "placeholders": {
+      "option": {
+        "type": "String",
+        "example": "--jsn"
+      }
+    }
+  },
+  "cliExtra": "“{command}” doesn’t take “{extra}”. Run gocast help for usage.",
+  "@cliExtra": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3).",
+    "placeholders": {
+      "command": {
+        "type": "String",
+        "example": "note show"
+      },
+      "extra": {
+        "type": "String",
+        "example": "eggs"
+      }
+    }
+  },
+  "cliListExtra": "“note list” takes nothing after it. To save this as a note, run gocast note new \"<text>\".",
+  "@cliListExtra": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliNoText": "Nothing to write. For example: gocast note \"Buy milk\"",
+  "@cliNoText": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliNotText": "The input isn’t text, so nothing was saved.",
+  "@cliNotText": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliNoNote": "Add a note’s ID or title. Run gocast note list to see them.",
+  "@cliNoNote": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliNoQuery": "Add something to search for. For example: gocast note search invoice",
+  "@cliNoQuery": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliNotFound": "No note matches “{input}”. Run gocast note list to see your notes.",
+  "@cliNotFound": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3).",
+    "placeholders": {
+      "input": {
+        "type": "String",
+        "example": "Shoping list"
+      }
+    }
+  },
+  "cliAmbiguous": "{n} notes are called “{title}”. Use an ID instead:",
+  "@cliAmbiguous": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3).",
+    "placeholders": {
+      "n": {
+        "type": "String",
+        "example": "3"
+      },
+      "title": {
+        "type": "String",
+        "example": "Shopping list"
+      }
+    }
+  },
+  "cliSaveFailed": "Couldn’t save the note. Try again.",
+  "@cliSaveFailed": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliTooLong": "The input is too long, so nothing was saved. The limit is 10 MB.",
+  "@cliTooLong": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliOutputFailed": "Couldn’t write all of the output.",
+  "@cliOutputFailed": {
+    "description": "The gocast command, an error, after \"gocast: \", as writing the standard output failed (copy.md 26.3)."
+  },
+  "cliBadDuration": "Can’t read the duration “{input}”. Use 30m, 2h or 1h30m, up to 99h.",
+  "@cliBadDuration": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3).",
+    "placeholders": {
+      "input": {
+        "type": "String",
+        "example": "2x"
+      }
+    }
+  },
+  "cliAwakeFailed": "Couldn’t start keeping awake. Try again.",
+  "@cliAwakeFailed": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliCantOpen": "Couldn’t open Gocast. Open it yourself, then try again.",
+  "@cliCantOpen": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliNoAnswer": "Gocast didn’t respond. {command} may not have finished, so check before you try again.",
+  "@cliNoAnswer": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3).",
+    "placeholders": {
+      "command": {
+        "type": "String",
+        "example": "gocast note append"
+      }
+    }
+  },
+  "cliUpdated": "Gocast was updated. Relaunch it, then try again.",
+  "@cliUpdated": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
   }
 }

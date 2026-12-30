@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/terminal"
 
+	"gocast/internal/cli"
 	"gocast/internal/keepawake"
 	"gocast/internal/presets"
 	"gocast/internal/settings"
@@ -53,7 +54,9 @@ type gocast struct {
 	herdrStore *herdrStore
 	prefs      *prefsWindow
 	notes      *notesWindow
-	noteSync   noteSync // the notes in iCloud Drive (notesync.go)
+	noteSync   noteSync     // the notes in iCloud Drive (notesync.go)
+	sync       syncShow     // what is shown of it (syncshow.go)
+	cliInstall cliInstaller // the gocast command; nil in tests (cliinstall.go)
 	tray       *mygo.Tray
 	clip       *clipService
 	calc       *calcService
@@ -403,6 +406,8 @@ func (g *gocast) ready() {
 	// for one that crashed, and put the version before back.
 	time.AfterFunc(startProven, func() { mygo.RunOnMain(mygo.Updater.ConfirmStart) })
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { g.clip.stop() })
+	g.setUpNotes(hostDir)
+	g.serveCommands()
 	// Back from System Settings, where the user may have freed ⌘Space.
 	mygo.App.OnDidBecomeActive(func() {
 		if g.spotlightChanged() {
@@ -410,6 +415,11 @@ func (g *gocast) ready() {
 		}
 		g.prefsChanged() // Settings › Clipboard asks for the permission again
 	})
+	if openedByCommand() && !g.showWhenReady {
+		// Opened by the gocast command, it shows nothing. What the first
+		// launch says waits for the next.
+		return
+	}
 	if !g.settings.SpotlightChecked {
 		// The first launch says that Spotlight has ⌘Space, in Settings,
 		// the only window it opens then; the next ones don't.
@@ -444,6 +454,11 @@ func (g *gocast) secondInstance() {
 // Run starts Gocast. When another Gocast is running, it returns at once,
 // and the running one shows its search panel.
 func Run() {
+	// Run as the gocast command, through a link of that name: it asks the
+	// Gocast that runs, prints the answer and is done (internal/cli).
+	if exe, ok := cli.Invoked(); ok {
+		os.Exit(runCommand(exe, os.Args[1:]))
+	}
 	// Started by Gocast as its terminal host, which keeps the floating
 	// terminal's programs running while Gocast quits or updates: no app,
 	// no window, no menu bar icon (internal/termhost).
@@ -491,6 +506,11 @@ func Run() {
 	mygo.App.SetActivationPolicy(mygo.ActivationPolicyAccessory)
 	mygo.App.OnWindowAllClosed(func() {}) // keep running without windows
 	mygo.App.OnSecondInstance(func([]string, string) { g.secondInstance() })
+	if openedByCommand() {
+		// The user, who hasn't seen this Gocast open, opens it: from the
+		// Finder, that starts no second one but tells this one.
+		mygo.App.OnActivate(func(bool) { g.secondInstance() })
+	}
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { g.quitting = true })
 	mygo.App.OnQuitCanceled(func() { g.quitting = false })
 	mygo.App.WhenReady(g.ready)

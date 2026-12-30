@@ -325,8 +325,9 @@ func Write(dir, id, md string, mod time.Time) (fs.FileInfo, error) {
 	return info, os.Rename(tmp, filepath.Join(dir, id+Ext))
 }
 
-// copyID matches the end CopyID gives an ID.
-var copyID = regexp.MustCompile(`-[0-9a-f]{8}$`)
+// copyID matches the end CopyID gives an ID, a number after it if there
+// were two.
+var copyID = regexp.MustCompile(`(-[0-9a-f]{8}(-\d+)?)+$`)
 
 // CopyID is the ID of md kept as the other copy of the note id: the same
 // on every Mac that keeps it, for them not to make one each. A copy's own

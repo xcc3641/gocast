@@ -390,6 +390,7 @@ func (n *notesWindow) pageEdited(key, seq int, base uint64, text string, typed b
 		return
 	}
 	d.text = text
+	d.edited = n.now()
 	d.ver++
 	if d.gone && n.docs[d.id] == nil {
 		// Deleted on another device as this was typed: it stays.
