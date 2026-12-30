@@ -26,6 +26,9 @@ func click(_ p: CGPoint) {
 }
 switch a[1] {
 case "front": print(NSWorkspace.shared.frontmostApplication?.localizedName ?? "none")
+case "top": // whose ordinary window is in front of all
+  let l = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]) ?? []
+  print(l.first { ($0["kCGWindowLayer"] as? NSNumber)?.intValue == 0 && (($0["kCGWindowAlpha"] as? NSNumber)?.doubleValue ?? 0) > 0 }?["kCGWindowOwnerName"] ?? "none")
 case "quit": for r in NSRunningApplication.runningApplications(withBundleIdentifier: "com.hugo.gocast") { print(r.processIdentifier, r.terminate()) }
 case "watch":
   while true {

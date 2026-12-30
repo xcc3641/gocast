@@ -9,8 +9,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        what: [XC, GH, FJAD, BEI, Z] # the first ones start first
         os: [macos-15, macos-26]
-        what: [C] # all: [ABCDE, FJI, GH, Z, X]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     env:
