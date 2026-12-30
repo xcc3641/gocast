@@ -60,6 +60,9 @@ type record struct {
 	// back after, and Answered those it was sent back after.
 	Met      []time.Time `json:"met,omitempty"`
 	Answered []time.Time `json:"answered,omitempty"`
+	// Came are the lines the note has from elsewhere (lineSum): the others
+	// were typed here.
+	Came []uint32 `json:"came,omitempty"`
 }
 
 // brief is enough of a sum to know a text a note had.
@@ -81,7 +84,7 @@ func (r *record) knew(sum string) bool { return slices.Contains(r.Seen, brief(su
 func (r *record) unsure() *record {
 	r.saw(r.Base)
 	r.saw(r.Sent)
-	return &record{Past: r.Past, Seen: r.Seen, Met: r.Met, Answered: r.Answered}
+	return &record{Past: r.Past, Seen: r.Seen, Met: r.Met, Answered: r.Answered, Came: r.Came}
 }
 
 func (r *record) clone() *record {
@@ -167,6 +170,8 @@ type state struct {
 	// Doubts are the notes moved to the Trash with no Mac saying it deleted
 	// them: one may say yet that it deleted another text.
 	Doubts map[string]doubt `json:"doubts,omitempty"`
+	// Kept are the texts in keptDir, the last one last.
+	Kept []keptText `json:"kept,omitempty"`
 }
 
 // doubt is a note moved to the Trash, to be put back whole.

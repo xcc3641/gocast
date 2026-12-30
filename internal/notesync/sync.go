@@ -180,6 +180,7 @@ func (s *Sync) run() (Status, error) {
 	if err := p.readLocal(); err != nil {
 		return fail(err)
 	}
+	p.lookKept()
 	p.takeDeleted()
 	if err := p.readCloud(); err != nil {
 		return fail(err)
@@ -217,6 +218,7 @@ func (s *Sync) run() (Status, error) {
 		}
 		p.fail(p.note(id))
 	}
+	p.trashLost()
 	if !p.unmerged && p.now.Sub(s.st.Since) >= firstFor {
 		s.st.Merged = true
 	}
@@ -617,6 +619,26 @@ func (p *pass) doubts() {
 	}
 }
 
+// over writes data, from elsewhere, as the note id here, over l, which has
+// the text was: that is kept first. l is nil for not there.
+func (p *pass) over(id string, r *record, l *side, was, data []byte, mod time.Time) error {
+	name := p.name(id)
+	lost, came := p.s.follow(r, was, data)
+	if l != nil {
+		name = l.id()
+		if !within(was, data) {
+			if err := p.s.guard(keptText{Of: id, Name: name, Mod: l.Mod, Lost: lost}, was); err != nil {
+				return err
+			}
+		}
+	}
+	if err := p.put(name, data, mod, was); err != nil {
+		return err
+	}
+	r.Came = came
+	return nil
+}
+
 // put writes the note id here, over was.
 func (p *pass) put(id string, data []byte, mod time.Time, was []byte) error {
 	delete(p.s.seen, id+notes.Ext) // to be read again
@@ -780,14 +802,12 @@ func (p *pass) take(id string, r *record, l, c *side) error {
 		return nil
 	}
 	var was []byte
-	name := p.name(id)
 	if l != nil {
-		name = l.id()
 		if was, err = p.s.readLocal(l); err != nil {
 			return err
 		}
 	}
-	if err := p.put(name, data, c.time(), was); err != nil {
+	if err := p.over(id, r, l, was, data, c.time()); err != nil {
 		return err
 	}
 	// It came from iCloud, which has it: what comes next is newer.
@@ -808,6 +828,9 @@ func (p *pass) trash(id string, r *record, l *side, sure bool) error {
 	if _, _, err := p.s.cloud.Read(l.name); !errors.Is(err, fs.ErrNotExist) {
 		p.busy = true // there after all, or no one can tell
 		return nil
+	}
+	if err := p.s.guard(keptText{Of: id, Name: l.id(), Mod: l.Mod, InTrash: true}, was); err != nil {
+		return err
 	}
 	if !sure {
 		p.s.st.Doubts[id] = doubt{ID: l.id(), Text: was, Mod: l.Mod, At: p.now, Answered: r.Answered}
@@ -990,7 +1013,7 @@ func (p *pass) rename(id string, l *side) error {
 		}
 		p.local[k] = &side{name: other + notes.Ext, stamp: l.stamp, there: true, sum: l.sum}
 	}
-	if err := p.merge(l, other, data); err != nil {
+	if err := p.merge(id, l, other, data); err != nil {
 		return err
 	}
 	p.forget(id)
@@ -1107,7 +1130,7 @@ func (p *pass) versions(id string, c *side, versions []Version) error {
 			}
 			p.s.st.Notes[id] = r
 			r.took(c)
-			if err := p.put(l.id(), v.Data, v.Modified, data); err != nil {
+			if err := p.over(id, r, l, data, v.Data, v.Modified); err != nil {
 				return err
 			}
 			new.name = l.name
@@ -1195,7 +1218,7 @@ func (p *pass) mergeInto(id, to string) error {
 	if err != nil {
 		return err
 	}
-	if err := p.merge(l, noteID(p.local[to].name), data); err != nil {
+	if err := p.merge(id, l, noteID(p.local[to].name), data); err != nil {
 		return err
 	}
 	if r := p.s.st.Notes[id]; r != nil && p.cloud[id] != nil {
@@ -1207,12 +1230,26 @@ func (p *pass) mergeInto(id, to string) error {
 	return nil
 }
 
-// merge has the note to, here with the same text, in the place of l, among
-// those pinned as well.
-func (p *pass) merge(l *side, to string, data []byte) error {
+// merge has the note to, here with the same text, in the place of l, the
+// note id, among those pinned as well.
+func (p *pass) merge(id string, l *side, to string, data []byte) error {
+	if err := p.s.guard(keptText{Of: id, Name: l.id(), Mod: l.Mod}, data); err != nil {
+		return err
+	}
 	pins := p.s.local.Pins()
 	if err := p.s.local.Merge(l.id(), to, data); err != nil {
 		return err
+	}
+	st := p.s.st
+	for i := range st.Kept { // what is said of the one is of the other now
+		if st.Kept[i].Of == id {
+			st.Kept[i].Of = key(to)
+		}
+	}
+	if r, t := st.Notes[id], st.Notes[key(to)]; t != nil {
+		if t.Came = nil; r != nil {
+			t.Came = r.Came
+		}
 	}
 	if i := slices.Index(pins, l.id()); i >= 0 {
 		was := slices.Delete(slices.Clone(pins), i, i+1)

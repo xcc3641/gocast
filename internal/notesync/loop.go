@@ -86,6 +86,7 @@ type Sync struct {
 	// with.
 	noFolder time.Time
 	last     time.Time         // when the last pass was
+	purged   time.Time         // when the texts kept too long were looked for
 	said     []byte            // this Mac's own file in iCloud Drive
 	meta     map[string]device // the other Macs' as last read
 	allowed  bool              // the system let Gocast read iCloud Drive
@@ -125,8 +126,13 @@ func (s *Sync) Status() Status {
 // sides, and what they were is remembered for when it is on again.
 func (s *Sync) SetOn(on bool) {
 	s.mu.Lock()
+	if !s.started {
+		s.started = true
+		go s.loop() // off, it removes the texts kept long enough
+	}
 	if s.on == on {
 		s.mu.Unlock()
+		s.poke()
 		return
 	}
 	s.on = on
@@ -134,10 +140,6 @@ func (s *Sync) SetOn(on bool) {
 	if on {
 		s.status.State = Syncing
 		s.soon = true
-		if !s.started {
-			s.started = true
-			go s.loop()
-		}
 	}
 	st := s.status
 	s.mu.Unlock()
@@ -272,8 +274,9 @@ func (s *Sync) loop() {
 		if over {
 			return
 		}
+		s.purge()
 		if !on {
-			timer.Stop()
+			timer.Reset(purgeEvery)
 			busy, fails = time.Time{}, 0
 			clear(s.absent) // not looked at from now on
 			if s.unwatch != nil {
@@ -386,6 +389,13 @@ func (s *Sync) do(t todo) {
 			data, err := os.ReadFile(filepath.Join(s.local.Dir(), name+notes.Ext))
 			if err == nil && notes.Sum(data) != r.Base {
 				err = ErrChanged // written since: it is not what went
+			}
+			if err == nil {
+				k := keptText{Of: id, Name: name, InTrash: true}
+				if info, err := os.Stat(filepath.Join(s.local.Dir(), name+notes.Ext)); err == nil {
+					k.Mod = info.ModTime().UnixNano()
+				}
+				err = s.guard(k, data)
 			}
 			if err == nil {
 				err = s.local.Trash(name, data)
