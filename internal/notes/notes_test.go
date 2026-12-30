@@ -253,6 +253,20 @@ func TestStoreScanReadsChanges(t *testing.T) {
 	if changed, _ := s.Scan(); !changed || s.Note("n").Title() != "after, longer" {
 		t.Errorf("changed outside: %v %q", changed, s.Note("n").Title())
 	}
+	// Another text of the same size and time, as iCloud may bring it.
+	at := s.Note("n").Modified
+	if _, err := Write(dir, "n", "later, longer\n", at); err != nil {
+		t.Fatal(err)
+	}
+	if changed, _ := s.Scan(); !changed || s.Note("n").Title() != "later, longer" {
+		t.Errorf("changed outside, of the same size and time: %v %q", changed, s.Note("n").Title())
+	}
+	if _, err := Write(dir, "n", "later, longer\n", at); err != nil {
+		t.Fatal(err)
+	}
+	if changed, _ := s.Scan(); changed {
+		t.Error("written again as it was, yet changed")
+	}
 }
 
 // A block of code whose lines hold a fence is fenced longer, so that

@@ -59,7 +59,12 @@ var (
 type Item struct {
 	Name     string // as it is once downloaded: "a.md", also for ".a.md.icloud"
 	Size     int64
-	Modified time.Time
+	Modified time.Time // zero where that is not known
+	// Changed is another each time the file is, whatever its size and its
+	// time are: what stands in for one not downloaded has one of its own.
+	Changed int64
+	// Folder is what has the name but is no file: a folder, or a link.
+	Folder bool
 	// Here reports whether its text is on this Mac: false, it is in
 	// iCloud alone, and reading it would wait for the network.
 	Here bool
@@ -91,8 +96,8 @@ type Cloud interface {
 	// read it (ErrNoPermission) and that the folder is there
 	// (ErrNoFolder); create makes the folder when it is not.
 	Open(create bool) error
-	// List lists the files of the folder and of its folder sub ("" for
-	// the folder itself), folders left out.
+	// List lists what is in the folder, or in its folder sub ("" for the
+	// folder itself).
 	List(sub string) ([]Item, error)
 	// Read reads the file name ("a.md", "sub/b.json"): ErrNotHere, not
 	// downloaded; fs.ErrNotExist, not there.

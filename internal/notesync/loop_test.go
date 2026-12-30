@@ -15,6 +15,16 @@ type askCloud struct {
 	*simMac
 	ask chan error // answers Open, as long as it is not nil
 	err error
+	// bad is why iCloud does not take the first of the notes.
+	bad error
+}
+
+func (c *askCloud) List(sub string) ([]Item, error) {
+	items, err := c.simMac.List(sub)
+	if c.bad != nil && sub == "" && len(items) > 0 {
+		items[0].Err, items[0].Sent = c.bad, false
+	}
+	return items, err
 }
 
 func (c *askCloud) Open(create bool) error {
@@ -32,6 +42,7 @@ func (c *askCloud) Open(create bool) error {
 func running(t *testing.T) (*simWorld, *askCloud, *Sync, *[]State) {
 	w := newWorld(t, 1, 1)
 	m := w.macs[0]
+	m.folder = true
 	c := &askCloud{simMac: m}
 	var said []State
 	s := New(Options{Local: m, Cloud: c, File: filepath.Join(m.dir, ".state.json"),
@@ -49,6 +60,8 @@ func after(s *Sync, d time.Duration) {
 	s.Status()
 }
 
+// On, the sync goes from asking to synced, sees a change when told of it, and
+// does nothing while off.
 func TestLoop(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w, c, s, said := running(t)
@@ -98,6 +111,7 @@ func TestLoop(t *testing.T) {
 	})
 }
 
+// Turned off as the system asks, the sync writes nothing once it is answered.
 func TestLoopTurnedOffWhileAsking(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w, c, s, _ := running(t)
@@ -114,6 +128,7 @@ func TestLoopTurnedOffWhileAsking(t *testing.T) {
 	})
 }
 
+// What goes wrong is said, once it lasts, and no more when it is over.
 func TestLoopProblems(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		_, c, s, _ := running(t)
@@ -154,6 +169,8 @@ func TestLoopProblems(t *testing.T) {
 	})
 }
 
+// Notes gone from iCloud Drive are said to be missing, and Put Back writes
+// them there again.
 func TestLoopMissing(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w, c, s, _ := running(t)
@@ -178,6 +195,38 @@ func TestLoopMissing(t *testing.T) {
 		after(s, time.Minute)
 		if s.Status().State != Synced || len(c.ids()) != 5 || len(w.files) < 5 || w.files[ids[0]+".md"].gone {
 			t.Error(s.Status(), c.ids())
+		}
+	})
+}
+
+// A note iCloud does not take shows as Syncing, then Failed, as the others
+// go on; and no more once it is taken.
+func TestLoopOneNote(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w, c, s, _ := running(t)
+		ids := w.some(3)
+		c.bad = errors.New("the name is not allowed")
+		s.SetOn(true)
+		after(s, 30*time.Second)
+		if s.Status().State != Syncing {
+			t.Fatal(s.Status())
+		}
+		c.carryAll()
+		after(s, 3*time.Minute)
+		if s.Status().State != Failed {
+			t.Fatal(s.Status())
+		}
+		c.edit(ids[2])
+		s.poke()
+		after(s, 30*time.Second)
+		if string(c.files[ids[2]+".md"].data) != c.read(ids[2]) || s.Status().State != Failed {
+			t.Error("the others do not go on", s.Status())
+		}
+		c.carryAll()
+		c.bad = nil
+		after(s, 2*time.Minute)
+		if s.Status().State != Synced {
+			t.Error(s.Status())
 		}
 	})
 }
