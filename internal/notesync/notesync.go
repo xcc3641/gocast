@@ -122,6 +122,9 @@ type Local interface {
 	// Trash moves the note id to the Trash, if its file is still was and
 	// the window has nothing of it unsaved, else ErrChanged.
 	Trash(id string, was []byte) error
+	// Merge does away with the note id, if its file is still was: the note
+	// to, just put here, has the same text, and shows in its place.
+	Merge(id, to string, was []byte) error
 	// Writing reports whether the note id is being written in the window
 	// just now: its text stays in the note, whichever is the newer.
 	Writing(id string) bool
@@ -129,7 +132,7 @@ type Local interface {
 	// changed in two places.
 	Kept(id, other string)
 	// Pins are the notes pinned, in order; SetPins pins these, and those
-	// alone.
+	// alone, if they are still was, and reports whether it did.
 	Pins() []string
-	SetPins(ids []string)
+	SetPins(was, ids []string) bool
 }

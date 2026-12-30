@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"time"
 )
@@ -38,6 +39,29 @@ type record struct {
 	// be read again, nor downloaded.
 	Sum   string `json:"sum,omitempty"`
 	Stamp stamp  `json:"stamp,omitzero"`
+	// Past are the texts the one here was made from, the last ones: one of
+	// them iCloud puts aside is nothing anyone would miss.
+	Past []string `json:"past,omitempty"`
+}
+
+// sending notes that sum is written to iCloud Drive.
+func (r *record) sending(sum string) {
+	r.had(r.Base, sum)
+	r.had(r.Sent, sum)
+	r.Sent = sum
+}
+
+// had notes that sum follows the text was.
+func (r *record) had(was, sum string) {
+	if was != "" && was != sum {
+		r.Past = append(slices.DeleteFunc(r.Past, func(v string) bool { return v == was || v == sum }), was)
+		r.Past = r.Past[max(0, len(r.Past)-past):]
+	}
+}
+
+// took notes that the text here is what c, in iCloud, has.
+func (r *record) took(c *side) {
+	*r = record{Base: c.sum, Sum: c.sum, Stamp: c.stamp, Past: r.Past}
 }
 
 // state is what the sync keeps between runs, in a file on this Mac.
@@ -55,16 +79,29 @@ type state struct {
 	Pinned []string `json:"pinned,omitempty"`
 	// Told are the other copies this Mac said it has.
 	Told map[string]time.Time `json:"told,omitempty"`
+	// Since is when this Mac began to sync: what was kept twice before is
+	// nothing to tell it.
+	Since time.Time `json:"since,omitzero"`
+	// Merged: the notes both sides had at first are put together.
+	Merged bool `json:"merged,omitempty"`
+	// Paused for notes missing from iCloud (Missing).
+	Paused bool `json:"paused,omitempty"`
 }
 
 // device is what a Mac says of its notes, in a file of its own in iCloud
 // Drive: no two Macs write one file, so none is changed in two places.
 type device struct {
 	// Deleted are the notes deleted on it, and when.
-	Deleted map[string]time.Time `json:"deleted,omitempty"`
-	Pins    map[string]pin       `json:"pins,omitempty"`
+	Deleted map[string]deletion `json:"deleted,omitempty"`
+	Pins    map[string]pin      `json:"pins,omitempty"`
 	// Copies are the other copies it kept.
 	Copies map[string]copyOf `json:"copies,omitempty"`
+}
+
+// deletion is that a note was deleted, and with what text.
+type deletion struct {
+	At  time.Time `json:"at"`
+	Sum string    `json:"sum,omitempty"`
 }
 
 // pin is that a note was pinned, or unpinned, and when.
@@ -73,14 +110,17 @@ type pin struct {
 	At time.Time `json:"at"`
 }
 
+// copyOf is that a note was kept, with the text Sum, as the other copy of
+// the note Of.
 type copyOf struct {
-	Of string    `json:"of"`
-	At time.Time `json:"at"`
+	Of  string    `json:"of"`
+	At  time.Time `json:"at"`
+	Sum string    `json:"sum"`
 }
 
 func (d *device) make() {
 	if d.Deleted == nil {
-		d.Deleted = map[string]time.Time{}
+		d.Deleted = map[string]deletion{}
 	}
 	if d.Pins == nil {
 		d.Pins = map[string]pin{}
