@@ -141,15 +141,14 @@ def E():
 def fresh(c="command -v gocast; gocast --version", sh="/bin/zsh"):
     r = run("env", "-i", "HOME=" + os.environ["HOME"], "USER=" + ME, "LOGNAME=" + ME, "TERM=xterm", "SHELL=" + sh, sh, "-lic", c, stdin=subprocess.DEVNULL, cwd="/tmp"); return (r.stdout.strip() + " | " + r.stderr.strip()[-300:]).strip(" |")
 def general(name):
-    if "Floating Terminal, " in ui("tree", "Gocast") or not K.visible() or "AXWindow [\"Settings" not in ui("tree", "Gocast"):
+    if not ui("press", "Gocast", "General")[:1].isdigit() or not K.visible():
         for how in ("comma", "row", "row, Return"):
             if not procs(): textedit(); run("open", APP); wait(procs, 20); time.sleep(4)
             if not K.visible(): K.panel(); time.sleep(1)
             if how == "comma": key('keystroke "," using command down')
             else: say("   Settings' row:", ui("press", "Gocast", "Settings…")); how == "row" or key("key code 36")
             time.sleep(3)
-            if ui("press", "Gocast", "General").startswith(tuple("123456789")): say("   Settings opened by", how); break
-    else: ui("press", "Gocast", "General")
+            if ui("press", "Gocast", "General")[:1].isdigit(): say("   Settings opened by", how); break
     time.sleep(2); w = ui("at", "Gocast", "gocast Terminal Command"); ui("scroll", "600", "400", "-60"); time.sleep(1.5); t = ui("tree", "Gocast"); shot(name)
     if "Terminal Command" not in t: say(w, t[:6000])
     return t
