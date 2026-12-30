@@ -261,7 +261,7 @@ func renameNew(from, to string) error {
 	runtime.KeepAlive(f)
 	runtime.KeepAlive(t)
 	if int32(r) != 0 {
-		return syscall.Errno(errno)
+		return syscall.Errno(uint32(errno)) // an int, in a wider register
 	}
 	return nil
 }
