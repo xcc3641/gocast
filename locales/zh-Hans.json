@@ -819,7 +819,6 @@
   "cliNotFound": "找不到笔记“{input}”。用 gocast note list 看有哪些。",
   "cliAmbiguous": "有 {n} 篇笔记叫“{title}”，请改用编号：",
   "cliSaveFailed": "没能保存这篇笔记，请再试一次。",
-  "cliDownloading": "这篇笔记还在从 iCloud 下载，请稍后再试。",
   "cliBadDuration": "看不懂时长“{input}”。可以写 30m、2h 或 1h30m，最长 99h。",
   "cliAwakeFailed": "没能开始保持唤醒，请再试一次。",
   "cliCantOpen": "没能打开 Gocast。请先手动打开它，再试一次。",

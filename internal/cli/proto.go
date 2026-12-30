@@ -64,15 +64,14 @@ type Request struct {
 type Code string
 
 const (
-	CodeProtocol    Code = "protocol"    // another version's protocol
-	CodeNotFound    Code = "not_found"   // no such note
-	CodeAmbiguous   Code = "ambiguous"   // several notes: Reply.Notes
-	CodeEmpty       Code = "empty"       // no text
-	CodeNotText     Code = "not_text"    // the text isn't text
-	CodeSave        Code = "save"        // the note could not be written
-	CodeDownloading Code = "downloading" // the note is still in iCloud
-	CodeAwake       Code = "awake"       // Keep Awake could not start
-	CodeTimeout     Code = "timeout"     // Gocast took too long
+	CodeProtocol  Code = "protocol"  // another version's protocol
+	CodeNotFound  Code = "not_found" // no such note
+	CodeAmbiguous Code = "ambiguous" // several notes: Reply.Notes
+	CodeEmpty     Code = "empty"     // no text
+	CodeNotText   Code = "not_text"  // the text isn't text
+	CodeSave      Code = "save"      // the note could not be written
+	CodeAwake     Code = "awake"     // Keep Awake could not start
+	CodeTimeout   Code = "timeout"   // Gocast took too long
 )
 
 // Reply answers a request: Error, or what the request asks for in the

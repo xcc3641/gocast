@@ -180,8 +180,6 @@ func (c *Command) ask(cmd command) (Reply, *failure) {
 		return rep, failed(locales.Messages.CliNotText)
 	case CodeSave:
 		return rep, failed(locales.Messages.CliSaveFailed)
-	case CodeDownloading:
-		return rep, failed(locales.Messages.CliDownloading)
 	case CodeAwake:
 		return rep, failed(locales.Messages.CliAwakeFailed)
 	}

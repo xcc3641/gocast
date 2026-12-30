@@ -4080,10 +4080,6 @@
   "@cliSaveFailed": {
     "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
   },
-  "cliDownloading": "This note is still downloading from iCloud. Try again soon.",
-  "@cliDownloading": {
-    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
-  },
   "cliBadDuration": "Can’t read the duration “{input}”. Use 30m, 2h or 1h30m, up to 99h.",
   "@cliBadDuration": {
     "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3).",

@@ -14208,22 +14208,6 @@ func (msgs Messages) CliSaveFailed() string {
 	return Catalog.Format(msgs.locale, "cliSaveFailed", nil)
 }
 
-// CliDownloading says "This note is still downloading from iCloud. Try again soon."
-// in the language the app shows.
-//
-// The gocast command, an error, after "gocast: " (copy.md 26.3).
-func CliDownloading() string {
-	return Catalog.Say("cliDownloading", nil)
-}
-
-// CliDownloading says "This note is still downloading from iCloud. Try again soon."
-// in the language of msgs.
-//
-// The gocast command, an error, after "gocast: " (copy.md 26.3).
-func (msgs Messages) CliDownloading() string {
-	return Catalog.Format(msgs.locale, "cliDownloading", nil)
-}
-
 // CliBadDuration says "Can’t read the duration “{input}”. Use 30m, 2h or 1h30m, up to 99h."
 // in the language the app shows.
 //
