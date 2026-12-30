@@ -26,7 +26,12 @@ func BundleOf(exe string) (Bundle, bool) {
 	if i < 0 {
 		return Bundle{}, false
 	}
-	b := Bundle{Path: exe[:i+len(".app")]}
+	return ReadBundle(exe[:i+len(".app")])
+}
+
+// ReadBundle reads the app bundle at path; false when it isn't one.
+func ReadBundle(path string) (Bundle, bool) {
+	b := Bundle{Path: path}
 	data, err := os.ReadFile(filepath.Join(b.Path, "Contents", "Info.plist"))
 	if err != nil {
 		return Bundle{}, false
