@@ -355,3 +355,26 @@ func TestStoreCopies(t *testing.T) {
 		t.Errorf("kept over a copy changed: %q, %v", again, err)
 	}
 }
+
+func TestWriteCopyLongName(t *testing.T) {
+	// The other copy of a note whose name is as long as a file's can be is
+	// kept as well, and so is a copy's.
+	for _, letter := range []string{"a", "é", "e\u0301", "记", "한"} {
+		dir := t.TempDir()
+		id := strings.Repeat(letter, (255-len(Ext))/len(letter))
+		if _, err := Write(dir, id, "mine", time.Time{}); err != nil {
+			t.Fatalf("%q: %v", letter, err)
+		}
+		other, err := WriteCopy(dir, id, []byte("theirs"), time.Now())
+		if err != nil {
+			t.Errorf("%q: %v", letter, err)
+			continue
+		}
+		if _, err := WriteCopy(dir, other, []byte("third"), time.Now()); err != nil {
+			t.Errorf("%q, a copy's: %v", letter, err)
+		}
+		if entries, _ := os.ReadDir(dir); len(entries) != 3 {
+			t.Errorf("%q: %d files", letter, len(entries))
+		}
+	}
+}
