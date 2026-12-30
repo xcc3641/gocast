@@ -221,15 +221,7 @@ func (w *more) onPhone() {
 		w.log("iPhone wrote %s %q", name, short(w.files[name].data))
 	case n < 7 && len(there) > 0:
 		name := there[w.rnd.Intn(len(there))]
-		for _, tok := range tokensOf(string(w.files[name].data)) {
-			w.deleted[tok] = true
-		}
-		for _, v := range w.aside[name] { // its versions go with it
-			for _, tok := range tokensOf(string(v.Data)) {
-				w.deleted[tok] = true
-			}
-		}
-		w.phoneDeletes(name)
+		w.phoneDeletes(name) // and its versions
 		w.log("iPhone deleted %s", name)
 	case n >= 7:
 		name := oddNames[w.rnd.Intn(len(oddNames))]
@@ -307,11 +299,6 @@ func (o *moreMac) click() {
 		return
 	}
 	o.w.log("%s: Trash Too, %d", o.name, len(o.s.missing))
-	for _, id := range o.s.missing {
-		for _, tok := range tokensOf(o.read(id)) {
-			o.w.deleted[tok] = true
-		}
-	}
 	o.do(trashToo)
 }
 
@@ -443,7 +430,6 @@ func (w *more) check() {
 			cloud[id] = string(v.data)
 		}
 	}
-	there := map[string]bool{}
 	for _, o := range w.odds {
 		if all := composed(o.all()); !maps.Equal(all, composed(cloud)) {
 			t.Errorf("%s has\n%v\niCloud has\n%v", o.name, all, cloud)
@@ -451,40 +437,8 @@ func (w *more) check() {
 		if !slices.Equal(o.pinned, w.odds[0].pinned) {
 			t.Errorf("%s pinned %v, A %v", o.name, o.pinned, w.odds[0].pinned)
 		}
-		for _, text := range o.all() {
-			for _, tok := range tokensOf(text) {
-				there[tok] = true
-			}
-		}
 	}
-	// A version put aside goes with a file deleted before any Mac saw it.
-	unseen := map[string]bool{}
-	for name, all := range w.aside {
-		for _, v := range all {
-			for _, tok := range tokensOf(string(v.Data)) {
-				unseen[tok] = unseen[tok] || w.files[name].gone
-			}
-		}
-	}
-	for i := range w.tokens {
-		tok := fmt.Sprintf("<%d>", i+1)
-		if there[tok] || w.deleted[tok] {
-			continue
-		}
-		if w.unread[tok] && w.deleteWin || unseen[tok] && w.may.late {
-			t.Logf("%s went with a file deleted", tok)
-			continue
-		}
-		where := "nowhere"
-		for _, o := range w.odds {
-			for text := range o.trash {
-				if strings.Contains(text, tok) {
-					where = "in the Trash of " + o.name
-				}
-			}
-		}
-		t.Errorf("%s is lost: %s", tok, where)
-	}
+	w.checkFound(w.unread)
 }
 
 // Whatever else happens, no text is lost, all Macs end with the same notes,
@@ -498,6 +452,8 @@ func TestAnyOrderAndMore(t *testing.T) {
 			t.Fatal(v)
 		}
 	}
+	var all tallies
+	all.print(t)
 	for seed := int64(first); seed < int64(seeds); seed++ {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
 			t.Parallel()
@@ -512,6 +468,7 @@ func TestAnyOrderAndMore(t *testing.T) {
 				has("whole"), has("lag"), has("errs"), has("deleteWin")}
 			w := newMore(t, seed, 2+int(seed%2), y)
 			w.strays = seed%3 == 0
+			w.lines = true
 			for range 500 {
 				w.act()
 			}
@@ -519,6 +476,7 @@ func TestAnyOrderAndMore(t *testing.T) {
 				t.Error("it never came to rest")
 			}
 			w.check()
+			all.add(w.found)
 			if t.Failed() {
 				t.Logf("%+v", y)
 				w.dump()

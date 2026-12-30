@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -41,7 +42,10 @@ type simWorld struct {
 	logged   []string
 	tokens   int
 	turn     int
-	deleted  map[string]bool // tokens a user deleted, with the note
+	deleted  map[string]bool    // tokens that need not be anywhere
+	by       map[string]*simMac // the Mac each token was typed on
+	lines    bool               // some of what is typed is on a line of its own
+	found    tally
 }
 
 // simFile is a file of a Mac's copy.
@@ -61,6 +65,7 @@ type simMac struct {
 	name    string
 	dir     string // of the notes
 	trash   map[string]bool
+	thrown  []string // each time something went to it: the note and its text
 	files   map[string]*simFile
 	settled map[string]int // how many of the versions put aside are settled here
 	online  bool
@@ -72,14 +77,18 @@ type simMac struct {
 	typing  map[string]string // the note's text as the window has it, unsaved
 	base    map[string]string // what each was typed on
 	kept    []string
+	late    int // kept texts that went to the Trash
 	drift   time.Duration
 }
 
 type crash struct{}
 
+// The disk is not waited for, thousands of times.
+func init() { flush = func(*os.File) error { return nil } }
+
 func newWorld(t testing.TB, seed int64, macs int) *simWorld {
 	w := &simWorld{t: t, rnd: rand.New(rand.NewSource(seed)), now: time.Date(2026, 12, 30, 9, 0, 0, 0, time.UTC),
-		files: map[string]simVersion{}, aside: map[string][]Version{}, deleted: map[string]bool{}}
+		files: map[string]simVersion{}, aside: map[string][]Version{}, deleted: map[string]bool{}, by: map[string]*simMac{}}
 	for i := range macs {
 		m := &simMac{w: w, name: string(rune('A' + i)), online: true, drive: true, dir: t.TempDir(),
 			trash: map[string]bool{}, files: map[string]*simFile{}, settled: map[string]int{},
@@ -274,10 +283,18 @@ func (m *simMac) Trash(id string, was []byte) error {
 		return err
 	}
 	m.w.log("%s trash %s %q", m.name, id, short(was))
-	m.trash[string(was)] = true
+	if slices.ContainsFunc(m.s.st.Kept, func(k keptText) bool { return k.As == id }) {
+		m.late++
+	}
+	m.throw(id, string(was))
 	m.remove(id)
 	m.step()
 	return nil
+}
+
+func (m *simMac) throw(id, text string) {
+	m.trash[text] = true
+	m.thrown = append(m.thrown, id+" "+text)
 }
 
 func (m *simMac) remove(id string) {
@@ -455,6 +472,12 @@ func (m *simMac) write(id, text string) {
 
 func (w *simWorld) token() string { w.tokens++; return fmt.Sprintf("<%d>", w.tokens) }
 
+func (m *simMac) token() string {
+	tok := m.w.token()
+	m.w.by[tok] = m
+	return tok
+}
+
 func tokensOf(text string) (out []string) {
 	for text != "" {
 		i, j := strings.Index(text, "<"), strings.Index(text, ">")
@@ -471,11 +494,20 @@ func tokensOf(text string) (out []string) {
 func (m *simMac) newNote() {
 	id := m.w.now.Truncate(20 * time.Second).Format("2006-01-02-150405")
 	if m.read(id) == "" {
-		m.write(id, m.w.token())
+		m.write(id, m.token())
 	}
 }
 
-func (m *simMac) edit(id string) { m.write(id, m.read(id)+m.w.token()) }
+func (m *simMac) edit(id string) { m.write(id, m.read(id)+m.more()) }
+
+// more is what is typed at the end of a note.
+func (m *simMac) more() string {
+	if tok := m.token(); !m.w.lines || m.w.tokens%2 == 0 {
+		return tok
+	} else {
+		return "\n- [ ] " + tok
+	}
+}
 
 // typeIn and save are an edit in the window, which takes a while.
 func (m *simMac) typeIn(id string) {
@@ -483,7 +515,7 @@ func (m *simMac) typeIn(id string) {
 		m.base[id] = m.read(id)
 		m.typing[id] = m.base[id]
 	}
-	m.typing[id] += m.w.token()
+	m.typing[id] += m.more()
 }
 
 func (m *simMac) saveTyped(id string) {
@@ -503,9 +535,7 @@ func (m *simMac) delete(id string) {
 		return
 	}
 	text := m.read(id)
-	for _, t := range tokensOf(text) {
-		m.w.deleted[t] = true
-	}
+	m.throw(id, text)
 	m.w.log("%s deleted %s %q", m.name, id, short([]byte(text)))
 	m.remove(id)
 	if m.w.rnd.Intn(4) > 0 {
@@ -626,22 +656,106 @@ func (w *simWorld) check() {
 	if !maps.Equal(a.all(), cloud) {
 		fail("%s has\n%v\niCloud has\n%v", a.name, a.all(), cloud)
 	}
-	there := map[string]bool{}
-	for _, text := range a.all() {
-		for _, tok := range tokensOf(text) {
-			there[tok] = true
+	w.checkFound(nil)
+}
+
+// tally is how many of the texts were found where, or not.
+type tally struct {
+	notes, trash, kept int // in a note; in a Trash alone; kept alone
+	phoneKept          int // of those kept alone, the ones from the iPhone
+	letGo              int // from the iPhone, deleted before any Mac read them
+	late               int // times a text kept went to the Trash
+}
+
+func (t *tally) add(o tally) {
+	t.notes += o.notes
+	t.trash += o.trash
+	t.kept += o.kept
+	t.phoneKept += o.phoneKept
+	t.letGo += o.letGo
+	t.late += o.late
+}
+
+func (t tally) String() string {
+	return fmt.Sprintf("of the texts %d are in a note, %d in the Trash alone, %d only kept (%d of them from the iPhone); let go, from the iPhone and never read: %d; kept texts put in the Trash: %d",
+		t.notes, t.trash, t.kept, t.phoneKept, t.letGo, t.late)
+}
+
+// checkFound checks that each text is in a note, in the Trash of a Mac, or
+// kept on the Mac it was typed on, and then its note is still there, or was
+// deleted on that Mac. unread are those from the iPhone no Mac has read.
+func (w *simWorld) checkFound(unread map[string]bool) {
+	w.t.Helper()
+	noted, trashed := map[string]bool{}, map[string]bool{}
+	for _, m := range w.macs {
+		for _, text := range m.all() {
+			for _, tok := range tokensOf(text) {
+				noted[tok] = true
+			}
 		}
+		for text := range m.trash {
+			for _, tok := range tokensOf(text) {
+				trashed[tok] = true
+			}
+		}
+		w.found.late += m.late
 	}
 	for i := range w.tokens {
-		if tok := fmt.Sprintf("<%d>", i+1); !there[tok] && !w.deleted[tok] {
-			fail("%s is lost", tok)
+		tok := fmt.Sprintf("<%d>", i+1)
+		by := w.by[tok]
+		switch {
+		case w.deleted[tok]:
+		case noted[tok]:
+			w.found.notes++
+		case trashed[tok]:
+			w.found.trash++
+		case by != nil && by.hasKept(tok, true),
+			by == nil && slices.ContainsFunc(w.macs, func(m *simMac) bool { return m.hasKept(tok, false) }):
+			w.found.kept++
+			if by == nil {
+				w.found.phoneKept++
+			}
+		case by != nil && by.hasKept(tok, false):
+			w.t.Errorf("%s is only kept on %s, its note deleted", tok, by.name)
+		case unread[tok]:
+			w.found.letGo++
+		default:
+			w.t.Errorf("%s is lost", tok)
 		}
 	}
+}
+
+// hasKept reports whether the Mac keeps a text with tok; here, one of a note
+// that is there, or was deleted on it.
+func (m *simMac) hasKept(tok string, here bool) bool {
+	return slices.ContainsFunc(m.s.st.Kept, func(k keptText) bool {
+		data, err := os.ReadFile(m.s.keptPath(k.Sum))
+		if err != nil || !strings.Contains(string(data), tok) {
+			return false
+		}
+		_, deleted := m.s.st.Mine.deleted(k.Of)
+		return !here || deleted || slices.ContainsFunc(m.ids(), func(id string) bool { return key(id) == k.Of })
+	})
 }
 
 func (w *simWorld) dump() {
 	w.t.Log(strings.Join(w.logged[max(0, len(w.logged)-400):], "\n"))
 }
+
+// tallies are those of many runs, each on a goroutine of its own.
+type tallies struct {
+	sync.Mutex
+	tally
+}
+
+func (a *tallies) add(o tally) {
+	a.Lock()
+	defer a.Unlock()
+	a.tally.add(o)
+}
+
+// print says the tally once the runs are over (go test -v).
+func (a *tallies) print(t *testing.T) { t.Cleanup(func() { t.Log(a.tally) }) }
 
 // Whatever happens in whatever order, no text is lost, and all Macs end
 // with the same notes.
@@ -655,10 +769,13 @@ func TestAnyOrder(t *testing.T) {
 			t.Fatal(v)
 		}
 	}
+	var all tallies
+	all.print(t)
 	for seed := int64(first); seed < int64(seeds); seed++ {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
 			t.Parallel()
 			w := newWorld(t, seed, 2+int(seed%2))
+			w.lines = true
 			w.strays = seed%3 == 0
 			w.gonewins = seed%4 == 1
 			if seed%5 == 0 {
@@ -671,6 +788,7 @@ func TestAnyOrder(t *testing.T) {
 				t.Error("it never came to rest")
 			}
 			w.check()
+			all.add(w.found)
 			if t.Failed() {
 				w.dump()
 			}

@@ -50,7 +50,7 @@ func (w *simWorld) some(n int) []string {
 	var ids []string
 	for i := range n {
 		id := fmt.Sprintf("2026-01-01-%06d", i)
-		w.macs[0].write(id, w.token())
+		w.macs[0].write(id, w.macs[0].token())
 		ids = append(ids, id)
 	}
 	return ids

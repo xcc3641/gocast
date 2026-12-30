@@ -187,6 +187,42 @@ func (s *Sync) guard(k keptText, text []byte) error {
 	return flushPath(s.o.File)
 }
 
+// keepRead keeps what was read in iCloud Drive and is in no note as the pass
+// ends, having to wait: it may be gone from there by the next.
+func (p *pass) keepRead() {
+	if len(p.read) == 0 {
+		return
+	}
+	here := map[string]bool{}
+	for _, l := range p.local {
+		here[l.sum] = true
+	}
+	for id, c := range p.read {
+		if r := p.s.st.Notes[id]; here[c.sum] || r != nil && r.Base == c.sum || p.s.isKept(id, c.sum) {
+			continue
+		}
+		data, err := p.s.readCloud(c)
+		if err != nil {
+			continue // another by now, for the next pass
+		}
+		if err := p.keepSeen(id, noteID(c.name), data, c.time()); err != nil {
+			log.Printf("notes sync: %v", err)
+		}
+	}
+}
+
+// keepSeen keeps a text of the note id that is not here.
+func (p *pass) keepSeen(id, name string, text []byte, mod time.Time) error {
+	if p.s.isKept(id, notes.Sum(text)) {
+		return nil
+	}
+	return p.s.guard(keptText{Of: id, Name: name, Mod: mod.UnixNano()}, text)
+}
+
+func (s *Sync) isKept(id, sum string) bool {
+	return slices.ContainsFunc(s.st.Kept, func(k keptText) bool { return k.Of == id && k.Sum == sum })
+}
+
 // thin forgets the oldest texts of the note id over keptOfEach, but those
 // that may have to go to the Trash.
 func (s *Sync) thin(id string) {

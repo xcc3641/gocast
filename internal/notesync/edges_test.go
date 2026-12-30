@@ -21,6 +21,7 @@ type odd struct {
 	readErr  func(name string) error
 	writeErr func(name string) error
 	itemErr  func(name string) error
+	trashErr error
 	hide     func(name string) bool // listed no more, or not yet
 	fold     bool                   // the disk takes "A.md" and "a.md" for one
 }
@@ -103,6 +104,13 @@ func (o *odd) Write(name string, data []byte, mod time.Time, was []byte) error {
 		}
 	}
 	return o.simMac.Write(o.real(name), data, mod, was)
+}
+
+func (o *odd) Trash(id string, was []byte) error {
+	if o.trashErr != nil {
+		return o.trashErr
+	}
+	return o.simMac.Trash(id, was)
 }
 
 func (o *odd) Remove(name string, was []byte) error { return o.simMac.Remove(o.real(name), was) }

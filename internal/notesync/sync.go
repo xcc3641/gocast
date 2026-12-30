@@ -115,6 +115,8 @@ type pass struct {
 	unheard bool
 	// noFolder: the notes' folder here is not there.
 	noFolder bool
+	// read are the texts read in iCloud Drive, by their notes.
+	read map[string]*side
 	// taken are the names in iCloud Drive of what is no file.
 	taken map[string]bool
 }
@@ -182,6 +184,7 @@ func (s *Sync) run() (Status, error) {
 	}
 	p.lookKept()
 	p.takeDeleted()
+	defer p.keepRead()
 	if err := p.readCloud(); err != nil {
 		return fail(err)
 	}
@@ -363,7 +366,7 @@ func ofAll(err error) bool {
 }
 
 func (p *pass) readCloud() error {
-	p.cloud, p.taken = map[string]*side{}, map[string]bool{}
+	p.cloud, p.read, p.taken = map[string]*side{}, map[string]*side{}, map[string]bool{}
 	items, err := p.s.cloud.List("")
 	if err != nil {
 		return err
@@ -393,6 +396,7 @@ func (p *pass) readCloud() error {
 				p.fail(err)
 			default:
 				v.sum = notes.Sum(data)
+				p.read[id] = v
 			}
 		}
 		switch {
@@ -1086,6 +1090,9 @@ func (p *pass) settle(id string, c *side) error {
 		return err
 	}
 	if err := p.versions(id, c, versions); err != nil {
+		for _, v := range versions { // they may be gone by the next pass
+			p.fail(p.keepSeen(id, noteID(c.name), v.Data, v.Modified))
+		}
 		return err
 	}
 	return p.s.cloud.Settle(c.name)
