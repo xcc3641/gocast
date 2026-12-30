@@ -653,7 +653,7 @@
   "notesPinnedTip": "已置顶，按 ⇧⌘P 取消",
   "notesPlaceholder": "写点什么，第一行就是标题",
   "notesEmptyTitle": "还没有笔记",
-  "notesEmptyBody": "随手记点什么，会自动保存。",
+  "notesEmptyBody": "随手记点什么，会自动保存在这台 Mac 上。",
   "notesSearchPlaceholder": "搜索笔记",
   "notesNoMatch": "没有匹配的笔记",
   "notesPin": "置顶",

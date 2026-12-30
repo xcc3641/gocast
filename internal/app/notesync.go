@@ -8,7 +8,7 @@ import "gocast/internal/notesync"
 
 // syncShips has the sync in this build: Settings › Notes, and what runs
 // behind it. False, Gocast can be released before it is ready.
-const syncShips = true
+const syncShips = false
 
 // noteSync runs the sync of the notes; nil in the tests that don't set
 // one up, where it is off.
