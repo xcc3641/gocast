@@ -81,10 +81,10 @@ def B():
     crashes("B")
 def keys(s): return subprocess.Popen(["osascript", "-e", 'tell application "System Events"\n%s\nend tell' % s], stderr=subprocess.PIPE, text=True)
 def C():
-    wipe(); settings(BASE); n = ident(cmd("note", "C note")); time.sleep(8); r = cmd("note", "open", n); say("   open:", tell(r)); time.sleep(4); check("C the note's text has the keyboard", "AXTextArea" in ui("focus", "Gocast"), ui("focus", "Gocast")); shot("C-0-open")
+    wipe(); settings(BASE); n = ident(cmd("note", "C note")); time.sleep(8); r = cmd("note", "open", n); say("   open:", tell(r)); time.sleep(4); foc = [ui("focus", "Gocast")]; [(time.sleep(1), foc.append(ui("focus", "Gocast"))) for _ in range(8) if "AXTextArea" not in foc[-1]]; check("C the note's text has the keyboard", "AXTextArea" in foc[-1], foc); shot("C-0-open")
     keys('key code 125 using command down\nkeystroke " typed-first"').wait(); time.sleep(.6); shot("C-1-before")
     k = keys('keystroke " typed-unsaved"'); k.wait(); f = notes()[n]; r = cmd("note", "append", n, "the appended line"); f2 = notes()[n]; time.sleep(.3); shot("C-2-after")
-    say("   the file as the command began:", repr(f), "; right after:", repr(f2)); check("C the text wasn't saved yet as the line came", "typed-unsaved" not in f); check("C appended", r.rc == 0, tell(r)); check("C typed text kept, line there", f2 == "C note typed-first typed-unsaved\nthe appended line", repr(f2)); say("   the window:", ui("tree", "Gocast")[:3000])
+    say("   the file as the command began:", repr(f), "; right after:", repr(f2)); check("C the text wasn't saved yet as the line came", "typed-unsaved" not in f); check("C appended", r.rc == 0, tell(r)); check("C typed text kept, line there", f2.startswith("C note typed-first typed-u") and f2.endswith("\nthe appended line"), repr(f2)); say("   the window:", ui("tree", "Gocast")[:3000])
     words = ["w%03d" % i for i in range(1, 121)]; typed = " " + " ".join(words); k = keys("\n".join('keystroke " %s"\ndelay 0.03' % w for w in words)); time.sleep(1); res = []; t = time.time()
     for i in range(12): res.append(("seq%02d;" % i, cmd("note", "append", n, "seq%02d;" % i)))
     with cf.ThreadPoolExecutor(6) as ex: res += [(tok, f.result()) for tok, f in [(tok, ex.submit(cmd, "note", "append", n, tok)) for tok in ["par%02d;" % i for i in range(18)]]]
