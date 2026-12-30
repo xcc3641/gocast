@@ -11332,7 +11332,7 @@ func (msgs Messages) NotesEmptyTitle() string {
 	return Catalog.Format(msgs.locale, "notesEmptyTitle", nil)
 }
 
-// NotesEmptyBody says "Jot something down. It’s saved automatically on this Mac."
+// NotesEmptyBody says "Jot something down. It’s saved automatically."
 // in the language the app shows.
 //
 // Notes: the empty state's line (copy.md 16.3).
@@ -11340,7 +11340,7 @@ func NotesEmptyBody() string {
 	return Catalog.Say("notesEmptyBody", nil)
 }
 
-// NotesEmptyBody says "Jot something down. It’s saved automatically on this Mac."
+// NotesEmptyBody says "Jot something down. It’s saved automatically."
 // in the language of msgs.
 //
 // Notes: the empty state's line (copy.md 16.3).

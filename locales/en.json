@@ -3044,7 +3044,7 @@
   "@notesEmptyTitle": {
     "description": "Notes: the title of the empty state, once the last note is deleted (copy.md 16.3)."
   },
-  "notesEmptyBody": "Jot something down. It’s saved automatically on this Mac.",
+  "notesEmptyBody": "Jot something down. It’s saved automatically.",
   "@notesEmptyBody": {
     "description": "Notes: the empty state's line (copy.md 16.3)."
   },
