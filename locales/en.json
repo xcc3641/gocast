@@ -4080,6 +4080,14 @@
   "@cliSaveFailed": {
     "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
   },
+  "cliTooLong": "The input is too long, so nothing was saved. The limit is 10 MB.",
+  "@cliTooLong": {
+    "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "cliOutputFailed": "Couldn’t write all of the output.",
+  "@cliOutputFailed": {
+    "description": "The gocast command, an error, after \"gocast: \", as writing the standard output failed (copy.md 26.3)."
+  },
   "cliBadDuration": "Can’t read the duration “{input}”. Use 30m, 2h or 1h30m, up to 99h.",
   "@cliBadDuration": {
     "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3).",

@@ -130,6 +130,11 @@ anywhere, or keep them in the repository.
     git commit -am "gocast x.y.z" && git push
     ```
 
+    From 0.4.2 on the cask also links the command, in a line after `app`
+    (add it once): `binary "#{appdir}/Gocast.app/Contents/Resources/bin/gocast"`.
+    It reaches new installs only: who has Gocast already clicks Install in
+    Settings.
+
     The cask says `auto_updates true`: installed apps still update
     themselves, and `brew upgrade` leaves them alone.
 

@@ -12,12 +12,9 @@ import (
 	"gocast/locales"
 )
 
-// The independent review's proofs: each fails for as long as what it
-// describes is so.
-
 // A Mac's disk doesn't tell Gocast from gocast: the shell runs the link for
 // either, and it must be the command, not the app with its window.
-func TestReviewOtherCase(t *testing.T) {
+func TestOtherCase(t *testing.T) {
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -52,7 +49,7 @@ type fullDisk struct{}
 func (fullDisk) Write([]byte) (int, error) { return 0, errors.New("no space left on device") }
 
 // A note that could not be printed whole is no success.
-func TestReviewOutputFails(t *testing.T) {
+func TestOutputFails(t *testing.T) {
 	path := filepath.Join(shortDir(t), SocketName)
 	serve(t, path, func(Request) Reply { return Reply{Note: &Note{ID: "1", Text: "all of it"}} })
 	for _, args := range [][]string{{"note", "show", "1"}, {"note", "show", "1", "--json"}} {
@@ -65,7 +62,7 @@ func TestReviewOutputFails(t *testing.T) {
 }
 
 // A length far too long is refused, not wrapped around to another.
-func TestReviewHugeDuration(t *testing.T) {
+func TestHugeDuration(t *testing.T) {
 	for _, s := range []string{"99999999999999999999h", "307445734561825861m", "307445734561826m"} {
 		if c, f := parse([]string{"awake", s}); f == nil {
 			t.Errorf("%s: %d minutes", s, c.req.Minutes)
@@ -74,7 +71,7 @@ func TestReviewHugeDuration(t *testing.T) {
 }
 
 // A data folder that is a link to one elsewhere takes commands too.
-func TestReviewLinkedFolder(t *testing.T) {
+func TestLinkedFolder(t *testing.T) {
 	dir := shortDir(t)
 	real, link := filepath.Join(dir, "real"), filepath.Join(dir, "link")
 	if err := os.Mkdir(real, 0o700); err != nil {
@@ -91,7 +88,7 @@ func TestReviewLinkedFolder(t *testing.T) {
 }
 
 // A Gocast that relaunches and takes over 3 s to be gone is waited for.
-func TestReviewSlowRelaunch(t *testing.T) {
+func TestSlowRelaunch(t *testing.T) {
 	m, g := newMac(t)
 	m.running, m.since = true, m.now.Add(-time.Hour)
 	serve(t, g.Path, ok).Close(true)
@@ -104,7 +101,7 @@ func TestReviewSlowRelaunch(t *testing.T) {
 
 // A request that came as Gocast closed, and that it never took, is asked
 // again: nothing was done of it.
-func TestReviewNeverTaken(t *testing.T) {
+func TestNeverTaken(t *testing.T) {
 	_, g := newMac(t)
 	l, err := Listen(g.Path)
 	if err != nil {
@@ -117,7 +114,7 @@ func TestReviewNeverTaken(t *testing.T) {
 		defer close(back)
 		time.Sleep(200 * time.Millisecond) // the request waits, not accepted
 		l.Close()
-		if _, err := Serve(g.Path, "2", ok); err != nil {
+		if _, err := Serve(g.Path, "2", begun(ok)); err != nil {
 			t.Error(err)
 		}
 	}()
@@ -128,7 +125,7 @@ func TestReviewNeverTaken(t *testing.T) {
 }
 
 // Two commands before Gocast ever ran open it once.
-func TestReviewNoFolderOpensOnce(t *testing.T) {
+func TestNoFolderOpensOnce(t *testing.T) {
 	_, g := newMac(t)
 	g.Lock = filepath.Join(filepath.Dir(g.Path), "none", "command.lock")
 	first := g.lock()
@@ -140,14 +137,14 @@ func TestReviewNoFolderOpensOnce(t *testing.T) {
 
 // An ID is a file's name, which another program or Mac may have given: a
 // line prints no control characters of it, as of a title.
-func TestReviewIDControl(t *testing.T) {
+func TestIDControl(t *testing.T) {
 	if l := noteLine(locales.In("en"), Note{ID: "a\x1b]0;x\x07", Title: "t"}); strings.ContainsAny(l, "\x1b\x07") {
 		t.Errorf("%q", l)
 	}
 }
 
-// Hundreds of commands at once are all answered, once each (passes).
-func TestReviewCrowd(t *testing.T) {
+// Hundreds of commands at once are all answered, once each.
+func TestCrowd(t *testing.T) {
 	path := filepath.Join(shortDir(t), SocketName)
 	var mu sync.Mutex
 	n := 0

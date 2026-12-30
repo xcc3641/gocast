@@ -75,7 +75,7 @@ gocast note search 发票 --json
 gocast awake 2h
 ```
 
-用 Homebrew 装的自带这个命令，其他方式装的在 Gocast 的设置里点一下「安装」。`gocast help` 列出所有命令。它不能删除或覆盖笔记，也读不到剪贴板历史。
+先到设置 › 通用里找到「终端命令 gocast」：右边有「安装」就点一下，写着「已安装」或「已随 Homebrew 安装」就可以直接用。`gocast help` 列出所有命令。它不能删除或覆盖笔记，也读不到剪贴板历史。
 
 ## 你的数据
 

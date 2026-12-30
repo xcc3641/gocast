@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"io/fs"
 	"net"
 	"os"
 	"os/exec"
@@ -39,6 +40,8 @@ var (
 	// errNotSent: the request didn't reach Gocast whole, so it did
 	// nothing of it.
 	errNotSent = errors.New("cli: not sent")
+	// errNotBegun: Gocast was gone before it did anything of it.
+	errNotBegun = errors.New("cli: not begun")
 )
 
 // Gocast is the Gocast a command asks.
@@ -78,8 +81,8 @@ func (g *Gocast) sleep(d time.Duration) {
 }
 
 // Ask sends the request and returns the reply, opening Gocast when none
-// runs. errNoAnswer: Gocast got the request and did not answer; it may
-// have done it.
+// runs. errNoAnswer: Gocast began what the request asks and did not
+// answer; it may have done it.
 func (g *Gocast) Ask(req Request) (Reply, error) {
 	req.Protocol, req.Version = Protocol, g.Version
 	deadline := g.now().Add(openWait)
@@ -92,7 +95,7 @@ func (g *Gocast) Ask(req Request) (Reply, error) {
 		c.Close()
 		// Gone as the command came, as it quits or relaunches: asked
 		// again when nothing was done of it, or there is nothing to do.
-		again := errors.Is(err, errNotSent) || errors.Is(err, io.EOF) && req.Op.reads()
+		again := errors.Is(err, errNotSent) || errors.Is(err, errNotBegun) || errors.Is(err, io.EOF) && req.Op.reads()
 		if again && g.now().Before(deadline) {
 			g.sleep(poll)
 			continue
@@ -100,7 +103,7 @@ func (g *Gocast) Ask(req Request) (Reply, error) {
 		switch {
 		case errors.Is(err, errProtocol):
 			err = errUpdated
-		case errors.Is(err, errNotSent):
+		case errors.Is(err, errNotSent), errors.Is(err, errNotBegun):
 			err = errCantOpen
 		case err != nil:
 			err = errNoAnswer
@@ -119,12 +122,23 @@ func (g *Gocast) exchange(c net.Conn, req Request) (Reply, error) {
 	if err := writeMessage(c, req); err != nil {
 		return Reply{}, errNotSent
 	}
-	var rep Reply
-	err := readMessage(c, &rep)
-	if errors.Is(err, syscall.ECONNRESET) {
-		err = io.EOF
+	in := messages(c)
+	begun := false
+	for {
+		var rep Reply
+		err := decodeMessage(in, &rep)
+		if errors.Is(err, syscall.ECONNRESET) {
+			err = io.EOF
+		}
+		switch {
+		case err == nil && rep.Begun:
+			begun = true
+			continue
+		case errors.Is(err, io.EOF) && !begun:
+			err = errNotBegun
+		}
+		return rep, err
 	}
-	return rep, err
 }
 
 // connect connects to Gocast, opening it when none runs, until deadline:
@@ -147,6 +161,8 @@ func (g *Gocast) connect(deadline time.Time) (net.Conn, error) {
 		}
 		running, since := g.Running()
 		switch {
+		case relaunching(g.Path, now): // it goes, and opens itself, updated
+			silent, missing = time.Time{}, 0
 		case running:
 			missing = 0
 			if silent.IsZero() {
@@ -155,8 +171,6 @@ func (g *Gocast) connect(deadline time.Time) (net.Conn, error) {
 			if now.Sub(silent) >= oldSilent && now.Sub(since) >= oldAge {
 				return nil, errUpdated
 			}
-		case relaunching(g.Path, now): // it opens itself, updated
-			silent, missing = time.Time{}, 0
 		default:
 			silent = time.Time{}
 			// Twice in a row: one that quits is no longer among the
@@ -186,13 +200,16 @@ func (g *Gocast) connect(deadline time.Time) (net.Conn, error) {
 var opening *os.File
 
 // lock takes the lock of who opens Gocast, false while another command
-// has it. Without a data folder there is none: Gocast makes it as it
-// first opens, bringing over an older one's.
+// has it. Without a data folder, which Gocast makes as it first opens,
+// bringing over an older one's, the folder that one goes in is locked.
 func (g *Gocast) lock() bool {
 	if opening != nil {
 		return true
 	}
 	f, err := os.OpenFile(g.Lock, os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0o600)
+	if errors.Is(err, fs.ErrNotExist) {
+		f, err = os.Open(filepath.Dir(filepath.Dir(g.Lock)))
+	}
 	if err != nil {
 		return true
 	}
@@ -207,17 +224,29 @@ func (g *Gocast) lock() bool {
 // OpenBundle opens the app bundle in the background, for a command. Only
 // -g: with -j too the app would start hidden, and the floating terminal,
 // which comes up without making Gocast the active app, would stay
-// invisible.
+// invisible. open gives the app the environment it has itself, which
+// would go on to every terminal: a script's tokens are not for them.
 func OpenBundle(bundle string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), openLimit)
 	defer cancel()
-	return exec.CommandContext(ctx, "/usr/bin/open", "-g", bundle, "--args", BackgroundFlag).Run()
+	cmd := exec.CommandContext(ctx, "/usr/bin/open", "-g", bundle, "--args", BackgroundFlag)
+	cmd.Env = []string{"PATH=/usr/bin:/bin:/usr/sbin:/sbin"} // the system adds the rest
+	for _, name := range []string{"HOME", "USER", "LOGNAME"} {
+		if v := os.Getenv(name); v != "" {
+			cmd.Env = append(cmd.Env, name+"="+v)
+		}
+	}
+	return cmd.Run()
 }
 
 // OwnHome reports whether HOME is the user's home folder. With another,
 // as a test sets one, a command talks to the Gocast started with it and
-// opens none: open would start one with the user's own data.
+// opens none: open would start one with the user's own data. Nor does
+// root.
 func OwnHome() bool {
+	if os.Getuid() == 0 {
+		return false
+	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return false

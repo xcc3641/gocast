@@ -386,7 +386,7 @@ func TestCommandGivenUp(t *testing.T) {
 	remoteWait = time.Millisecond
 	var late func()
 	sysCommandPost = func(_ *gocast, fn func()) { late = fn }
-	rep := nt.g.command(cli.Request{Op: cli.OpAdd, Text: "late"})
+	rep := nt.g.command(cli.Request{Op: cli.OpAdd, Text: "late"}, func() bool { return true })
 	if rep.Error != cli.CodeTimeout {
 		t.Errorf("answered %+v", rep)
 	}

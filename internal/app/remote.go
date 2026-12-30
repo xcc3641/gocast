@@ -5,6 +5,7 @@ package app
 // which carries out what it asks (package cli has the rest).
 
 import (
+	"errors"
 	"log"
 	"os"
 	"path/filepath"
@@ -12,9 +13,12 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/i18n"
+
+	"golang.org/x/text/unicode/norm"
 
 	"gocast/internal/cli"
 	"gocast/internal/keepawake"
@@ -79,7 +83,7 @@ func (g *gocast) serveCommands() {
 // command carries out a request on the main thread, and returns its
 // reply. One the main thread doesn't get to in time isn't carried out
 // later: nobody waits for it any more.
-func (g *gocast) command(req cli.Request) cli.Reply {
+func (g *gocast) command(req cli.Request, begin func() bool) cli.Reply {
 	const (
 		waiting = iota
 		started
@@ -89,6 +93,10 @@ func (g *gocast) command(req cli.Request) cli.Reply {
 	got := make(chan cli.Reply, 1)
 	sysCommandPost(g, func() {
 		if !state.CompareAndSwap(waiting, started) {
+			return
+		}
+		if !begin() {
+			got <- cli.Reply{}
 			return
 		}
 		locale := i18n.Locale()
@@ -135,6 +143,10 @@ func (g *gocast) carryOut(req cli.Request, done func(cli.Reply)) {
 		}
 		n.withNote(req.Note, done, func(id string) {
 			n.appendNote(id, req.Text, func(err error) {
+				if errors.Is(err, errStays) {
+					fail(cli.CodeTimeout)
+					return
+				}
 				if err != nil {
 					log.Printf("command: adding to %s: %v", id, err)
 					fail(cli.CodeSave)
@@ -167,6 +179,9 @@ func (g *gocast) carryOut(req cli.Request, done func(cli.Reply)) {
 				log.Printf("command: reading %s: %v", id, err)
 				fail(cli.CodeNotFound)
 				return
+			}
+			if !utf8.ValidString(r.Text) {
+				r.Raw = []byte(r.Text)
 			}
 			done(cli.Reply{Note: r})
 		})
@@ -294,14 +309,15 @@ func (n *notesWindow) withNote(input string, done func(cli.Reply), fn func(id st
 // findNotes are the notes of list that input names: the one with that ID,
 // else those with that title, else those with it in other letter case.
 func findNotes(list []*notes.Note, input string) []*notes.Note {
-	input = strings.TrimSpace(input)
+	input = strings.TrimSpace(norm.NFC.String(input))
 	if input == "" {
 		return nil
 	}
+	title := func(note *notes.Note) string { return strings.TrimSpace(norm.NFC.String(note.Title())) }
 	for _, same := range []func(*notes.Note) bool{
-		func(note *notes.Note) bool { return note.ID == input },
-		func(note *notes.Note) bool { return strings.TrimSpace(note.Title()) == input },
-		func(note *notes.Note) bool { return strings.EqualFold(strings.TrimSpace(note.Title()), input) },
+		func(note *notes.Note) bool { return norm.NFC.String(note.ID) == input },
+		func(note *notes.Note) bool { return title(note) == input },
+		func(note *notes.Note) bool { return strings.EqualFold(title(note), input) },
 	} {
 		var found []*notes.Note
 		for _, note := range list {

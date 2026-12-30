@@ -83,7 +83,7 @@ func TestPipedText(t *testing.T) {
 		{in: " \n\n", err: en.CliNoText()},
 		{in: "PNG\xff\xfe", err: en.CliNotText()},
 		{in: "a\x00b", err: en.CliNotText()},
-		{in: strings.Repeat("a", MaxText+1), err: en.CliSaveFailed()},
+		{in: strings.Repeat("a", MaxText+1), err: en.CliTooLong()},
 	} {
 		got = nil
 		var out, errs bytes.Buffer
@@ -113,6 +113,7 @@ func TestInvokedAs(t *testing.T) {
 	dev := filepath.Join(dir, "dev", "gocast")
 	other := filepath.Join(dir, "other")
 	installed := filepath.Join(dir, "gocast")
+	chain := filepath.Join(dir, "gc")
 	for _, p := range []string{exe, in, dev} {
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
@@ -123,12 +124,12 @@ func TestInvokedAs(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for link, to := range map[string]string{in: "../../MacOS/Gocast", installed: in, other: exe} {
+	for link, to := range map[string]string{in: "../../MacOS/Gocast", installed: in, other: exe, chain: "gocast"} {
 		if err := os.Symlink(to, link); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for p, want := range map[string]string{in: exe, installed: exe, exe: "", dev: "", other: ""} {
+	for p, want := range map[string]string{in: exe, installed: exe, chain: exe, exe: "", dev: "", other: ""} {
 		if got, ok := invokedAs(p); got != want || ok != (want != "") {
 			t.Errorf("%s: %q, %v, want %q", p, got, ok, want)
 		}
@@ -184,9 +185,19 @@ func shortDir(t *testing.T) string {
 	return dir
 }
 
+// begun is a Handler that begins at once.
+func begun(handle func(Request) Reply) Handler {
+	return func(req Request, begin func() bool) Reply {
+		if !begin() {
+			return Reply{}
+		}
+		return handle(req)
+	}
+}
+
 func serve(t *testing.T, path string, handle func(Request) Reply) *Server {
 	t.Helper()
-	s, err := Serve(path, "2.0.0", handle)
+	s, err := Serve(path, "2.0.0", begun(handle))
 	if err != nil {
 		t.Fatal(err)
 	}

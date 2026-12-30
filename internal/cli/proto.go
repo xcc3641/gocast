@@ -69,6 +69,7 @@ const (
 	CodeAmbiguous Code = "ambiguous" // several notes: Reply.Notes
 	CodeEmpty     Code = "empty"     // no text
 	CodeNotText   Code = "not_text"  // the text isn't text
+	CodeTooLong   Code = "too_long"  // over MaxText
 	CodeSave      Code = "save"      // the note could not be written
 	CodeAwake     Code = "awake"     // Keep Awake could not start
 	CodeTimeout   Code = "timeout"   // Gocast took too long
@@ -82,6 +83,9 @@ type Reply struct {
 	// Locale is the language Gocast shows, which the command speaks.
 	Locale string `json:"locale,omitempty"`
 	Error  Code   `json:"error,omitempty"`
+	// Begun alone is no answer yet: Gocast begins to do what the request
+	// asks. A connection that ends without it did nothing.
+	Begun bool `json:"begun,omitempty"`
 	// Note is the note added, appended to, shown or opened; Notes those
 	// listed, found, or of one title.
 	Note  *Note  `json:"note,omitempty"`
@@ -97,6 +101,7 @@ type Note struct {
 	Pinned   bool      `json:"pinned"`
 	Snippet  string    `json:"snippet,omitempty"` // note.search
 	Text     string    `json:"text,omitempty"`    // note.show
+	Raw      []byte    `json:"raw,omitempty"`     // of note.show too: the text, where it isn't UTF-8
 }
 
 // Awake is Keep Awake as it is after the request.
@@ -125,9 +130,14 @@ var errProtocol = errors.New("cli: another version's protocol")
 
 // readMessage reads a message into v; errProtocol for one of another
 // protocol, which v is not read from.
-func readMessage(r io.Reader, v any) error {
+func readMessage(r io.Reader, v any) error { return decodeMessage(messages(r), v) }
+
+// messages reads the messages of r, one after another.
+func messages(r io.Reader) *json.Decoder { return json.NewDecoder(io.LimitReader(r, maxMessage)) }
+
+func decodeMessage(d *json.Decoder, v any) error {
 	var raw json.RawMessage
-	if err := json.NewDecoder(io.LimitReader(r, maxMessage)).Decode(&raw); err != nil {
+	if err := d.Decode(&raw); err != nil {
 		return err
 	}
 	var env struct {

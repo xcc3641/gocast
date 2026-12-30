@@ -14208,6 +14208,40 @@ func (msgs Messages) CliSaveFailed() string {
 	return Catalog.Format(msgs.locale, "cliSaveFailed", nil)
 }
 
+// CliTooLong says "The input is too long, so nothing was saved. The limit is 10 MB."
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func CliTooLong() string {
+	return Catalog.Say("cliTooLong", nil)
+}
+
+// CliTooLong says "The input is too long, so nothing was saved. The limit is 10 MB."
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: " (copy.md 26.3).
+func (msgs Messages) CliTooLong() string {
+	return Catalog.Format(msgs.locale, "cliTooLong", nil)
+}
+
+// CliOutputFailed says "Couldn’t write all of the output."
+// in the language the app shows.
+//
+// The gocast command, an error, after "gocast: ", as writing the standard
+// output failed (copy.md 26.3).
+func CliOutputFailed() string {
+	return Catalog.Say("cliOutputFailed", nil)
+}
+
+// CliOutputFailed says "Couldn’t write all of the output."
+// in the language of msgs.
+//
+// The gocast command, an error, after "gocast: ", as writing the standard
+// output failed (copy.md 26.3).
+func (msgs Messages) CliOutputFailed() string {
+	return Catalog.Format(msgs.locale, "cliOutputFailed", nil)
+}
+
 // CliBadDuration says "Can’t read the duration “{input}”. Use 30m, 2h or 1h30m, up to 99h."
 // in the language the app shows.
 //

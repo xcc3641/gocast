@@ -174,7 +174,9 @@ func (i *Installer) Remove() (State, error) {
 func (i *Installer) after(err error, want Kind) (State, error) {
 	st := i.State()
 	switch {
-	case errors.Is(err, errCanceled), st.Kind == want, st.Kind == Other:
+	case errors.Is(err, errCanceled), st.Kind == want, st.Kind == Other,
+		// In the folder of a Homebrew that has the cask, it looks like its.
+		want == Installed && st.Kind == Homebrew:
 		return st, nil
 	case want == None && st.Kind == Homebrew: // Homebrew's is left
 		return st, nil

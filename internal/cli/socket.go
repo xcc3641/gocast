@@ -61,6 +61,11 @@ func Listen(path string) (*net.UnixListener, error) {
 	if err := os.Mkdir(dir, 0o700); err != nil && !errors.Is(err, os.ErrExist) {
 		return nil, err
 	}
+	if filepath.Dir(dir) != sharedTmp { // the data folder may be a link
+		if real, err := filepath.EvalSymlinks(dir); err == nil {
+			dir = real
+		}
+	}
 	if err := mine(dir, os.ModeDir); err != nil {
 		return nil, err
 	}

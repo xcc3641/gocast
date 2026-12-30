@@ -17,11 +17,16 @@ const (
 	relaunchWait = 10 * time.Second
 )
 
+// Handler carries out a request and answers it. It calls begin first, just
+// before it does anything of it, and does nothing when that is false: the
+// command is gone, and its user may run it again.
+type Handler func(req Request, begin func() bool) Reply
+
 // Server answers the commands in Gocast.
 type Server struct {
 	path    string
 	version string
-	handle  func(Request) Reply
+	handle  Handler
 
 	mu     sync.Mutex
 	l      net.Listener
@@ -31,7 +36,7 @@ type Server struct {
 // Serve listens at path (SocketPath) for the commands, and has handle
 // answer each, on a goroutine of its own. Version is Gocast's, for its
 // replies.
-func Serve(path, version string, handle func(Request) Reply) (*Server, error) {
+func Serve(path, version string, handle Handler) (*Server, error) {
 	l, err := Listen(path)
 	if err != nil {
 		return nil, err
@@ -104,7 +109,10 @@ func (s *Server) serve(c net.Conn) {
 	case err != nil: // gone, or no command
 		return
 	default:
-		rep = s.handle(req)
+		rep = s.handle(req, func() bool {
+			_ = c.SetWriteDeadline(time.Now().Add(time.Second))
+			return writeMessage(c, Reply{Protocol: Protocol, Begun: true}) == nil
+		})
 	}
 	rep.Protocol, rep.Version = Protocol, s.version
 	_ = c.SetWriteDeadline(time.Now().Add(messageWait))

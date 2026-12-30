@@ -1,4 +1,6 @@
-# Gocast 界面文案 v1.57（搜索面板 · 悬浮终端 · 笔记 · 设置）
+# Gocast 界面文案 v1.58（搜索面板 · 悬浮终端 · 笔记 · 设置）
+
+v1.58 改动：26.3 加「太长」「没能输出全部内容」，删掉「还在从 iCloud 下载」；27.4 README 的安装说法改成怎么装的都通（Pluso 2990）。
 
 v1.57 改动：25.2 少了笔记那句的中文改成一篇、几篇都通，英文补一篇时的写法；25.6 补又置顶又是另一份的读法（Pluso 2986）。
 
@@ -1925,12 +1927,13 @@ The command line can’t delete or overwrite notes.
 | `note list` 后面多写了词 | “note list”后面不能再写别的。想记下这句话，请用 gocast note new "<文字>"。 | “note list” takes nothing after it. To save this as a note, run gocast note new "<text>". |
 | 新建或追加时没写内容 | 没有要记的内容。例如：gocast note "买牛奶" | Nothing to write. For example: gocast note "Buy milk" |
 | 接过来的不是文字 | 接过来的内容不是文字，没有记下。 | The input isn’t text, so nothing was saved. |
+| 一次记太多（超过 10 MB） | 内容太长，没有记下。最多 10 MB。 | The input is too long, so nothing was saved. The limit is 10 MB. |
 | 没写是哪篇 | 请写上笔记的编号或标题。用 gocast note list 看有哪些。 | Add a note’s ID or title. Run gocast note list to see them. |
 | 没写要搜什么 | 请写上要搜的词。例如：gocast note search 发票 | Add something to search for. For example: gocast note search invoice |
 | 找不到这篇 | 找不到笔记“{写的}”。用 gocast note list 看有哪些。 | No note matches “{input}”. Run gocast note list to see your notes. |
 | 有几篇同名（下面逐行列出，格式同列表） | 有 {n} 篇笔记叫“{标题}”，请改用编号： | {n} notes are called “{title}”. Use an ID instead: |
 | 笔记没存上 | 没能保存这篇笔记，请再试一次。 | Couldn’t save the note. Try again. |
-| 笔记还在从 iCloud 下载 | 这篇笔记还在从 iCloud 下载，请稍后再试。 | This note is still downloading from iCloud. Try again soon. |
+| 笔记读到了，但没能全部写出去（如磁盘满了） | 没能输出全部内容。 | Couldn’t write all of the output. |
 | 时长看不懂 | 看不懂时长“{写的}”。可以写 30m、2h 或 1h30m，最长 99h。 | Can’t read the duration “{input}”. Use 30m, 2h or 1h30m, up to 99h. |
 | 没能开始保持唤醒 | 没能开始保持唤醒，请再试一次。 | Couldn’t start keeping awake. Try again. |
 | Gocast 打不开 | 没能打开 Gocast。请先手动打开它，再试一次。 | Couldn’t open Gocast. Open it yourself, then try again. |
@@ -1940,7 +1943,7 @@ The command line can’t delete or overwrite notes.
 - 「没回应」不能只写“请再试一次”：追加其实可能已经写进去，再试就会多一行。
 - 加了 `--json` 时，出错也是这几句，写到错误输出。
 - 「没写内容」对空白、只有换行的输入也一样。
-- 「还在下载」只在本地那份确实没有时才用；本地有就直接用本地的。
+- 命令只读这台 Mac 上的笔记。还没从 iCloud 下载完的不在列表里，所以没有「还在下载」这句。
 
 ### 26.4 JSON（字段名固定英文，由 Pluso 定稿）
 
@@ -2064,7 +2067,7 @@ README 在「安装」后面加一节：
 > gocast awake 2h
 > ```
 >
-> 用 Homebrew 装的自带这个命令，其他方式装的在设置 › 通用里点一下「安装」。`gocast help` 列出所有命令。它不能删除或覆盖笔记，也读不到剪贴板历史。
+> 先到设置 › 通用里找到「终端命令 gocast」：右边有「安装」就点一下，写着「已安装」或「已随 Homebrew 安装」就可以直接用。`gocast help` 列出所有命令。它不能删除或覆盖笔记，也读不到剪贴板历史。
 
 > ## Command line
 >
@@ -2077,7 +2080,9 @@ README 在「安装」后面加一节：
 > gocast awake 2h
 > ```
 >
-> It comes with the Homebrew install. Otherwise, click Install in Settings › General. `gocast help` lists every command. It can’t delete or overwrite notes, and it can’t read your clipboard history.
+> First, find gocast Terminal Command in Settings › General. If there’s an Install button, click it. If it says Installed, you’re ready to go. `gocast help` lists every command. It can’t delete or overwrite notes, and it can’t read your clipboard history.
+
+README 不写「Homebrew 装的自带」：以前用 Homebrew 装的人靠 Gocast 自己更新，命令不会自动有，也得点「安装」。更新说明里同样要写。
 
 隐私页「存在你 Mac 上的东西」最后加一段：
 

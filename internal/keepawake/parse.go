@@ -279,11 +279,10 @@ func ParseDuration(s string) (time.Duration, error) {
 		}
 		return 0, bad
 	}
-	d := time.Duration(math.Round(total)) * time.Minute
-	if total < 1 || d > MaxDuration {
+	if total < 1 || math.Round(total) > MaxDuration.Minutes() {
 		return 0, bad
 	}
-	return d, nil
+	return time.Duration(math.Round(total)) * time.Minute, nil
 }
 
 // number reads a number at the start of s: figures ("90", "1.5") or

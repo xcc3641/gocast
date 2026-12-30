@@ -14,7 +14,7 @@ import (
 // floating terminal, and its terminal host for as long as that runs. It
 // really runs /usr/bin/open, on a program of its own with no window, so
 // only with GOCAST_REAL_OPEN=1.
-func TestReviewOpenEnvironment(t *testing.T) {
+func TestOpenEnvironment(t *testing.T) {
 	if os.Getenv("GOCAST_REAL_OPEN") != "1" {
 		t.Skip("GOCAST_REAL_OPEN=1 to run")
 	}

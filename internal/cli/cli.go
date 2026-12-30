@@ -31,7 +31,9 @@ const Name = "gocast"
 
 // Invoked reports whether the executable was run as the gocast command,
 // and the executable itself, its links resolved: run through a link named
-// gocast. Not the name alone: go build names a development build gocast.
+// gocast, in any letter case, as the disk tells none apart, or one that
+// leads to such a link. Not the name alone: go build names a development
+// build gocast.
 func Invoked() (exe string, ok bool) {
 	p, err := os.Executable() // as it was run: macOS follows no link
 	if err != nil {
@@ -41,11 +43,18 @@ func Invoked() (exe string, ok bool) {
 }
 
 func invokedAs(p string) (exe string, ok bool) {
-	if filepath.Base(p) != Name {
-		return "", false
-	}
-	if fi, err := os.Lstat(p); err != nil || fi.Mode()&os.ModeSymlink == 0 {
-		return "", false
+	for link := p; ; {
+		to, err := os.Readlink(link)
+		if err != nil {
+			return "", false // no link, nor any before it was named so
+		}
+		if strings.EqualFold(filepath.Base(link), Name) {
+			break
+		}
+		if !filepath.IsAbs(to) {
+			to = filepath.Join(filepath.Dir(link), to)
+		}
+		link = to
 	}
 	exe, err := filepath.EvalSymlinks(p)
 	return exe, err == nil
@@ -67,6 +76,8 @@ type Command struct {
 // Run runs the command, and returns its exit code: 0, 1 when what it asks
 // for failed, 2 when its arguments make no sense.
 func (c *Command) Run() int {
+	out := &output{w: c.Stdout}
+	c.Stdout = out
 	m := locales.In(c.Locale)
 	cmd, f := parse(c.Args)
 	switch {
@@ -87,6 +98,9 @@ func (c *Command) Run() int {
 			f = c.print(m, cmd, rep)
 		}
 	}
+	if f == nil && out.err != nil { // the disk is full, say
+		f = failed(locales.Messages.CliOutputFailed)
+	}
 	if f == nil {
 		return 0
 	}
@@ -97,6 +111,21 @@ func (c *Command) Run() int {
 		}
 	}
 	return f.status
+}
+
+// output is the standard output, and the first thing that went wrong
+// writing there.
+type output struct {
+	w   io.Writer
+	err error
+}
+
+func (o *output) Write(b []byte) (int, error) {
+	n, err := o.w.Write(b)
+	if o.err == nil {
+		o.err = err
+	}
+	return n, err
 }
 
 // readText checks the text to write, reading it from the standard input
@@ -123,8 +152,8 @@ func (c *Command) readText(cmd *command) *failure {
 		return usage(locales.Messages.CliNoText)
 	case CodeNotText:
 		return failed(locales.Messages.CliNotText)
-	case CodeSave:
-		return failed(locales.Messages.CliSaveFailed)
+	case CodeTooLong:
+		return failed(locales.Messages.CliTooLong)
 	}
 	return nil
 }
@@ -134,7 +163,7 @@ func (c *Command) readText(cmd *command) *failure {
 func CheckText(text string) Code {
 	switch {
 	case len(text) > MaxText:
-		return CodeSave
+		return CodeTooLong
 	case !utf8.ValidString(text) || strings.IndexByte(text, 0) >= 0:
 		return CodeNotText
 	case strings.TrimSpace(text) == "":
@@ -178,6 +207,8 @@ func (c *Command) ask(cmd command) (Reply, *failure) {
 		return rep, failed(locales.Messages.CliNoText)
 	case CodeNotText:
 		return rep, failed(locales.Messages.CliNotText)
+	case CodeTooLong:
+		return rep, failed(locales.Messages.CliTooLong)
 	case CodeSave:
 		return rep, failed(locales.Messages.CliSaveFailed)
 	case CodeAwake:
@@ -201,6 +232,10 @@ func (c *Command) print(m locales.Messages, cmd command, rep Reply) *failure {
 	case OpShow:
 		if cmd.json {
 			return c.printJSON(noteWithText{jsonOf(*note), note.Text})
+		}
+		if note.Raw != nil {
+			_, _ = c.Stdout.Write(note.Raw)
+			break
 		}
 		_, _ = io.WriteString(c.Stdout, note.Text) // as it is, nothing added
 	case OpList, OpSearch:
@@ -244,22 +279,27 @@ func noteLine(m locales.Messages, n Note) string {
 	if n.Pinned {
 		line = m.CliNoteLinePinned
 	}
-	return line(n.ID, n.Modified.Local().Format(noteTime), title(m, n))
+	return line(clean(n.ID), n.Modified.Local().Format(noteTime), title(m, n))
 }
 
 // title is the title of a note as a line says it: Untitled for none, and
 // no control characters, which a terminal would act on.
 func title(m locales.Messages, n Note) string {
-	t := strings.TrimSpace(strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) {
-			return ' '
-		}
-		return r
-	}, n.Title))
+	t := strings.TrimSpace(clean(n.Title))
 	if t == "" {
 		return m.NotesUntitled()
 	}
 	return t
+}
+
+// clean is s with spaces for its control characters.
+func clean(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, s)
 }
 
 // The JSON the command prints (copy.md 26.4): its keys are fixed, for

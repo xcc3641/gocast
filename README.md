@@ -75,7 +75,7 @@ gocast note search invoice --json
 gocast awake 2h
 ```
 
-It comes with the Homebrew install. Otherwise, click Install in Gocast’s settings. `gocast help` lists every command. It can’t delete or overwrite notes, and it can’t read your clipboard history.
+First, find gocast Terminal Command in Settings › General. If there’s an Install button, click it. If it says Installed, you’re ready to go. `gocast help` lists every command. It can’t delete or overwrite notes, and it can’t read your clipboard history.
 
 ## Your data
 

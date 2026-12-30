@@ -155,7 +155,7 @@ func TestAskCantOpen(t *testing.T) {
 // writes, or a line would be appended twice; one that only reads is.
 func TestAskUnanswered(t *testing.T) {
 	// The first times requests go unanswered, as Gocast quits.
-	quitting := func(t *testing.T, path string, times int32) *atomic.Int32 {
+	quitting := func(t *testing.T, path string, begins bool, times int32) *atomic.Int32 {
 		l, err := Listen(path)
 		if err != nil {
 			t.Fatal(err)
@@ -169,7 +169,13 @@ func TestAskUnanswered(t *testing.T) {
 					return
 				}
 				var req Request
-				if readMessage(c, &req) == nil && got.Add(1) > times {
+				if readMessage(c, &req) != nil {
+					continue
+				}
+				if begins {
+					_ = writeMessage(c, Reply{Protocol: Protocol, Begun: true})
+				}
+				if got.Add(1) > times {
 					_ = writeMessage(c, Reply{Protocol: Protocol})
 				}
 				c.Close()
@@ -178,14 +184,20 @@ func TestAskUnanswered(t *testing.T) {
 		return &got
 	}
 	_, g := newMac(t)
-	got := quitting(t, g.Path, 2)
+	got := quitting(t, g.Path, true, 2)
 	if _, err := g.Ask(Request{Op: OpAppend, Note: "1", Text: "a"}); !errors.Is(err, errNoAnswer) || got.Load() != 1 {
 		t.Errorf("append: %v, sent %d times", err, got.Load())
 	}
 	_, g = newMac(t)
-	got = quitting(t, g.Path, 2)
+	got = quitting(t, g.Path, true, 2)
 	if _, err := g.Ask(Request{Op: OpList}); err != nil || got.Load() != 3 {
 		t.Errorf("list: %v, sent %d times", err, got.Load())
+	}
+
+	_, g = newMac(t)
+	got = quitting(t, g.Path, false, 2)
+	if _, err := g.Ask(Request{Op: OpAppend, Note: "1", Text: "a"}); err != nil || got.Load() != 3 {
+		t.Errorf("append, not begun: %v, sent %d times", err, got.Load())
 	}
 
 	_, g = newMac(t)
