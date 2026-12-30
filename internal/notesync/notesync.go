@@ -122,6 +122,9 @@ type Local interface {
 	// Trash moves the note id to the Trash, if its file is still was and
 	// the window has nothing of it unsaved, else ErrChanged.
 	Trash(id string, was []byte) error
+	// Writing reports whether the note id is being written in the window
+	// just now: its text stays in the note, whichever is the newer.
+	Writing(id string) bool
 	// Kept says that other is the other copy of the note id, both here:
 	// changed in two places.
 	Kept(id, other string)
