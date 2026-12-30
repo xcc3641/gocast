@@ -11,6 +11,9 @@ jobs:
       matrix:
         what: [XC, GH, FJAD, BEI, Z] # the first ones start first
         os: [macos-15, macos-26]
+        exclude: # passed already, run 52757869555
+          - {what: GH, os: macos-15}
+          - {what: Z, os: macos-15}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     env:
