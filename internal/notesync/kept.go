@@ -318,10 +318,6 @@ func (p *pass) trashLost() {
 		if p.local[k.Of] != nil || p.cloud[k.Of] != nil || p.taken[k.Of] {
 			continue
 		}
-		if d, ok := st.Mine.deleted(k.Of); ok && d.At.Sub(k.At) >= lately {
-			k.found() // deleted here, by someone who had seen it without
-			continue
-		}
 		of[k.Of] = append(of[k.Of], k)
 	}
 	if len(of) == 0 {

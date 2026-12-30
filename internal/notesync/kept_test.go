@@ -118,7 +118,7 @@ func TestTypedThenReplacedThenDeleted(t *testing.T) {
 			w.now = w.now.Add(time.Hour)
 			b.remove(keptNote)
 			b.s.Deleted(keptNote)
-		}, 0},
+		}, 1},
 		{"deleted here, a moment later", theirs, func(w *simWorld, b *odd) {
 			w.turns(1)
 			b.remove(keptNote)

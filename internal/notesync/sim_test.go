@@ -690,8 +690,7 @@ func (t tally) String() string {
 }
 
 // checkFound checks that each text is in a note, in the Trash of a Mac, or
-// kept on the Mac it was typed on, and then its note is still there, or was
-// deleted on that Mac. unread are those from the iPhone no Mac has read.
+// kept on the Mac it was typed on, and then its note is still there. unread are those from the iPhone no Mac has read.
 func (w *simWorld) checkFound(unread map[string]bool) {
 	w.t.Helper()
 	noted, trashed := map[string]bool{}, map[string]bool{}
@@ -734,15 +733,14 @@ func (w *simWorld) checkFound(unread map[string]bool) {
 }
 
 // hasKept reports whether the Mac keeps a text with tok; here, one of a note
-// that is there, or was deleted on it a while after.
+// that is there.
 func (m *simMac) hasKept(tok string, here bool) bool {
 	return slices.ContainsFunc(m.s.st.Kept, func(k keptText) bool {
 		data, err := os.ReadFile(m.s.keptPath(k.Sum))
 		if err != nil || !strings.Contains(string(data), tok) {
 			return false
 		}
-		d, ok := m.s.st.Mine.deleted(k.Of)
-		return !here || ok && d.At.Sub(k.At) >= lately || slices.ContainsFunc(m.ids(), func(id string) bool { return key(id) == k.Of })
+		return !here || slices.ContainsFunc(m.ids(), func(id string) bool { return key(id) == k.Of })
 	})
 }
 
