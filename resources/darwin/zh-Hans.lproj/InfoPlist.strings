@@ -1,4 +1,2 @@
 /* Why Gocast controls Finder and System Events (copy.md 5). */
 "NSAppleEventsUsageDescription" = "Gocast 用它来执行你选的系统操作，比如清倒废纸篓、推出磁盘、切换深浅色外观。";
-/* Why Gocast reads iCloud Drive (copy.md 25.5). */
-"NSFileProviderDomainUsageDescription" = "同步笔记，或者悬浮终端里的命令要用 iCloud 云盘里的文件时，需要这个权限。";

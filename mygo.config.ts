@@ -19,10 +19,6 @@ export default {
       // (copy.md 5); in Chinese in resources/darwin/zh-Hans.lproj.
       NSAppleEventsUsageDescription:
         "Gocast uses it to run the system actions you choose, like emptying the Trash, ejecting disks, or switching appearance.",
-      // Why it reads iCloud Drive: the notes' sync, and what runs in the
-      // floating terminal (copy.md 25.5).
-      NSFileProviderDomainUsageDescription:
-        "Gocast needs this to sync your notes, or when commands in the floating terminal use files in iCloud Drive.",
     },
     entitlements: "entitlements.plist",
   },
