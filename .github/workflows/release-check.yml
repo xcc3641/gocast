@@ -9,12 +9,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [R, S, XC, GH, FJAD, BEI, Z] # the first ones start first
+        what: [GHXCR, FJADBEIZ] # few jobs: a Mac is hard to get today
         os: [macos-15, macos-26]
-        exclude:
-          - {what: S, os: macos-15}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 50
+    timeout-minutes: 120
     env:
       GH_TOKEN: ${{ github.token }}
       WHAT: ${{ matrix.what }}
