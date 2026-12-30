@@ -1793,6 +1793,10 @@ func (p *termPanel) start(s *session) {
 // started it; in Gocast without inHost.
 func (p *termPanel) run(s *session, req termhost.CreateRequest, id string, inHost bool) {
 	s.gen++
+	if id == "" && (s.host == nil || s.host == p.g.host) {
+		// Not in Rex or herdr, whose shells have the PATH they give them.
+		req.Env = withCommand(req.Env)
+	}
 	var term *terminal.Terminal
 	var conn *hostConn
 	theme, dark := p.look.termThemes(p.themed)
