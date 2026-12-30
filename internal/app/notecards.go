@@ -703,7 +703,7 @@ func (n *notesWindow) browseLabel(r browseRow) string {
 	when, other := n.noteWhen(r.m.Note), n.store.Copy(r.m.Note.ID)
 	switch {
 	case r.pinned && other:
-		return locales.NotesRowLabelPinned(title, locales.SyncOtherCopy(when))
+		return locales.SyncRowLabelPinnedCopy(title, when)
 	case r.pinned:
 		return locales.NotesRowLabelPinned(title, when)
 	case other:

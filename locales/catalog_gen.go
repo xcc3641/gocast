@@ -12270,6 +12270,24 @@ func (msgs Messages) SyncRowLabelCopy(title string, modified string) string {
 	return Catalog.Format(msgs.locale, "syncRowLabelCopy", map[string]any{"title": title, "modified": modified})
 }
 
+// SyncRowLabelPinnedCopy says "{title}, Pinned, other copy, {modified}"
+// in the language the app shows.
+//
+// Browse Notes: a pinned row of syncOtherCopy as assistive technology reads
+// it (copy.md 25.6).
+func SyncRowLabelPinnedCopy(title string, modified string) string {
+	return Catalog.Say("syncRowLabelPinnedCopy", map[string]any{"title": title, "modified": modified})
+}
+
+// SyncRowLabelPinnedCopy says "{title}, Pinned, other copy, {modified}"
+// in the language of msgs.
+//
+// Browse Notes: a pinned row of syncOtherCopy as assistive technology reads
+// it (copy.md 25.6).
+func (msgs Messages) SyncRowLabelPinnedCopy(title string, modified string) string {
+	return Catalog.Format(msgs.locale, "syncRowLabelPinnedCopy", map[string]any{"title": title, "modified": modified})
+}
+
 // SyncOtherSpoken says "{title}, other copy"
 // in the language the app shows.
 //

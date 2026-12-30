@@ -8,6 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"gocast/internal/notes"
 	"gocast/locales"
 )
 
@@ -176,5 +177,38 @@ func TestNotesBrowseOtherCopy(t *testing.T) {
 	nt.fire()
 	if marked() {
 		t.Error("marked still, edited")
+	}
+}
+
+func TestNotesBrowseLabels(t *testing.T) {
+	// The other copy, pinned too, is read out without the mark's dot
+	// (copy.md 25.6).
+	nt := notesTester(t, "Plan\nhere\n", "Plan\nthere\n")
+	if err := nt.store.SetCopy(noteID(1), noteID(0)); err != nil {
+		t.Fatal(err)
+	}
+	r := browseRow{m: notes.Match{Note: nt.store.Note(noteID(1))}, pinned: true}
+	if got, want := nt.browseLabel(r), locales.SyncRowLabelPinnedCopy("Plan", nt.noteWhen(r.m.Note)); got != want || strings.Contains(got, "·") {
+		t.Errorf("%q, want %q", got, want)
+	}
+}
+
+func TestNotesDeletedElsewhereWraps(t *testing.T) {
+	// In the smallest window all of what is said is to be seen, on up to
+	// three lines, the title cut (design.md 11.14).
+	for _, locale := range []string{"en", "zh-Hans"} {
+		nt := notesTesterIn(t, locale, "one\n")
+		nt.tt.Resize(notesMinWidth, notesMinHeight)
+		nt.frame()
+		nt.deletedElsewhere(strings.Repeat("Quarterly planning ", 5))
+		_, end, _ := strings.Cut(locales.SyncDeletedElsewhere("|"), "|")
+		room := float32(notesMinWidth - 2*noteNoticeIn - 2 - 2*noticeCapsulePadL - 14 - pillTextIconGap)
+		if text := nt.notice.text; !strings.HasSuffix(text, "…"+end) || textLines(text, 12, room) > keptLines {
+			t.Errorf("%q in %d lines", text, textLines(text, 12, room))
+		}
+		nt.capsuleShows(nt.notice.text)
+		if e, ok := nt.tt.AccessNamed(nt.notice.text); !ok || e.Bounds.H <= capsuleHeight && locale == "en" {
+			t.Errorf("%s: %v %+v", locale, ok, e.Bounds)
+		}
 	}
 }

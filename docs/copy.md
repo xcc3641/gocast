@@ -1,4 +1,6 @@
-# Gocast 界面文案 v1.56（搜索面板 · 悬浮终端 · 笔记 · 设置）
+# Gocast 界面文案 v1.57（搜索面板 · 悬浮终端 · 笔记 · 设置）
+
+v1.57 改动：25.2 少了笔记那句的中文改成一篇、几篇都通，英文补一篇时的写法；25.6 补又置顶又是另一份的读法（Pluso 2986）。
 
 v1.56 改动：25.4 加「正在看的笔记在另一台设备上删了」；25.1 设置页名「笔记」、25.3 小图标的提示；第 27 节写明在设置的哪一页（Colo 2983）。
 
@@ -1733,12 +1735,12 @@ herdr 没有 App 可开，Gocast 用到时自己在后台把它起起来，所�
 | 没给权限 | Gocast 不能访问 iCloud 云盘，所以没有同步。请在系统设置 › 隐私与安全性 › 文件与文件夹里允许。 | Gocast can’t access iCloud Drive, so notes aren’t syncing. Allow it in System Settings › Privacy & Security › Files & Folders. | 打开系统设置 / Open System Settings |
 | 没登录，或 iCloud 云盘关着 | 这台 Mac 没有打开 iCloud 云盘，同步已暂停。请先登录 Apple 账户，再打开 iCloud 云盘。 | iCloud Drive is off on this Mac, so syncing is paused. Sign in to your Apple Account, then turn on iCloud Drive. | 打开系统设置 / Open System Settings |
 | iCloud 空间满了 | iCloud 空间满了，新的改动传不上去。 | Your iCloud storage is full, so new changes can’t be uploaded. | 打开系统设置 / Open System Settings |
-| iCloud 里的笔记不见了，或一下少了很多 | iCloud 里少了 {n} 篇笔记，同步已暂停。它们在这台 Mac 上都还在。 | {n} notes are missing from iCloud, so syncing is paused. They’re still on this Mac. | 放回 iCloud / Put Back in iCloud；也移到废纸篓 / Move to Trash Too |
+| iCloud 里的笔记不见了，或一下少了很多 | iCloud 里少了 {n} 篇笔记，同步已暂停。这台 Mac 上还留着。 | {n} notes are missing from iCloud, so syncing is paused. They’re still on this Mac.<br>一篇：1 note is missing from iCloud, so syncing is paused. It’s still on this Mac. | 放回 iCloud / Put Back in iCloud；也移到废纸篓 / Move to Trash Too |
 | 其他原因 | 没能同步，稍后会再试。这台 Mac 上的笔记都还在。 | Couldn’t sync. Gocast will try again later. The notes on this Mac are safe. | 再试一次 / Try Again |
 
 - 「已同步」要等文件真的传上去才写。系统还在传就写「正在同步…」，不然用户合上盖子就走，另一台上却没有。
 - 两个按钮管的都是少了的那 {n} 篇，不动别的笔记，点完接着同步。「放回 iCloud」排前面；「也移到废纸篓」用普通按钮，不用红色，也不弹确认：在废纸篓里能找回。
-- 移完以后，状态行先写「已把 {n} 篇笔记移到废纸篓 / Moved {n} notes to the Trash」，几秒后换回平常的状态。
+- 移完以后，状态行先写「已把 {n} 篇笔记移到废纸篓 / Moved {n} notes to the Trash」（英文一篇：Moved 1 note to the Trash），几秒后换回平常的状态。
 - 在 Gocast 里删的笔记会记下来，另一台照着删，删再多也不出这一行（Ato 2977）。
 - 状态不写「上次同步于…」，也不写篇数和进度。
 
@@ -1780,6 +1782,8 @@ herdr 没有 App 可开，Gocast 用到时自己在后台把它起起来，所�
 |---|---|---|
 | 状态行变了 | 读出整句状态；「正在同步…」和「已同步」来回变时不读 | Same |
 | 浏览列表里的另一份 | {标题}，另一份，{修改时间} | {title}, other copy, {modified} |
+| 又置顶、又是另一份 | {标题}，已置顶，另一份，{修改时间} | {title}, Pinned, other copy, {modified} |
+| 点「打开另一份」换过去 | {标题}，另一份 | {title}, other copy |
 
 ### 25.7 跟着改的旧字
 

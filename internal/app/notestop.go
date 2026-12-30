@@ -33,9 +33,18 @@ type noteStop struct {
 	closed, said bool
 }
 
-// syncStands follows how the sync stands, as it is shown. While it is at
-// work it is not known yet if it goes on: neither the banner nor the icon
-// shows, but the same stop after it is not a new one.
+// stopNames are the reasons as settings.json keeps them.
+var stopNames = map[notesync.State]string{
+	notesync.NoPermission: "noPermission",
+	notesync.NoDrive:      "noDrive",
+	notesync.Full:         "full",
+	notesync.Missing:      "missing",
+}
+
+// syncStands follows how the sync stands, as it is shown. Until it is
+// synced, or off, it is not known if it goes on: neither the banner nor
+// the icon shows, but the same stop after it is not a new one, nor after
+// Gocast is opened again.
 func (n *notesWindow) syncStands(st notesync.State) {
 	if n == nil {
 		return
@@ -43,14 +52,18 @@ func (n *notesWindow) syncStands(st notesync.State) {
 	was := n.stop
 	switch {
 	case st.NeedsUser():
-		if !was.stopped && was.why != st {
-			n.stop = noteStop{}
+		if was.why != st {
+			n.stop = noteStop{closed: n.g.settings.SyncStopClosed == stopNames[st]}
+			if !n.stop.closed {
+				n.keepClosed("")
+			}
 		}
 		n.stop.stopped, n.stop.why = true, st
-	case busyState(st):
-		n.stop.stopped = false
-	default:
+	case st == notesync.Synced, st == notesync.Off && !n.g.settings.SyncNotes:
 		n.stop = noteStop{}
+		n.keepClosed("")
+	default:
+		n.stop.stopped = false
 	}
 	if n.stop != was {
 		n.redraw()
@@ -66,7 +79,16 @@ func (n *notesWindow) stopBanner() bool {
 // closeStop closes the banner, the icon in its place.
 func (n *notesWindow) closeStop() {
 	n.stop.closed = true
+	n.keepClosed(stopNames[n.stop.why])
 	n.redraw()
+}
+
+// keepClosed keeps why as the stop whose banner was closed.
+func (n *notesWindow) keepClosed(why string) {
+	if n.g.settings.SyncStopClosed != why {
+		n.g.settings.SyncStopClosed = why
+		n.g.saveSettings()
+	}
 }
 
 // seeWhy opens Settings › Notes, which says why.

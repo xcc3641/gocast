@@ -65,6 +65,19 @@ func TestNotesSyncStopped(t *testing.T) {
 	f.advance(5 * time.Second)
 	check("still stopped", false, true)
 
+	// Nor after Gocast is opened again, or offline in between.
+	nt.stop = noteStop{}
+	nt.redraw()
+	f.say(notesync.Offline, 0)
+	check("offline", false, false)
+	f.say(notesync.NoDrive, 0)
+	check("opened again", false, true)
+	if got := savedSettings(t, nt.g).SyncStopClosed; got != "noDrive" {
+		t.Errorf("kept %q", got)
+	}
+	f.say(notesync.Full, 0)
+	check("another reason", true, false)
+
 	f.say(notesync.Synced, 0)
 	check("synced", false, false)
 	f.say(notesync.NoDrive, 0)

@@ -127,8 +127,9 @@ func (n *notesWindow) browseKept() {
 }
 
 // deletedElsewhere says that the note titled title, which showed, was
-// deleted on another device, for a while as any notice: on one line, the
-// title cut for the rest to fit, where that is enough for it.
+// deleted on another device, for a while as any notice, on more lines if
+// it must, the title cut before the rest is: where the note went is to be
+// seen (design.md 11.14).
 func (n *notesWindow) deletedElsewhere(title string) {
 	if title == "" {
 		title = locales.NotesUntitled()
@@ -138,11 +139,7 @@ func (n *notesWindow) deletedElsewhere(title string) {
 		width = n.ctx.Size().Peek().Width
 	}
 	room := width - 2*noteNoticeIn - 2 - 2*noticeCapsulePadL - 14 - pillTextIconGap
-	text := keptText(locales.SyncDeletedElsewhere, title, room, 1)
-	if textLines(text, 12, room) > 1 {
-		text = locales.SyncDeletedElsewhere(cutText(title, 12, keptTitle)) // cut at its end either way
-	}
-	n.tell(notice{icon: "trash", text: text})
+	n.tell(notice{icon: "trash", text: keptText(locales.SyncDeletedElsewhere, title, room, keptLines), wraps: true})
 	n.say = locales.SyncDeletedElsewhere(title)
 }
 

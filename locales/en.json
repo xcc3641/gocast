@@ -3368,6 +3368,20 @@
       }
     }
   },
+  "syncRowLabelPinnedCopy": "{title}, Pinned, other copy, {modified}",
+  "@syncRowLabelPinnedCopy": {
+    "description": "Browse Notes: a pinned row of syncOtherCopy as assistive technology reads it (copy.md 25.6).",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Weekly meeting"
+      },
+      "modified": {
+        "type": "String",
+        "example": "Yesterday at 21:10"
+      }
+    }
+  },
   "syncOtherSpoken": "{title}, other copy",
   "@syncOtherSpoken": {
     "description": "Notes: read out as syncOpenOther shows the other copy (design.md 11.14).",
