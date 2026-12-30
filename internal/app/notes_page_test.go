@@ -91,3 +91,32 @@ func TestPortPageTakesPointer(t *testing.T) {
 		}
 	}
 }
+
+func TestNotesFocusWaitsForThePage(t *testing.T) {
+	// Opened as Gocast opens, as gocast note open does, the page still
+	// loading: the text takes the focus once it is ready. It never did.
+	nt := notesTester(t, "one")
+	nt.pageLoaded = false
+	nt.withPage(t)
+	nt.events = nil
+	nt.hide()
+	nt.open(notesShow)
+	nt.frame()
+	if nt.last(notesFocusEvent.Name()) != nil {
+		t.Fatal("focused before the page is there")
+	}
+	nt.pageReady()
+	nt.frame()
+	if s, ok := nt.last(notesShowEvent.Name()).(pageShow); !ok || !s.Focus {
+		t.Errorf("shown without the focus: %+v", s)
+	}
+	if nt.last(notesFocusEvent.Name()) == nil {
+		t.Error("the page did not get the focus")
+	}
+	nt.events = nil
+	nt.redraw()
+	nt.frame()
+	if nt.last(notesFocusEvent.Name()) != nil {
+		t.Error("focused again")
+	}
+}

@@ -5,6 +5,7 @@ package app
 // does the work.
 
 import (
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -94,6 +95,11 @@ func (p *prefsWindow) clickCLI() {
 		r.busy = false
 		*failed = res == cliFailed
 		p.checkCLI()
+		if p.win != nil && p.win.IsVisible() {
+			// macOS's password dialog leaves another app in front.
+			mygo.App.Focus()
+			p.win.Focus()
+		}
 	})
 }
 
