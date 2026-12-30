@@ -659,7 +659,7 @@ func (p *pass) note(id string) error {
 	case l != nil && c != nil && l.sum == c.sum:
 		p.same(id, r, c)
 		return nil
-	case c == nil && (r.Base == "" || mine):
+	case c == nil && (r.Base == "" || mine || r.Sent != ""):
 		if l.sum == r.Sent && p.recorded(id, r, l.sum) {
 			return p.trash(id, r, l, true) // it had come there, and was deleted
 		}
@@ -667,7 +667,7 @@ func (p *pass) note(id string) error {
 			p.busy = true
 			return nil
 		}
-		// New here, or gone there and changed here since: it stays.
+		// New here, changed here since it went, or being sent back: it stays.
 		return p.send(id, r, l, nil)
 	case c == nil && p.overruled(id, r):
 		return p.send(id, r, l, nil)
@@ -750,11 +750,11 @@ func (p *pass) write(id string, r *record, data []byte, mod time.Time, c *side) 
 	// Noted before it is done: Gocast quitting in between, the text there
 	// is known for its own.
 	fresh := r.Base == "" && r.Sent == "" && len(r.Seen) == 0
+	before := *r.clone()
 	if c == nil {
 		p.met(id, r)
 		r.Answered = r.Met
 	}
-	before := *r.clone()
 	p.s.st.Notes[id] = r
 	r.sending(notes.Sum(data))
 	if p.s.unsaved++; !fresh || p.s.unsaved >= 50 { // a new one is no other text's

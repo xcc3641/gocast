@@ -870,3 +870,38 @@ func TestNewNoteOfOldName(t *testing.T) {
 		t.Error(a.all())
 	}
 }
+
+// A note sent back, another Mac having deleted an older text of it, stays
+// when the write fails or Gocast quits in it.
+func TestSentBackThenCutShort(t *testing.T) {
+	for n := range 12 { // 0: the write fails
+		w := newWorld(t, 1, 2)
+		a, b := oddly(w.macs[0]), oddly(w.macs[1])
+		id := w.some(6)[0]
+		w.settleDown()
+		w.now = w.now.Add(time.Minute)
+		b.edit(id)
+		text := b.read(id)
+		b.settleAlone()
+		a.remove(id)
+		a.s.Deleted(id)
+		a.s.run()
+		w.phoneDeletes(id + ".md") // A's deletion wins
+		delete(a.files, id+".md")
+		a.carryAll()
+		b.carryAll()
+		b.download()
+		if n == 0 {
+			b.writeErr = func(string) error { return errors.New("another app is using the file") }
+			b.s.run()
+			b.writeErr = nil
+		} else {
+			b.crash(n)
+		}
+		w.turns(60)
+		if b.read(id) != text || string(w.files[id+".md"].data) != text {
+			w.dump()
+			t.Fatalf("cut short at %d: in the Trash %v", n, b.trash[text])
+		}
+	}
+}
