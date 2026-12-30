@@ -824,3 +824,49 @@ func TestKeptUnsaid(t *testing.T) {
 		}
 	}
 }
+
+// A note put back on another Mac, then deleted in the Files app, goes, though
+// the record of the first deletion is still there.
+func TestDeletedAgainInFiles(t *testing.T) {
+	w := newWorld(t, 1, 3)
+	a, b := w.macs[0], w.macs[1]
+	ids := w.some(6)
+	w.settleDown()
+	a.remove(ids[0])
+	a.s.Deleted(ids[0])
+	w.turns(60)
+	a.online = false // it never says that the note is back
+	b.write(ids[0], "<1>")
+	w.macs = w.macs[1:]
+	w.turns(60)
+	if w.macs[1].read(ids[0]) != "<1>" {
+		t.Fatal("not put back")
+	}
+	w.phoneDeletes(ids[0] + ".md")
+	w.turns(60)
+	if v := w.files[ids[0]+".md"]; !v.gone || w.macs[1].read(ids[0]) != "" {
+		w.dump()
+		t.Error("back again")
+	}
+}
+
+// A new note with the name of one deleted in the Files app a while ago does
+// not bring the old text back.
+func TestNewNoteOfOldName(t *testing.T) {
+	w := newWorld(t, 1, 1)
+	a := w.macs[0]
+	id := w.some(6)[0]
+	w.settleDown()
+	w.phoneDeletes(id + ".md")
+	w.turns(60)
+	if !a.trash["<1>"] {
+		t.Fatal("not in the Trash")
+	}
+	w.now = w.now.Add(time.Hour)
+	w.phone(id+".md", "a new note")
+	w.turns(60)
+	if a.read(id) != "a new note" || len(a.ids()) != 6 {
+		w.dump()
+		t.Error(a.all())
+	}
+}

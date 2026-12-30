@@ -533,35 +533,33 @@ func (p *pass) checkLocal() {
 	}
 }
 
+// says reports whether another Mac says it deleted the note id, in a way
+// that is asks, but for the deletions answered.
+func (p *pass) says(id string, answered []time.Time, is func(deletion) bool) bool {
+	return slices.ContainsFunc(p.others, func(d device) bool {
+		v, ok := d.Deleted[id]
+		return ok && is(v) && !slices.ContainsFunc(answered, v.At.Equal)
+	})
+}
+
 // recorded reports whether another Mac says it deleted the note id, with
 // the text sum or one made from it.
 func (p *pass) recorded(id string, r *record, sum string) bool {
-	return sum != "" && p.says(id, r.Met, func(d deletion) bool { return d.of(sum) })
+	return sum != "" && p.says(id, r.Met, func(d deletion) bool { return d.Back == "" && d.of(sum) })
 }
 
 // overruled reports whether another Mac deleted the note id without having
 // seen its text here, which then stays.
 func (p *pass) overruled(id string, r *record) bool {
-	return !p.recorded(id, r, r.Base) && p.says(id, r.Answered, func(deletion) bool { return true })
-}
-
-// says reports whether another Mac deleted the note id, as is asks, but for
-// the deletions answered.
-func (p *pass) says(id string, answered []time.Time, is func(deletion) bool) bool {
-	return slices.ContainsFunc(p.others, func(d device) bool {
-		v, ok := d.deleted(id)
-		return ok && !slices.ContainsFunc(answered, v.At.Equal) && is(v)
-	})
+	return !p.recorded(id, r, r.Base) &&
+		p.says(id, r.Answered, func(d deletion) bool { return d.Back == "" && !d.of(r.Base) })
 }
 
 // apart reports whether the note id in iCloud Drive may be no change of the
 // one here: it was deleted elsewhere, whoever had not seen the text here,
 // and came back with one not known here.
 func (p *pass) apart(id string, r *record) bool {
-	return slices.ContainsFunc(p.others, func(d device) bool {
-		v, ok := d.Deleted[id]
-		return ok && !v.of(r.Base) && v.Back != r.Base && !r.knew(v.Back) && !slices.ContainsFunc(r.Met, v.At.Equal)
-	})
+	return p.says(id, r.Met, func(d deletion) bool { return !d.of(r.Base) && d.Back != r.Base && !r.knew(d.Back) })
 }
 
 // met notes that the note id is there, whoever deleted it.
@@ -584,21 +582,27 @@ func (p *pass) doubts() {
 	for _, id := range slices.Sorted(maps.Keys(st.Doubts)) {
 		d, c := st.Doubts[id], p.cloud[id]
 		sum := notes.Sum(d.Text)
+		deleted := func(back, this bool) bool {
+			return p.says(id, d.Answered, func(v deletion) bool { return (back || v.Back == "") && v.of(sum) == this })
+		}
 		switch {
 		case p.local[id] != nil || p.taken[id] || p.now.Sub(d.At) >= doubtFor:
-		case p.deletedThis(id, d.Answered, sum):
+		case deleted(true, true):
 		case c != nil && c.sum == "":
 			if !c.item.Here {
 				p.fetch(c)
 			}
 			continue
 		case c != nil && c.sum != sum:
+			if !deleted(true, false) && p.now.Sub(d.At) >= lately {
+				continue // a new note of that name, for all that is known
+			}
 			if err := p.keep(id, d.Text, time.Unix(0, d.Mod)); err != nil {
 				p.fail(err)
 				continue
 			}
 		case c != nil:
-		case p.says(id, d.Answered, func(deletion) bool { return true }):
+		case deleted(false, false):
 			mod := time.Unix(0, d.Mod)
 			if err := p.put(d.ID, d.Text, mod, nil); err != nil {
 				p.fail(err)
@@ -611,15 +615,6 @@ func (p *pass) doubts() {
 		}
 		delete(st.Doubts, id)
 	}
-}
-
-// deletedThis reports whether another Mac says it deleted the note id with
-// the text sum, whatever has its name now.
-func (p *pass) deletedThis(id string, answered []time.Time, sum string) bool {
-	return slices.ContainsFunc(p.others, func(d device) bool {
-		v := d.Deleted[id]
-		return v.of(sum) && !slices.ContainsFunc(answered, v.At.Equal)
-	})
 }
 
 // put writes the note id here, over was.
