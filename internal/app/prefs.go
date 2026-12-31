@@ -560,6 +560,9 @@ func (g *group) rowBelow(k tokens, label string, desc func() rowNote, under, con
 // rowBelowGap is the gap over the paragraph across a row (rowBelow).
 const rowBelowGap = 6
 
+// rowParaGap is the gap between the paragraphs of a description.
+const rowParaGap = 6
+
 // rowLine is what a row shows side by side: its label, with its
 // description and under under it, and its control.
 func rowLine(k tokens, label string, desc func() rowNote, under, control func()) {
@@ -577,7 +580,12 @@ func rowLine(k tokens, label string, desc func() rowNote, under, control func())
 					ui.Text(n.text).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.warning), style.Shrink(1))
 				})
 			default:
-				ui.Text(n.text).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.textSecondary))
+				// Of two paragraphs, the second one stands apart.
+				ui.Column().Style(style.Gap(rowParaGap)).Children(func() {
+					for para := range strings.SplitSeq(n.text, "\n") {
+						ui.Text(para).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.textSecondary))
+					}
+				})
 			}
 		})
 		if under != nil {
