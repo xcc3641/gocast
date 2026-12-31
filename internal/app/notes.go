@@ -35,9 +35,9 @@ const (
 	// (notes brief: about 300 ms).
 	notesSaveDelay = 300 * time.Millisecond
 	// pageWait is how long the window waits for its page before it shows
-	// without: macOS may not give the page the keys, though it has the focus,
-	// if the window showed before it.
-	pageWait = 3 * time.Second
+	// without: what is typed into a window with no page goes nowhere. Long,
+	// for a page that never comes: a slow Mac takes over 3 s as Gocast opens.
+	pageWait = 10 * time.Second
 	// notesAgainDelay is how long after the page kept its own text the
 	// folder is read again.
 	notesAgainDelay = time.Second
