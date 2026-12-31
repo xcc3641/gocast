@@ -343,12 +343,19 @@ def T():
         med[name] = sorted(cold)[6], sorted(warm)[6]; say("T %s: closed, median %.2f s %s; open already, median %.2f s %s; typing lost %d of 12" % (name, med[name][0], cold, med[name][1], warm, lost))
         if "now" in name: check("T %s: what is typed goes in" % name, not lost, lost)
     check("T open already: no slower", med["now"][1] < med["before"][1] + .1, med); crashes("T")
+def cdhash(): return (re.findall(r"^CDHash=(\w+)", run("codesign", "-dvvv", APP).stderr, re.M) or ["none"])[0] if os.path.exists(APP) else "none"
+FINAL = [""]
+def final(p):
+    """A point before may have left another build: X and C ran on H's old test 0.4.3 for a day, and said this one was at fault."""
+    if not FINAL[0]: install(DMG); FINAL[0] = cdhash()
+    if cdhash() != FINAL[0]: say("   another build is here (%s): this one again" % ver()); install(DMG)
+    check("%s runs on the build to publish" % p, cdhash() == FINAL[0] and ver() == "0.4.2", (ver(), cdhash(), FINAL[0]))
 if __name__ == "__main__":
     say("macOS", mac, sys.argv[1])
     for p in sys.argv[1]:
         say("=== " + p)
         try:
-            if p not in "AGHZRSTY" and not os.path.exists(APP): install(DMG)
+            if p not in "GHRSTY": final(p)
             globals()[p]()
         except Exception: shot("error-" + p); check(p + " ran to the end", False, traceback.format_exc())
     say("FAILED: %s" % fails if fails else "ALL OK"); sys.exit(bool(fails))
