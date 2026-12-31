@@ -65,23 +65,25 @@ func TestSeventhOlderFileNeverSeenHere(t *testing.T) {
 }
 
 // Rule 1: a file the sync never saw, dated now, put there while Gocast runs
-// (cp, git checkout, an editor with an old buffer). Not solved: the sync does
-// not know which texts the window wrote. GOCAST_SYNC_OPEN=1 shows it.
+// (cp, git checkout, an editor with an old buffer), over a text from
+// elsewhere, which may have been seen by no one here. Over one typed here it
+// is as without the sync: whoever put it there did it.
 func TestSeventhUnknownFileDatedNow(t *testing.T) {
-	if os.Getenv("GOCAST_SYNC_OPEN") == "" {
-		t.Skip("open: a file from outside Gocast dated now can't be told from a text written")
-	}
-	for _, from := range []string{"here", "the iPhone"} {
-		t.Run(from, func(t *testing.T) {
+	for _, how := range []string{"put there", "started again first", "gone and back"} {
+		t.Run(how, func(t *testing.T) {
 			w, b := shopping(t)
 			text := "Shopping\ncall Anna"
-			if from == "here" {
-				w.typed(b, text)
-			} else {
-				w.elsewhere(b, text)
-				w.turns(30)
-			}
+			w.elsewhere(b, text)
+			w.turns(30)
 			w.now = w.now.Add(time.Hour)
+			switch how {
+			case "started again first":
+				b.begin()
+				w.turns(10)
+			case "gone and back":
+				b.broughtBack(keptNote, "Shop\nand more", w.now)
+				w.turns(1)
+			}
 			b.broughtBack(keptNote, "Shop", w.now)
 			w.turns(60)
 			if !w.texts()[text] {
