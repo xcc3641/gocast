@@ -243,13 +243,14 @@ func TestSixthTypedAgainAndBroughtBack(t *testing.T) {
 				switch c := r.Intn(14); {
 				case c < 5:
 					what = "typed"
+					again := slices.Clone(out) // not one taken out just now: no pass sees that
 					all = take(all, 3, true)
 					for range r.Intn(3) {
 						l := line("here")
-						if len(out) > 0 && r.Intn(2) == 0 {
-							l = out[r.Intn(len(out))]
+						if len(again) > 0 && r.Intn(2) == 0 {
+							l = again[r.Intn(len(again))]
 						}
-						if !slices.Contains(all, l) {
+						if !slices.Contains(all, l) && !slices.Contains(strings.Split(text, "\n"), l) {
 							all = append(all, l)
 							typed[l] = true
 						}
@@ -315,8 +316,11 @@ func TestSixthTypedAgainAndBroughtBack(t *testing.T) {
 			}
 			b.trashErr = nil
 			w.settleDown()
-			if b.read(keptNote) != "" {
-				w.deletedElsewhere(b)
+			w.now = w.now.Add(time.Minute)
+			w.phoneDeletes(keptNote + ".md")
+			w.turns(60)
+			if b.read(keptNote) != "" { // what this Mac said before its state was lost keeps it
+				w.deletes(b)
 			}
 			w.turns(80)
 			for l := range typed {
