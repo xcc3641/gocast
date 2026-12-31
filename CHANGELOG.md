@@ -8,7 +8,7 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
-## [0.4.2] - 2026-12-30
+## [0.4.2] - 2026-12-31
 
 - 新增终端命令 gocast：在任何终端里记笔记、找笔记、开关保持唤醒，例如 `gocast note "买牛奶"`、`gocast awake 2h`，脚本和 AI 助手也能用。`gocast help` 列出所有命令。它不能删除或覆盖笔记，也读不到剪贴板历史。
 - 想用这个命令，先到设置 › 通用，在「终端命令 gocast」右边点「安装」，系统可能会要你输入密码。以前用 Homebrew 装的 Gocast 也要点一次。

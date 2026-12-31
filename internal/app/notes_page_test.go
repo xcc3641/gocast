@@ -102,11 +102,14 @@ func TestNotesFocusWaitsForThePage(t *testing.T) {
 	nt.hide()
 	nt.open(notesShow)
 	nt.frame()
-	if nt.last(notesFocusEvent.Name()) != nil {
-		t.Fatal("focused before the page is there")
+	if nt.shown || nt.last(notesFocusEvent.Name()) != nil {
+		t.Fatal("shown or focused before the page is there")
 	}
 	nt.pageReady()
 	nt.frame()
+	if !nt.shown {
+		t.Fatal("not shown with the page there")
+	}
 	if s, ok := nt.last(notesShowEvent.Name()).(pageShow); !ok || !s.Focus {
 		t.Errorf("shown without the focus: %+v", s)
 	}
@@ -118,5 +121,39 @@ func TestNotesFocusWaitsForThePage(t *testing.T) {
 	nt.frame()
 	if nt.last(notesFocusEvent.Name()) != nil {
 		t.Error("focused again")
+	}
+}
+
+// A page that takes too long, or never comes, keeps the window from showing
+// for a moment only, and once; hidden meanwhile, it does not show.
+func TestNotesShowWithoutThePage(t *testing.T) {
+	nt := notesTester(t, "one")
+	nt.pageLoaded = false
+	nt.withPage(t)
+	nt.hide()
+	nt.open(notesShow)
+	nt.open(notesShow)
+	wait := *nt.timers[len(nt.timers)-1]
+	nt.hide()
+	if *nt.timers[len(nt.timers)-1] != nil {
+		t.Error("hidden, it still waits to show")
+	}
+	nt.open(notesShow)
+	if nt.shown {
+		t.Fatal("shown at once")
+	}
+	wait()
+	if !nt.shown {
+		t.Fatal("not shown though it waited")
+	}
+	nt.hide()
+	nt.open(notesShow)
+	if !nt.shown {
+		t.Error("it waits again")
+	}
+	nt.pageReady()
+	nt.frame()
+	if nt.last(notesFocusEvent.Name()) == nil {
+		t.Error("the page did not get the focus as it came")
 	}
 }

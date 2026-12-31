@@ -347,6 +347,8 @@ func (n *notesWindow) pageReady() {
 	n.styled = pageStyle{}
 	n.restyle()
 	n.showOnPage()
+	n.waited = false
+	n.showWaiting()
 	n.redraw()
 }
 
