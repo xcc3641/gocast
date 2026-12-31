@@ -1,8 +1,12 @@
 package notesync
 
 import (
+	"cmp"
+	"errors"
 	"fmt"
+	"math/rand"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -19,8 +23,8 @@ func (b *odd) broughtBack(id, text string, at time.Time) {
 	do(b.w.t.(*testing.T), err)
 }
 
-// Rule 1: as TestOlderTextsFromBackup, the note written on for some twenty
-// minutes since: that many texts later the sync does not know the older one,
+// Rule 1: as TestOlderTextsFromBackup, the note written on since, a pause
+// now and then: 200 texts later the sync does not know the older one,
 // and takes it for one typed after the newer, which is nowhere then.
 func TestSixthOlderFileOfManyTextsAgo(t *testing.T) {
 	w, b := shopping(t)
@@ -29,9 +33,8 @@ func TestSixthOlderFileOfManyTextsAgo(t *testing.T) {
 	text := "Shopping"
 	for i := range seen + 5 {
 		text += fmt.Sprintf("\nline %d.", i)
-		w.now = w.now.Add(6 * time.Second)
 		b.write(keptNote, text)
-		w.turns(2)
+		w.turns(12)
 	}
 	w.turns(60)
 	if got := string(w.files[keptNote+".md"].data); got != text {
@@ -184,5 +187,146 @@ func TestSixthNothingLostInTheEnd(t *testing.T) {
 	w.turns(60)
 	if len(b.thrown) != 1 {
 		t.Errorf("in the Trash %q", b.thrown)
+	}
+}
+
+// TestFifthComesBack with more that happens to the one note: its user takes
+// lines out here and types them again, its file loses its text, the state is
+// lost, and what is brought back is a file from before the sync or of a text not
+// sent yet. A line typed here that he did not take out himself is in a note or
+// in the Trash in the end (rule 2), and the text an older file takes the place
+// of is somewhere (rule 1). GOCAST_SYNC_SIXTH are the seeds.
+func TestSixthTypedAgainAndBroughtBack(t *testing.T) {
+	first, seeds := 0, 60
+	if v := os.Getenv("GOCAST_SYNC_SIXTH"); v != "" {
+		if n, _ := fmt.Sscanf(v, "%d-%d", &first, &seeds); n != 2 {
+			t.Fatal(v)
+		}
+	}
+	for seed := first; seed < seeds; seed++ {
+		t.Run(fmt.Sprint(seed), func(t *testing.T) {
+			t.Parallel()
+			w, b := shopping(t)
+			r := rand.New(rand.NewSource(int64(seed)))
+			typed := map[string]bool{} // here, and the user has not taken it out
+			var out []string           // lines taken out, here or elsewhere
+			type old struct {
+				text string
+				at   time.Time
+			}
+			olds := []old{{"Shop", w.now.Add(-24 * time.Hour)}} // before the sync
+			var said []string
+			n := 0
+			line := func(what string) string { n++; return fmt.Sprintf("%s %d.", what, n) }
+			take := func(all []string, most int, mine bool) []string {
+				for range r.Intn(most) {
+					if i := r.Intn(len(all)); i > 0 {
+						out = append(out, all[i])
+						if mine {
+							delete(typed, all[i])
+						}
+						all = slices.Delete(all, i, i+1)
+					}
+				}
+				return all
+			}
+			for range 6 + r.Intn(15) {
+				w.now = w.now.Add(time.Minute)
+				text, what := b.read(keptNote), ""
+				all := []string{"Shopping"}
+				if text != "" {
+					all = strings.Split(text, "\n")
+					info, err := os.Stat(b.path(keptNote))
+					do(t, err)
+					olds = append(olds, old{text, info.ModTime()})
+				}
+				switch c := r.Intn(14); {
+				case c < 5:
+					what = "typed"
+					all = take(all, 3, true)
+					for range r.Intn(3) {
+						l := line("here")
+						if len(out) > 0 && r.Intn(2) == 0 {
+							l = out[r.Intn(len(out))]
+						}
+						if !slices.Contains(all, l) {
+							all = append(all, l)
+							typed[l] = true
+						}
+					}
+					b.write(keptNote, strings.Join(all, "\n"))
+					w.turns([]int{1, 2, 5, 30}[r.Intn(4)])
+				case c < 8:
+					what = "phone"
+					w.turns(30) // no two changes at once: those are for the other runs
+					all = take(strings.Split(cmp.Or(b.read(keptNote), "Shopping"), "\n"), 4, false)
+					for range r.Intn(3) {
+						all = append(all, line("phone"))
+					}
+					w.elsewhere(b, strings.Join(all, "\n"))
+					w.turns(1 + r.Intn(20))
+				case c < 9 && text != "":
+					what = "emptied by the power"
+					w.turns(30)
+					do(t, os.WriteFile(b.path(keptNote), nil, 0o600))
+					w.turns(30)
+				case c < 10:
+					what = "state lost"
+					b.trashErr = nil
+					w.settleDown()
+					do(t, os.Remove(b.state))
+					b.begin()
+					b.s.o.Replaced = headed
+					w.settleDown()
+					clear(typed) // nothing goes to the Trash of before: a known limit
+				case c < 12 && text != "":
+					what = "older file"
+					if r.Intn(2) == 0 {
+						w.turns(30)
+					}
+					text = b.read(keptNote)
+					o := olds[r.Intn(len(olds))]
+					b.broughtBack(keptNote, o.text, o.at)
+					w.turns(60)
+					if !w.texts()[text] {
+						t.Errorf("%q, whose place %q took, is nowhere", text, o.text)
+					}
+					for _, l := range strings.Split(text, "\n") {
+						if !slices.Contains(strings.Split(o.text, "\n"), l) {
+							delete(typed, l) // the user's doing: rule 1 alone
+						}
+					}
+				case c < 13 && text != "":
+					what = "deleted"
+					b.trashErr = nil
+					if r.Intn(2) == 0 {
+						b.trashErr = errors.New("no Trash for now")
+					}
+					w.deletes(b)
+					w.turns(30)
+				default:
+					what = "a day"
+					b.trashErr = nil
+					w.now = w.now.Add(24 * time.Hour)
+					b.s.purge()
+					w.turns(5)
+				}
+				said = append(said, fmt.Sprintf("%s: %q", what, b.all()))
+			}
+			b.trashErr = nil
+			w.settleDown()
+			if b.read(keptNote) != "" {
+				w.deletedElsewhere(b)
+			}
+			w.turns(80)
+			for l := range typed {
+				if !b.inTrash(l) && !slices.ContainsFunc(b.ids(), func(id string) bool { return slices.Contains(strings.Split(b.read(id), "\n"), l) }) {
+					t.Errorf("%q, typed here, is in no note and not in the Trash; kept: %v", l, b.hasKept(l, false))
+				}
+			}
+			if t.Failed() {
+				t.Logf("the note:\n%s\nin the Trash:\n%q\nnotes: %q", strings.Join(said, "\n"), b.thrown, b.all())
+			}
+		})
 	}
 }
