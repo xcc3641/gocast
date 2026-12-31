@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math/rand"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -228,5 +229,39 @@ func TestSeventhUnknownOlderFiles(t *testing.T) {
 				t.Log(strings.Join(said, "\n"))
 			}
 		})
+	}
+}
+
+// Rule 1: a text is taken for kept for a day by the state alone. The user having
+// emptied notes-kept/ meanwhile (its texts are not encrypted), the note's text
+// is written over all the same when an older file is brought back.
+func TestSeventhKeptFolderEmptied(t *testing.T) {
+	w, b := shopping(t)
+	info, err := os.Stat(b.path(keptNote))
+	do(t, err)
+	text := "Shopping\ncall Anna"
+	w.typed(b, text)
+	w.typed(b, "Shopping") // taken back: the text is kept
+	w.typed(b, text)
+	if !b.hasKept("call Anna", false) {
+		t.Fatal("not kept")
+	}
+	do(t, os.RemoveAll(filepath.Dir(b.s.keptPath(""))))
+	b.broughtBack(keptNote, "Shop", info.ModTime())
+	w.turns(60)
+	if !w.texts()[text] {
+		t.Errorf("the newer text is nowhere: notes %v", b.all())
+	}
+}
+
+// Two texts in turn, as a task ticked and not: each is kept once a day.
+func TestSeventhToAndFro(t *testing.T) {
+	w, b := shopping(t)
+	for i := range 720 {
+		b.write(keptNote, []string{"Shopping\n- [ ] milk", "Shopping\n- [x] milk"}[i%2])
+		w.turns(5)
+	}
+	if n := len(b.s.st.Kept); n > 2 {
+		t.Errorf("%d texts kept", n)
 	}
 }
