@@ -708,7 +708,7 @@
   "syncDeletedElsewhere": "“{title}”在另一台设备上删掉了，已移到废纸篓",
   "syncReplacedFile": "{name} 被换掉的内容",
   "syncReplacedTitle": "“{title}”里被换掉的内容",
-  "syncReplacedAbout": "这篇笔记同步时，有些内容被别处的改动换掉了。笔记删掉后，Gocast 把换掉的内容放在这里，方便你找回。用不上就不用管，清倒废纸篓时，这个文件会一起删掉。",
+  "syncReplacedAbout": "这篇笔记同步时，有些内容被换掉了。笔记删掉后，Gocast 把换掉的内容放在这里，方便你找回。用不上就不用管，清倒废纸篓时，这个文件会一起删掉。",
   "syncReplacedWhole": "{date}，最全的一份",
   "syncReplacedLines": "{date}，上面没有的几行",
   "syncOtherCopy": "另一份 · {modified}",

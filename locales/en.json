@@ -3364,7 +3364,7 @@
       }
     }
   },
-  "syncReplacedAbout": "While this note was syncing, changes from elsewhere replaced some of its text. When the note was deleted, Gocast put that text here in case you want it back. If you don’t need it, you can ignore this file. It’s removed when you empty the Trash.",
+  "syncReplacedAbout": "While this note was syncing, some of its text was replaced. When the note was deleted, Gocast put that text here in case you want it back. If you don’t need it, you can ignore this file. It’s removed when you empty the Trash.",
   "@syncReplacedAbout": {
     "description": "Notes: the second paragraph of the file with the text the sync replaced, beside its note in the Trash (copy.md 25.8)."
   },

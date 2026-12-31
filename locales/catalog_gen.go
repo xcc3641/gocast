@@ -12274,7 +12274,7 @@ func (msgs Messages) SyncReplacedTitle(title string) string {
 	return Catalog.Format(msgs.locale, "syncReplacedTitle", map[string]any{"title": title})
 }
 
-// SyncReplacedAbout says "While this note was syncing, changes from elsewhere replaced some of its text. When the note was deleted, Gocast put …"
+// SyncReplacedAbout says "While this note was syncing, some of its text was replaced. When the note was deleted, Gocast put that text here in c…"
 // in the language the app shows.
 //
 // Notes: the second paragraph of the file with the text the sync replaced,
@@ -12283,7 +12283,7 @@ func SyncReplacedAbout() string {
 	return Catalog.Say("syncReplacedAbout", nil)
 }
 
-// SyncReplacedAbout says "While this note was syncing, changes from elsewhere replaced some of its text. When the note was deleted, Gocast put …"
+// SyncReplacedAbout says "While this note was syncing, some of its text was replaced. When the note was deleted, Gocast put that text here in c…"
 // in the language of msgs.
 //
 // Notes: the second paragraph of the file with the text the sync replaced,
