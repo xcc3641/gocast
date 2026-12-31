@@ -4,6 +4,7 @@ import (
 	"errors"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -613,5 +614,26 @@ func TestUpdatedPill(t *testing.T) {
 	tt.Frame()
 	if l.notice != "" {
 		t.Errorf("again: %q", l.notice)
+	}
+}
+
+// The time between two checks goes by the clock on the wall: the one Go adds
+// to time.Now stands still while the Mac sleeps, and a laptop closed most of
+// the day was days late.
+func TestUpdateCheckCountsTimeAsleep(t *testing.T) {
+	g, f := updateGocast(t)
+	f.now = time.Now()
+	f.u.check(false)
+	f.settle()
+	if s := g.settings.UpdatesChecked.String(); strings.Contains(s, " m=") {
+		t.Errorf("the check's time has the clock that stops asleep: %s", s)
+	}
+	if s := nextCheck(time.Now(), time.Now(), time.Now().Add(time.Hour)).String(); strings.Contains(s, " m=") {
+		t.Errorf("the next check's time has the clock that stops asleep: %s", s)
+	}
+	// Set back since Gocast launched, the clock does not put it off.
+	now := time.Now()
+	if due := nextCheck(now.Add(time.Hour), now.Add(time.Hour), now); due.After(now) {
+		t.Errorf("the clock set back: due only at %v, now %v", due, now)
 	}
 }

@@ -221,8 +221,13 @@ func (u *updateService) quitCanceled() {
 // nextCheck is when the automatic check after the one at last is due, in
 // a Gocast launched at launched, at now: a day after it, and no sooner
 // than 10 seconds after launch, so that relaunching does not check again.
-// A last check after now (the clock was set back) counts for none.
+// A last check after now (the clock was set back) counts for none. All by
+// the clock on the wall: the one in time.Now's stops while the Mac sleeps.
 func nextCheck(last, launched, now time.Time) time.Time {
+	last, launched, now = last.Round(0), launched.Round(0), now.Round(0)
+	if launched.After(now) {
+		launched = now.Add(-firstCheckAfter) // set back since then
+	}
 	first := launched.Add(firstCheckAfter)
 	if last.IsZero() || last.After(now) {
 		return first
@@ -244,7 +249,7 @@ func (u *updateService) schedule() {
 	if !u.enabled || !u.g.settings.AutoUpdates() || u.phase != updateIdle || u.relaunching {
 		return
 	}
-	now := u.now()
+	now := u.now().Round(0)
 	due := nextCheck(u.g.settings.UpdatesChecked, u.launched, now)
 	if !due.After(now) {
 		u.check(false)
@@ -270,7 +275,7 @@ func (u *updateService) check(asked bool) {
 		u.stopTimer = nil
 	}
 	u.phase, u.asked, u.result = updateChecking, asked, resultNone
-	u.g.settings.UpdatesChecked = u.now()
+	u.g.settings.UpdatesChecked = u.now().Round(0)
 	u.g.saveSettings()
 	u.changed(false)
 	go func() {
