@@ -343,6 +343,14 @@ def T():
         med[name] = sorted(cold)[6], sorted(warm)[6]; say("T %s: closed, median %.2f s %s; open already, median %.2f s %s; typing lost %d of 12" % (name, med[name][0], cold, med[name][1], warm, lost))
         if "now" in name: check("T %s: what is typed goes in" % name, not lost, lost)
     check("T open already: no slower", med["now"][1] < med["before"][1] + .1, med); crashes("T")
+def P():
+    """What is public: Homebrew, the install script, and 0.4.1 and 0.3.11 updating themselves from github.com."""
+    install(DMG); want = cdhash(); wipe(); stop(); shutil.rmtree(APP)
+    r = brew("install", "--cask", "xcc3641/tap/gocast"); check("P brew installs 0.4.2, the one checked", r.returncode == 0 and ver() == "0.4.2" and cdhash() == want, (ver(), cdhash(), want)); w = fresh(); check("P the command in a fresh zsh", "0.4.2" in w, w); r = brew("uninstall", "--cask", "xcc3641/tap/gocast"); check("P and removes it", not os.path.exists(APP))
+    shutil.rmtree(DATA, ignore_errors=True); r = subprocess.run("curl -fsSL https://github.com/xcc3641/gocast/releases/latest/download/install.sh | sh", shell=True, capture_output=True, text=True); say(r.stdout[-600:], r.stderr[-600:]); check("P install.sh installs 0.4.2", os.path.exists(APP) and ver() == "0.4.2" and cdhash() == want, r.returncode); stop()
+    for old in ("0.4.1", "0.3.11"):
+        install(glob.glob("%s/*.dmg" % ("new" if old == "0.4.1" else "older"))[0]); settings(BASE); updates("P", old, "0.4.2"); check("P the same build", cdhash() == want, cdhash()); r = cmd("note", "after the update"); check("P its command works", r.rc == 0 and count("after the update") == 1, tell(r)); quit_()
+    crashes("P")
 def cdhash(): return (re.findall(r"^CDHash=(\w+)", run("codesign", "-dvvv", APP).stderr, re.M) or ["none"])[0] if os.path.exists(APP) else "none"
 FINAL = [""]
 def final(p):
@@ -356,7 +364,7 @@ if __name__ == "__main__":
     for p in sys.argv[1]:
         say("=== " + p)
         try:
-            if p not in "GHRSTY": final(p)
+            if p not in "GHRSTYP": final(p)
             globals()[p]()
             if p in "XCDBEIY": check("%s ran on it to its end" % p, cdhash() == FINAL[0] or p == "Y", (ver(), cdhash()))
         except Exception: shot("error-" + p); check(p + " ran to the end", False, traceback.format_exc())
