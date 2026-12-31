@@ -58,7 +58,7 @@ Your presets, settings and clipboard history stay.
 brew install xcc3641/tap/gocast
 ```
 
-Gocast still updates itself after that. To uninstall, run `brew uninstall gocast`; it quits Gocast and stops the floating terminal first. Add `--zap` to delete your presets, settings and history too.
+Gocast still updates itself after that. To uninstall, run `brew uninstall gocast`; it quits Gocast and stops the floating terminal first. Add `--zap` to delete your presets, settings and history too. Notes in iCloud Drive are not deleted.
 
 **Disk image.** Prefer to drag it yourself: download the latest `.dmg` from [Releases](https://github.com/xcc3641/gocast/releases/latest), open it, and drag Gocast to Applications. It is notarized by Apple, so it opens with a double-click.
 
@@ -79,7 +79,7 @@ First, find gocast Terminal Command in Settings › General. If there’s an Ins
 
 ## Your data
 
-Gocast only goes online to check for updates (and download them when there is one) and to fetch exchange rates once a day, and both can be turned off. Your presets, settings, notes, clipboard history, and a record of what you open from search and the words you typed to find it (so your usual picks come first; the words are kept for 17 days) all stay in `~/Library/Application Support/com.hugo.gocast/` and are never uploaded. [Privacy policy →](https://gocast.yichenlab.com/privacy/)
+Gocast only goes online to check for updates (and download them when there is one) and to fetch exchange rates once a day, and both can be turned off. Your presets, settings, notes, clipboard history, and a record of what you open from search and the words you typed to find it (so your usual picks come first; the words are kept for 17 days) all stay in `~/Library/Application Support/com.hugo.gocast/` and are never uploaded. Notes are the one exception: if you turn on iCloud sync (beta), they also go in your own iCloud Drive. [Privacy policy →](https://gocast.yichenlab.com/privacy/)
 
 ## Contributing
 

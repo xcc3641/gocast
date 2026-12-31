@@ -58,7 +58,7 @@ curl -fsSL https://github.com/xcc3641/gocast/releases/latest/download/install.sh
 brew install xcc3641/tap/gocast
 ```
 
-装好以后 Gocast 照样自己更新。卸载用 `brew uninstall gocast`，会先退出 Gocast、结束悬浮终端；加上 `--zap` 连预设、设置和历史一起删。
+装好以后 Gocast 照样自己更新。卸载用 `brew uninstall gocast`，会先退出 Gocast、结束悬浮终端；加上 `--zap` 连预设、设置和历史一起删。iCloud 云盘里的笔记不会删。
 
 **磁盘映像。** 想自己拖：到 [Releases](https://github.com/xcc3641/gocast/releases/latest) 下载最新的 `.dmg`，打开后把 Gocast 拖进“应用程序”文件夹。安装包经过 Apple 公证，双击就能打开。
 
@@ -79,7 +79,7 @@ gocast awake 2h
 
 ## 你的数据
 
-Gocast 只在检查更新（有新版本时会下载）和每天取一次汇率时联网，两样都能关。预设、设置、笔记、剪贴板历史，还有你从搜索里打开过什么、用哪个词打开的（用来把常用的排前面，搜索词只留 17 天），都在 `~/Library/Application Support/com.hugo.gocast/`，不会上传。[隐私政策 →](https://gocast.yichenlab.com/zh/privacy/)
+Gocast 只在检查更新（有新版本时会下载）和每天取一次汇率时联网，两样都能关。预设、设置、笔记、剪贴板历史，还有你从搜索里打开过什么、用哪个词打开的（用来把常用的排前面，搜索词只留 17 天），都在 `~/Library/Application Support/com.hugo.gocast/`，不会上传。只有笔记例外：你打开 iCloud 同步（试用）后，它们还会放进你自己的 iCloud 云盘。[隐私政策 →](https://gocast.yichenlab.com/zh/privacy/)
 
 ## 参与
 

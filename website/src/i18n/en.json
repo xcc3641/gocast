@@ -56,8 +56,8 @@
       "Commands in the terminal keep running"
     ],
     [
-      "Everything stays on this Mac",
-      "No account, nothing uploaded"
+      "Stays on this Mac by default",
+      "No account. Notes can sync with your iCloud (beta)"
     ]
   ],
   "features": [
@@ -102,7 +102,7 @@
         "Write it down",
         "The first line is the title"
       ],
-      "text": "A notes window that floats on your desktop. Markdown formats as you type, and pasting from the web keeps formatting. ⌘P searches every note, and long notes get a table of contents. One file per note, kept on this Mac.",
+      "text": "A notes window that floats on your desktop. Markdown formats as you type, and pasting from the web keeps formatting. ⌘P searches every note, and long notes get a table of contents. One file per note, kept on this Mac, with iCloud sync (beta) if you want it.",
       "alt": "A notes window with a table of contents"
     },
     {
@@ -219,7 +219,12 @@
     {
       "id": "faq-data",
       "q": "Where’s my data? Is it uploaded?",
-      "a": "Presets, settings, clipboard history and notes stay on this Mac and are never uploaded. Gocast only goes online to check for updates and fetch exchange rates once a day; both can be turned off. <a href=\"{privacy}\">Privacy →</a>"
+      "a": "Presets, settings and clipboard history stay on this Mac and are never uploaded. Notes are kept on this Mac too, and also go in your own iCloud Drive if you turn on iCloud sync. Other than that, Gocast only goes online to check for updates and fetch exchange rates once a day; both can be turned off. <a href=\"{privacy}\">Privacy →</a>"
+    },
+    {
+      "id": "faq-sync",
+      "q": "Can I sync notes to another Mac?",
+      "a": "Yes, but it’s in beta, and we haven’t tested it between two real Macs yet. Sign in to the same Apple Account on both Macs and turn on Sync notes with iCloud in Settings › Notes on each. If a note was edited on both, both copies are kept. Notes are Markdown files in the “Gocast” folder in iCloud Drive, so you can see them in Files on your iPhone too. The first time you turn on syncing, Gocast saves a copy of your notes first, in a folder whose name starts with <code>notes-backup-</code> in <code>~/Library/Application Support/com.hugo.gocast/</code>. It stays until 30 days after that first sync finishes."
     },
     {
       "id": "faq-app-store",
@@ -291,23 +296,27 @@
     },
     {
       "h": "What stays on your Mac",
-      "text": "Your presets, settings, notes and clipboard history are files in <code>~/Library/Application Support/com.hugo.gocast/</code>, readable only by your Mac user. They are never uploaded. Clipboard history is kept as plain files, not encrypted. Gocast also keeps a record of what you open from search and which search led to it, so the things you use come first. That record is a plain file in the same folder; each search is kept for 17 days, and turning clipboard history off does not touch it. Passwords copied from password managers are never kept, and you can choose apps whose copies are never kept.\n\nNotes are Markdown files in its Notes folder. Like clipboard history, they aren’t encrypted. They aren’t synced either, and Gocast has no server of its own. A deleted note goes to the Trash and is gone for good once you empty it.\n\nThe gocast terminal command works only on this Mac and opens no network port. Scripts and AI assistants you let use it can read your notes, and what they do with them is up to those tools."
+      "text": "Your presets, settings, notes and clipboard history are files in <code>~/Library/Application Support/com.hugo.gocast/</code>, readable only by your Mac user. None of them are uploaded, except notes if you choose to sync them with iCloud. Clipboard history is kept as plain files, not encrypted. Gocast also keeps a record of what you open from search and which search led to it, so the things you use come first. That record is a plain file in the same folder; each search is kept for 17 days, and turning clipboard history off does not touch it. Passwords copied from password managers are never kept, and you can choose apps whose copies are never kept.\n\nNotes are Markdown files in its Notes folder. Like clipboard history, they aren’t encrypted. A deleted note goes to the Trash. If you’ve never used sync, it’s gone from this Mac once you empty the Trash. If you have, see the next section.\n\nThe gocast terminal command works only on this Mac and opens no network port. Scripts and AI assistants you let use it can read your notes, and what they do with them is up to those tools."
+    },
+    {
+      "h": "Syncing notes with iCloud",
+      "text": "This is off by default. When you turn on Sync notes with iCloud in Settings › Notes, Gocast puts your notes, and which ones are pinned, in the “Gocast” folder in your iCloud Drive. macOS uploads them to your iCloud, and from there they reach your other Macs with syncing on. Clipboard history, presets, settings and the record of what you open are not synced.\n\nGocast has no server of its own, and we can’t see these notes. Apple stores them under its own privacy policy.\n\nWhen you delete a note with syncing on, it moves to the Trash on your other syncing Macs too. iCloud may keep deleted files for up to 30 more days. Turning syncing off doesn’t delete the notes in iCloud. If you don’t want them there, delete the “Gocast” folder in iCloud Drive.\n\nSo that nothing you write is lost, Gocast also keeps two things on this Mac, in <code>~/Library/Application Support/com.hugo.gocast/</code>. They aren’t encrypted and are never uploaded. Before syncing for the first time, it saves a copy of your notes in a folder whose name starts with <code>notes-backup-</code>, which is deleted automatically 30 days after that first sync finishes. Text that changes from elsewhere replace during syncing is kept for 30 days in the <code>notes-kept</code> folder. If you later delete that note, any of that text that isn’t found elsewhere goes to the Trash with it."
     },
     {
       "h": "When Gocast goes online",
-      "text": "Only twice, and neither request carries anything you typed or copied:<ul><li><strong>Checking for updates</strong>, from the Gocast project on GitHub, about once a day; when there is a newer version, it downloads it in the background. Turn it off with Settings › General › Check for updates automatically.</li><li><strong>Exchange rates</strong> for the calculator, from Frankfurter (frankfurter.dev), once a day. Turn it off with Settings › General › Calculate in search.</li></ul>GitHub and Frankfurter see the request like any website sees a visit, such as your IP address, under their own privacy policies. Gocast sends them nothing else."
+      "text": "Gocast itself goes online only for two things, and neither request carries anything you typed or copied:<ul><li><strong>Checking for updates</strong>, from the Gocast project on GitHub, about once a day; when there is a newer version, it downloads it in the background. Turn it off with Settings › General › Check for updates automatically.</li><li><strong>Exchange rates</strong> for the calculator, from Frankfurter (frankfurter.dev), once a day. Turn it off with Settings › General › Calculate in search.</li></ul>GitHub and Frankfurter see the request like any website sees a visit, such as your IP address, under their own privacy policies. Gocast sends them nothing else. If you turn on iCloud sync, macOS uploads your notes to your iCloud."
     },
     {
       "h": "Third parties",
-      "text": "Gocast shares no data with anyone. The only outside services it contacts are the two above."
+      "text": "Gocast shares no data with anyone. The only outside services it contacts are the two above. If you turn on syncing, your notes are also stored in your own iCloud."
     },
     {
       "h": "Keeping and deleting your data",
-      "text": "Clipboard history is kept for one month by default; change it in Settings › Clipboard (1 day to forever). Pinned items don’t expire. Clear History removes it at once. To delete everything, choose Close All Terminals from the menu bar, quit Gocast, then delete <code>~/Library/Application Support/com.hugo.gocast/</code>."
+      "text": "Clipboard history is kept for one month by default; change it in Settings › Clipboard (1 day to forever). Pinned items don’t expire. Clear History removes it at once. To delete everything, choose Close All Terminals from the menu bar, quit Gocast, then delete <code>~/Library/Application Support/com.hugo.gocast/</code>. If you used iCloud sync, turn it off on each Mac first, then also delete the “Gocast” folder in iCloud Drive."
     },
     {
       "h": "Changing your mind",
-      "text": "Turn off clipboard history in Settings › Clipboard, and update checks or exchange rates in Settings › General, at any time. Nothing has to be sent to us, because nothing ever was."
+      "text": "Turn off clipboard history in Settings › Clipboard, iCloud sync in Settings › Notes, and update checks or exchange rates in Settings › General, at any time. Nothing has to be sent to us, because nothing ever was."
     },
     {
       "h": "Questions",
