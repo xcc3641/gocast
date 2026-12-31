@@ -150,6 +150,9 @@ type state struct {
 	Device string             `json:"device"`
 	Notes  map[string]*record `json:"notes"`
 	Mine   device             `json:"mine"`
+	// Whose: the records say what came from elsewhere (Theirs). An earlier
+	// Gocast's do not.
+	Whose bool `json:"whose,omitempty"`
 	// Said is what this Mac's file in iCloud Drive has, and Saying what it
 	// is about to: another text in it is another Mac's.
 	Said   string `json:"said,omitempty"`
@@ -303,8 +306,11 @@ func loadState(path string) (st *state, fresh bool) {
 	for id, r := range st.Notes {
 		if r == nil {
 			delete(st.Notes, id)
+		} else if !st.Whose && r.Theirs == "" {
+			r.Theirs = r.Base // it may be
 		}
 	}
+	st.Whose = true
 	if st.Merging == nil {
 		st.Merging = map[string]string{}
 	}

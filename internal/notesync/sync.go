@@ -655,12 +655,13 @@ func (p *pass) doubts() {
 		case c != nil:
 		case deleted(false, false):
 			mod := time.Unix(0, d.Mod)
+			st.Notes[id] = &record{Theirs: sum} // whose it is is not known any more
+			p.s.save()
 			if err := p.put(d.ID, d.Text, mod, nil); err != nil {
 				p.fail(err)
 				continue
 			}
 			p.local[id] = &side{name: d.ID + notes.Ext, stamp: stampOf(int64(len(d.Text)), mod), there: true, sum: sum}
-			delete(st.Notes, id)
 		default:
 			continue
 		}
@@ -819,6 +820,9 @@ func older(a, b *side) bool { return a.second() < b.second() }
 func (p *pass) same(id string, r *record, c *side) {
 	p.s.st.Notes[id] = r
 	r.Sum, r.Stamp = c.sum, c.stamp
+	if c.sum != r.Base && c.sum != r.Sent {
+		r.Theirs = c.sum // here before this was noted, or before the sync: whose it is is not known
+	}
 	if r.Base == c.sum && r.Sent == "" && !r.Gone {
 		return
 	}
@@ -996,6 +1000,13 @@ func (p *pass) gone(id string, r *record, c *side) error {
 	if err != nil {
 		return err
 	}
+	if ours && c.sum == r.Theirs {
+		// What went to the Trash here need not be this text: a file from
+		// outside may have been in its place.
+		if err := p.keepSeen(id, noteID(c.name), was, c.time()); err != nil {
+			return err
+		}
+	}
 	if !ours {
 		// It may be the last there is of the text: into the Trash (trashLost).
 		k := keptText{Of: id, Name: noteID(c.name), Mod: c.Mod}
@@ -1108,6 +1119,7 @@ func (p *pass) keep(id string, data []byte, mod time.Time) error {
 	// Noted before it is done: it is said even if Gocast quits in between.
 	copies := p.s.st.Mine.Copies
 	copies[key(other)] = copyOf{Of: id, At: p.now, Sum: sum}
+	p.theirs(key(other), sum)
 	p.s.save()
 	if err := p.put(other, data, mod, nil); err != nil {
 		delete(copies, key(other))
@@ -1117,6 +1129,17 @@ func (p *pass) keep(id string, data []byte, mod time.Time) error {
 	p.local[key(other)] = &side{name: other + notes.Ext, stamp: stampOf(int64(len(data)), mod), there: true, sum: sum}
 	p.busy = true
 	return nil
+}
+
+// theirs notes that the text sum of the note id, put here, may be from
+// elsewhere.
+func (p *pass) theirs(id, sum string) {
+	r := p.s.st.Notes[id]
+	if r == nil {
+		r = &record{}
+		p.s.st.Notes[id] = r
+	}
+	r.Theirs = sum
 }
 
 // free is the name for the text sum of the note id as another note: one
@@ -1160,6 +1183,9 @@ func (p *pass) rename(id string, l *side) error {
 			return err
 		}
 		p.local[k] = &side{name: other + notes.Ext, stamp: l.stamp, there: true, sum: l.sum}
+	}
+	if r := p.s.st.Notes[id]; r != nil && r.Theirs == l.sum {
+		p.theirs(k, l.sum)
 	}
 	if err := p.merge(id, l, other, data); err != nil {
 		return err
