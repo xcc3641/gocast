@@ -229,6 +229,7 @@ def I():
 def brew(*a, **k): r = run("brew", *a, timeout=900, stdin=subprocess.DEVNULL, env=dict(os.environ, HOMEBREW_NO_AUTO_UPDATE="1", HOMEBREW_NO_ENV_HINTS="1", HOMEBREW_NO_INSTALL_CLEANUP="1", **k)); say("   brew", " ".join(a), "→", r.returncode); print((r.stdout + r.stderr).strip()[-3000:], flush=True); return r
 def G():
     import hashlib
+    for d in ("next", "back"): v = re.search(r"^version='(.*)'", open(d + "/install.sh").read(), re.M)[1]; check("G %s/install.sh installs that version" % d, any("-%s-" % v in f and "to" not in f for f in os.listdir(d)), v)
     stop(); shutil.rmtree(APP, ignore_errors=True); shutil.rmtree(DATA, ignore_errors=True); run("sudo", "rm", "-f", LINK); print(run("brew", "--version").stdout); say("Gatekeeper:", run("spctl", "--status").stdout.strip())
     subprocess.Popen([sys.executable, "-m", "http.server", "8099", "--bind", "127.0.0.1", "-d", "next"], stderr=subprocess.DEVNULL); time.sleep(1)
     brew("tap", "xcc3641/tap"); repo = run("brew", "--repository", "xcc3641/tap").stdout.strip(); src = open(repo + "/Casks/gocast.rb").read(); sha = hashlib.sha256(open(DMG, "rb").read()).hexdigest()
@@ -312,12 +313,29 @@ def Y():
         if not ok or i < 4: say("\n".join("      " + l.split("DBG ", 1)[0][11:27] + l.split("DBG ", 1)[1] for l in open(logf).read().splitlines() if "DBG " in l))
     for fix in bad: say("Y fix=%s: %d of 42 not typed" % (fix, len(bad[fix])), bad[fix])
     check("Y with the fix each is typed", not bad[True], bad[True])
+def T():
+    """How long until the window of note open shows, and whether what is typed at once goes in: Gocast closed, and open already; before the window waited for its page, and with it."""
+    med = {}
+    for dmg, name in (("old/old042.dmg", "before"), (DMG, "now"), ("old/old042.dmg", "before 2"), (DMG, "now 2")):
+        install(dmg); wipe(); settings(BASE); n = ident(cmd("note", "T note")); cold, warm, lost = [], [], 0
+        def shows():
+            with Watch() as w:
+                t = time.time(); cmd("note", "open", n)
+                wait(lambda: any(float(x[0]) > t and x[2] for x in [l.rstrip("\n").split(" ", 2) for l in open("/tmp/watch")][:-1] if len(x) == 3), 15); time.sleep(.2)
+                at = [float(x[0]) - t for x in [l.rstrip("\n").split(" ", 2) for l in open("/tmp/watch")][:-1] if len(x) == 3 and float(x[0]) > t and x[2]]
+            return round(at[0], 2) if at else 99
+        for i in range(12):
+            textedit(); quit_(); cold.append(shows()); time.sleep(3); tok = "t%d;" % i; key('keystroke "%s"' % tok); time.sleep(1.2); lost += tok not in notes().get(n, "")
+            key('keystroke "w" using command down'); time.sleep(1.5); warm.append(shows()); key('keystroke "w" using command down'); time.sleep(1)
+        med[name] = sorted(cold)[6], sorted(warm)[6]; say("T %s: closed, median %.2f s %s; open already, median %.2f s %s; typing lost %d of 12" % (name, med[name][0], cold, med[name][1], warm, lost))
+        if "now" in name: check("T %s: what is typed goes in" % name, not lost, lost)
+    check("T open already: no slower", med["now"][1] < med["before"][1] + .1, med); crashes("T")
 if __name__ == "__main__":
     say("macOS", mac, sys.argv[1])
     for p in sys.argv[1]:
         say("=== " + p)
         try:
-            if p not in "AGHZRSY" and not os.path.exists(APP): install(DMG)
+            if p not in "AGHZRSTY" and not os.path.exists(APP): install(DMG)
             globals()[p]()
         except Exception: shot("error-" + p); check(p + " ran to the end", False, traceback.format_exc())
     say("FAILED: %s" % fails if fails else "ALL OK"); sys.exit(bool(fails))
