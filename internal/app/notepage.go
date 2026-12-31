@@ -105,6 +105,7 @@ var sysPageNow = func(n *notesWindow) (pageNow, bool) {
 type pageStyle struct {
 	Dark        bool              `json:"dark"`
 	Zoom        float32           `json:"zoom"`
+	Foot        float32           `json:"foot"` // room under the text, for what floats over its end
 	Vars        map[string]string `json:"vars"`
 	Placeholder string            `json:"placeholder"`
 	Editor      string            `json:"editor"`
@@ -457,6 +458,7 @@ func (n *notesWindow) restyle() {
 	s := pageStyle{
 		Dark: d.dark,
 		Zoom: d.zoom,
+		Foot: d.foot,
 		Vars: map[string]string{
 			"text":          cssColor(k.text),
 			"secondary":     cssColor(k.textSecondary),
@@ -486,7 +488,7 @@ func (n *notesWindow) restyle() {
 }
 
 func sameStyle(a, b pageStyle) bool {
-	if a.Dark != b.Dark || a.Zoom != b.Zoom || a.Placeholder != b.Placeholder || a.Editor != b.Editor ||
+	if a.Dark != b.Dark || a.Zoom != b.Zoom || a.Foot != b.Foot || a.Placeholder != b.Placeholder || a.Editor != b.Editor ||
 		a.TodoDone != b.TodoDone || a.TodoOpen != b.TodoOpen || a.Copy != b.Copy || a.Copied != b.Copied ||
 		len(a.Vars) != len(b.Vars) {
 		return false

@@ -65,7 +65,8 @@ html {
 .cm-editor .cm-content {
   max-width: 680px;
   margin: 0 auto;
-  padding: 4px 0;
+  padding: 4px 0 var(--foot, 4px);
+  transition: padding-bottom var(--foot-for, 0s) ease-out;
   -webkit-user-select: text;
   user-select: text;
   cursor: text;
@@ -383,6 +384,7 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cm-editor .cm-content,
   .md-copy,
   .md-flash {
     transition: none;

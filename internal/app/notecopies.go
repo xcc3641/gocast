@@ -26,6 +26,7 @@ const (
 	keptTitle     = 120 // the title's width at most
 	keptTitleLess = 24  // and at least, where the lines are too few for it
 	keptButtonGap = 12
+	keptFootGap   = 8 // between the text's last line and the capsule
 )
 
 // copyPair is a note edited on two devices: id the note that stayed, other
@@ -72,6 +73,19 @@ func (n *notesWindow) titleOf(id string) string {
 // place while it lasts.
 func (n *notesWindow) keptShows() bool {
 	return n.shown && n.notice == nil && len(n.kept.pairs) > 0
+}
+
+// keptFoot is the room the page leaves under its text in a window width wide
+// for the capsule, which stays until it is closed: the last lines, and the
+// one being typed, are to be seen above it (design.md 11.14). It is there
+// while another notice takes the capsule's place too: the text does not move.
+func (n *notesWindow) keptFoot(width float32) float32 {
+	if !n.shown || len(n.kept.pairs) == 0 {
+		return 0
+	}
+	l := n.keptLookIn(width)
+	high := max(float32(textLines(l.text, 12, keptRoom(width, l.button))*keptLine+2*keptPadY+2), capsuleHeight)
+	return noteNoticeIn + high + keptFootGap - (notePadBottom - notePadTop)
 }
 
 // dropKept is done with the capsule: closed, or the window hidden.
@@ -220,7 +234,12 @@ func (n *notesWindow) keptCapsule(k tokens) {
 	})
 	whole := func() string { return look().whole }
 	e := capsule(k, float32(noteNoticeIn)).Style(s.Left(noteNoticeIn), s.Height(s.Auto), s.MinHeight(capsuleHeight), s.MaxWidth(func() float32 { return size.Get().Width - 2*noteNoticeIn }),
-		s.Padding(keptPadY, keptPadR, keptPadY, noticeCapsulePadL)).Role(ui.RoleGroup).Label(whole).Tooltip(whole)
+		s.Padding(keptPadY, keptPadR, keptPadY, noticeCapsulePadL)).Role(ui.RoleGroup).Label(whole).Tooltip(func() string {
+		if l := look(); l.text != l.whole {
+			return l.whole
+		}
+		return "" // all of it is there: it would only cover the text
+	})
 	if !ui.Untrack(c.Preferences).ReduceMotion {
 		e.Style(fadeInOut(noticeFade, 0))
 	}

@@ -193,6 +193,7 @@ type noteLook struct {
 	dark   bool
 	accent s.Color
 	glass  s.Color
+	foot   float32 // the room under the text (keptFoot)
 }
 
 // follow follows what the text is styled by: the appearance, the accent
@@ -209,7 +210,7 @@ func (n *notesWindow) follow() {
 	if c.Vibrancy().Get() {
 		glass = glass.Alpha(terminalTint)
 	}
-	n.design = noteLook{zoom: float32(n.g.settings.Zoom()) / 100, k: k, dark: dark, accent: base.WithPreferences(prefs).Accent, glass: glass}
+	n.design = noteLook{zoom: float32(n.g.settings.Zoom()) / 100, k: k, dark: dark, accent: base.WithPreferences(prefs).Accent, glass: glass, foot: n.keptFoot(c.Size().Get().Width)}
 	n.restyle()
 }
 

@@ -155,6 +155,77 @@ func TestNotesKeptBothLongTitle(t *testing.T) {
 	}
 }
 
+func TestNotesKeptFoot(t *testing.T) {
+	// The page leaves room for the capsule under its text, 8 above it,
+	// however many its lines are, until it is closed; not for a notice that
+	// goes by itself (design.md 11.14).
+	for _, c := range []struct {
+		locale string
+		width  float32
+		title  string
+		high   float32
+	}{
+		{"en", notesWidth, "Plan", 36},
+		{"zh-Hans", notesMinWidth, "周会记录", 44},
+		{"en", notesMinWidth, "Plan", 60},
+	} {
+		nt := notesTesterIn(t, c.locale, c.title+"\nhere\n", c.title+"\nthere\n")
+		nt.pageLoaded = true // as if the page said Ready
+		nt.tt.Resize(c.width, notesMinHeight)
+		foot := func() float32 {
+			nt.redraw()
+			nt.frame()
+			return nt.styled.Foot
+		}
+		nt.tell(notice{text: "gone soon"})
+		if got := foot(); got != 0 {
+			t.Errorf("%q: %v for a notice", c.title, got)
+		}
+		nt.fire()
+		nt.keptBoth(noteID(0), noteID(1))
+		if !nt.capsuleShows(locales.SyncKeptBoth(c.title)) {
+			t.Fatalf("not shown: %q", nt.tt.Texts())
+		}
+		e, _ := nt.tt.AccessNamed(locales.SyncKeptBoth(c.title))
+		// With what is under the page itself.
+		if got := foot() + notePadBottom - notePadTop; e.Bounds.H != c.high || got != c.high+16 {
+			t.Errorf("%q: %v for a capsule %v high, want %v", c.title, got, e.Bounds.H, c.high)
+		}
+		click(t, nt.tt, locales.Dismiss())
+		if got := foot(); got != 0 {
+			t.Errorf("%q: %v once closed", c.title, got)
+		}
+	}
+}
+
+func TestNotesKeptBothTip(t *testing.T) {
+	// All of it is said by the pointer only where the title was cut: the
+	// same again would cover the text (design.md 11.14).
+	for title, tip := range map[string]bool{"Plan": false, strings.Repeat("Quarterly planning ", 5): true} {
+		nt := notesTester(t, title+"\nhere\n", title+"\nthere\n")
+		nt.keptBoth(noteID(0), noteID(1))
+		said := locales.SyncKeptBoth(strings.TrimSpace(title))
+		if !nt.capsuleShows(said) {
+			t.Fatalf("not shown: %q", nt.tt.Texts())
+		}
+		count := func() (n int) {
+			for _, s := range nt.tt.Texts() {
+				if s == said {
+					n++
+				}
+			}
+			return n
+		}
+		before := count()
+		e, _ := nt.tt.AccessNamed(said)
+		nt.tt.MoveTo(ui.Point{X: e.Bounds.X + 40, Y: e.Bounds.Y + e.Bounds.H/2})
+		nt.tt.Advance(2 * time.Second)
+		if got := count() > before; got != tip {
+			t.Errorf("%q: tip %v: %q", title, got, nt.tt.Texts())
+		}
+	}
+}
+
 func TestNotesBrowseOtherCopy(t *testing.T) {
 	// Browse Notes marks the other copy, to tell two notes of one title
 	// apart, until it is edited (design.md 11.6).

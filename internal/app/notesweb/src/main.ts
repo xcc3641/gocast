@@ -18,6 +18,7 @@ import { tickAt } from './commands.ts'
 import { headings, current, jump, type Head } from './toc.ts'
 import { codeCopy, copyLabels } from './codecopy.ts'
 import { replaceText, placeIn } from './replace.ts'
+import { aboveFoot, clear, look, setFoot } from './foot.ts'
 
 // --- What Gocast says ---
 
@@ -38,6 +39,7 @@ interface Offer {
 interface Style {
   dark: boolean
   zoom: number // 1 for 100%
+  foot: number // the room under the text for Gocast's capsule over it, in px; 0 for none
   vars: Record<string, string> // CSS variables: colors
   placeholder: string
   editor: string // the editor's name to a screen reader
@@ -84,6 +86,7 @@ function looks() {
 // The page's own part of every note's state: what it tells Gocast, and
 // the events it takes before the editor.
 const extra = [
+  aboveFoot,
   EditorView.updateListener.of(u => {
     if (u.docChanged || (u.startState.field(composing) && !u.state.field(composing))) tell(u)
     if (u.docChanged) copier?.update()
@@ -197,7 +200,12 @@ function reportSoon() {
   if (reportWait) return
   reportWait = requestAnimationFrame(() => {
     reportWait = 0
-    view.requestMeasure({ read: () => report() })
+    view.requestMeasure({
+      read: () => {
+        look(view)
+        report()
+      },
+    })
   })
 }
 
@@ -243,7 +251,14 @@ function show(s: Show) {
   view.dispatch({ effects: [...looks(), setFound.of({ ranges: [], current: -1 }), ...settle(view.state, view.composing)] })
   push(view.state, false)
   if (scroll >= 0) {
-    view.requestMeasure({ read: () => {}, write: () => (view.scrollDOM.scrollTop = scroll) })
+    view.requestMeasure({
+      read: () => {},
+      write: () => {
+        view.scrollDOM.scrollTop = scroll
+        look(view)
+        clear(view)
+      },
+    })
   } else {
     view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: 'nearest' }) })
   }
@@ -312,6 +327,7 @@ function applyStyle(s: Style) {
   copier?.relabel()
   view.dispatch({ effects: looks() })
   view.requestMeasure()
+  setFoot(view, s.foot || 0)
   reportSoon()
 }
 
@@ -410,7 +426,10 @@ window.addEventListener('mousemove', () => {
   }
 }, { passive: true })
 
-window.addEventListener('resize', reportSoon)
+window.addEventListener('resize', () => {
+  clear(view) // the caret's line as it was, in sight or not
+  reportSoon()
+})
 
 // What Gocast evaluates in the page: now, the text of the note showing
 // as it is, as an edit, as Gocast quits (an edit may be on its way, an
