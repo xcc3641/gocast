@@ -367,6 +367,11 @@ def N():
     say("   displays:", run("system_profiler", "SPDisplaysDataType").stdout[-700:]); say("   retina:", run("./hidpi").stdout.strip())
     up = lambda: (run("open", "-g", "--env", "GOCAST_ICLOUD=" + CLOUD, APP, "--args", "--relaunched"), wait(procs, 20), wait(lambda: cmd("note", "list").rc == 0, 20))
     words = {"en": ("Notes", "Open Other Copy", "Settings"), "zh": ("\u7b14\u8bb0", "\u6253\u5f00\u53e6\u4e00\u4efd", "\u8bbe\u7f6e")}
+    # A light desktop, for the windows' shadows to be seen.
+    import zlib, struct
+    part = lambda k, d: struct.pack(">I", len(d)) + k + d + struct.pack(">I", zlib.crc32(k + d))
+    open("/tmp/light.png", "wb").write(b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", 1024, 768, 8, 2, 0, 0, 0)) + part(b"IDAT", zlib.compress((b"\0" + bytes((214, 224, 236)) * 1024) * 768)) + part(b"IEND", b""))
+    say("   desktop:", script('tell application "System Events" to set picture of every desktop to "/tmp/light.png"')); time.sleep(2)
     for lang, dark in (("zh", False), ("zh", True), ("en", False)):
         tag = lang + ("-dark" if dark else ""); script('tell application "System Events" to tell appearance preferences to set dark mode to %s' % str(dark).lower())
         wipe(); shutil.rmtree("/tmp/cloud", ignore_errors=True); os.makedirs("/tmp/cloud"); settings(dict(BASE, syncNotes=False)); run("defaults", "write", "com.hugo.gocast", "AppleLanguages", "-array", "zh-Hans" if lang == "zh" else "en")
@@ -380,14 +385,16 @@ def N():
         up(); two = wait(lambda: len(notes()) == 26, 40); check("N %s: both kept" % tag, bool(two), len(notes())); time.sleep(2); cmd("note", "open", n); time.sleep(3); say("  ", geo()); shot("N-%s-1-banner" % tag)
         key('keystroke "typed sentence. "'); other = words[lang][1]; r = ui("press", "Gocast", other); say("   other copy:", r); time.sleep(1.5); shot("N-%s-2-other" % tag); r = ui("press", "Gocast", other); time.sleep(1.5); key('keystroke "and more. "'); time.sleep(1.5); shot("N-%s-3-back" % tag)
         g = notes(); check("N %s: what was typed is there, once and whole" % tag, sum(x.count("typed sentence. ") for x in g.values()) == 1 and "typed sentence. " in g[n] and sum(x.count("and more. ") for x in g.values()) == 1, [x[-90:] for x in (g[n],)]); check("N %s: no more notes" % tag, len(g) == 26, len(g))
-        say("   smallest:", size(360, 240), geo()); time.sleep(1.5); shot("N-%s-4-small" % tag); key('key code 126 using command down'); time.sleep(1); shot("N-%s-5-small-top" % tag); key('keystroke "p" using command down'); time.sleep(2); shot("N-%s-6-small-list" % tag); key('key code 53'); say("   larger:", size(480, 420), geo()); time.sleep(1); key('keystroke "p" using command down'); time.sleep(2); shot("N-%s-7-list" % tag); key('key code 53')
+        say("   smallest:", size(360, 240), geo()); time.sleep(1.5); shot("N-%s-4-small" % tag); key('key code 125 using command down'); key('keystroke "last line. "'); time.sleep(1); shot("N-%s-4b-small-end" % tag); key('key code 126 using command down'); time.sleep(1); shot("N-%s-5-small-top" % tag); key('keystroke "p" using command down'); time.sleep(2); shot("N-%s-6-small-list" % tag); key('key code 53'); say("   larger:", size(480, 420), geo()); time.sleep(1); key('keystroke "p" using command down'); time.sleep(2); shot("N-%s-7-list" % tag); key('key code 53'); time.sleep(1); key('key code 125 using command down'); time.sleep(1); shot("N-%s-7b-end" % tag); say("   closed:", ui("press", "Gocast", {"zh": "\u5173\u95ed", "en": "Dismiss"}[lang])); time.sleep(1); shot("N-%s-7c-closed" % tag)
         key('keystroke "w" using command down'); time.sleep(1); cloud = lambda: sorted(open(x).read() for x in glob.glob(CLOUD + "/*.md")); check("N %s: the folder has what is here" % tag, bool(wait(lambda: cloud() == sorted(notes().values()), 40)), (len(cloud()), len(notes())))
         textedit(); run("open", APP); time.sleep(3)
         if not K.visible(): K.panel(); time.sleep(1)
         key('keystroke "," using command down'); time.sleep(3); say("   Notes tab:", ui("press", "Gocast", words[lang][0])); time.sleep(2); run("osascript", "-e", 'tell application "System Events" to set visible of process "TextEdit" to false'); time.sleep(1); shot("N-%s-8-settings" % tag); say(ui("tree", "Gocast")[:2500])
         quit_(); run("defaults", "delete", "com.hugo.gocast", "AppleLanguages")
     # No iCloud on this Mac: it says so, the notes stay, and nothing else suffers.
-    wipe(); settings(dict(BASE, syncNotes=True)); run("open", "-g", APP, "--args", "--relaunched"); wait(procs, 20); r = cmd("note", "no iCloud here"); time.sleep(8); check("N without iCloud: notes work", r.rc == 0 and count("no iCloud here") == 1, tell(r)); run("open", APP); time.sleep(2); key('keystroke "," using command down'); time.sleep(3); ui("press", "Gocast", "Notes"); time.sleep(2); shot("N-no-icloud"); crashes("N")
+    wipe(); settings(dict(BASE, syncNotes=True)); run("open", "-g", APP, "--args", "--relaunched"); wait(procs, 20); r = cmd("note", "no iCloud here"); time.sleep(8); check("N without iCloud: notes work", r.rc == 0 and count("no iCloud here") == 1, tell(r)); cmd("note", "open", nid(r)); time.sleep(3); shot("N-no-icloud-1-note"); say(ui("tree", "Gocast")[:1500]); key('keystroke "w" using command down'); time.sleep(1); textedit(); run("open", APP); time.sleep(3)
+    if not K.visible(): K.panel(); time.sleep(1)
+    key('keystroke "," using command down'); time.sleep(3); ui("press", "Gocast", "Notes"); time.sleep(2); run("osascript", "-e", 'tell application "System Events" to set visible of process "TextEdit" to false'); time.sleep(1); shot("N-no-icloud-2-settings"); crashes("N")
 if __name__ == "__main__":
     say("macOS", mac, sys.argv[1])
     for p in sys.argv[1]:
