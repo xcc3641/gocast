@@ -34,6 +34,10 @@ const (
 	// notesSaveDelay is how long after the last edit a note is written
 	// (notes brief: about 300 ms).
 	notesSaveDelay = 300 * time.Millisecond
+	// pageWait is how long the window waits for its page before it shows
+	// without: macOS may not give the page the keys, though it has the focus,
+	// if the window showed before it.
+	pageWait = 3 * time.Second
 	// notesAgainDelay is how long after the page kept its own text the
 	// folder is read again.
 	notesAgainDelay = time.Second
@@ -173,7 +177,11 @@ type notesWindow struct {
 	pageLoaded bool
 	styled     pageStyle
 	sent       func(name string, payload any)
-	focusText  bool // focus the editor once the state is shown (settle)
+	// showSoon, not nil, stops the wait of the window, to show once its page
+	// is there; waited: that took too long, and it shows without.
+	showSoon  func()
+	waited    bool
+	focusText bool // focus the editor once the state is shown (settle)
 	// held keeps the cards' backdrop a double click's time after a click
 	// opened a note from Browse Notes, unheld stopping it: the click after
 	// it, the second of a double click, is not the page's (design.md
@@ -376,7 +384,7 @@ func (n *notesWindow) hotkey(item string) {
 }
 
 // show orders the window in at once (no animation, design.md 11.2), Gocast
-// in front, the focus in the text.
+// in front, the focus in the text; as Gocast opens, once its page is there.
 func (n *notesWindow) show() {
 	n.focusText = true
 	if n.shown {
@@ -384,6 +392,12 @@ func (n *notesWindow) show() {
 			n.win.Focus()
 		}
 		n.redraw()
+		return
+	}
+	if n.loading() && !n.waited {
+		if n.showSoon == nil {
+			n.showSoon = n.after(pageWait, func() { n.waited = true; n.showWaiting() })
+		}
 		return
 	}
 	n.shown = true
@@ -397,9 +411,28 @@ func (n *notesWindow) show() {
 	drawNow(n.win)
 }
 
+// loading reports whether the editing area's page is not there yet, as in
+// the first moments after Gocast opened.
+func (n *notesWindow) loading() bool {
+	return (n.web != nil || n.testPage != nil) && !n.pageLoaded
+}
+
+// showWaiting shows the window if it was to show and waited for its page.
+func (n *notesWindow) showWaiting() {
+	if n.showSoon != nil {
+		n.showSoon()
+		n.showSoon = nil
+		n.show()
+	}
+}
+
 // hide hides the window, the note written first, the cards closed: the
 // keyboard goes back to the app before (design.md 11.2).
 func (n *notesWindow) hide() {
+	if n.showSoon != nil {
+		n.showSoon()
+		n.showSoon = nil
+	}
 	if !n.shown {
 		return
 	}

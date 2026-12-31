@@ -153,8 +153,7 @@ func (n *notesWindow) settle(w float32) {
 	}
 	// Not while the page loads, as Gocast opens for the note: it takes the
 	// focus once it is ready.
-	loading := (n.web != nil || n.testPage != nil) && !n.pageLoaded
-	if d := n.cur; d != nil && n.focusText && !loading && !n.browse.open && !n.menu.open && !f.focus {
+	if d := n.cur; d != nil && n.focusText && !n.loading() && !n.browse.open && !n.menu.open && !f.focus {
 		n.focusText = false
 		if n.web != nil {
 			n.web.Focus()
