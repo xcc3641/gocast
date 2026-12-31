@@ -269,3 +269,47 @@ func TestSeventhToAndFro(t *testing.T) {
 		t.Errorf("%d texts kept", n)
 	}
 }
+
+// Sound: a note deleted here stays in iCloud Drive for as long as a text put
+// aside of it can't be read, Gocast started again or not; once it can, that text
+// is a note, and the deletion goes on.
+func TestSeventhDeletedAndPutAsideForLong(t *testing.T) {
+	for _, finder := range []bool{false, true} {
+		t.Run(fmt.Sprintf("in Finder %v", finder), func(t *testing.T) {
+			w, b := shopping(t)
+			a := &aside{b, true}
+			b.s.cloud = a
+			w.typed(b, "Shopping\ncall Anna")
+			name := keptNote + ".md"
+			w.aside[name] = append(w.aside[name], Version{[]byte("Shopping\nof the iPhone"), w.now})
+			w.turns(3)
+			if finder {
+				b.remove(keptNote)
+			} else {
+				w.deletes(b)
+			}
+			for range 3 {
+				w.turns(300)
+				b.begin()
+				b.s.cloud = a
+			}
+			if w.files[name].gone {
+				t.Fatal("removed with a text no one read")
+			}
+			st, err := b.s.run()
+			t.Logf("meanwhile the sync says %v, %v", st, err)
+			a.late = false
+			w.turns(90)
+			if !w.files[name].gone {
+				t.Error("still in iCloud Drive")
+			}
+			found := false
+			for _, text := range b.all() {
+				found = found || text == "Shopping\nof the iPhone"
+			}
+			if !found {
+				t.Errorf("the text put aside is in no note: %v", b.all())
+			}
+		})
+	}
+}
