@@ -1,6 +1,7 @@
 package notesync
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -9,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"gocast/internal/notes"
 )
 
 // Findings of the fourth review; each test fails until its finding is fixed,
@@ -26,11 +29,19 @@ func (m *simMac) inTrash(line string) bool {
 func shopping(t *testing.T) (*simWorld, *odd) {
 	w := newWorld(t, 1, 1)
 	b := oddly(w.macs[0])
+	b.s.o.Replaced = headed
 	b.write("2026-01-01-000001", "another note")
 	b.write("2026-01-01-000002", "a third")
 	b.write(keptNote, "Shopping")
 	w.settleDown()
 	return w, b
+}
+
+// headed is replaced with a heading, as Gocast's has one: what it makes is
+// never one of the texts it is made of.
+func headed(name, title string, texts []Replaced) (id, text string) {
+	id, text = replaced(name, title, texts)
+	return id, "Replaced in " + title + "\n\n" + text
 }
 
 // typed has text typed in the note, and sent.
@@ -323,6 +334,45 @@ func TestFourthKeptAgain(t *testing.T) {
 	}
 	if !b.hasKept("call Anna", false) {
 		t.Error("written over in iCloud Drive, and gone from this Mac 3 days later")
+	}
+}
+
+// Rule 1: a copy another Mac kept has its first text again in iCloud Drive as
+// it is written on here. That one is written over, and was kept only as the
+// pass ended, not before: its name as a copy is the note's own, which was taken
+// for a note that has it. Gocast quitting between, it is nowhere here.
+func TestFourthFirstTextOfACopy(t *testing.T) {
+	const first = "Shopping\ncall Anna"
+	w := newWorld(t, 1, 1)
+	b := oddly(w.macs[0])
+	id := notes.CopyID(keptNote, []byte(first))
+	data, err := json.Marshal(device{Copies: map[string]copyOf{id: {Of: keptNote, At: w.now, Sum: notes.Sum([]byte(first))}}})
+	do(t, err)
+	w.phone(metaDir+"/other.json", string(data))
+	w.phone(keptNote+".md", "another")
+	w.phone(id+".md", "Shopping") // changed before it came here
+	b.carryAll()
+	b.download()
+	w.settleDown()
+	w.now = w.now.Add(time.Hour)
+	w.phone(id+".md", first)
+	b.carryAll()
+	b.download()
+	w.now = w.now.Add(time.Minute)
+	b.write(id, "Shopping\nrice")
+	wrote := false
+	b.writeErr = func(name string) error {
+		if name == id+".md" && !wrote {
+			wrote = true
+			if !b.hasKept("call Anna", false) {
+				t.Errorf("%q is written over in iCloud Drive, and not kept yet", first)
+			}
+		}
+		return nil
+	}
+	w.turns(60)
+	if !wrote {
+		t.Error("not written over")
 	}
 }
 
