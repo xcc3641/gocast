@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [P] # few jobs: a Mac is hard to get today
+        what: [N, GHXC, FJADBEIZ, Y] # few jobs: a Mac is hard to get today
         os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
@@ -20,16 +20,16 @@ jobs:
       - uses: actions/checkout@v7
       - name: Get the versions
         run: |
-          gh release download v0.4.1 -R xcc3641/gocast -D new
-          gh release download next-test -R xcc3641/gocast -D next
+          gh release download v0.4.2 -R xcc3641/gocast -D new
+          gh release download v0.5.0 -R xcc3641/gocast -D next
           gh release download v0.3.11 -R xcc3641/gocast -D older
-          gh release download next-test2 -R xcc3641/gocast -D next2
-          gh release download next-test3 -R xcc3641/gocast -D back
-          gh release download next-test4 -R xcc3641/gocast -D old
+          gh release download next-test5 -R xcc3641/gocast -D next2
+          cp -R next2 back
           (cd new && shasum -a 256 -c SHA256SUMS)
           (cd next && shasum -a 256 -c SHA256SUMS && cat SHA256SUMS)
           swiftc -O .github/check/windows.swift -o windows
           swiftc -O .github/check/ui.swift -o ui
+          swiftc -O .github/check/hidpi.swift -o hidpi
       - name: Check
         run: |
           python3 -u .github/check/cli.py $WHAT

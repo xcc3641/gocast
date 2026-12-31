@@ -1,4 +1,4 @@
-"""The gocast command of 0.4.2, on a fresh Mac. sys.argv[1]: the points to check, as letters."""
+"""The gocast command of 0.5.0, on a fresh Mac. sys.argv[1]: the points to check, as letters."""
 import base64, collections, concurrent.futures as cf, getpass, glob, json, os, random, re, shutil, signal, subprocess, sys, threading, time, traceback
 sys.path.insert(0, os.path.dirname(__file__))
 import check as K
@@ -184,7 +184,7 @@ def F():
     wipe(); settings(BASE); rootdir(); t = general("F-0-settings"); check("F Settings offers Install", row(t) == "Write and find notes", row(t))
     say("   Install:", ui("press", "Gocast", "Install")); ok = answer("F-1-dialog-cancel", True); infront("canceled"); t = general("F-2-canceled"); check("F canceled: nothing installed, nothing said", ok and not os.path.lexists(LINK) and row(t) == "Write and find notes", (ok, row(t)))
     say("   Install:", ui("press", "Gocast", "Install")); ok = answer("F-3-dialog"); check("F the dialog took the password", ok); infront("installed"); t = general("F-4-installed"); check("F installed", row(t) == "Installed. Open", row(t)); say("  ", run("ls", "-l", LINK).stdout.strip(), run("ls", "-l", LINK).stderr.strip())
-    w = fresh(); check("F in a fresh login zsh", w.split("\n")[0] == LINK and "0.4.2" in w, w); r = fresh("gocast note from-fresh-zsh"); check("F and it works", count("from-fresh-zsh") == 1, r); say("   bash:", fresh(sh="/bin/bash"))
+    w = fresh(); check("F in a fresh login zsh", w.split("\n")[0] == LINK and "0.5.0" in w, w); r = fresh("gocast note from-fresh-zsh"); check("F and it works", count("from-fresh-zsh") == 1, r); say("   bash:", fresh(sh="/bin/bash"))
     if not ok: return
     say("   Remove:", ui("press", "Gocast", "Remove")); ok = answer("F-5-dialog-remove"); infront("removed"); t = general("F-6-removed"); check("F removed", ok and not os.path.lexists(LINK) and row(t) == "Write and find notes", (os.path.lexists(LINK), row(t))); w = fresh("command -v gocast"); check("F gone from a fresh zsh", LINK not in w, w)
     say("   Install again:", ui("press", "Gocast", "Install")); answer("F-7-again"); time.sleep(3); say("   there:", os.path.lexists(LINK)); crashes("F")
@@ -236,22 +236,21 @@ def G():
     stop(); shutil.rmtree(APP, ignore_errors=True); shutil.rmtree(DATA, ignore_errors=True); run("sudo", "rm", "-f", LINK); print(run("brew", "--version").stdout); say("Gatekeeper:", run("spctl", "--status").stdout.strip())
     subprocess.Popen([sys.executable, "-m", "http.server", "8099", "--bind", "127.0.0.1", "-d", "next"], stderr=subprocess.DEVNULL); time.sleep(1)
     brew("tap", "xcc3641/tap"); repo = run("brew", "--repository", "xcc3641/tap").stdout.strip(); src = open(repo + "/Casks/gocast.rb").read(); sha = hashlib.sha256(open(DMG, "rb").read()).hexdigest()
-    s = re.sub(r'version ".*?"', 'version "0.4.2"', src); s = re.sub(r'sha256 ".*?"', 'sha256 "%s"' % sha, s); s = s.replace('  app "Gocast.app"\n', '  app "Gocast.app"\n  binary "#{appdir}/Gocast.app/Contents/Resources/bin/gocast"\n'); real = s
+    s = re.sub(r'version ".*?"', 'version "0.5.0"', src); s = re.sub(r'sha256 ".*?"', 'sha256 "%s"' % sha, s); real = s
     s = re.sub(r'url "https.*?"', 'url "http://127.0.0.1:8099/gocast-#{version}-arm64.dmg"', s); assert s.count("binary") == 1 and s != real
     brew("tap-new", "--no-git", "check/local"); lr = run("brew", "--repository", "check/local").stdout.strip(); os.makedirs(lr + "/Casks", exist_ok=True); cask = lr + "/Casks/gocast.rb"
     if "trust" in run("brew", "commands", "--quiet").stdout.split(): brew("trust", "check/local")
     open(cask, "w").write(real); print(real[:900]); r = brew("style", "check/local/gocast"); check("G brew style", r.returncode == 0); r = brew("audit", "--cask", "check/local/gocast"); check("G brew audit --cask (the real URL, offline)", r.returncode == 0)
     open(cask, "w").write(s); r = brew("install", "--cask", "check/local/gocast"); check("G brew install", r.returncode == 0 and os.path.exists(APP))
-    say("  ", run("ls", "-l", "/opt/homebrew/bin/gocast").stdout.strip(), "| quarantine:", run("xattr", "-p", "com.apple.quarantine", APP).stdout.strip()); w = fresh(); check("G the command in a fresh zsh", w.split("\n")[0] == "/opt/homebrew/bin/gocast" and "0.4.2" in w, w); textedit()
+    say("  ", run("ls", "-l", "/opt/homebrew/bin/gocast").stdout.strip(), "| quarantine:", run("xattr", "-p", "com.apple.quarantine", APP).stdout.strip()); w = fresh(); check("G the command in a fresh zsh", w.split("\n")[0] == "/opt/homebrew/bin/gocast" and "0.5.0" in w, w); textedit()
     with Watch() as wt: t = time.time(); r = fresh("gocast note brewed-first"); t = time.time() - t; shot("G-1-first-note"); time.sleep(3)
     check("G its first note, Gocast never opened: macOS asks first, the command says to open it", count("brewed-first") == 1 or "Couldn’t open Gocast" in r, "%.1f s: %s" % (t, r)); say("   windows:", wt.wins, wt.front, allprocs(), [l for l in run("ps", "-axo", "comm=").stdout.splitlines() if "CoreServicesUIAgent" in l])
     if count("brewed-first") != 1: # Gatekeeper asks: the user says Open
         print(run("osascript", "-e", 'tell application "System Events" to tell process "CoreServicesUIAgent" to get {role, name, value} of every UI element of window 1').stdout); say(run("osascript", "-e", 'tell application "System Events" to tell process "CoreServicesUIAgent" to click button "Open" of window 1').stderr); time.sleep(5); shot("G-2-after-open"); say("   ", allprocs()); r = fresh("gocast note brewed-second"); check("G a note once it was opened", count("brewed-second") == 1, r)
     t = general("G-3-settings"); check("G Settings: installed with Homebrew", row(t) == "Installed with Homebrew", row(t)); shot("G-3-settings"); r = brew("uninstall", "--cask", "check/local/gocast"); check("G brew uninstall removes both", r.returncode == 0 and not os.path.exists(APP) and not os.path.lexists("/opt/homebrew/bin/gocast"), (os.path.exists(APP), os.path.lexists("/opt/homebrew/bin/gocast"))); w = fresh("command -v gocast"); check("   gone from a fresh zsh", w == "", w); say("   left running:", allprocs()); check("   the notes stay", count("brewed-first") + count("brewed-second") > 0); stop()
     brew("untap", "-f", "check/local"); shutil.rmtree(DATA, ignore_errors=True)
-    r = brew("install", "--cask", "xcc3641/tap/gocast"); check("G 0.4.1 by the real tap", r.returncode == 0 and ver() == "0.4.1"); run("xattr", "-dr", "com.apple.quarantine", APP); settings(BASE); K.SERVE = "next"; feed(); updates("G", "0.4.1", "0.4.2")
-    r = cmd("note", "after-brew-update"); check("G the bundle's command works", r.rc == 0 and count("after-brew-update") == 1, tell(r)); say("   brew says:", run("brew", "list", "--cask", "--versions").stdout.strip(), os.path.lexists("/opt/homebrew/bin/gocast")); t = general("G-4-settings-updated"); check("G Settings offers Install", row(t) == "Write and find notes", row(t))
-    run("sudo", "mkdir", "-p", "/usr/local/bin"); run("sudo", "chown", ME, "/usr/local/bin"); say("   Install:", ui("press", "Gocast", "Install")); time.sleep(3); t = general("G-5-installed"); check("   and installs it", row(t) == "Installed. Open" and "0.4.2" in fresh(), (row(t), fresh())); crashes("G")
+    r = brew("install", "--cask", "xcc3641/tap/gocast"); check("G 0.4.2 by the real tap", r.returncode == 0 and ver() == "0.4.2"); run("xattr", "-dr", "com.apple.quarantine", APP); settings(BASE); K.SERVE = "next"; feed(); updates("G", "0.4.2", "0.5.0")
+    r = cmd("note", "after-brew-update"); check("G the bundle's command works", r.rc == 0 and count("after-brew-update") == 1, tell(r)); say("   brew says:", run("brew", "list", "--cask", "--versions").stdout.strip(), os.path.lexists("/opt/homebrew/bin/gocast")); t = general("G-4-settings-updated"); check("G Settings: still installed with Homebrew", row(t) == "Installed with Homebrew", row(t)); w = fresh(); check("   and the command is the new one", "0.5.0" in w, w); crashes("G")
 def updates(label, old, new):
     """The running old, updating itself to new."""
     run("open", APP, "--args", "--relaunched"); p = wait(procs, 20); check("%s %s runs" % (label, old), bool(p) and ver() == old, ver()); say("   staged:", wait(staged, 120)); t = time.time()
@@ -260,7 +259,7 @@ def ver_():
     try: return ver()
     except Exception: return None
 def H():
-    install(glob.glob("new/*.dmg")[0]); settings(BASE); K.SERVE = "next"; feed(); check("H 0.4.1 has no command", not os.path.lexists(CLI)); updates("H", "0.4.1", "0.4.2"); r = cmd("note", "after 0.4.2"); check("H the command works right after", r.rc == 0, tell(r)); check("H it says 0.4.2", cmd("--version").out == "gocast 0.4.2", cmd("--version").out)
+    install(glob.glob("new/*.dmg")[0]); settings(BASE); K.SERVE = "next"; feed(); updates("H", "0.4.2", "0.5.0"); r = cmd("note", "after 0.5.0"); check("H the command works right after", r.rc == 0, tell(r)); check("H it says 0.5.0", cmd("--version").out == "gocast 0.5.0", cmd("--version").out)
     a, b = ident(cmd("note", "H closed")), ident(cmd("note", "H opened")); cmd("note", "open", b); time.sleep(3); shot("H-opened"); key('keystroke "w" using command down'); check("   the window closed", not K.visible(), K.windows()); quit_()
     d = json.load(open(DATA + "/settings.json")); d.pop("updatesCheckedAt", None); json.dump(d, open(DATA + "/settings.json", "w")); K.SERVE = "next2"; run("open", APP, "--args", "--relaunched"); old = wait(procs, 20); cmd("note", "open", b); time.sleep(2); key('keystroke "w" using command down'); say("   staged:", wait(staged, 120), procs(), ver()); res, ts, seen, on = [], [], [], [True]
     def one(tok, k): r = cmd("note", "append", (a, b)[k % 2], tok); r.v = ver_(); res.append((tok, r))
@@ -272,20 +271,20 @@ def H():
     lt = threading.Thread(target=look); lt.start(); k, until, t0 = 0, None, time.time()
     while time.time() - t0 < 330 and (until is None or time.time() < until):
         t = threading.Thread(target=one, args=("h%04d;" % k, k)); t.start(); ts.append(t); k += 1; time.sleep(.3)
-        if until is None and ver_() == "0.4.3" and procs() and procs()[0][0] != old[0][0]: until = time.time() + 20
-    [t.join() for t in ts]; on[0] = False; lt.join(); time.sleep(1); check("H 0.4.2 → 0.4.3 by itself while commands run", until is not None and ver_() == "0.4.3", (ver_(), procs())); settled("H", res)
+        if until is None and ver_() == "0.5.1" and procs() and procs()[0][0] != old[0][0]: until = time.time() + 20
+    [t.join() for t in ts]; on[0] = False; lt.join(); time.sleep(1); check("H 0.5.0 → 0.5.1 by itself while commands run", until is not None and ver_() == "0.5.1", (ver_(), procs())); settled("H", res)
     ok = sorted(r.end for _, r in res if r.rc == 0); gaps = sorted(((y - x, x - t0) for x, y in zip(ok, ok[1:])), reverse=True)[:3]; say("H the gap between two that worked: %s" % ", ".join("%.1f s (at %.0f s)" % g for g in gaps)); s = sorted(res, key=lambda x: -x[1].secs)[:5]; say("H the longest waits:", [(t, "%.1f s" % r.secs, r.rc) for t, r in s]); say("H not worked:", [(t, "%.1f" % (r.start - t0), tell(r)) for t, r in res if r.rc][:25])
-    check("H it says 0.4.3", cmd("--version").out == "gocast 0.4.3", cmd("--version").out); r = cmd("note", "after 0.4.3"); check("H and works", r.rc == 0, tell(r)); check("H one Gocast", len(procs()) == 1, procs()); check("H no copies", len(notes()) == 4, list(notes().values())[:3] if len(notes()) < 9 else len(notes())); check("H no window came", not K.visible()); crashes("H")
+    check("H it says 0.5.1", cmd("--version").out == "gocast 0.5.1", cmd("--version").out); r = cmd("note", "after 0.5.1"); check("H and works", r.rc == 0, tell(r)); check("H one Gocast", len(procs()) == 1, procs()); check("H no copies", len(notes()) == 4, list(notes().values())[:3] if len(notes()) < 9 else len(notes())); check("H no window came", not K.visible()); crashes("H")
 def Z():
-    """0.4.2 taken back: 0.4.3 with 0.4.1's code (the draft in back/), as an update."""
+    """0.5.0 taken back: 0.5.1 with 0.4.2's code (the draft in back/), as an update."""
     for whose in ("root", ME):
-        install(DMG); d = dict(BASE, fontSize=15, keepAwakeScreenOff=True, calculatorOff=True); settings(d); run("sudo", "rm", "-f", LINK); rootdir(); run("sudo", "chown", whose, "/usr/local/bin"); run("sudo", "ln", "-s", CLI, LINK)
-        a = ident(cmd("note", "Z one")); cmd("note", "append", a, "with a line"); cmd("note", "Z two\n\n- item"); check("Z the command works before", "Z one" in fresh("gocast note list"), fresh("gocast note list")); before = notes(); quit_(); K.SERVE = "back"; feed(); updates("Z", "0.4.2", "0.4.3"); shot("Z-updated-" + whose)
-        now = json.load(open(DATA + "/settings.json")); check("Z notes all there", notes() == before and len(before) == 2, notes()); check("Z settings kept", all(now.get(k) == v for k, v in d.items()), now); check("Z this one has no command", not os.path.lexists(CLI)); say("   the link dangles:", os.path.lexists(LINK) and not os.path.exists(LINK), "| typed:", fresh("gocast note lost; echo rc $?")); say("   Sockets left:", glob.glob(DATA + "/command.*"))
-        K.works("rolled back", "0.4.3"); key("key code 53"); run("open", APP); time.sleep(3); shot("Z-panel-" + whose); key('keystroke "Z one"'); time.sleep(2); shot("Z-search-" + whose); key("key code 53"); key("key code 53")
+        install(DMG); d = dict(BASE, fontSize=15, keepAwakeScreenOff=True, calculatorOff=True, syncNotes=True); settings(d); run("sudo", "rm", "-f", LINK); rootdir(); run("sudo", "chown", whose, "/usr/local/bin"); run("sudo", "ln", "-s", CLI, LINK)
+        a = ident(cmd("note", "Z one")); cmd("note", "append", a, "with a line"); cmd("note", "Z two\n\n- item"); check("Z the command works before", "Z one" in fresh("gocast note list"), fresh("gocast note list")); before = notes(); quit_(); K.SERVE = "back"; feed(); updates("Z", "0.5.0", "0.5.1"); shot("Z-updated-" + whose)
+        now = json.load(open(DATA + "/settings.json")); check("Z notes all there", notes() == before and len(before) == 2, notes()); check("Z settings kept", all(now.get(k) == v for k, v in d.items()), now); w = fresh(); check("Z the command is this one's", "0.5.1" in w, w); say("   Sockets left:", glob.glob(DATA + "/command.*"))
+        K.works("rolled back", "0.5.1"); key("key code 53"); run("open", APP); time.sleep(3); shot("Z-panel-" + whose); key('keystroke "Z one"'); time.sleep(2); shot("Z-search-" + whose); key("key code 53"); key("key code 53")
         quit_(); run("open", APP); check("Z opens again", bool(wait(procs, 20))); time.sleep(3); stop(); crashes("Z")
         # A later version with the command: the link works again, or Settings puts it right.
-        kept = DATA + ".kept"; shutil.rmtree(kept, ignore_errors=True); run("ditto", DATA, kept); shutil.move(APP, "/tmp/back.app"); install(DMG); shutil.rmtree(DATA, ignore_errors=True); shutil.move(kept, DATA); w = fresh("gocast note back-again"); check("Z with 0.4.2 back, the command works again", count("back-again") == 1, w); t = general("Z-settings-" + whose); check("   Settings: installed", row(t) == "Installed. Open", row(t)); stop(); shutil.rmtree(APP); shutil.move("/tmp/back.app", APP)
+        kept = DATA + ".kept"; shutil.rmtree(kept, ignore_errors=True); run("ditto", DATA, kept); shutil.move(APP, "/tmp/back.app"); install(DMG); shutil.rmtree(DATA, ignore_errors=True); shutil.move(kept, DATA); w = fresh("gocast note back-again"); check("Z with 0.5.0 back, the command works again", count("back-again") == 1, w); t = general("Z-settings-" + whose); check("   Settings: installed", row(t) == "Installed. Open", row(t)); stop(); shutil.rmtree(APP); shutil.move("/tmp/back.app", APP)
         by = "back" if whose == "root" else "next"; r = run("sh", by + "/install.sh", "--uninstall", stdin=subprocess.DEVNULL); check("Z install.sh of " + by + "/ --uninstall", r.returncode == 0 and not os.path.exists(APP), (r.stdout, r.stderr)); say("   the link is left:", os.path.lexists(LINK), "| told how:", "sudo rm" in r.stdout); check("   the notes stay", count("Z two") == 1)
 def opened_once(dmg, name, rounds=24):
     """No data folder, 10 commands at once, round after round: how often a window shows; half of them with the CPU busy, a third with the app just copied."""
@@ -300,13 +299,13 @@ def opened_once(dmg, name, rounds=24):
         [b.kill() or b.wait() for b in busy]; slow.append("%.1f" % max(r.secs for r in res))
         if w.wins or any(r.rc for r in res) or len(notes()) != 10: bad.append((i, w.wins, len(notes()), [tell(r) for r in res if r.rc][:2]))
     say("   %s: longest per round:" % name, slow); say("   %s: %d of %d rounds with a window or a failure:" % (name, len(bad), rounds), bad); return bad
-def R(): opened_once("old/old042.dmg", "before the fix"); check("R after the fix: no window in any round", not opened_once(DMG, "after the fix")); crashes("R")
+def R(): check("R after the fix: no window in any round", not opened_once(DMG, "after the fix")); crashes("R")
 def S(): check("S after the fix: no window in any round", not opened_once(DMG, "after the fix")); opened_once("old/old042.dmg", "before the fix"); crashes("S")
 def Y():
     """Once the window of the note is there, half a second later, what is typed goes in, the page held back for some seconds as on a slow Mac: the window that did not wait for its page, one that waited 3 s, and this one."""
     lost, res = collections.defaultdict(list), collections.defaultdict(list)
     for turn in range(3):
-        for name, dmg in (("no wait", "old/old042.dmg"), ("3 s", "old/w3.dmg"), ("now", DMG)):
+        for name, dmg in (("now", DMG),):
             install(dmg)
             for load in (0, 0, 2, 4, 6):
                 wipe(); settings(BASE); n = ident(cmd("note", "Y note")); textedit(); quit_()
@@ -325,7 +324,7 @@ def Y():
                 time.sleep(3); g = notes().get(n, ""); ok = g.count("typed;") == 1; shot("Y-%d-%s-%d" % (turn, name.replace(" ", ""), load))
                 res[name].append(round(at, 1)); ok or lost[name].append(load); say("Y %s, page held %d s (%d): window after %.1f s, typed by %.1f s: %s" % (name, load, len(held), at, typed, "ok" if ok else "NOT TYPED"), repr(g), ui("focus", "Gocast"))
     for name in res: say("Y %s: lost %d of %d (held %s s); window after %s" % (name, len(lost[name]), len(res[name]), lost[name], res[name]))
-    check("Y now: what is typed goes in", not lost["now"], lost["now"]); say("   the check sees the fault:", bool(lost["no wait"])); crashes("Y")
+    check("Y now: what is typed goes in", not lost["now"], lost["now"]); crashes("Y")
 def T():
     """How long until the window of note open shows, and whether what is typed at once goes in: Gocast closed, and open already; before the window waited for its page, and with it."""
     med = {}
@@ -344,21 +343,51 @@ def T():
         if "now" in name: check("T %s: what is typed goes in" % name, not lost, lost)
     check("T open already: no slower", med["now"][1] < med["before"][1] + .1, med); crashes("T")
 def P():
-    """What is public: Homebrew, the install script, and 0.4.1 and 0.3.11 updating themselves from github.com."""
+    """What is public: Homebrew, the install script, and 0.4.2 and 0.3.11 updating themselves from github.com."""
     install(DMG); want = cdhash(); wipe(); stop(); shutil.rmtree(APP)
-    r = brew("install", "--cask", "xcc3641/tap/gocast"); check("P brew installs 0.4.2, the one checked", r.returncode == 0 and ver() == "0.4.2" and cdhash() == want, (ver(), cdhash(), want)); w = fresh(); check("P the command in a fresh zsh", "0.4.2" in w, w); r = brew("uninstall", "--cask", "xcc3641/tap/gocast"); check("P and removes it", not os.path.exists(APP))
-    shutil.rmtree(DATA, ignore_errors=True); r = subprocess.run("curl -fsSL https://github.com/xcc3641/gocast/releases/latest/download/install.sh | sh", shell=True, capture_output=True, text=True); say(r.stdout[-600:], r.stderr[-600:]); check("P install.sh installs 0.4.2", os.path.exists(APP) and ver() == "0.4.2" and cdhash() == want, r.returncode); stop()
-    for old in ("0.4.1", "0.3.11"):
-        install(glob.glob("%s/*.dmg" % ("new" if old == "0.4.1" else "older"))[0]); settings(BASE); updates("P", old, "0.4.2"); check("P the same build", cdhash() == want, cdhash()); r = cmd("note", "after the update"); check("P its command works", r.rc == 0 and count("after the update") == 1, tell(r)); quit_()
+    r = brew("install", "--cask", "xcc3641/tap/gocast"); check("P brew installs 0.5.0, the one checked", r.returncode == 0 and ver() == "0.5.0" and cdhash() == want, (ver(), cdhash(), want)); w = fresh(); check("P the command in a fresh zsh", "0.5.0" in w, w); r = brew("uninstall", "--cask", "xcc3641/tap/gocast"); check("P and removes it", not os.path.exists(APP))
+    shutil.rmtree(DATA, ignore_errors=True); r = subprocess.run("curl -fsSL https://github.com/xcc3641/gocast/releases/latest/download/install.sh | sh", shell=True, capture_output=True, text=True); say(r.stdout[-600:], r.stderr[-600:]); check("P install.sh installs 0.5.0", os.path.exists(APP) and ver() == "0.5.0" and cdhash() == want, r.returncode); stop()
+    for old in ("0.4.2", "0.3.11"):
+        install(glob.glob("%s/*.dmg" % ("new" if old == "0.4.2" else "older"))[0]); settings(BASE); updates("P", old, "0.5.0"); check("P the same build", cdhash() == want, cdhash()); r = cmd("note", "after the update"); check("P its command works", r.rc == 0 and count("after the update") == 1, tell(r)); quit_()
     crashes("P")
 def cdhash(): return (re.findall(r"^CDHash=(\w+)", run("codesign", "-dvvv", APP).stderr, re.M) or ["none"])[0] if os.path.exists(APP) else "none"
 FINAL = [""]
 def final(p):
-    """A point before may have left another build: X and C ran on H's old test 0.4.3 for a day, and said this one was at fault."""
-    K.SERVE = "nothing" # H's feed would update this one to the old test 0.4.3 in the middle of a point
+    """A point before may have left another build: X and C ran on H's old test 0.5.1 for a day, and said this one was at fault."""
+    K.SERVE = "nothing" # H's feed would update this one to the old test 0.5.1 in the middle of a point
     if not FINAL[0]: install(DMG); FINAL[0] = cdhash()
     if cdhash() != FINAL[0]: say("   another build is here (%s): this one again" % (ver() if os.path.exists(APP) else "none")); install(DMG)
-    check("%s runs on the build to publish" % p, cdhash() == FINAL[0] and ver() == "0.4.2", (ver(), cdhash(), FINAL[0]))
+    check("%s runs on the build to publish" % p, cdhash() == FINAL[0] and ver() == "0.5.0", (ver(), cdhash(), FINAL[0]))
+CLOUD = "/tmp/cloud/Gocast"
+def script(s): r = run("osascript", "-e", s); return r.stdout.strip() + r.stderr.strip()
+def size(w, h): return script('tell application "System Events" to tell process "Gocast" to set size of window 1 to {%d, %d}' % (w, h))
+def geo(): return script('tell application "System Events" to tell process "Gocast" to get {name, position, size} of every window')
+def N():
+    """The notes' sync, a folder in place of iCloud Drive: what shows, and what is typed around it."""
+    say("   displays:", run("system_profiler", "SPDisplaysDataType").stdout[-700:]); say("   retina:", run("./hidpi").stdout.strip())
+    up = lambda: (run("open", "-g", "--env", "GOCAST_ICLOUD=" + CLOUD, APP, "--args", "--relaunched"), wait(procs, 20), wait(lambda: cmd("note", "list").rc == 0, 20))
+    words = {"en": ("Notes", "Open Other Copy", "Settings"), "zh": ("\u7b14\u8bb0", "\u6253\u5f00\u53e6\u4e00\u4efd", "\u8bbe\u7f6e")}
+    for lang, dark in (("zh", False), ("zh", True), ("en", False)):
+        tag = lang + ("-dark" if dark else ""); script('tell application "System Events" to tell appearance preferences to set dark mode to %s' % str(dark).lower())
+        wipe(); shutil.rmtree("/tmp/cloud", ignore_errors=True); os.makedirs("/tmp/cloud"); settings(dict(BASE, syncNotes=False)); run("defaults", "write", "com.hugo.gocast", "AppleLanguages", "-array", "zh-Hans" if lang == "zh" else "en")
+        up(); zh = lang == "zh"
+        body = "\n".join(("\u7b2c %d \u884c\uff0c\u8fd9\u91cc\u5199\u4e86\u4e00\u4e9b\u5b57\u3002" if zh else "Line %d, with some words in it.") % i for i in range(1, 31))
+        n = ident(cmd("note", ("\u5468\u4f1a\u8bb0\u5f55\n" if zh else "Weekly meeting\n") + body))
+        for i in range(24): cmd("note", ("\u6d4b\u8bd5\u7b14\u8bb0 %d\n\u4e00\u53e5\u8bdd\u3002" if zh else "Test note %d\nA sentence.") % i)
+        quit_(); settings(dict(BASE, syncNotes=True)); up(); ok = wait(lambda: len(glob.glob(CLOUD + "/*.md")) == 25, 60); check("N %s: 25 notes in the folder" % tag, bool(ok), len(glob.glob(CLOUD + "/*.md"))); time.sleep(5); check("N %s: its copy of before" % tag, len(glob.glob(DATA + "/notes-backup-*")) == 1)
+        quit_(); p, c = NOTES + "/%s.md" % n, CLOUD + "/%s.md" % n; t = open(p).read()
+        open(p, "w").write(t + ("\n\u8fd9\u53f0\u52a0\u7684" if zh else "\nadded here")); time.sleep(1.2); open(c, "w").write(t + ("\n\u53e6\u4e00\u53f0\u52a0\u7684" if zh else "\nadded elsewhere"))
+        up(); two = wait(lambda: len(notes()) == 26, 40); check("N %s: both kept" % tag, bool(two), len(notes())); time.sleep(2); cmd("note", "open", n); time.sleep(3); say("  ", geo()); shot("N-%s-1-banner" % tag)
+        key('keystroke "typed sentence. "'); other = words[lang][1]; r = ui("press", "Gocast", other); say("   other copy:", r); time.sleep(1.5); shot("N-%s-2-other" % tag); r = ui("press", "Gocast", other); time.sleep(1.5); key('keystroke "and more. "'); time.sleep(1.5); shot("N-%s-3-back" % tag)
+        g = notes(); check("N %s: what was typed is there, once and whole" % tag, sum(x.count("typed sentence. ") for x in g.values()) == 1 and "typed sentence. " in g[n] and sum(x.count("and more. ") for x in g.values()) == 1, [x[-90:] for x in (g[n],)]); check("N %s: no more notes" % tag, len(g) == 26, len(g))
+        say("   smallest:", size(360, 240), geo()); time.sleep(1.5); shot("N-%s-4-small" % tag); key('key code 126 using command down'); time.sleep(1); shot("N-%s-5-small-top" % tag); key('keystroke "p" using command down'); time.sleep(2); shot("N-%s-6-small-list" % tag); key('key code 53'); say("   larger:", size(480, 420), geo()); time.sleep(1); key('keystroke "p" using command down'); time.sleep(2); shot("N-%s-7-list" % tag); key('key code 53')
+        key('keystroke "w" using command down'); time.sleep(1); cloud = lambda: sorted(open(x).read() for x in glob.glob(CLOUD + "/*.md")); check("N %s: the folder has what is here" % tag, bool(wait(lambda: cloud() == sorted(notes().values()), 40)), (len(cloud()), len(notes())))
+        textedit(); run("open", APP); time.sleep(3)
+        if not K.visible(): K.panel(); time.sleep(1)
+        key('keystroke "," using command down'); time.sleep(3); say("   Notes tab:", ui("press", "Gocast", words[lang][0])); time.sleep(2); run("osascript", "-e", 'tell application "System Events" to set visible of process "TextEdit" to false'); time.sleep(1); shot("N-%s-8-settings" % tag); say(ui("tree", "Gocast")[:2500])
+        quit_(); run("defaults", "delete", "com.hugo.gocast", "AppleLanguages")
+    # No iCloud on this Mac: it says so, the notes stay, and nothing else suffers.
+    wipe(); settings(dict(BASE, syncNotes=True)); run("open", "-g", APP, "--args", "--relaunched"); wait(procs, 20); r = cmd("note", "no iCloud here"); time.sleep(8); check("N without iCloud: notes work", r.rc == 0 and count("no iCloud here") == 1, tell(r)); run("open", APP); time.sleep(2); key('keystroke "," using command down'); time.sleep(3); ui("press", "Gocast", "Notes"); time.sleep(2); shot("N-no-icloud"); crashes("N")
 if __name__ == "__main__":
     say("macOS", mac, sys.argv[1])
     for p in sys.argv[1]:
@@ -366,6 +395,6 @@ if __name__ == "__main__":
         try:
             if p not in "GHRSTYP": final(p)
             globals()[p]()
-            if p in "XCDBEIY": check("%s ran on it to its end" % p, cdhash() == FINAL[0] or p == "Y", (ver(), cdhash()))
+            if p in "XCDBEIYN": check("%s ran on it to its end" % p, cdhash() == FINAL[0] or p == "Y", (ver(), cdhash()))
         except Exception: shot("error-" + p); check(p + " ran to the end", False, traceback.format_exc())
     say("FAILED: %s" % fails if fails else "ALL OK"); sys.exit(bool(fails))
