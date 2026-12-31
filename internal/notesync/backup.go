@@ -32,16 +32,20 @@ func (s *Sync) backUp() error {
 		empty = empty && strings.HasPrefix(e.Name(), ".")
 	}
 	if !empty {
-		if err := s.copyNotes(dir, filepath.Dir(dir)); err != nil {
+		name, err := s.copyNotes(dir, filepath.Dir(dir))
+		if err != nil {
 			return err
 		}
+		s.st.Backups = append(s.st.Backups, name)
 	}
 	s.fresh = false
 	s.save() // from now on there is a state: no other copy
 	return nil
 }
 
-func (s *Sync) copyNotes(dir, in string) error {
+// copyNotes copies the folder dir into the folder in, and returns the copy's
+// name.
+func (s *Sync) copyNotes(dir, in string) (string, error) {
 	if halves, err := filepath.Glob(filepath.Join(in, halfBackup+"*")); err == nil {
 		for _, half := range halves { // Gocast quit as it made it
 			_ = os.RemoveAll(half)
@@ -49,19 +53,19 @@ func (s *Sync) copyNotes(dir, in string) error {
 	}
 	half, err := os.MkdirTemp(in, halfBackup+"*")
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer os.RemoveAll(half) // once renamed, nothing
 	if err := copyFolder(dir, half); err != nil {
-		return err
+		return "", err
 	}
 	base := filepath.Join(in, backupPrefix+s.now().Format("2006-01-02"))
 	to := base
 	for i := 2; ; i++ {
 		if _, err := os.Lstat(to); errors.Is(err, fs.ErrNotExist) {
-			return os.Rename(half, to)
+			return filepath.Base(to), os.Rename(half, to)
 		} else if err != nil {
-			return err
+			return "", err
 		}
 		to = base + "-" + itoa(i)
 	}

@@ -163,6 +163,9 @@ type state struct {
 	Merged bool `json:"merged,omitempty"`
 	// Whole is when all the notes were first the same here and in iCloud.
 	Whole time.Time `json:"whole,omitzero"`
+	// Backups are the names of the notes' copies made before (backUp): another
+	// build, with a state of its own, may have made some beside them.
+	Backups []string `json:"backups,omitempty"`
 	// Merging are the notes about to give way to another of the same text.
 	Merging map[string]string `json:"merging,omitempty"`
 	// Paused for notes missing from iCloud (Missing). Asked is when the user

@@ -247,11 +247,21 @@ func (s *Sync) hold(k keptText, text []byte) error {
 	if err := flushPath(path); err != nil {
 		return err
 	}
-	i := slices.IndexFunc(s.st.Kept, func(o *keptText) bool { return o.Of == k.Of && o.Sum == k.Sum })
+	i := slices.IndexFunc(s.st.Kept, func(o *keptText) bool {
+		return o.Of == k.Of && o.Sum == k.Sum && (o.Made == nil) == (k.Made == nil)
+	})
 	if i >= 0 {
 		if k.Lost == nil {
 			k.Lost = s.st.Kept[i].Lost
+		} else {
+			// What is on its way to the Trash has only what was lost before.
+			for _, o := range s.st.Kept {
+				if o.Of == k.Of && o.Made != nil {
+					o.Made = slices.DeleteFunc(o.Made, func(sum string) bool { return sum == k.Sum })
+				}
+			}
 		}
+		k.InTrash = k.InTrash || s.st.Kept[i].InTrash
 		s.st.Kept = slices.Delete(s.st.Kept, i, i+1)
 	}
 	for _, o := range slices.Backward(s.st.Kept) {
@@ -315,8 +325,12 @@ func (p *pass) keepSeen(id, name string, text []byte, mod time.Time) error {
 	return p.s.guard(keptText{Of: id, Name: name, Mod: mod.UnixNano()}, text)
 }
 
+// isKept reports whether the text was kept lately: else it is kept anew, for
+// as long again.
 func (s *Sync) isKept(id, sum string) bool {
-	return slices.ContainsFunc(s.st.Kept, func(k *keptText) bool { return k.Of == id && k.Sum == sum })
+	return slices.ContainsFunc(s.st.Kept, func(k *keptText) bool {
+		return k.Of == id && k.Sum == sum && s.now().Sub(k.At) < 24*time.Hour
+	})
 }
 
 // thin forgets the oldest texts of the note id over keptOfEach that the next
@@ -376,6 +390,9 @@ func (s *Sync) purge() {
 	if s.known(); s.st != nil {
 		if whole := s.st.Whole; !whole.IsZero() && now.Sub(whole) >= keptFor {
 			for _, path := range backups {
+				if !slices.Contains(s.st.Backups, filepath.Base(path)) {
+					continue // of another build, whose sync may not be done
+				}
 				if err := os.RemoveAll(path); err != nil {
 					log.Printf("notes sync: %v", err)
 				}
@@ -438,10 +455,13 @@ func (p *pass) lookKept() {
 			k.InTrash = false // the note is back, or its text never went
 		}
 		if l := p.local[key(k.As)]; k.As != "" && l != nil {
-			if l.sum == k.Sum {
+			switch {
+			case l.sum == k.Sum:
 				delete(p.local, key(k.As))
-			} else {
+			case k.Placed:
 				p.s.gathered(k) // changed meanwhile: a note, which has it
+			default:
+				p.s.unkeep(k) // another's: made again, under another name
 			}
 			continue
 		}
@@ -523,6 +543,7 @@ func (p *pass) trashLost() {
 		have := maps.Clone(here)
 		maps.Copy(have, last)
 		var some []gathering
+		var covered []string // the others, all of whose lines are in those
 		for len(left) > 0 {
 			most, at := -1, 0
 			for i, k := range left {
@@ -540,7 +561,7 @@ func (p *pass) trashLost() {
 			left = slices.Delete(left, at, at+1)
 			if most == 0 {
 				p.typedHere(k.Lost)
-				k.found()
+				covered = append(covered, k.Sum)
 				continue
 			}
 			text, err := os.ReadFile(p.s.keptPath(k.Sum))
@@ -550,14 +571,24 @@ func (p *pass) trashLost() {
 			}
 			if err != nil {
 				p.fail(err)
-				some = nil
-				break
+				continue // the others are not to wait for it
 			}
-			some = append(some, gathering{k, text})
-			add(have, text)
+			// The first goes there whole, of the others only what was lost.
+			if some = append(some, gathering{k, text}); len(some) == 1 {
+				add(have, text)
+			}
+			for _, sum := range k.Lost {
+				have[sum] = true
+			}
 		}
 		if len(some) > 0 {
-			p.fail(p.gather(id, some, last))
+			p.fail(p.gather(id, some, covered, last))
+			continue
+		}
+		for _, k := range st.Kept {
+			if k.Of == id && slices.Contains(covered, k.Sum) {
+				k.found()
+			}
 		}
 	}
 }
@@ -577,11 +608,12 @@ type Replaced struct {
 
 // gather puts the texts some of the note id into the Trash, as one: the first
 // as it is, and of the others the lines lost with them that are not above,
-// nor in the note as it went to the Trash itself.
-func (p *pass) gather(id string, some []gathering, last map[uint64]bool) error {
+// nor in the note as it went to the Trash itself. covered are the texts that
+// have nothing more.
+func (p *pass) gather(id string, some []gathering, covered []string, last map[uint64]bool) error {
 	first := some[0]
 	parts := []Replaced{{first.k.written(), string(first.text)}}
-	one := keptText{Of: id, Name: first.k.Name, Mod: p.now.UnixNano()}
+	one := keptText{Of: id, Name: first.k.Name, Mod: p.now.UnixNano(), Made: covered}
 	above := maps.Clone(last)
 	for line := range linesOf(first.text, bare) {
 		above[lineSum(line)] = true

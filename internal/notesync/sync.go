@@ -242,14 +242,15 @@ func (s *Sync) run() (Status, error) {
 	for id := range s.st.Notes {
 		ids[id] = true
 	}
+	cut := false // turned off meanwhile: not all was looked at
 	for _, id := range slices.Sorted(maps.Keys(ids)) {
-		if s.stopped() {
+		if cut = s.stopped(); cut {
 			break
 		}
 		p.fail(p.note(id))
 	}
 	p.trashLost()
-	if !p.unmerged && p.now.Sub(s.st.Since) >= firstFor {
+	if !cut && !p.unmerged && p.now.Sub(s.st.Since) >= firstFor {
 		s.st.Merged = true
 	}
 	p.tellCopies()
@@ -268,7 +269,7 @@ func (s *Sync) run() (Status, error) {
 	case p.busy:
 		return Status{State: Syncing}, nil
 	}
-	if s.st.Merged && s.st.Whole.IsZero() {
+	if !cut && s.st.Merged && s.st.Whole.IsZero() {
 		s.st.Whole = p.now
 		s.save()
 	}
@@ -670,8 +671,9 @@ func (p *pass) doubts() {
 func (p *pass) over(id string, r *record, l *side, was, data []byte, mod time.Time) error {
 	name := p.name(id)
 	lost, came := p.s.follow(r, was, data)
-	if l == nil && r.knew(notes.Sum(data)) {
-		came = r.Came // back as it was
+	if l == nil && len(r.Seen) > 0 {
+		// Back: which lines are new is not known, nor whose the others are.
+		came = r.Came
 	}
 	if l != nil {
 		name = l.id()
@@ -1017,6 +1019,10 @@ func (p *pass) both(id string, r *record, l, c *side) error {
 		return p.take(id, r, l, c)
 	}
 	if _, wrote := p.s.written[id]; wrote || l.newer(c) {
+		// Kept besides: a copy's first text is taken for the copy itself.
+		if err := p.keepSeen(id, c.id(), theirs, c.time()); err != nil {
+			return err
+		}
 		if err := p.keep(id, theirs, c.time()); err != nil {
 			return err
 		}
