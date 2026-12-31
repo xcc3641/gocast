@@ -348,7 +348,7 @@ FINAL = [""]
 def final(p):
     """A point before may have left another build: X and C ran on H's old test 0.4.3 for a day, and said this one was at fault."""
     if not FINAL[0]: install(DMG); FINAL[0] = cdhash()
-    if cdhash() != FINAL[0]: say("   another build is here (%s): this one again" % ver()); install(DMG)
+    if cdhash() != FINAL[0]: say("   another build is here (%s): this one again" % (ver() if os.path.exists(APP) else "none")); install(DMG)
     check("%s runs on the build to publish" % p, cdhash() == FINAL[0] and ver() == "0.4.2", (ver(), cdhash(), FINAL[0]))
 if __name__ == "__main__":
     say("macOS", mac, sys.argv[1])
