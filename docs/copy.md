@@ -1,4 +1,8 @@
-# Gocast 界面文案 v1.59（搜索面板 · 悬浮终端 · 笔记 · 设置）
+# Gocast 界面文案 v1.61（搜索面板 · 悬浮终端 · 笔记 · 设置）
+
+v1.61 改动：27.2 第一次同步前另存的那份，改成第一次同步全部完成后再留 30 天（Ato 3024）。
+
+v1.60 改动：加 25.8 废纸篓里「被换掉的内容」文件的名字和说明（Ato 3022）；27.2 隐私页写明本机留底 30 天、第一次同步前另存一份。
 
 v1.59 改动：25.4「在两台设备上都改过」改成「在别处也改过」：没开同步时，在别的应用里改了笔记文件也会出这句（0.4.2 起）。
 
@@ -1797,6 +1801,67 @@ herdr 没有 App 可开，Gocast 用到时自己在后台把它起起来，所�
 
 剪贴板那句「只存在这台 Mac 上，不会上传。」不变。删除后的「已移到废纸篓」也不变。
 
+### 25.8 废纸篓里「被换掉的内容」文件
+
+笔记同步时有内容被换掉、后来这篇又删了，废纸篓里除了原来那篇，最多再多这一个文件。没有要放的就不建。
+
+文件名放在原文件名后面，在废纸篓里按名称排时会挨着那篇：
+
+| | 中文 | English |
+|---|---|---|
+| 文件名 | {原文件名} 被换掉的内容.md | {original name} replaced text.md |
+| 例子 | 2026-12-30-194600 被换掉的内容.md | 2026-12-30-194600 replaced text.md |
+
+{原文件名} 不带 .md。太长时截它，后面几个字要完整。
+
+文件内容，中文：
+
+```
+“{标题}”里被换掉的内容
+
+这篇笔记同步时，有些内容被别处的改动换掉了。笔记删掉后，Gocast 把换掉的内容放在这里，方便你找回。用不上就不用管，清倒废纸篓时，这个文件会一起删掉。
+
+---
+
+**{日期}，最全的一份**
+
+{原文}
+
+---
+
+**{日期}，上面没有的几行**
+
+{行}
+```
+
+English：
+
+```
+Text replaced in “{title}”
+
+While this note was syncing, changes from elsewhere replaced some of its text. When the note was deleted, Gocast put that text here in case you want it back. If you don’t need it, you can ignore this file. It’s removed when you empty the Trash.
+
+---
+
+**{date}, the most complete copy**
+
+{text}
+
+---
+
+**{date}, lines not included above**
+
+{lines}
+```
+
+- {日期} 是那份内容最后改的时间，写全年月日和时分，跟系统语言走：2026年12月30日 19:46 / December 30, 2026 at 7:46 PM。同一天有几份时靠时分分开。
+- 后面几段从新到旧，每段前面都有 `---`。
+- 只有一份时，日期后面不加字：**{日期}** / **{date}**，也没有后面几段。
+- 没有标题写「未命名 / Untitled」。标题很长也写全，不截。
+- 第一行就是标题：用户把它「放回原处」后会成为一篇笔记，列表里看得出是什么。
+- 用当时的界面语言写，以后换语言不改旧文件。
+- 不说「备份」「冲突」「版本」。界面上也不另外提示，照旧只说「已移到废纸篓」。
+
 ## 26. 命令行 gocast（v1.54；需求同第 25 节）
 
 ### 26.0 命令定稿
@@ -2000,9 +2065,9 @@ The command line can’t delete or overwrite notes.
 
 第二段（笔记）整段换成：
 
-> 笔记是 Notes 子文件夹里的 Markdown 文件，跟剪贴板历史一样没有加密。删掉的笔记会进废纸篓，清倒废纸篓后才会从这台 Mac 上真正删除。
+> 笔记是 Notes 子文件夹里的 Markdown 文件，跟剪贴板历史一样没有加密。删掉的笔记会进废纸篓。没用过同步的话，清倒废纸篓后就从这台 Mac 上真正删除了；用过同步的，见下一节。
 
-> Notes are Markdown files in its Notes folder. Like clipboard history, they aren’t encrypted. A deleted note goes to the Trash and is gone from this Mac once you empty it.
+> Notes are Markdown files in its Notes folder. Like clipboard history, they aren’t encrypted. A deleted note goes to the Trash. If you’ve never used sync, it’s gone from this Mac once you empty the Trash. If you have, see the next section.
 
 **新加一节，放在它后面：用 iCloud 同步笔记 / Syncing notes with iCloud**
 
@@ -2011,12 +2076,16 @@ The command line can’t delete or overwrite notes.
 > Gocast 没有自己的服务器，我们看不到这些笔记。它们存在 Apple 那里，按 Apple 的隐私政策处理。
 >
 > 打开同步时删掉一篇笔记，其他同步的 Mac 上也会移到废纸篓。iCloud 可能会把删掉的文件再留最多 30 天。关掉同步不会删除 iCloud 里的笔记；不想留着，就在 iCloud 云盘里删掉“Gocast”文件夹。
+>
+> 为了不丢字，Gocast 还会在这台 Mac 上多留两样东西，都在 `~/Library/Application Support/com.hugo.gocast/` 里，没有加密，也不会上传：第一次打开同步前，把当时的笔记另存一份，放在名字以 `notes-backup-` 开头的文件夹里，第一次同步全部完成后再留 30 天，然后自动删除；同步时被别处的改动换掉的内容，在 `notes-kept` 文件夹里留 30 天。这篇笔记后来删掉的话，别处找不到的那些内容会一起放进废纸篓。
 
 > This is off by default. When you turn on Sync notes with iCloud in Settings › Notes, Gocast puts your notes, and which ones are pinned, in the “Gocast” folder in your iCloud Drive. macOS uploads them to your iCloud, and from there they reach your other Macs with syncing on. Clipboard history, presets, settings and the record of what you open are not synced.
 >
 > Gocast has no server of its own, and we can’t see these notes. Apple stores them under its own privacy policy.
 >
 > When you delete a note with syncing on, it moves to the Trash on your other syncing Macs too. iCloud may keep deleted files for up to 30 more days. Turning syncing off doesn’t delete the notes in iCloud. If you don’t want them there, delete the “Gocast” folder in iCloud Drive.
+>
+> So that nothing you write is lost, Gocast also keeps two things on this Mac, in `~/Library/Application Support/com.hugo.gocast/`. They aren’t encrypted and are never uploaded. Before syncing for the first time, it saves a copy of your notes in a folder whose name starts with `notes-backup-`, which is deleted automatically 30 days after that first sync finishes. Text that changes from elsewhere replace during syncing is kept for 30 days in the `notes-kept` folder. If you later delete that note, any of that text that isn’t found elsewhere goes to the Trash with it.
 
 **什么时候联网**，开头和结尾各改一句：
 
