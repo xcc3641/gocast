@@ -23,7 +23,7 @@ func TestReplacedNote(t *testing.T) {
 	}
 	if want := `“周会”里被换掉的内容
 
-这篇笔记同步时，有些内容被别处的改动换掉了。笔记删掉后，Gocast 把换掉的内容放在这里，方便你找回。用不上就不用管，清倒废纸篓时，这个文件会一起删掉。
+这篇笔记同步时，有些内容被换掉了。笔记删掉后，Gocast 把换掉的内容放在这里，方便你找回。用不上就不用管，清倒废纸篓时，这个文件会一起删掉。
 
 ---
 
@@ -47,7 +47,7 @@ func TestReplacedNote(t *testing.T) {
 	}
 	if want := `Text replaced in “Untitled”
 
-While this note was syncing, changes from elsewhere replaced some of its text. When the note was deleted, Gocast put that text here in case you want it back. If you don’t need it, you can ignore this file. It’s removed when you empty the Trash.
+While this note was syncing, some of its text was replaced. When the note was deleted, Gocast put that text here in case you want it back. If you don’t need it, you can ignore this file. It’s removed when you empty the Trash.
 
 ---
 
