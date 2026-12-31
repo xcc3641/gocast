@@ -1,0 +1,165 @@
+package notesync
+
+import (
+	"fmt"
+	"os"
+	"strings"
+	"testing"
+	"time"
+)
+
+// Findings of the seventh review; each test fails until its finding is fixed.
+
+// Rule 1: as TestSixthOlderFileOfManyTextsAgo, the note written on elsewhere
+// since it was last written here, Gocast running all the while. The older file
+// is dated after the last text sent from here (sentAt), though long before the
+// one in iCloud Drive that it is sent over, which is nowhere then.
+func TestSeventhOlderFileOfANoteWrittenElsewhere(t *testing.T) {
+	for _, again := range []bool{false, true} {
+		t.Run(fmt.Sprintf("started again %v", again), func(t *testing.T) {
+			w, b := shopping(t)
+			w.typed(b, "Shopping\ncall Anna") // here, once
+			w.elsewhere(b, "Shopping\ncall Anna\nfirst of the iPhone")
+			w.turns(5)
+			old := b.read(keptNote)
+			info, err := os.Stat(b.path(keptNote))
+			do(t, err)
+			text := old
+			for i := range seen + 5 {
+				text += fmt.Sprintf("\nline %d.", i)
+				w.elsewhere(b, text)
+				w.turns(3)
+			}
+			w.turns(30)
+			if b.read(keptNote) != text {
+				t.Fatal("not here")
+			}
+			if again {
+				b.begin()
+			}
+			b.broughtBack(keptNote, old, info.ModTime())
+			w.turns(60)
+			if !w.texts()[text] {
+				t.Errorf("the newer text is nowhere: %d notes, in iCloud %q", len(b.ids()), short(w.files[keptNote+".md"].data))
+			}
+		})
+	}
+}
+
+// Rule 1: the same with a file the sync never saw (another Mac's backup).
+func TestSeventhOlderFileNeverSeenHere(t *testing.T) {
+	w, b := shopping(t)
+	w.typed(b, "Shopping\ncall Anna")
+	w.now = w.now.Add(time.Hour)
+	at := w.now
+	w.now = w.now.Add(time.Hour)
+	w.elsewhere(b, "Shopping\nof the iPhone")
+	w.turns(30)
+	b.broughtBack(keptNote, "Shopping\nof the other Mac", at)
+	w.turns(60)
+	if !w.texts()["Shopping\nof the iPhone"] {
+		t.Errorf("the newer text is nowhere: notes %v", b.all())
+	}
+}
+
+// Rule 1: a file the sync never saw, dated now, put there while Gocast runs
+// (cp, git checkout, an editor with an old buffer).
+func TestSeventhUnknownFileDatedNow(t *testing.T) {
+	for _, from := range []string{"here", "the iPhone"} {
+		t.Run(from, func(t *testing.T) {
+			w, b := shopping(t)
+			text := "Shopping\ncall Anna"
+			if from == "here" {
+				w.typed(b, text)
+			} else {
+				w.elsewhere(b, text)
+				w.turns(30)
+			}
+			w.now = w.now.Add(time.Hour)
+			b.broughtBack(keptNote, "Shop", w.now)
+			w.turns(60)
+			if !w.texts()[text] {
+				t.Errorf("%q is nowhere: notes %v", text, b.all())
+			}
+		})
+	}
+}
+
+// As TestSixthPutAsideAndNotHereYet, for a file iCloud named after a note: it
+// is removed once it is merged, whatever iCloud put aside of it.
+func TestSeventhStrayWithATextPutAside(t *testing.T) {
+	w := newWorld(t, 1, 1)
+	b := oddly(w.macs[0])
+	a := &aside{b, true}
+	b.s.cloud = a
+	b.write(keptNote, "Shopping")
+	w.turns(3)
+	stray := keptNote + " 2.md"
+	w.phone(stray, "Shopping\ncall Anna")
+	w.aside[stray] = append(w.aside[stray], Version{[]byte("Shopping\nof the iPhone"), w.now})
+	b.carryAll()
+	b.download()
+	w.turns(20)
+	gone := w.files[stray].gone
+	a.late = false
+	w.turns(60)
+	t.Logf("removed %v, notes %v", gone, b.all())
+	if gone && !w.texts()["Shopping\nof the iPhone"] {
+		t.Errorf("the file is removed though iCloud has another text of it, which no one read")
+	}
+}
+
+// How many texts an hour of ordinary writing keeps (question 4): none.
+func TestSeventhAnHourOfWriting(t *testing.T) {
+	for _, how := range []string{"on and on", "words taken back", "a task ticked and not", "clock 5 min behind the other's", "and the iPhone every 10 min", "started again every 10 min"} {
+		t.Run(how, func(t *testing.T) {
+			w, b := shopping(t)
+			if strings.HasPrefix(how, "clock") {
+				w.now = w.now.Add(5 * time.Minute)
+				w.elsewhere(b, "Shopping\nfrom a Mac ahead")
+				w.turns(10)
+				w.now = w.now.Add(-5 * time.Minute)
+			}
+			before := len(b.s.st.Kept)
+			texts := 0
+			for i := range 720 {
+				text := b.read(keptNote)
+				switch {
+				case how == "words taken back" && i%4 == 3:
+					text = text[:strings.LastIndex(text, " ")]
+				case how == "a task ticked and not" && i%2 == 1:
+					if on := strings.Replace(text, "[ ]", "[x]", 1); on != text {
+						text = on
+					} else {
+						text = strings.Replace(text, "[x]", "[ ]", 1)
+					}
+				case how == "a task ticked and not" && i == 0:
+					text += "\n- [ ] milk"
+				case i%10 == 9:
+					text += fmt.Sprintf("\nword%d", i)
+				default:
+					text += fmt.Sprintf(" word%d", i)
+				}
+				b.write(keptNote, text)
+				texts++
+				w.turns(5)
+				if strings.HasSuffix(how, "every 10 min") && i%120 == 119 {
+					if strings.HasPrefix(how, "started") {
+						b.begin()
+					} else {
+						w.turns(20)
+						w.elsewhere(b, b.read(keptNote)+"\nof the iPhone")
+						w.turns(20)
+					}
+				}
+			}
+			size := 0
+			for _, k := range b.s.st.Kept {
+				if info, err := os.Stat(b.s.keptPath(k.Sum)); err == nil {
+					size += int(info.Size())
+				}
+			}
+			t.Logf("%s: %d texts written, %d kept, %d bytes", how, texts, len(b.s.st.Kept)-before, size)
+		})
+	}
+}
