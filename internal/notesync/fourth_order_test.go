@@ -118,6 +118,9 @@ func (h *strict) putsBack() {
 	h.w.log("%s puts back %s %q", h.name, id, text)
 	h.write(id, text)
 	h.thrown = slices.Delete(h.thrown, i, i+1)
+	if of, _, made := strings.Cut(id, "-replaced"); made && h.made[of] > 0 {
+		h.made[of]-- // no longer there: it may go once more
+	}
 	if h.times(text) == 0 {
 		delete(h.trash, text)
 	}

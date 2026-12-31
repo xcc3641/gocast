@@ -250,16 +250,17 @@ func (s *Sync) hold(k keptText, text []byte) error {
 	i := slices.IndexFunc(s.st.Kept, func(o *keptText) bool {
 		return o.Of == k.Of && o.Sum == k.Sum && (o.Made == nil) == (k.Made == nil)
 	})
+	if k.Lost != nil {
+		// What is on its way to the Trash has only what was lost before.
+		for _, o := range s.st.Kept {
+			if o.Of == k.Of && o.Made != nil {
+				o.Made = slices.DeleteFunc(o.Made, func(sum string) bool { return sum == k.Sum })
+			}
+		}
+	}
 	if i >= 0 {
 		if k.Lost == nil {
 			k.Lost = s.st.Kept[i].Lost
-		} else {
-			// What is on its way to the Trash has only what was lost before.
-			for _, o := range s.st.Kept {
-				if o.Of == k.Of && o.Made != nil {
-					o.Made = slices.DeleteFunc(o.Made, func(sum string) bool { return sum == k.Sum })
-				}
-			}
 		}
 		k.InTrash = k.InTrash || s.st.Kept[i].InTrash
 		s.st.Kept = slices.Delete(s.st.Kept, i, i+1)

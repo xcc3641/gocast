@@ -671,9 +671,14 @@ func (p *pass) doubts() {
 func (p *pass) over(id string, r *record, l *side, was, data []byte, mod time.Time) error {
 	name := p.name(id)
 	lost, came := p.s.follow(r, was, data)
-	if l == nil && len(r.Seen) > 0 {
+	if l == nil && (len(r.Seen) > 0 || r.Sent != "") {
 		// Back: which lines are new is not known, nor whose the others are.
-		came = r.Came
+		// One it has no more is typed here, should it come again.
+		has := map[uint64]bool{}
+		for line := range linesOf(data, bare) {
+			has[lineSum(line)] = true
+		}
+		came = slices.DeleteFunc(slices.Clone(r.Came), func(sum uint64) bool { return !has[sum] })
 	}
 	if l != nil {
 		name = l.id()
@@ -790,6 +795,9 @@ func (p *pass) note(id string) error {
 		// is a note of its own.
 		was, err := p.s.readCloud(c)
 		if err == nil {
+			err = p.keepSeen(id, c.id(), was, c.time()) // as in both
+		}
+		if err == nil {
 			err = p.keep(id, was, c.time())
 		}
 		if err != nil {
@@ -843,6 +851,12 @@ func (p *pass) write(id string, r *record, data []byte, mod time.Time, c *side) 
 		var err error
 		if was, err = p.s.readCloud(c); err != nil {
 			return err
+		}
+		if c.sum != r.Base && c.sum != r.Sent {
+			// Not what this text was made from: whichever step led here.
+			if err := p.keepSeen(id, c.id(), was, c.time()); err != nil {
+				return err
+			}
 		}
 		if c.Mod != 0 && c.second() >= mod.Unix() {
 			// Written on a Mac whose clock is ahead: this one is the newer all
