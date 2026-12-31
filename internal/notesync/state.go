@@ -62,7 +62,7 @@ type record struct {
 	Answered []time.Time `json:"answered,omitempty"`
 	// Came are the lines the note has from elsewhere (lineSum): the others
 	// were typed here.
-	Came []uint32 `json:"came,omitempty"`
+	Came []uint64 `json:"came,omitempty"`
 }
 
 // brief is enough of a sum to know a text a note had.
@@ -161,6 +161,11 @@ type state struct {
 	Since time.Time `json:"since,omitzero"`
 	// Merged: the notes both sides had at first are put together.
 	Merged bool `json:"merged,omitempty"`
+	// Whole is when all the notes were first the same here and in iCloud.
+	Whole time.Time `json:"whole,omitzero"`
+	// Backups are the names of the notes' copies made before (backUp): another
+	// build, with a state of its own, may have made some beside them.
+	Backups []string `json:"backups,omitempty"`
 	// Merging are the notes about to give way to another of the same text.
 	Merging map[string]string `json:"merging,omitempty"`
 	// Paused for notes missing from iCloud (Missing). Asked is when the user
@@ -173,7 +178,7 @@ type state struct {
 	// Account is whose iCloud Drive it is (Cloud.Account).
 	Account []byte `json:"account,omitempty"`
 	// Kept are the texts in keptDir, the last one last.
-	Kept []keptText `json:"kept,omitempty"`
+	Kept []*keptText `json:"kept,omitempty"`
 }
 
 // doubt is a note moved to the Trash, to be put back whole.

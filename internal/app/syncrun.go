@@ -9,14 +9,18 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/i18n"
 
 	"gocast/internal/cli"
 	"gocast/internal/cliinstall"
 	"gocast/internal/fswatch"
 	"gocast/internal/notesync"
+	"gocast/internal/sysfmt"
+	"gocast/locales"
 )
 
 // syncStateName is the file of what the sync knows, in the folder of this
@@ -63,6 +67,11 @@ func (g *gocast) setUpNotes(dir string) {
 			return fswatch.Watch([]string{notesDir, cloudDir}, notesSettle, changed)
 		},
 		Changed: func(notesync.Status) { mygo.RunOnMain(g.syncChanged) },
+		Replaced: func(name, title string, texts []notesync.Replaced) (id, text string) {
+			locale := ""
+			notesLocal{n}.onMain(func(done func()) { locale = i18n.Locale(); done() })
+			return replacedNote(locale, name, title, texts)
+		},
 	})
 	g.noteSync = s
 	n.deleted = s.Deleted
@@ -136,4 +145,24 @@ func (c *commandInstaller) run(do func() (cliinstall.State, error), want cliinst
 		}
 		mygo.RunOnMain(func() { done(res) })
 	}()
+}
+
+// replacedNote is the note put into the Trash beside the note of that name
+// and title: the texts of it that gave way to others (copy.md 25.8).
+func replacedNote(locale, name, title string, texts []notesync.Replaced) (id, text string) {
+	l := locales.In(locale)
+	if title == "" {
+		title = l.NotesUntitled()
+	}
+	b := []string{l.SyncReplacedTitle(title), l.SyncReplacedAbout()}
+	for i, t := range texts {
+		when := sysfmt.Long(t.At, locale)
+		if i > 0 {
+			when = l.SyncReplacedLines(when)
+		} else if len(texts) > 1 {
+			when = l.SyncReplacedWhole(when)
+		}
+		b = append(b, "---", "**"+when+"**", strings.TrimRight(t.Text, "\r\n"))
+	}
+	return l.SyncReplacedFile(name), strings.Join(b, "\n\n") + "\n"
 }

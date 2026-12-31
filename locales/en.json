@@ -3344,6 +3344,50 @@
       }
     }
   },
+  "syncReplacedFile": "{name} replaced text",
+  "@syncReplacedFile": {
+    "description": "Notes: the name, without .md, of the file with the text the sync replaced, beside its note in the Trash (copy.md 25.8). It follows the note's own, for the two to be listed together.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "2026-12-30-194600"
+      }
+    }
+  },
+  "syncReplacedTitle": "Text replaced in “{title}”",
+  "@syncReplacedTitle": {
+    "description": "Notes: the first line of the file with the text the sync replaced, beside its note in the Trash (copy.md 25.8).",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Weekly meeting"
+      }
+    }
+  },
+  "syncReplacedAbout": "While this note was syncing, changes from elsewhere replaced some of its text. When the note was deleted, Gocast put that text here in case you want it back. If you don’t need it, you can ignore this file. It’s removed when you empty the Trash.",
+  "@syncReplacedAbout": {
+    "description": "Notes: the second paragraph of the file with the text the sync replaced, beside its note in the Trash (copy.md 25.8)."
+  },
+  "syncReplacedWhole": "{date}, the most complete copy",
+  "@syncReplacedWhole": {
+    "description": "Notes: the heading of the first part, when others follow, of the file with the text the sync replaced, beside its note in the Trash (copy.md 25.8).",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "December 30, 2026 at 7:46 PM"
+      }
+    }
+  },
+  "syncReplacedLines": "{date}, lines not included above",
+  "@syncReplacedLines": {
+    "description": "Notes: the heading of each part after the first of the file with the text the sync replaced, beside its note in the Trash (copy.md 25.8).",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "December 30, 2026 at 7:46 PM"
+      }
+    }
+  },
   "syncOtherCopy": "Other copy · {modified}",
   "@syncOtherCopy": {
     "description": "Browse Notes: the small text of a row that is the other copy of a note edited on two devices (copy.md 25.4).",

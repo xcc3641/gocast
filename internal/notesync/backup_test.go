@@ -32,7 +32,7 @@ func (o *odd) backups() map[string]map[string]string {
 	}
 	all := map[string]map[string]string{}
 	for _, e := range entries {
-		if e.Name() == "Notes" || !e.IsDir() {
+		if e.Name() == "Notes" || e.Name() == keptDir || !e.IsDir() {
 			continue
 		}
 		files := map[string]string{}
@@ -204,4 +204,52 @@ func TestBackupCutShort(t *testing.T) {
 	}
 	w.turns(5)
 	a.wantBackups(map[string]map[string]string{"notes-backup-2026-12-30": {"a.md": "one", "b.md": "two"}})
+}
+
+// The copy of the notes goes 30 days after they were all in iCloud, the sync
+// off or on; until then it stays, however long that takes.
+func TestBackupGoes(t *testing.T) {
+	for _, off := range []bool{false, true} {
+		w := newWorld(t, 1, 1)
+		a := dataFolder(w.macs[0])
+		a.write("a", "one")
+		beside := filepath.Join(filepath.Dir(a.dir), "notes-backup-2026-12-30 of mine")
+		do(t, os.Mkdir(beside, 0o700))
+		day := func() {
+			w.now = w.now.Add(24 * time.Hour)
+			a.s.purge()
+		}
+		a.writeErr = func(string) error { return errors.New("not now") }
+		for range 40 {
+			w.turns(3)
+			day()
+		}
+		if n := len(a.backups()); n != 2 {
+			t.Fatalf("off %v: %d copies with the notes not in iCloud yet", off, n)
+		}
+		a.writeErr = nil
+		w.settleDown()
+		w.turns(60)
+		whole := a.s.st.Whole
+		if whole.IsZero() {
+			t.Fatal("never whole")
+		}
+		if off {
+			a.s = New(Options{Replaced: replaced, Local: a, Cloud: a, File: a.state, Now: func() time.Time { return w.now }})
+		}
+		for w.now.Add(24*time.Hour).Sub(whole) < keptFor {
+			day()
+		}
+		if n := len(a.backups()); n != 2 {
+			t.Errorf("off %v: %d copies after 29 days", off, n)
+		}
+		day()
+		day()
+		if n := len(a.backups()); n != 1 {
+			t.Errorf("off %v: %d copies after 30 days", off, n)
+		}
+		if _, err := os.Stat(beside); err != nil {
+			t.Error("a folder of the user's is gone")
+		}
+	}
 }

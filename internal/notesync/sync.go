@@ -138,6 +138,20 @@ func (s *Sync) run() (Status, error) {
 	}
 	p := &pass{s: s, now: s.now()}
 	online := s.cloud.Online()
+	if p.now.Before(s.last) { // the clock was set back: nothing waits for it
+		for _, m := range []map[string]time.Time{s.absent, s.goneHere, s.fetched, s.sentAt, s.written, s.refused} {
+			clear(m)
+		}
+		for id, at := range s.wrote {
+			if at.After(p.now) {
+				s.wrote[id] = p.now
+			}
+		}
+		if s.st.Since.After(p.now) {
+			s.st.Since = p.now
+		}
+		s.noFolder, s.unheard = time.Time{}, time.Time{}
+	}
 	if !online || p.now.Sub(s.last) >= recordFor {
 		// What is waited for can't have come: no network, or the Mac slept.
 		clear(s.absent)
@@ -228,14 +242,15 @@ func (s *Sync) run() (Status, error) {
 	for id := range s.st.Notes {
 		ids[id] = true
 	}
+	cut := false // turned off meanwhile: not all was looked at
 	for _, id := range slices.Sorted(maps.Keys(ids)) {
-		if s.stopped() {
+		if cut = s.stopped(); cut {
 			break
 		}
 		p.fail(p.note(id))
 	}
 	p.trashLost()
-	if !p.unmerged && p.now.Sub(s.st.Since) >= firstFor {
+	if !cut && !p.unmerged && p.now.Sub(s.st.Since) >= firstFor {
 		s.st.Merged = true
 	}
 	p.tellCopies()
@@ -253,6 +268,10 @@ func (s *Sync) run() (Status, error) {
 		return Status{State: Offline}, nil
 	case p.busy:
 		return Status{State: Syncing}, nil
+	}
+	if !cut && s.st.Merged && s.st.Whole.IsZero() {
+		s.st.Whole = p.now
+		s.save()
 	}
 	return Status{State: Synced}, nil
 }
@@ -465,8 +484,15 @@ func (p *pass) sent(id string, v *side) bool {
 func (p *pass) takeDeleted() {
 	me := &p.s.st.Mine
 	ids := p.s.takeDeleted()
-	for _, id := range ids {
-		id = key(id)
+	var left []string // deleted since the pass looked: for the next
+	for _, name := range ids {
+		id := key(name)
+		if l := p.local[id]; l != nil {
+			if _, err := os.Lstat(filepath.Join(p.s.local.Dir(), l.name)); errors.Is(err, fs.ErrNotExist) {
+				left = append(left, name)
+				p.busy = true
+			}
+		}
 		if r := p.s.st.Notes[id]; r != nil && p.local[id] == nil {
 			me.Deleted[id] = r.deletion(p.now, cmp.Or(r.Sent, r.Base))
 		}
@@ -475,7 +501,7 @@ func (p *pass) takeDeleted() {
 		me.back(id, l.sum) // from the Trash, or from another Mac
 	}
 	if len(ids) > 0 && p.s.save() {
-		p.s.tookDeleted(len(ids))
+		p.s.tookDeleted(len(ids), left)
 	}
 }
 
@@ -486,6 +512,10 @@ func (p *pass) takeDeleted() {
 func (p *pass) checkMissing() (n int, wait bool) {
 	st := p.s.st
 	var gone []string
+	texts := map[string]bool{} // in iCloud: a note given another name is not missing
+	for _, c := range p.cloud {
+		texts[c.sum] = c.sum != ""
+	}
 	synced := 0
 	for id, r := range st.Notes {
 		there := p.cloud[id] != nil || p.taken[id]
@@ -505,7 +535,7 @@ func (p *pass) checkMissing() (n int, wait bool) {
 			at = p.now
 			p.s.absent[id] = at
 		}
-		if l := p.local[id]; l != nil && !p.recorded(id, r, r.Base) && !p.overruled(id, r) {
+		if l := p.local[id]; l != nil && !p.recorded(id, r, r.Base) && !p.overruled(id, r) && !texts[r.Base] {
 			gone = append(gone, l.id())
 			wait = wait || p.unheard || p.now.Sub(at) < absentFor
 		}
@@ -513,7 +543,7 @@ func (p *pass) checkMissing() (n int, wait bool) {
 	p.s.missing = nil
 	before := 0 // gone one by one, and in the Trash
 	for _, d := range st.Doubts {
-		if d.At.After(st.Asked) && p.now.Sub(d.At) < lately {
+		if d.At.After(st.Asked) && p.now.Sub(d.At) < lately && !texts[notes.Sum(d.Text)] {
 			before++
 		}
 	}
@@ -547,7 +577,7 @@ func (p *pass) checkLocal() {
 	if len(gone) > 0 && (many(len(gone), synced) || p.noFolder || len(p.local) == 0 && len(gone) > 1) {
 		log.Printf("notes sync: %d notes gone from the folder: back from iCloud", len(gone))
 		for _, id := range gone {
-			delete(p.s.st.Notes, id)
+			p.s.st.Notes[id] = p.s.st.Notes[id].unsure()
 		}
 	}
 }
@@ -641,12 +671,14 @@ func (p *pass) doubts() {
 func (p *pass) over(id string, r *record, l *side, was, data []byte, mod time.Time) error {
 	name := p.name(id)
 	lost, came := p.s.follow(r, was, data)
+	if l == nil && len(r.Seen) > 0 {
+		// Back: which lines are new is not known, nor whose the others are.
+		came = r.Came
+	}
 	if l != nil {
 		name = l.id()
-		if !within(was, data) {
-			if err := p.s.guard(keptText{Of: id, Name: name, Mod: l.Mod, Lost: lost}, was); err != nil {
-				return err
-			}
+		if err := p.s.guard(keptText{Of: id, Name: name, Mod: l.Mod, Lost: lost}, was); err != nil {
+			return err
 		}
 	}
 	if err := p.put(name, data, mod, was); err != nil {
@@ -987,6 +1019,10 @@ func (p *pass) both(id string, r *record, l, c *side) error {
 		return p.take(id, r, l, c)
 	}
 	if _, wrote := p.s.written[id]; wrote || l.newer(c) {
+		// Kept besides: a copy's first text is taken for the copy itself.
+		if err := p.keepSeen(id, c.id(), theirs, c.time()); err != nil {
+			return err
+		}
 		if err := p.keep(id, theirs, c.time()); err != nil {
 			return err
 		}
@@ -1169,10 +1205,12 @@ func (p *pass) settle(id string, c *side) error {
 	if err != nil {
 		return err
 	}
-	if err := p.versions(id, c, versions); err != nil {
-		for _, v := range versions { // they may be gone by the next pass
-			p.fail(p.keepSeen(id, noteID(c.name), v.Data, v.Modified))
+	for _, v := range versions { // they may be gone by the next pass
+		if err := p.keepSeen(id, noteID(c.name), v.Data, v.Modified); err != nil {
+			return err
 		}
+	}
+	if err := p.versions(id, c, versions); err != nil {
 		return err
 	}
 	return p.s.cloud.Settle(c.name)
@@ -1328,9 +1366,9 @@ func (p *pass) merge(id string, l *side, to string, data []byte) error {
 		return err
 	}
 	st := p.s.st
-	for i := range st.Kept { // what is said of the one is of the other now
-		if st.Kept[i].Of == id {
-			st.Kept[i].Of = key(to)
+	for _, k := range st.Kept { // what is said of the one is of the other now
+		if k.Of == id {
+			k.Of = key(to)
 		}
 	}
 	if r, t := st.Notes[id], st.Notes[key(to)]; t != nil {

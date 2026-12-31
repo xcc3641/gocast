@@ -45,7 +45,7 @@ func running(t *testing.T) (*simWorld, *askCloud, *Sync, *[]State) {
 	m.folder = true
 	c := &askCloud{simMac: m}
 	var said []State
-	s := New(Options{Local: m, Cloud: c, File: filepath.Join(m.dir, ".state.json"),
+	s := New(Options{Replaced: replaced, Local: m, Cloud: c, File: filepath.Join(m.dir, ".state.json"),
 		Changed: func(st Status) { said = append(said, st.State) }})
 	t.Cleanup(func() { s.quit(); synctest.Wait() })
 	return w, c, s, &said

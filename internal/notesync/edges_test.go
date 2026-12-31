@@ -35,7 +35,7 @@ func oddly(m *simMac) *odd {
 
 // begin is Gocast started, again.
 func (o *odd) begin() {
-	o.s = New(Options{Local: o, Cloud: o, File: o.state, Now: func() time.Time { return o.w.now.Add(o.drift) }})
+	o.s = New(Options{Replaced: replaced, Local: o, Cloud: o, File: o.state, Now: func() time.Time { return o.w.now.Add(o.drift) }})
 	o.s.load()
 }
 

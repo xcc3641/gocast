@@ -76,6 +76,7 @@ const (
 	styleNone   = 0
 	styleShort  = 1
 	styleMedium = 2
+	styleLong   = 3
 )
 
 // Date says when t was, as of now, in the language of locale: today and
@@ -187,6 +188,29 @@ func Clock(t time.Time, locale string) string {
 		return s
 	}
 	return fallbackClock(t)
+}
+
+// Long says the day of t with its year, and the time, in the language of
+// locale: "2026年12月30日 19:46", "December 30, 2026 at 7:46 PM".
+func Long(t time.Time, locale string) string {
+	if !classes() {
+		return fallbackLong(t)
+	}
+	// An autorelease pool is the thread's: keep to it till it drains.
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	pool := classPool.Send(selNew)
+	defer pool.Send(selDrain)
+	f := classDateFmt.Send(selNew)
+	defer f.Send(selRelease)
+	f.Send(selSetLocale, nsLocale(locale))
+	f.Send(selSetDate, styleLong)
+	f.Send(selSetTime, styleShort)
+	date := classDate.Send(selDateSince, float64(t.UnixNano())/1e9)
+	if s := goString(f.Send(selFromDate, date)); s != "" {
+		return s
+	}
+	return fallbackLong(t)
 }
 
 // Separators are the grouping separator and the decimal point of the
