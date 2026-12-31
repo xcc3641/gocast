@@ -861,9 +861,11 @@ func (p *pass) write(id string, r *record, data []byte, mod time.Time, c *side) 
 		if at, ok := p.s.sentAt[id]; ok {
 			back = mod.Before(at)
 		}
-		if c.sum != r.Base && c.sum != r.Sent || back || r.knew(notes.Sum(data)) {
-			// Not what this text was made from, whichever step led here; or this
-			// may be an older file, brought back, known here or not.
+		if c.sum != r.Base && c.sum != r.Sent || c.sum == r.Theirs || back || r.knew(notes.Sum(data)) {
+			// Not what this text was made from, whichever step led here; or it
+			// came from elsewhere, and this may be of someone who never saw it,
+			// an editor with an old text or a file copied here; or this may be an
+			// older file, brought back, known here or not.
 			if err := p.keepSeen(id, c.id(), was, c.time()); err != nil {
 				return err
 			}
@@ -921,6 +923,10 @@ func (p *pass) take(id string, r *record, l, c *side) error {
 	p.s.st.Mine.back(id, c.sum)
 	p.s.st.Notes[id] = r
 	r.took(c)
+	r.Theirs = c.sum
+	// Its time is what an older file brought back is known by now (write), not
+	// when the text before it was sent from here.
+	delete(p.s.sentAt, id)
 	return nil
 }
 
@@ -1206,6 +1212,12 @@ func (p *pass) settleConflicts() {
 		}
 		delete(p.cloud, id) // no note of its own
 		p.busy = true
+		if c.unsettled {
+			if !c.item.Here {
+				p.fetch(c)
+			}
+			continue // iCloud has another text of it, to be read first
+		}
 		if of.sum == "" || c.sum == "" {
 			for _, v := range []*side{of, c} {
 				if v.sum == "" && !v.item.Here {
@@ -1287,6 +1299,7 @@ func (p *pass) versions(id string, c *side, versions []Version) error {
 			}
 			p.s.st.Notes[id] = r
 			r.took(c)
+			r.Theirs = sum
 			if err := p.over(id, r, l, data, v.Data, v.Modified); err != nil {
 				return err
 			}

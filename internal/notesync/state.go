@@ -47,6 +47,9 @@ type record struct {
 	// be read again, nor downloaded.
 	Sum   string `json:"sum,omitempty"`
 	Stamp stamp  `json:"stamp,omitzero"`
+	// Theirs is the last text that came from elsewhere: it may have been seen
+	// by no one on this Mac, whatever is written over it.
+	Theirs string `json:"theirs,omitempty"`
 	// Past are the texts the one here was made from, the last ones: one of
 	// them iCloud puts aside is nothing anyone would miss.
 	Past []string `json:"past,omitempty"`
@@ -84,7 +87,7 @@ func (r *record) knew(sum string) bool { return slices.Contains(r.Seen, brief(su
 func (r *record) unsure() *record {
 	r.saw(r.Base)
 	r.saw(r.Sent)
-	return &record{Past: r.Past, Seen: r.Seen, Met: r.Met, Answered: r.Answered, Came: r.Came}
+	return &record{Theirs: r.Theirs, Past: r.Past, Seen: r.Seen, Met: r.Met, Answered: r.Answered, Came: r.Came}
 }
 
 func (r *record) clone() *record {

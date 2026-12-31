@@ -335,9 +335,12 @@ func (p *pass) keepSeen(id, name string, text []byte, mod time.Time) error {
 	return p.s.guard(keptText{Of: id, Name: name, Mod: mod.UnixNano()}, text)
 }
 
-// isKept reports whether the text was kept lately: else it is kept anew, for
-// as long again.
+// isKept reports whether the text was kept lately, and still is, whoever may
+// have emptied keptDir: else it is kept anew, for as long again.
 func (s *Sync) isKept(id, sum string) bool {
+	if _, err := os.Stat(s.keptPath(sum)); err != nil {
+		return false
+	}
 	return slices.ContainsFunc(s.st.Kept, func(k *keptText) bool {
 		return k.Of == id && k.Sum == sum && s.now().Sub(k.At) < 24*time.Hour
 	})
