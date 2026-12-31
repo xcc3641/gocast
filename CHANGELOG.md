@@ -8,6 +8,18 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
+## [0.5.0] - 未发布
+
+- 笔记可以用 iCloud 同步了，目前是试用，默认关着。想用的话，在每台 Mac 的设置 › 笔记里打开「用 iCloud 同步笔记（试用）」。笔记会放进你 iCloud 云盘的“Gocast”文件夹，在 iPhone 的“文件”里也能看到。
+- 同步还没在两台 Mac 之间实际试过。第一次打开时，Gocast 会先把现有的笔记另存一份，第一次同步全部完成后再留 30 天。
+- 同一篇笔记在两边都改过时，两份都会留下。同步时被换掉的内容也会在这台 Mac 上留 30 天。
+- 自动检查更新时，Mac 睡眠的时间现在也算进去，不会再因为合着盖子晚很多。
+
+- Notes can now sync with iCloud. This is a beta, and it’s off by default. To use it, turn on Sync notes with iCloud (Beta) in Settings › Notes on each Mac. Your notes go in the “Gocast” folder in your iCloud Drive, so you can see them in Files on your iPhone too.
+- Syncing hasn’t been tested between two real Macs yet. The first time you turn it on, Gocast saves a copy of your notes first, and keeps it until 30 days after that first sync finishes.
+- If a note was edited in two places, both copies are kept. Text replaced during syncing also stays on this Mac for 30 days.
+- The daily check for updates now counts the time your Mac is asleep, so it no longer runs much later than it should.
+
 ## [0.4.2] - 2026-12-31
 
 - 新增终端命令 gocast：在任何终端里记笔记、找笔记、开关保持唤醒，例如 `gocast note "买牛奶"`、`gocast awake 2h`，脚本和 AI 助手也能用。`gocast help` 列出所有命令。它不能删除或覆盖笔记，也读不到剪贴板历史。

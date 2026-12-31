@@ -11858,7 +11858,7 @@ func (msgs Messages) PageNotes() string {
 	return Catalog.Format(msgs.locale, "pageNotes", nil)
 }
 
-// SyncSwitch says "Sync notes with iCloud"
+// SyncSwitch says "Sync notes with iCloud (Beta)"
 // in the language the app shows.
 //
 // Settings › Notes: the switch, off by default (copy.md 25.1).
@@ -11866,7 +11866,7 @@ func SyncSwitch() string {
 	return Catalog.Say("syncSwitch", nil)
 }
 
-// SyncSwitch says "Sync notes with iCloud"
+// SyncSwitch says "Sync notes with iCloud (Beta)"
 // in the language of msgs.
 //
 // Settings › Notes: the switch, off by default (copy.md 25.1).

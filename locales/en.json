@@ -3230,11 +3230,11 @@
   "@pageNotes": {
     "description": "Settings: the sidebar item and the header of the Notes page (copy.md 25.1)."
   },
-  "syncSwitch": "Sync notes with iCloud",
+  "syncSwitch": "Sync notes with iCloud (Beta)",
   "@syncSwitch": {
     "description": "Settings › Notes: the switch, off by default (copy.md 25.1)."
   },
-  "syncHint": "Your notes go in the “Gocast” folder in your iCloud Drive. Turn this on for each Mac you want to sync. Only notes are synced. If you turn it off, your notes stay both on this Mac and in iCloud.",
+  "syncHint": "Your notes go in the “Gocast” folder in your iCloud Drive. Turn this on for each Mac you want to sync. Only notes are synced. If you turn it off, your notes stay both on this Mac and in iCloud.\nNot yet tested between two real Macs. The first time you turn this on, Gocast saves a copy of your notes first.",
   "@syncHint": {
     "description": "Settings › Notes: the text under syncSwitch, there whether it is on or off (copy.md 25.1)."
   },

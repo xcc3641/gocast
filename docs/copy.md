@@ -1,4 +1,6 @@
-# Gocast 界面文案 v1.61（搜索面板 · 悬浮终端 · 笔记 · 设置）
+# Gocast 界面文案 v1.62（搜索面板 · 悬浮终端 · 笔记 · 设置）
+
+v1.62 改动：同步标明「试用」，写清还没在两台 Mac 之间实际试过：25.1 开关和说明、27.1 首页和常见问题、27.3 README（Ato 3050）。
 
 v1.61 改动：27.2 第一次同步前另存的那份，改成第一次同步全部完成后再留 30 天（Ato 3024）。
 
@@ -1727,8 +1729,10 @@ herdr 没有 App 可开，Gocast 用到时自己在后台把它起起来，所�
 
 | 位置 | 中文 | English |
 |---|---|---|
-| 开关 | 用 iCloud 同步笔记 | Sync notes with iCloud |
-| 说明 | 笔记会放进你 iCloud 云盘的“Gocast”文件夹，每台要同步的 Mac 都要打开这个开关。只同步笔记。关掉后，这台 Mac 和 iCloud 里的笔记都会留着。 | Your notes go in the “Gocast” folder in your iCloud Drive. Turn this on for each Mac you want to sync. Only notes are synced. If you turn it off, your notes stay both on this Mac and in iCloud. |
+| 开关 | 用 iCloud 同步笔记（试用） | Sync notes with iCloud (Beta) |
+| 说明 | 笔记会放进你 iCloud 云盘的“Gocast”文件夹，每台要同步的 Mac 都要打开这个开关。只同步笔记。关掉后，这台 Mac 和 iCloud 里的笔记都会留着。<br>还没在两台 Mac 之间实际试过。第一次打开时，会先把现有的笔记另存一份。 | Your notes go in the “Gocast” folder in your iCloud Drive. Turn this on for each Mac you want to sync. Only notes are synced. If you turn it off, your notes stay both on this Mac and in iCloud.<br>Not yet tested between two real Macs. The first time you turn this on, Gocast saves a copy of your notes first. |
+
+说明分两段，第二段另起一行。在两台真 Mac 上试过以后，去掉「（试用）」「(Beta)」，第二段只留后一句。官网和隐私页提到这个开关时不带「（试用）」。
 
 默认关。放在设置侧边栏单独一页，页名「笔记 / Notes」。
 
@@ -2047,11 +2051,11 @@ The command line can’t delete or overwrite notes.
 | 位置 | 中文 | English |
 |---|---|---|
 | 三步里的最后一条 · 标题 | 默认只留在这台 Mac 上 | Stays on this Mac by default |
-| 同上 · 小字 | 没有账号，笔记可以用你的 iCloud 同步 | No account. Notes can sync with your iCloud |
-| 笔记介绍的最后一句 | 每篇一个文件，存在这台 Mac 上，也可以用 iCloud 同步。 | One file per note, kept on this Mac, with iCloud sync if you want it. |
+| 同上 · 小字 | 没有账号，笔记可以用你的 iCloud 同步（试用） | No account. Notes can sync with your iCloud (beta) |
+| 笔记介绍的最后一句 | 每篇一个文件，存在这台 Mac 上，也可以用 iCloud 同步（试用）。 | One file per note, kept on this Mac, with iCloud sync (beta) if you want it. |
 | 常见问题「我的数据存在哪？」 | 预设、设置和剪贴板历史只存在这台 Mac 上，不会上传。笔记也存在这台 Mac 上；打开 iCloud 同步后，还会放进你自己的 iCloud 云盘。除此之外，Gocast 只在检查更新和每天取一次汇率时联网，两样都能关。<a href="{privacy}">隐私政策 →</a> | Presets, settings and clipboard history stay on this Mac and are never uploaded. Notes are kept on this Mac too, and also go in your own iCloud Drive if you turn on iCloud sync. Other than that, Gocast only goes online to check for updates and fetch exchange rates once a day; both can be turned off. <a href="{privacy}">Privacy →</a> |
 | 常见问题 · 新加 · 问 | 笔记能同步到另一台 Mac 吗？ | Can I sync notes to another Mac? |
-| 同上 · 答 | 能。两台 Mac 登录同一个 Apple 账户，都在设置 › 笔记里打开「用 iCloud 同步笔记」。同一篇在两边都改过时，两份都会留下。笔记是 iCloud 云盘“Gocast”文件夹里的 Markdown 文件，在 iPhone 的“文件”里也能看到。 | Yes. Sign in to the same Apple Account on both Macs and turn on Sync notes with iCloud in Settings › Notes on each. If a note was edited on both, both copies are kept. Notes are Markdown files in the “Gocast” folder in iCloud Drive, so you can see them in Files on your iPhone too. |
+| 同上 · 答 | 能，不过还在试用，我们还没在两台 Mac 之间实际试过。两台 Mac 登录同一个 Apple 账户，都在设置 › 笔记里打开「用 iCloud 同步笔记」。同一篇在两边都改过时，两份都会留下。笔记是 iCloud 云盘“Gocast”文件夹里的 Markdown 文件，在 iPhone 的“文件”里也能看到。第一次打开同步时，Gocast 会先把现有的笔记另存一份，放在 <code>~/Library/Application Support/com.hugo.gocast/</code> 里名字以 <code>notes-backup-</code> 开头的文件夹，第一次同步全部完成后再留 30 天。 | Yes, but it’s in beta, and we haven’t tested it between two real Macs yet. Sign in to the same Apple Account on both Macs and turn on Sync notes with iCloud in Settings › Notes on each. If a note was edited on both, both copies are kept. Notes are Markdown files in the “Gocast” folder in iCloud Drive, so you can see them in Files on your iPhone too. The first time you turn on syncing, Gocast saves a copy of your notes first, in a folder whose name starts with <code>notes-backup-</code> in <code>~/Library/Application Support/com.hugo.gocast/</code>. It stays until 30 days after that first sync finishes. |
 
 ### 27.2 隐私页
 
@@ -2110,9 +2114,9 @@ The command line can’t delete or overwrite notes.
 
 ### 27.3 两份 README 的「你的数据」
 
-> Gocast 只在检查更新（有新版本时会下载）和每天取一次汇率时联网，两样都能关。预设、设置、笔记、剪贴板历史，还有你从搜索里打开过什么、用哪个词打开的（用来把常用的排前面，搜索词只留 17 天），都在 `~/Library/Application Support/com.hugo.gocast/`，不会上传。只有笔记例外：你打开 iCloud 同步后，它们还会放进你自己的 iCloud 云盘。[隐私政策 →](https://gocast.yichenlab.com/zh/privacy/)
+> Gocast 只在检查更新（有新版本时会下载）和每天取一次汇率时联网，两样都能关。预设、设置、笔记、剪贴板历史，还有你从搜索里打开过什么、用哪个词打开的（用来把常用的排前面，搜索词只留 17 天），都在 `~/Library/Application Support/com.hugo.gocast/`，不会上传。只有笔记例外：你打开 iCloud 同步（试用）后，它们还会放进你自己的 iCloud 云盘。[隐私政策 →](https://gocast.yichenlab.com/zh/privacy/)
 
-> Gocast only goes online to check for updates (and download them when there is one) and to fetch exchange rates once a day, and both can be turned off. Your presets, settings, notes, clipboard history, and a record of what you open from search and the words you typed to find it (so your usual picks come first; the words are kept for 17 days) all stay in `~/Library/Application Support/com.hugo.gocast/` and are never uploaded. Notes are the one exception: if you turn on iCloud sync, they also go in your own iCloud Drive. [Privacy policy →](https://gocast.yichenlab.com/privacy/)
+> Gocast only goes online to check for updates (and download them when there is one) and to fetch exchange rates once a day, and both can be turned off. Your presets, settings, notes, clipboard history, and a record of what you open from search and the words you typed to find it (so your usual picks come first; the words are kept for 17 days) all stay in `~/Library/Application Support/com.hugo.gocast/` and are never uploaded. Notes are the one exception: if you turn on iCloud sync (beta), they also go in your own iCloud Drive. [Privacy policy →](https://gocast.yichenlab.com/privacy/)
 
 「安装」里 Homebrew 那段，`--zap` 后面加一句：「iCloud 云盘里的笔记不会删。」/ “Notes in iCloud Drive are not deleted.”
 
