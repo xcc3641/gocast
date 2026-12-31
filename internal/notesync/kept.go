@@ -1,7 +1,6 @@
 package notesync
 
 import (
-	"bytes"
 	"errors"
 	"hash/fnv"
 	"io/fs"
@@ -26,8 +25,8 @@ const (
 	keptDir = "notes-kept"
 	// keptFor is how long each stays there.
 	keptFor = 30 * 24 * time.Hour
-	// keptOfEach is how many of one note stay though the others kept of it
-	// have all their lines: a note may be written elsewhere for hours,
+	// keptOfEach is how many of one note stay though the next one kept has
+	// all that is in them: a note may be written elsewhere for hours,
 	// another text every few seconds.
 	keptOfEach = 50
 	// purgeEvery is how often those too old are looked for.
@@ -47,10 +46,14 @@ type keptText struct {
 	Lost []uint64 `json:"lost,omitempty"`
 	// InTrash: it was the note's last text, which is in the Trash.
 	InTrash bool `json:"inTrash,omitempty"`
-	// As is the note it is made for the Trash, and Placed that its file was
-	// there: Gocast may quit at each step.
-	As     string `json:"as,omitempty"`
-	Placed bool   `json:"placed,omitempty"`
+	// Next: the next text kept of the note has all that is in it (within).
+	Next bool `json:"next,omitempty"`
+	// Made are the texts, by their sums, it was put together from for the
+	// Trash (gather). As is the note it is made on its way there, and Placed
+	// that its file was there: Gocast may quit at each step.
+	Made   []string `json:"made,omitempty"`
+	As     string   `json:"as,omitempty"`
+	Placed bool     `json:"placed,omitempty"`
 }
 
 // flush has the disk have what was written to f, or done in the folder f.
@@ -244,15 +247,21 @@ func (s *Sync) hold(k keptText, text []byte) error {
 	if err := flushPath(path); err != nil {
 		return err
 	}
-	i := slices.IndexFunc(s.st.Kept, func(o keptText) bool { return o.Of == k.Of && o.Sum == k.Sum })
+	i := slices.IndexFunc(s.st.Kept, func(o *keptText) bool { return o.Of == k.Of && o.Sum == k.Sum })
 	if i >= 0 {
-		was := s.st.Kept[i]
-		if k.As, k.Placed = was.As, was.Placed; k.Lost == nil {
-			k.Lost = was.Lost
+		if k.Lost == nil {
+			k.Lost = s.st.Kept[i].Lost
 		}
 		s.st.Kept = slices.Delete(s.st.Kept, i, i+1)
 	}
-	s.st.Kept = append(s.st.Kept, k)
+	for _, o := range slices.Backward(s.st.Kept) {
+		if o.Of == k.Of && o.Made == nil && k.Made == nil {
+			was, err := os.ReadFile(s.keptPath(o.Sum))
+			o.Next = err == nil && within(was, text)
+			break
+		}
+	}
+	s.st.Kept = append(s.st.Kept, &k)
 	s.thin(k.Of)
 	return nil
 }
@@ -307,72 +316,40 @@ func (p *pass) keepSeen(id, name string, text []byte, mod time.Time) error {
 }
 
 func (s *Sync) isKept(id, sum string) bool {
-	return slices.ContainsFunc(s.st.Kept, func(k keptText) bool { return k.Of == id && k.Sum == sum })
+	return slices.ContainsFunc(s.st.Kept, func(k *keptText) bool { return k.Of == id && k.Sum == sum })
 }
 
-// thin forgets the oldest texts of the note id over keptOfEach whose every
-// line, or more written on it, is in another kept, but those that may have to
-// go to the Trash.
+// thin forgets the oldest texts of the note id over keptOfEach that the next
+// one has all of, but those that may have to go to the Trash.
 func (s *Sync) thin(id string) {
-	var of []int
-	for i, k := range s.st.Kept {
-		if k.Of == id && k.Lost == nil && !k.InTrash {
-			of = append(of, i)
+	over := -keptOfEach
+	for _, k := range s.st.Kept {
+		if k.Of == id {
+			over++
 		}
 	}
-	over := len(of) - keptOfEach
-	if over <= 0 {
-		return
-	}
-	lines := map[string]int{} // in how many texts each line is
-	texts := make([]map[string]bool, len(of))
-	for i, at := range of {
-		if data, err := os.ReadFile(s.keptPath(s.st.Kept[at].Sum)); err == nil {
-			texts[i] = linesOf(data, strings.TrimSpace)
+	for _, k := range slices.Clone(s.st.Kept) {
+		if over <= 0 {
+			return
 		}
-		for line := range texts[i] {
-			lines[line]++
-		}
-	}
-	all := slices.Sorted(maps.Keys(lines))
-	gone := map[int]bool{}
-	for i, at := range of {
-		if len(gone) == over {
-			break
-		}
-		had := true
-		for line := range texts[i] {
-			next, _ := slices.BinarySearch(all, line)
-			had = had && (lines[line] > 1 || next+1 < len(all) && strings.HasPrefix(all[next+1], line))
-		}
-		if !had {
-			continue
-		}
-		for line := range texts[i] {
-			if lines[line]--; lines[line] == 0 {
-				next, _ := slices.BinarySearch(all, line)
-				all = slices.Delete(all, next, next+1)
-			}
-		}
-		gone[at] = true
-	}
-	var sums []string
-	at := -1
-	s.st.Kept = slices.DeleteFunc(s.st.Kept, func(k keptText) bool {
-		if at++; gone[at] {
-			sums = append(sums, k.Sum)
-		}
-		return gone[at]
-	})
-	for _, sum := range sums {
-		if !slices.ContainsFunc(s.st.Kept, func(k keptText) bool { return k.Sum == sum }) {
-			_ = os.Remove(s.keptPath(sum))
+		if k.Of == id && k.Next && k.Lost == nil && !k.InTrash {
+			s.unkeep(k)
+			over--
 		}
 	}
 }
 
-// purge removes the texts kept for long enough, now and then; the sync may
-// be off, and the state not read.
+// unkeep forgets the text k, and removes its file.
+func (s *Sync) unkeep(k *keptText) {
+	s.st.Kept = slices.DeleteFunc(s.st.Kept, func(o *keptText) bool { return o == k })
+	if !slices.ContainsFunc(s.st.Kept, func(o *keptText) bool { return o.Sum == k.Sum }) {
+		_ = os.Remove(s.keptPath(k.Sum))
+	}
+}
+
+// purge removes what was kept for long enough, now and then: texts, and the
+// notes' copies from before the sync began (backUp), once all the notes have
+// been in iCloud as long. The sync may be off.
 func (s *Sync) purge() {
 	now := s.now()
 	if d := now.Sub(s.purged); d >= 0 && d < purgeEvery {
@@ -381,17 +358,30 @@ func (s *Sync) purge() {
 	s.purged = now
 	dir := filepath.Dir(s.keptPath(""))
 	entries, err := os.ReadDir(dir)
-	if err != nil {
-		if !errors.Is(err, fs.ErrNotExist) {
-			log.Printf("notes sync: %v", err)
-		}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		log.Printf("notes sync: %v", err)
+		return
+	}
+	backups := s.backups()
+	if len(entries) == 0 && len(backups) == 0 {
+		return
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		log.Printf("notes sync: %v", err)
 		return
 	}
 	if !s.clockGoes(filepath.Join(dir, lookedName), now) {
 		return
 	}
-	if s.st != nil {
-		s.st.Kept = slices.DeleteFunc(s.st.Kept, func(k keptText) bool { return now.Sub(k.At) >= keptFor })
+	if s.known(); s.st != nil {
+		if whole := s.st.Whole; !whole.IsZero() && now.Sub(whole) >= keptFor {
+			for _, path := range backups {
+				if err := os.RemoveAll(path); err != nil {
+					log.Printf("notes sync: %v", err)
+				}
+			}
+		}
+		s.st.Kept = slices.DeleteFunc(s.st.Kept, func(k *keptText) bool { return now.Sub(k.At) >= keptFor })
 	}
 	for _, e := range entries {
 		if info, err := e.Info(); err == nil && e.Name() != lookedName && now.Sub(info.ModTime()) >= keptFor {
@@ -443,21 +433,22 @@ func (p *pass) lookKept() {
 	for id, l := range p.local {
 		by[l.sum] = id
 	}
-	for i := range p.s.st.Kept {
-		k := &p.s.st.Kept[i]
+	for _, k := range slices.Clone(p.s.st.Kept) {
 		if p.local[k.Of] != nil {
 			k.InTrash = false // the note is back, or its text never went
+		}
+		if l := p.local[key(k.As)]; k.As != "" && l != nil {
+			if l.sum == k.Sum {
+				delete(p.local, key(k.As))
+			} else {
+				p.s.gathered(k) // changed meanwhile: a note, which has it
+			}
+			continue
 		}
 		if k.Lost == nil {
 			continue
 		}
-		if as := key(k.As); k.As != "" && p.local[as] != nil {
-			if p.local[as].sum == k.Sum {
-				delete(p.local, as)
-				continue
-			}
-			k.found() // changed meanwhile: a note, which has it
-		} else if id, ok := by[k.Sum]; ok {
+		if id, ok := by[k.Sum]; ok {
 			k.found()
 			if r := p.s.st.Notes[id]; r != nil {
 				r.Came = nil // it was typed here, wherever the note came from
@@ -467,27 +458,35 @@ func (p *pass) lookKept() {
 }
 
 // found notes that nothing more is to be done about the text.
-func (k *keptText) found() { k.Lost, k.As, k.Placed = nil, "", false }
+func (k *keptText) found() { k.Lost = nil }
+
+// gathered notes that the text k, made of others, is where the user finds it.
+func (s *Sync) gathered(k *keptText) {
+	for _, o := range s.st.Kept {
+		if o.Of == k.Of && slices.Contains(k.Made, o.Sum) {
+			o.found()
+		}
+	}
+	s.unkeep(k)
+}
 
 // trashLost puts into the Trash the texts typed here that gave way to
 // another in a note deleted since, and are in no note: the user looks there
-// for what was in it.
+// for what was in it. Those of one note go as one (gather).
 func (p *pass) trashLost() {
 	st := p.s.st
+	if p.noFolder {
+		return
+	}
 	of := map[string][]*keptText{} // by the notes that are gone
-	for i := range st.Kept {
-		k := &st.Kept[i]
-		if k.Lost == nil || p.noFolder {
-			continue
-		}
-		if k.As != "" { // under way: its file is no note, though the other is back
+	for _, k := range slices.Clone(st.Kept) {
+		switch {
+		case k.As != "": // under way: its file is no note, though the other is back
+			p.fail(p.trashKept(k))
+		case k.Lost == nil, p.local[k.Of] != nil, p.cloud[k.Of] != nil, p.taken[k.Of]:
+		default:
 			of[k.Of] = append(of[k.Of], k)
-			continue
 		}
-		if p.local[k.Of] != nil || p.cloud[k.Of] != nil || p.taken[k.Of] {
-			continue
-		}
-		of[k.Of] = append(of[k.Of], k)
 	}
 	if len(of) == 0 {
 		return
@@ -507,18 +506,24 @@ func (p *pass) trashLost() {
 		}
 	}
 	for _, id := range slices.Sorted(maps.Keys(of)) {
-		have := maps.Clone(here)
+		left := of[id]
+		if slices.ContainsFunc(st.Kept, func(k *keptText) bool { return k.Of == id && k.As != "" }) {
+			continue // the one of it before has not gone yet
+		}
+		last := map[uint64]bool{} // the lines of the note as it went to the Trash
 		for _, k := range st.Kept {
 			if k.Of == id && k.InTrash {
 				if data, err := os.ReadFile(p.s.keptPath(k.Sum)); err == nil {
-					add(have, data)
+					add(last, data)
 				}
 			}
 		}
 		// The one with most of what is missing first: of many texts of one
-		// note, few have it all. Those that have some go as one.
-		var some []*keptText
-		for left := of[id]; len(left) > 0; {
+		// note, few have it all.
+		have := maps.Clone(here)
+		maps.Copy(have, last)
+		var some []gathering
+		for len(left) > 0 {
 			most, at := -1, 0
 			for i, k := range left {
 				n := 0
@@ -526,9 +531,6 @@ func (p *pass) trashLost() {
 					if !have[sum] {
 						n++
 					}
-				}
-				if k.As != "" {
-					n = len(k.Lost) + 1<<30 // under way
 				}
 				if n > most {
 					most, at = n, i
@@ -541,78 +543,86 @@ func (p *pass) trashLost() {
 				k.found()
 				continue
 			}
-			var text []byte
-			var err error
-			if k.As != "" {
-				text, err = p.trashKept(k)
-			} else if text, err = os.ReadFile(p.s.keptPath(k.Sum)); err == nil {
-				some = append(some, k)
-			} else if errors.Is(err, fs.ErrNotExist) {
+			text, err := os.ReadFile(p.s.keptPath(k.Sum))
+			if errors.Is(err, fs.ErrNotExist) {
 				k.found() // someone removed it
-				err = nil
+				continue
 			}
 			if err != nil {
 				p.fail(err)
+				some = nil
 				break
 			}
+			some = append(some, gathering{k, text})
 			add(have, text)
 		}
-		switch len(some) {
-		case 0:
-		case 1:
-			_, err := p.trashKept(some[0])
-			p.fail(err)
-		default:
-			if err := p.gather(id, some); err != nil {
-				p.fail(err)
-				continue
-			}
-			p.trashLost() // the one, and those of the other notes
-			return
+		if len(some) > 0 {
+			p.fail(p.gather(id, some, last))
 		}
 	}
 }
 
-// gather makes one of the texts some of the note id, for the Trash: the
-// first, and below it the lines lost with each of the others.
-func (p *pass) gather(id string, some []*keptText) error {
-	text, err := os.ReadFile(p.s.keptPath(some[0].Sum))
-	if err != nil {
-		return err
+// gathering is a text kept, about to go to the Trash with others of its note.
+type gathering struct {
+	k    *keptText
+	text []byte
+}
+
+// Replaced is a text of a note that gave way to one from elsewhere, or some
+// lines of it.
+type Replaced struct {
+	At   time.Time // when it was written
+	Text string
+}
+
+// gather puts the texts some of the note id into the Trash, as one: the first
+// as it is, and of the others the lines lost with them that are not above,
+// nor in the note as it went to the Trash itself.
+func (p *pass) gather(id string, some []gathering, last map[uint64]bool) error {
+	first := some[0]
+	parts := []Replaced{{first.k.written(), string(first.text)}}
+	one := keptText{Of: id, Name: first.k.Name, Mod: p.now.UnixNano()}
+	above := maps.Clone(last)
+	for line := range linesOf(first.text, bare) {
+		above[lineSum(line)] = true
 	}
-	one := keptText{Of: id, Name: some[0].Name, Lost: slices.Clone(some[0].Lost)}
-	have := map[uint64]bool{}
-	for line := range linesOf(text, bare) {
-		have[lineSum(line)] = true
+	for _, g := range some {
+		one.Made = append(one.Made, g.k.Sum)
 	}
-	text = append(bytes.TrimRight(text, "\r\n"), '\n')
-	sums := map[string]bool{}
-	for _, k := range some {
-		one.Mod = max(one.Mod, k.Mod)
-		sums[k.Sum] = true
-	}
-	for _, k := range slices.SortedFunc(slices.Values(some[1:]), func(a, b *keptText) int { return a.At.Compare(b.At) }) {
-		data, err := os.ReadFile(p.s.keptPath(k.Sum))
-		if err != nil {
-			return err
-		}
-		for line := range strings.Lines(string(data)) {
-			if sum := lineSum(bare(line)); !have[sum] && slices.Contains(k.Lost, sum) {
-				have[sum] = true
-				one.Lost = append(one.Lost, sum)
-				text = append(text, "\n"+strings.TrimRight(line, "\r\n")...)
+	slices.SortStableFunc(some[1:], func(a, b gathering) int { return b.k.written().Compare(a.k.written()) })
+	for _, g := range some[1:] {
+		var lines []string
+		for line := range strings.Lines(string(g.text)) {
+			if sum := lineSum(bare(line)); !above[sum] && slices.Contains(g.k.Lost, sum) {
+				above[sum] = true
+				lines = append(lines, strings.TrimRight(line, "\r\n"))
 			}
 		}
-	}
-	if err := p.s.hold(one, text); err != nil {
-		return err
-	}
-	for i := range p.s.st.Kept {
-		if k := &p.s.st.Kept[i]; k.Of == id && sums[k.Sum] {
-			k.found()
+		if len(lines) > 0 {
+			parts = append(parts, Replaced{g.k.written(), strings.Join(lines, "\n")})
 		}
 	}
-	return p.s.held()
+	base, text := p.s.o.Replaced(notes.CopyOf(first.k.Name), notes.Of("", string(first.text), time.Time{}).Title(), parts)
+	one.As = base
+	for i := 2; ; i++ {
+		_, err := os.Lstat(filepath.Join(p.s.local.Dir(), one.As+notes.Ext))
+		if errors.Is(err, fs.ErrNotExist) && p.cloud[key(one.As)] == nil && !p.taken[key(one.As)] {
+			break
+		}
+		one.As = base + "-" + itoa(i)
+	}
+	if err := p.s.guard(one, []byte(text)); err != nil {
+		return err
+	}
+	return p.trashKept(p.s.st.Kept[len(p.s.st.Kept)-1])
+}
+
+// written is when the text was written, as far as is known.
+func (k *keptText) written() time.Time {
+	if k.Mod == 0 {
+		return k.At
+	}
+	return time.Unix(0, k.Mod)
 }
 
 // typedHere notes that the lines, which notes have, were typed here, wherever
@@ -625,16 +635,20 @@ func (p *pass) typedHere(lines []uint64) {
 	}
 }
 
+// known reads the state, if it is not read yet and the sync was ever on.
+func (s *Sync) known() {
+	if s.st != nil {
+		return
+	}
+	if _, err := os.Stat(s.o.File); err == nil {
+		s.load()
+	}
+}
+
 // trashDeleted does trashLost where no pass gets that far, the sync being
 // off, say: the note may be deleted all the same.
 func (s *Sync) trashDeleted() {
-	if s.st == nil {
-		if _, err := os.Stat(s.o.File); err != nil {
-			return // it never synced
-		}
-		s.load()
-	}
-	if s.fresh || !slices.ContainsFunc(s.st.Kept, func(k keptText) bool { return k.Lost != nil }) {
+	if s.known(); s.st == nil || s.fresh || !slices.ContainsFunc(s.st.Kept, func(k *keptText) bool { return k.Lost != nil }) {
 		return
 	}
 	p := &pass{s: s, now: s.now()}
@@ -649,45 +663,30 @@ func (s *Sync) trashDeleted() {
 	}
 }
 
-// trashKept puts the text k into the Trash, as a note of its own: it goes
-// there from the notes' folder, for Put Back to bring it back to it.
-func (p *pass) trashKept(k *keptText) ([]byte, error) {
+// trashKept puts the text k, made of others, into the Trash as the note k.As:
+// it goes there from the notes' folder, for Put Back to bring it back to it.
+func (p *pass) trashKept(k *keptText) error {
 	text, err := os.ReadFile(p.s.keptPath(k.Sum))
 	if errors.Is(err, fs.ErrNotExist) {
-		k.found() // someone removed it
-		return nil, nil
+		p.s.unkeep(k) // someone removed it: made again
+		p.busy = true
+		return nil
 	}
 	if err != nil {
-		return nil, err
+		return err
 	}
 	is := func(id string) bool {
 		there, err := os.ReadFile(filepath.Join(p.s.local.Dir(), id+notes.Ext))
 		return err == nil && string(there) == string(text)
 	}
-	errSave := errors.New("what the sync knows can't be written")
-	if k.As == "" {
-		base := notes.CopyID(k.Name, text)
-		as := base
-		for i := 2; ; i++ {
-			_, err := os.Lstat(filepath.Join(p.s.local.Dir(), as+notes.Ext))
-			if errors.Is(err, fs.ErrNotExist) && p.cloud[key(as)] == nil && !p.taken[key(as)] {
-				break
-			}
-			as = base + "-" + itoa(i)
-		}
-		if k.As = as; !p.s.save() {
-			k.As = ""
-			return nil, errSave
-		}
-	}
 	if !k.Placed {
 		if !is(k.As) {
-			if err := p.put(k.As, text, time.Unix(0, k.Mod), nil); err != nil {
-				return nil, err
+			if err := p.put(k.As, text, k.written(), nil); err != nil {
+				return err
 			}
 		}
 		if k.Placed = true; !p.s.save() {
-			return nil, errSave
+			return errors.New("what the sync knows can't be written")
 		}
 	}
 	if is(k.As) { // else it went as Gocast quit
@@ -696,11 +695,11 @@ func (p *pass) trashKept(k *keptText) ([]byte, error) {
 			if k.Placed = false; is(k.As) && p.s.save() && is(k.As) { // else written on: a note
 				_ = os.Remove(filepath.Join(p.s.local.Dir(), k.As+notes.Ext))
 			}
-			return nil, err
+			return err
 		}
 	}
-	log.Printf("notes sync: a text of %s that was in no note is in the Trash", k.Of)
-	k.found()
+	log.Printf("notes sync: texts of %s that were in no note are in the Trash", k.Of)
+	p.s.gathered(k)
 	p.s.save()
-	return text, nil
+	return nil
 }

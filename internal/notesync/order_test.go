@@ -63,7 +63,7 @@ func newMore(t testing.TB, seed int64, macs int, y may) *more {
 }
 
 func (o *moreMac) begin() {
-	o.s = New(Options{Local: o, Cloud: o, File: o.state, Now: func() time.Time { return o.w.now.Add(o.drift) }})
+	o.s = New(Options{Replaced: replaced, Local: o, Cloud: o, File: o.state, Now: func() time.Time { return o.w.now.Add(o.drift) }})
 	o.s.load()
 	if len(o.s.st.Notes) == 0 {
 		o.s.st.Device = "mac-" + o.name // a seed is the same each time

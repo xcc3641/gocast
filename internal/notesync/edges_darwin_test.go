@@ -11,7 +11,7 @@ import (
 func onDisk(t *testing.T) (*simMac, *icloud, *Sync) {
 	m := newWorld(t, 1, 1).macs[0]
 	c, _ := testCloud(t)
-	s := New(Options{Local: m, Cloud: c, File: filepath.Join(t.TempDir(), "state.json"), Now: func() time.Time { return m.w.now }})
+	s := New(Options{Replaced: replaced, Local: m, Cloud: c, File: filepath.Join(t.TempDir(), "state.json"), Now: func() time.Time { return m.w.now }})
 	s.load()
 	return m, c, s
 }

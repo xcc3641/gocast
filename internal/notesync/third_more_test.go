@@ -151,15 +151,6 @@ func TestThirdShortLines(t *testing.T) {
 			t.Errorf("%q gave way to %q and is nowhere", c.typed, c.now)
 		}
 	}
-	// Written on, it is no line lost, in a script without spaces either.
-	for _, c := range []struct{ typed, now string }{
-		{"买牛奶", "买牛奶和面包"},
-		{"call Anna", "call Anna, or Ben"},
-	} {
-		if _, b := replacedBy(t, c.typed, c.now); b.hasKept(c.typed, false) {
-			t.Errorf("%q, written on as %q, is kept: one file each time", c.typed, c.now)
-		}
-	}
 }
 
 // Notes given names in the Files app, of a few that there are: they are not

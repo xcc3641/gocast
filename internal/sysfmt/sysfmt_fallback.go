@@ -37,3 +37,5 @@ func fallbackBytes(n int64) string {
 	}
 	return fmt.Sprintf("%.1f GB", float64(n)/1e9)
 }
+
+func fallbackLong(t time.Time) string { return t.Format("2006-01-02 15:04") }

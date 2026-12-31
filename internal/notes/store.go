@@ -349,12 +349,16 @@ const maxCopyOf = 160
 // on every Mac that keeps it, for them not to make one each. A copy's own
 // copy is named after the first note, by its start if the name would be too
 // long for a file.
-func CopyID(id string, md []byte) string {
+func CopyID(id string, md []byte) string { return CopyOf(id) + "-" + Sum(md)[:8] }
+
+// CopyOf is the note id as it begins the name of what is made of it: that of
+// the first note for a copy, cut if the name would be too long for a file.
+func CopyOf(id string) string {
 	id = norm.NFC.String(copyID.ReplaceAllString(id, ""))
 	if len(id) > maxCopyOf {
 		id = strings.ToValidUTF8(id[:maxCopyOf], "")
 	}
-	return id + "-" + Sum(md)[:8]
+	return id
 }
 
 // WriteCopy keeps md, modified at mod, as the other copy of the note id in

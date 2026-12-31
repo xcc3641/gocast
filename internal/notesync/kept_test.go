@@ -346,13 +346,12 @@ func TestTrashFails(t *testing.T) {
 }
 
 // Of a note written elsewhere for hours a few texts are kept, those besides
-// whose lines are in no other kept, and always the one with what was typed
+// that have something the next has not, and always the one with what was typed
 // here.
 func TestKeptOfEach(t *testing.T) {
 	w, b := givesWay(t, "theirs")
-	for i := range 4 * keptOfEach { // the same lines, in another order each time
-		w.elsewhere(b, strings.Join([]string{"one", "two", "three", "four", "five", "six"}[i%6:], "\n")+fmt.Sprintf("\nto be written on%*s\n", i%6, "")+
-			strings.Join([]string{"one", "two", "three", "four", "five", "six"}[:i%6], "\n")+strings.Repeat("\none", i))
+	for i := range 4 * keptOfEach { // written on
+		w.elsewhere(b, "theirs"+strings.Repeat("\none more", i+1))
 		b.s.run()
 	}
 	for i := range 10 {
@@ -361,7 +360,7 @@ func TestKeptOfEach(t *testing.T) {
 	}
 	files, err := os.ReadDir(filepath.Dir(b.s.keptPath("")))
 	do(t, err)
-	if n := len(files); n < keptOfEach || n > keptOfEach+12 || len(b.s.st.Kept) != n {
+	if n := len(files); n < keptOfEach || n > keptOfEach+2 || len(b.s.st.Kept) != n {
 		t.Errorf("%d files, %d known", n, len(b.s.st.Kept))
 	}
 	for i := range 9 {
@@ -402,5 +401,70 @@ func TestPurge(t *testing.T) {
 				t.Errorf("on %v: still there", on)
 			}
 		})
+	}
+}
+
+// replaced is Options.Replaced for the tests.
+func replaced(name, title string, texts []Replaced) (id, text string) {
+	for i, t := range texts {
+		if i > 0 {
+			text += "\n\n---\n\n"
+		}
+		text += t.Text
+	}
+	return name + "-replaced", text
+}
+
+// Of a note that gave way many times one text goes to the Trash beside it:
+// the one with most, and what else was lost below it, the last first; what
+// was kept each time stays.
+func TestGathered(t *testing.T) {
+	w := newWorld(t, 1, 1)
+	b := oddly(w.macs[0])
+	b.write("2026-01-01-000001", "another note")
+	b.write("2026-01-01-000002", "a third")
+	b.write(keptNote, "Shopping")
+	w.settleDown()
+	var parts []Replaced
+	b.s.o.Replaced = func(name, title string, texts []Replaced) (string, string) {
+		if name != keptNote || title != "Shopping" {
+			t.Errorf("of %q, %q", name, title)
+		}
+		parts = texts
+		return replaced(name, title, texts)
+	}
+	var wrote []time.Time
+	for _, text := range []string{"Shopping\none", "Shopping\ntwo\n    - three", "Shopping\nfour"} {
+		w.now = w.now.Add(time.Hour)
+		b.write(keptNote, text)
+		wrote = append(wrote, w.now)
+		w.turns(30)
+		w.elsewhere(b, "Shopping")
+		w.turns(5)
+	}
+	before := len(b.s.st.Kept)
+	b.remove(keptNote)
+	b.s.Deleted(keptNote)
+	w.turns(30)
+	want := []Replaced{{wrote[1], "Shopping\ntwo\n    - three"}, {wrote[2], "four"}, {wrote[0], "one"}}
+	if !slices.EqualFunc(parts, want, func(a, b Replaced) bool { return a.Text == b.Text && a.At.Sub(b.At).Abs() < time.Minute }) {
+		t.Errorf("%q, want %q", parts, want)
+	}
+	if len(b.thrown) != 1 || len(b.s.st.Kept) != before {
+		t.Errorf("in the Trash %q; %d texts kept, %d before", b.thrown, len(b.s.st.Kept), before)
+	}
+	w.turns(60)
+	if len(b.thrown) != 1 {
+		t.Errorf("again: %q", b.thrown)
+	}
+}
+
+// A note that lost nothing has nothing beside it in the Trash.
+func TestNothingGathered(t *testing.T) {
+	w, b := givesWay(t, keptTyped+"\nmore")
+	w.turns(5)
+	w.deletedElsewhere(b)
+	if len(b.thrown) != 1 {
+		t.Errorf("%q", b.thrown)
 	}
 }

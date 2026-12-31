@@ -45,6 +45,10 @@ type Options struct {
 	Watch func(changed func()) (stop func(), err error)
 	// Changed is told of a new status, on the sync's goroutine.
 	Changed func(Status)
+	// Replaced is the note put into the Trash beside the note deleted, name
+	// and title being that one's: what is in it that gave way to texts from
+	// elsewhere. The first of texts is whole, the others are some lines.
+	Replaced func(name, title string, texts []Replaced) (id, text string)
 	// Now is time.Now, but in tests.
 	Now func() time.Time
 }

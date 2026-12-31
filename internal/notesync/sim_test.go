@@ -109,7 +109,7 @@ func (w *simWorld) log(format string, args ...any) {
 
 // start is Gocast started, again.
 func (m *simMac) start() {
-	m.s = New(Options{Local: m, Cloud: m, File: filepath.Join(m.dir, ".state.json"), Now: func() time.Time { return m.w.now.Add(m.drift) }})
+	m.s = New(Options{Replaced: replaced, Local: m, Cloud: m, File: filepath.Join(m.dir, ".state.json"), Now: func() time.Time { return m.w.now.Add(m.drift) }})
 	m.s.load()
 }
 
@@ -291,7 +291,7 @@ func (m *simMac) Trash(id string, was []byte) error {
 		return err
 	}
 	m.w.log("%s trash %s %q", m.name, id, short(was))
-	if slices.ContainsFunc(m.s.st.Kept, func(k keptText) bool { return k.As == id }) {
+	if slices.ContainsFunc(m.s.st.Kept, func(k *keptText) bool { return k.As == id }) {
 		m.late++
 	}
 	m.throw(id, string(was))
@@ -735,7 +735,7 @@ func (w *simWorld) checkFound(unread map[string]bool) {
 // hasKept reports whether the Mac keeps a text with tok; here, one of a note
 // that is there.
 func (m *simMac) hasKept(tok string, here bool) bool {
-	return slices.ContainsFunc(m.s.st.Kept, func(k keptText) bool {
+	return slices.ContainsFunc(m.s.st.Kept, func(k *keptText) bool {
 		data, err := os.ReadFile(m.s.keptPath(k.Sum))
 		if err != nil || !strings.Contains(string(data), tok) {
 			return false

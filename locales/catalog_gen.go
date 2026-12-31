@@ -12236,6 +12236,100 @@ func (msgs Messages) SyncDeletedElsewhere(title string) string {
 	return Catalog.Format(msgs.locale, "syncDeletedElsewhere", map[string]any{"title": title})
 }
 
+// SyncReplacedFile says "{name} replaced text"
+// in the language the app shows.
+//
+// Notes: the name, without .md, of the file with the text the sync
+// replaced, beside its note in the Trash (copy.md 25.8). It follows the
+// note's own, for the two to be listed together.
+func SyncReplacedFile(name string) string {
+	return Catalog.Say("syncReplacedFile", map[string]any{"name": name})
+}
+
+// SyncReplacedFile says "{name} replaced text"
+// in the language of msgs.
+//
+// Notes: the name, without .md, of the file with the text the sync
+// replaced, beside its note in the Trash (copy.md 25.8). It follows the
+// note's own, for the two to be listed together.
+func (msgs Messages) SyncReplacedFile(name string) string {
+	return Catalog.Format(msgs.locale, "syncReplacedFile", map[string]any{"name": name})
+}
+
+// SyncReplacedTitle says "Text replaced in “{title}”"
+// in the language the app shows.
+//
+// Notes: the first line of the file with the text the sync replaced, beside
+// its note in the Trash (copy.md 25.8).
+func SyncReplacedTitle(title string) string {
+	return Catalog.Say("syncReplacedTitle", map[string]any{"title": title})
+}
+
+// SyncReplacedTitle says "Text replaced in “{title}”"
+// in the language of msgs.
+//
+// Notes: the first line of the file with the text the sync replaced, beside
+// its note in the Trash (copy.md 25.8).
+func (msgs Messages) SyncReplacedTitle(title string) string {
+	return Catalog.Format(msgs.locale, "syncReplacedTitle", map[string]any{"title": title})
+}
+
+// SyncReplacedAbout says "While this note was syncing, changes from elsewhere replaced some of its text. When the note was deleted, Gocast put …"
+// in the language the app shows.
+//
+// Notes: the second paragraph of the file with the text the sync replaced,
+// beside its note in the Trash (copy.md 25.8).
+func SyncReplacedAbout() string {
+	return Catalog.Say("syncReplacedAbout", nil)
+}
+
+// SyncReplacedAbout says "While this note was syncing, changes from elsewhere replaced some of its text. When the note was deleted, Gocast put …"
+// in the language of msgs.
+//
+// Notes: the second paragraph of the file with the text the sync replaced,
+// beside its note in the Trash (copy.md 25.8).
+func (msgs Messages) SyncReplacedAbout() string {
+	return Catalog.Format(msgs.locale, "syncReplacedAbout", nil)
+}
+
+// SyncReplacedWhole says "{date}, the most complete copy"
+// in the language the app shows.
+//
+// Notes: the heading of the first part, when others follow, of the file
+// with the text the sync replaced, beside its note in the Trash (copy.md
+// 25.8).
+func SyncReplacedWhole(date string) string {
+	return Catalog.Say("syncReplacedWhole", map[string]any{"date": date})
+}
+
+// SyncReplacedWhole says "{date}, the most complete copy"
+// in the language of msgs.
+//
+// Notes: the heading of the first part, when others follow, of the file
+// with the text the sync replaced, beside its note in the Trash (copy.md
+// 25.8).
+func (msgs Messages) SyncReplacedWhole(date string) string {
+	return Catalog.Format(msgs.locale, "syncReplacedWhole", map[string]any{"date": date})
+}
+
+// SyncReplacedLines says "{date}, lines not included above"
+// in the language the app shows.
+//
+// Notes: the heading of each part after the first of the file with the text
+// the sync replaced, beside its note in the Trash (copy.md 25.8).
+func SyncReplacedLines(date string) string {
+	return Catalog.Say("syncReplacedLines", map[string]any{"date": date})
+}
+
+// SyncReplacedLines says "{date}, lines not included above"
+// in the language of msgs.
+//
+// Notes: the heading of each part after the first of the file with the text
+// the sync replaced, beside its note in the Trash (copy.md 25.8).
+func (msgs Messages) SyncReplacedLines(date string) string {
+	return Catalog.Format(msgs.locale, "syncReplacedLines", map[string]any{"date": date})
+}
+
 // SyncOtherCopy says "Other copy · {modified}"
 // in the language the app shows.
 //

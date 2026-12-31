@@ -19,3 +19,6 @@ func Clock(t time.Time, _ string) string { return fallbackClock(t) }
 
 // Separators are "," and ".".
 func Separators() (group, decimal string) { return ",", "." }
+
+// Long says the day of t with its year, and the time.
+func Long(t time.Time, _ string) string { return fallbackLong(t) }

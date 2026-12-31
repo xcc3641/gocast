@@ -268,6 +268,10 @@ func (s *Sync) run() (Status, error) {
 	case p.busy:
 		return Status{State: Syncing}, nil
 	}
+	if s.st.Merged && s.st.Whole.IsZero() {
+		s.st.Whole = p.now
+		s.save()
+	}
 	return Status{State: Synced}, nil
 }
 
@@ -671,10 +675,8 @@ func (p *pass) over(id string, r *record, l *side, was, data []byte, mod time.Ti
 	}
 	if l != nil {
 		name = l.id()
-		if !within(was, data) {
-			if err := p.s.guard(keptText{Of: id, Name: name, Mod: l.Mod, Lost: lost}, was); err != nil {
-				return err
-			}
+		if err := p.s.guard(keptText{Of: id, Name: name, Mod: l.Mod, Lost: lost}, was); err != nil {
+			return err
 		}
 	}
 	if err := p.put(name, data, mod, was); err != nil {
@@ -1356,9 +1358,9 @@ func (p *pass) merge(id string, l *side, to string, data []byte) error {
 		return err
 	}
 	st := p.s.st
-	for i := range st.Kept { // what is said of the one is of the other now
-		if st.Kept[i].Of == id {
-			st.Kept[i].Of = key(to)
+	for _, k := range st.Kept { // what is said of the one is of the other now
+		if k.Of == id {
+			k.Of = key(to)
 		}
 	}
 	if r, t := st.Notes[id], st.Notes[key(to)]; t != nil {

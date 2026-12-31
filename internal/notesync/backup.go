@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -19,7 +20,7 @@ const (
 
 // backUp copies the notes' folder, all of it, beside it, before the sync
 // changes anything for the first time. A copy under its name is a whole one.
-// It is the user's: Gocast never removes it.
+// It goes 30 days after the notes were all in iCloud (purge).
 func (s *Sync) backUp() error {
 	dir := s.local.Dir()
 	entries, err := os.ReadDir(dir)
@@ -65,6 +66,24 @@ func (s *Sync) copyNotes(dir, in string) error {
 		to = base + "-" + itoa(i)
 	}
 }
+
+// backups are the copies backUp made.
+func (s *Sync) backups() (paths []string) {
+	in := filepath.Dir(s.local.Dir())
+	entries, err := os.ReadDir(in)
+	if err != nil {
+		return nil
+	}
+	for _, e := range entries {
+		if e.IsDir() && backupName.MatchString(e.Name()) {
+			paths = append(paths, filepath.Join(in, e.Name()))
+		}
+	}
+	return paths
+}
+
+// backupName matches the name of a copy backUp made, and no other.
+var backupName = regexp.MustCompile(`^` + backupPrefix + `\d{4}-\d\d-\d\d(-\d+)?$`)
 
 // copyFolder copies what is in the folder from into the folder to, there
 // already: files (0600), folders (0700) and links, with their times.
