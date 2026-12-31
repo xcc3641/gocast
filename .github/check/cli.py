@@ -372,7 +372,7 @@ def N():
         wipe(); shutil.rmtree("/tmp/cloud", ignore_errors=True); os.makedirs("/tmp/cloud"); settings(dict(BASE, syncNotes=False)); run("defaults", "write", "com.hugo.gocast", "AppleLanguages", "-array", "zh-Hans" if lang == "zh" else "en")
         up(); zh = lang == "zh"
         body = "\n".join(("\u7b2c %d \u884c\uff0c\u8fd9\u91cc\u5199\u4e86\u4e00\u4e9b\u5b57\u3002" if zh else "Line %d, with some words in it.") % i for i in range(1, 31))
-        n = ident(cmd("note", ("\u5468\u4f1a\u8bb0\u5f55\n" if zh else "Weekly meeting\n") + body))
+        nid = lambda r: re.search(r"\d{4}-\d\d-\d\d-\d{6}\S*", r.out)[0]; n = nid(cmd("note", ("\u5468\u4f1a\u8bb0\u5f55\n" if zh else "Weekly meeting\n") + body))
         for i in range(24): cmd("note", ("\u6d4b\u8bd5\u7b14\u8bb0 %d\n\u4e00\u53e5\u8bdd\u3002" if zh else "Test note %d\nA sentence.") % i)
         quit_(); settings(dict(BASE, syncNotes=True)); up(); ok = wait(lambda: len(glob.glob(CLOUD + "/*.md")) == 25, 60); check("N %s: 25 notes in the folder" % tag, bool(ok), len(glob.glob(CLOUD + "/*.md"))); time.sleep(5); check("N %s: its copy of before" % tag, len(glob.glob(DATA + "/notes-backup-*")) == 1)
         quit_(); p, c = NOTES + "/%s.md" % n, CLOUD + "/%s.md" % n; t = open(p).read()
