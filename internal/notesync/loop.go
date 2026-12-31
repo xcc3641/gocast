@@ -227,11 +227,11 @@ func (s *Sync) takeDeleted() []string {
 	return slices.Clone(s.deleted)
 }
 
-// tookDeleted says that the state has the first n of them.
-func (s *Sync) tookDeleted(n int) {
+// tookDeleted says that the state has the first n of them, but for those left.
+func (s *Sync) tookDeleted(n int, left []string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.deleted = s.deleted[n:]; len(s.deleted) > 0 {
+	if s.deleted = append(left, s.deleted[n:]...); len(s.deleted) > 0 {
 		s.noteDeleted(os.O_TRUNC, s.deleted)
 	} else if err := os.Remove(s.o.File + deletedExt); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		log.Printf("notes sync: %v", err)
@@ -278,6 +278,7 @@ func (s *Sync) loop() {
 		}
 		s.purge()
 		if !on {
+			s.trashDeleted()
 			timer.Reset(purgeEvery)
 			busy, fails = time.Time{}, 0
 			clear(s.absent) // not looked at from now on
@@ -331,6 +332,9 @@ func (s *Sync) loop() {
 		}
 		if st.State == Syncing && err == nil {
 			next = min(max(time.Since(busy)/4, lookEvery), lookLate)
+		}
+		if st.State.NeedsUser() || st.State == Failed {
+			s.trashDeleted()
 		}
 		s.set(st)
 		timer.Reset(next)

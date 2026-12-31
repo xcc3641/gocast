@@ -138,6 +138,20 @@ func (s *Sync) run() (Status, error) {
 	}
 	p := &pass{s: s, now: s.now()}
 	online := s.cloud.Online()
+	if p.now.Before(s.last) { // the clock was set back: nothing waits for it
+		for _, m := range []map[string]time.Time{s.absent, s.goneHere, s.fetched, s.sentAt, s.written, s.refused} {
+			clear(m)
+		}
+		for id, at := range s.wrote {
+			if at.After(p.now) {
+				s.wrote[id] = p.now
+			}
+		}
+		if s.st.Since.After(p.now) {
+			s.st.Since = p.now
+		}
+		s.noFolder, s.unheard = time.Time{}, time.Time{}
+	}
 	if !online || p.now.Sub(s.last) >= recordFor {
 		// What is waited for can't have come: no network, or the Mac slept.
 		clear(s.absent)
@@ -465,8 +479,15 @@ func (p *pass) sent(id string, v *side) bool {
 func (p *pass) takeDeleted() {
 	me := &p.s.st.Mine
 	ids := p.s.takeDeleted()
-	for _, id := range ids {
-		id = key(id)
+	var left []string // deleted since the pass looked: for the next
+	for _, name := range ids {
+		id := key(name)
+		if l := p.local[id]; l != nil {
+			if _, err := os.Lstat(filepath.Join(p.s.local.Dir(), l.name)); errors.Is(err, fs.ErrNotExist) {
+				left = append(left, name)
+				p.busy = true
+			}
+		}
 		if r := p.s.st.Notes[id]; r != nil && p.local[id] == nil {
 			me.Deleted[id] = r.deletion(p.now, cmp.Or(r.Sent, r.Base))
 		}
@@ -475,7 +496,7 @@ func (p *pass) takeDeleted() {
 		me.back(id, l.sum) // from the Trash, or from another Mac
 	}
 	if len(ids) > 0 && p.s.save() {
-		p.s.tookDeleted(len(ids))
+		p.s.tookDeleted(len(ids), left)
 	}
 }
 
@@ -486,6 +507,10 @@ func (p *pass) takeDeleted() {
 func (p *pass) checkMissing() (n int, wait bool) {
 	st := p.s.st
 	var gone []string
+	texts := map[string]bool{} // in iCloud: a note given another name is not missing
+	for _, c := range p.cloud {
+		texts[c.sum] = c.sum != ""
+	}
 	synced := 0
 	for id, r := range st.Notes {
 		there := p.cloud[id] != nil || p.taken[id]
@@ -505,7 +530,7 @@ func (p *pass) checkMissing() (n int, wait bool) {
 			at = p.now
 			p.s.absent[id] = at
 		}
-		if l := p.local[id]; l != nil && !p.recorded(id, r, r.Base) && !p.overruled(id, r) {
+		if l := p.local[id]; l != nil && !p.recorded(id, r, r.Base) && !p.overruled(id, r) && !texts[r.Base] {
 			gone = append(gone, l.id())
 			wait = wait || p.unheard || p.now.Sub(at) < absentFor
 		}
@@ -513,7 +538,7 @@ func (p *pass) checkMissing() (n int, wait bool) {
 	p.s.missing = nil
 	before := 0 // gone one by one, and in the Trash
 	for _, d := range st.Doubts {
-		if d.At.After(st.Asked) && p.now.Sub(d.At) < lately {
+		if d.At.After(st.Asked) && p.now.Sub(d.At) < lately && !texts[notes.Sum(d.Text)] {
 			before++
 		}
 	}
@@ -547,7 +572,7 @@ func (p *pass) checkLocal() {
 	if len(gone) > 0 && (many(len(gone), synced) || p.noFolder || len(p.local) == 0 && len(gone) > 1) {
 		log.Printf("notes sync: %d notes gone from the folder: back from iCloud", len(gone))
 		for _, id := range gone {
-			delete(p.s.st.Notes, id)
+			p.s.st.Notes[id] = p.s.st.Notes[id].unsure()
 		}
 	}
 }
@@ -641,6 +666,9 @@ func (p *pass) doubts() {
 func (p *pass) over(id string, r *record, l *side, was, data []byte, mod time.Time) error {
 	name := p.name(id)
 	lost, came := p.s.follow(r, was, data)
+	if l == nil && r.knew(notes.Sum(data)) {
+		came = r.Came // back as it was
+	}
 	if l != nil {
 		name = l.id()
 		if !within(was, data) {

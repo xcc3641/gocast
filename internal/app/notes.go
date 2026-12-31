@@ -512,7 +512,7 @@ func (n *notesWindow) scan() bool {
 			// Its text here is the newer: the write looks at the file.
 		case note == nil && d != n.cur:
 			n.drop(d) // gone: opened again from its file, if it comes back
-		case note != nil && !note.Modified.Equal(d.stamp):
+		case note != nil && (!note.Modified.Equal(d.stamp) || note.Sum != notes.Sum([]byte(d.file))):
 			n.reload(d, note)
 		}
 	}
@@ -606,6 +606,10 @@ func (n *notesWindow) offerText(d *noteDoc, text string, answered func(taken boo
 	if n.pageLoaded && len(d.unanswered) >= unansweredMost {
 		answered(false)
 		return
+	}
+	if d.offer != nil {
+		d.unanswered = append(d.unanswered, d.offer)
+		n.refused(d)
 	}
 	d.offer = o
 	if !n.pageLoaded {

@@ -62,7 +62,7 @@ type record struct {
 	Answered []time.Time `json:"answered,omitempty"`
 	// Came are the lines the note has from elsewhere (lineSum): the others
 	// were typed here.
-	Came []uint32 `json:"came,omitempty"`
+	Came []uint64 `json:"came,omitempty"`
 }
 
 // brief is enough of a sum to know a text a note had.

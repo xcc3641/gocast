@@ -345,18 +345,29 @@ func TestTrashFails(t *testing.T) {
 	}
 }
 
-// Of a note written elsewhere for hours a few texts are kept, and always the
-// one with what was typed here.
+// Of a note written elsewhere for hours a few texts are kept, those besides
+// whose lines are in no other kept, and always the one with what was typed
+// here.
 func TestKeptOfEach(t *testing.T) {
 	w, b := givesWay(t, "theirs")
-	for i := range 4 * keptOfEach {
-		w.elsewhere(b, fmt.Sprintf("version %d of theirs", i))
+	for i := range 4 * keptOfEach { // the same lines, in another order each time
+		w.elsewhere(b, strings.Join([]string{"one", "two", "three", "four", "five", "six"}[i%6:], "\n")+fmt.Sprintf("\nto be written on%*s\n", i%6, "")+
+			strings.Join([]string{"one", "two", "three", "four", "five", "six"}[:i%6], "\n")+strings.Repeat("\none", i))
+		b.s.run()
+	}
+	for i := range 10 {
+		w.elsewhere(b, fmt.Sprintf("another %c", 'a'+i))
 		b.s.run()
 	}
 	files, err := os.ReadDir(filepath.Dir(b.s.keptPath("")))
 	do(t, err)
-	if len(files) != keptOfEach+1 || len(b.s.st.Kept) != len(files) {
-		t.Errorf("%d files, %d known", len(files), len(b.s.st.Kept))
+	if n := len(files); n < keptOfEach || n > keptOfEach+12 || len(b.s.st.Kept) != n {
+		t.Errorf("%d files, %d known", n, len(b.s.st.Kept))
+	}
+	for i := range 9 {
+		if !b.hasKept(fmt.Sprintf("another %c", 'a'+i), false) {
+			t.Errorf("another %c is not kept", 'a'+i)
+		}
 	}
 	if data, err := os.ReadFile(b.s.keptPath(b.s.st.Kept[0].Sum)); string(data) != keptTyped {
 		t.Errorf("what was typed here is not kept: %q, %v", data, err)
