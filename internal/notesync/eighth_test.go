@@ -58,7 +58,7 @@ func (b *odd) oldState() {
 	do(t, err)
 	var lines []string
 	for part := range strings.SplitSeq(string(data), ",") {
-		if !strings.Contains(part, `"theirs`) {
+		if !strings.Contains(part, `"theirs"`) && !strings.Contains(part, `"whose"`) {
 			lines = append(lines, part)
 		} else if strings.Contains(part, "{") || strings.Contains(part, "}") {
 			t.Fatalf("%q can't be taken out", part)
@@ -172,6 +172,41 @@ func TestEighthDeletedInGocastAfter(t *testing.T) {
 	w.deletes(b)
 	w.turns(60)
 	w.isSomewhere(b)
+}
+
+// Gocast quits at any step as the text from elsewhere becomes another note, or
+// comes back from the Trash.
+func TestEighthQuitAsItIsPutHere(t *testing.T) {
+	for _, how := range []string{"copy", "put back"} {
+		for n := 1; ; n++ {
+			w, b := shopping(t)
+			w.elsewhere(b, theirText)
+			id := keptNote
+			if how == "copy" {
+				w.now = w.now.Add(time.Second)
+				b.write(keptNote, "Shopping\ncall Anna")
+				id = notes.CopyID(keptNote, []byte(theirText))
+			} else {
+				w.turns(30)
+				w.phoneDeletes(keptNote + ".md")
+				w.turns(60)
+				w.phone(metaDir+"/other.json", string(says(t, map[string]deletion{keptNote: {At: w.now, Sum: notes.Sum([]byte("another"))}})))
+				b.carryAll()
+				b.download()
+				clear(b.trash)
+			}
+			if !b.crash(n) {
+				break
+			}
+			w.turns(60)
+			clear(b.trash)
+			w.month(b)
+			w.outside(b, id)
+			if t.Failed() {
+				t.Fatalf("%s: quit at step %d", how, n)
+			}
+		}
+	}
 }
 
 // --- Sound ---
