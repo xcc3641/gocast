@@ -8,7 +8,7 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
-## [0.5.0] - 未发布
+## [0.5.0] - 2026-12-31
 
 - 笔记可以用 iCloud 同步了，目前是试用，默认关着。想用的话，在每台 Mac 的设置 › 笔记里打开「用 iCloud 同步笔记（试用）」。笔记会放进你 iCloud 云盘的“Gocast”文件夹，在 iPhone 的“文件”里也能看到。
 - 同步还没在两台 Mac 之间实际试过。第一次打开时，Gocast 会先把现有的笔记另存一份，第一次同步全部完成后再留 30 天。
