@@ -300,7 +300,7 @@
     },
     {
       "h": "用 iCloud 同步笔记",
-      "text": "这项默认关着。在设置 › 笔记里打开「用 iCloud 同步笔记」后，Gocast 会把笔记和置顶放进你 iCloud 云盘的“Gocast”文件夹，由 macOS 传到你的 iCloud，再到你其他也打开了同步的 Mac。剪贴板历史、预设、设置和使用记录都不同步。\n\nGocast 没有自己的服务器，我们看不到这些笔记。它们存在 Apple 那里，按 Apple 的隐私政策处理。\n\n打开同步时删掉一篇笔记，其他同步的 Mac 上也会移到废纸篓。iCloud 可能会把删掉的文件再留最多 30 天。关掉同步不会删除 iCloud 里的笔记；不想留着，就在 iCloud 云盘里删掉“Gocast”文件夹。\n\n为了不丢字，Gocast 还会在这台 Mac 上多留两样东西，都在 <code>~/Library/Application Support/com.hugo.gocast/</code> 里，没有加密，也不会上传：第一次打开同步前，把当时的笔记另存一份，放在名字以 <code>notes-backup-</code> 开头的文件夹里，第一次同步全部完成后再留 30 天，然后自动删除；同步时被别处的改动换掉的内容，在 <code>notes-kept</code> 文件夹里留 30 天。这篇笔记后来删掉的话，别处找不到的那些内容会一起放进废纸篓。"
+      "text": "这项默认关着。在设置 › 笔记里打开「用 iCloud 同步笔记」后，Gocast 会把笔记和置顶放进你 iCloud 云盘的“Gocast”文件夹，由 macOS 传到你的 iCloud，再到你其他也打开了同步的 Mac。剪贴板历史、预设、设置和使用记录都不同步。\n\nGocast 没有自己的服务器，我们看不到这些笔记。它们存在 Apple 那里，按 Apple 的隐私政策处理。\n\n打开同步时删掉一篇笔记，其他同步的 Mac 上也会移到废纸篓。iCloud 可能会把删掉的文件再留最多 30 天。关掉同步不会删除 iCloud 里的笔记；不想留着，就在 iCloud 云盘里删掉“Gocast”文件夹。\n\n为了不丢字，Gocast 还会在这台 Mac 上多留两样东西，都在 <code>~/Library/Application Support/com.hugo.gocast/</code> 里，没有加密，也不会上传：第一次打开同步前，把当时的笔记另存一份，放在名字以 <code>notes-backup-</code> 开头的文件夹里，第一次同步全部完成后再留 30 天，然后自动删除；同步时被换掉的内容，在 <code>notes-kept</code> 文件夹里留 30 天。这篇笔记后来删掉的话，别处找不到的那些内容会一起放进废纸篓。"
     },
     {
       "h": "什么时候联网",

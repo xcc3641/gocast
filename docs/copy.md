@@ -2081,7 +2081,7 @@ The command line can’t delete or overwrite notes.
 >
 > 打开同步时删掉一篇笔记，其他同步的 Mac 上也会移到废纸篓。iCloud 可能会把删掉的文件再留最多 30 天。关掉同步不会删除 iCloud 里的笔记；不想留着，就在 iCloud 云盘里删掉“Gocast”文件夹。
 >
-> 为了不丢字，Gocast 还会在这台 Mac 上多留两样东西，都在 `~/Library/Application Support/com.hugo.gocast/` 里，没有加密，也不会上传：第一次打开同步前，把当时的笔记另存一份，放在名字以 `notes-backup-` 开头的文件夹里，第一次同步全部完成后再留 30 天，然后自动删除；同步时被别处的改动换掉的内容，在 `notes-kept` 文件夹里留 30 天。这篇笔记后来删掉的话，别处找不到的那些内容会一起放进废纸篓。
+> 为了不丢字，Gocast 还会在这台 Mac 上多留两样东西，都在 `~/Library/Application Support/com.hugo.gocast/` 里，没有加密，也不会上传：第一次打开同步前，把当时的笔记另存一份，放在名字以 `notes-backup-` 开头的文件夹里，第一次同步全部完成后再留 30 天，然后自动删除；同步时被换掉的内容，在 `notes-kept` 文件夹里留 30 天。这篇笔记后来删掉的话，别处找不到的那些内容会一起放进废纸篓。
 
 > This is off by default. When you turn on Sync notes with iCloud in Settings › Notes, Gocast puts your notes, and which ones are pinned, in the “Gocast” folder in your iCloud Drive. macOS uploads them to your iCloud, and from there they reach your other Macs with syncing on. Clipboard history, presets, settings and the record of what you open are not synced.
 >
@@ -2089,7 +2089,7 @@ The command line can’t delete or overwrite notes.
 >
 > When you delete a note with syncing on, it moves to the Trash on your other syncing Macs too. iCloud may keep deleted files for up to 30 more days. Turning syncing off doesn’t delete the notes in iCloud. If you don’t want them there, delete the “Gocast” folder in iCloud Drive.
 >
-> So that nothing you write is lost, Gocast also keeps two things on this Mac, in `~/Library/Application Support/com.hugo.gocast/`. They aren’t encrypted and are never uploaded. Before syncing for the first time, it saves a copy of your notes in a folder whose name starts with `notes-backup-`, which is deleted automatically 30 days after that first sync finishes. Text that changes from elsewhere replace during syncing is kept for 30 days in the `notes-kept` folder. If you later delete that note, any of that text that isn’t found elsewhere goes to the Trash with it.
+> So that nothing you write is lost, Gocast also keeps two things on this Mac, in `~/Library/Application Support/com.hugo.gocast/`. They aren’t encrypted and are never uploaded. Before syncing for the first time, it saves a copy of your notes in a folder whose name starts with `notes-backup-`, which is deleted automatically 30 days after that first sync finishes. Text replaced during syncing is kept for 30 days in the `notes-kept` folder. If you later delete that note, any of that text that isn’t found elsewhere goes to the Trash with it.
 
 **什么时候联网**，开头和结尾各改一句：
 
