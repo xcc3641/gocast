@@ -2,6 +2,7 @@ package notesync
 
 import (
 	"fmt"
+	"math/rand"
 	"os"
 	"strings"
 	"testing"
@@ -93,7 +94,7 @@ func TestSeventhStrayWithATextPutAside(t *testing.T) {
 	a := &aside{b, true}
 	b.s.cloud = a
 	b.write(keptNote, "Shopping")
-	w.turns(3)
+	w.turns(20) // in iCloud Drive
 	stray := keptNote + " 2.md"
 	w.phone(stray, "Shopping\ncall Anna")
 	w.aside[stray] = append(w.aside[stray], Version{[]byte("Shopping\nof the iPhone"), w.now})
@@ -160,6 +161,72 @@ func TestSeventhAnHourOfWriting(t *testing.T) {
 				}
 			}
 			t.Logf("%s: %d texts written, %d kept, %d bytes", how, texts, len(b.s.st.Kept)-before, size)
+		})
+	}
+}
+
+// The note written here and on an iPhone whose clock is minutes off, Gocast
+// started again and quitting at any step, and now and then an older file put in
+// its place that the sync never saw, or did: the text it takes the place of is
+// somewhere. GOCAST_SYNC_SEVENTH are the seeds.
+func TestSeventhUnknownOlderFiles(t *testing.T) {
+	first, seeds := 0, 60
+	if v := os.Getenv("GOCAST_SYNC_SEVENTH"); v != "" {
+		if n, _ := fmt.Sscanf(v, "%d-%d", &first, &seeds); n != 2 {
+			t.Fatal(v)
+		}
+	}
+	for seed := first; seed < seeds; seed++ {
+		t.Run(fmt.Sprint(seed), func(t *testing.T) {
+			t.Parallel()
+			w, b := shopping(t)
+			r := rand.New(rand.NewSource(int64(seed)))
+			off := time.Duration(r.Intn(11)-5) * time.Minute // the iPhone's clock
+			began := w.now.Add(-time.Hour)
+			var said []string
+			for i := range 8 + r.Intn(20) {
+				w.now = w.now.Add(time.Duration(1+r.Intn(40)) * time.Minute)
+				text := b.read(keptNote)
+				what := ""
+				switch c := r.Intn(10); {
+				case c < 3:
+					what = "typed"
+					b.write(keptNote, text+fmt.Sprintf("\nhere %d.", i))
+					w.turns([]int{0, 1, 3, 40}[r.Intn(4)])
+				case c < 6:
+					what = "phone"
+					w.turns(40)
+					w.now = w.now.Add(off)
+					w.phone(keptNote+".md", b.read(keptNote)+fmt.Sprintf("\nphone %d.", i))
+					w.now = w.now.Add(-off)
+					w.turns(40)
+				case c < 7:
+					what = "started again"
+					b.begin()
+				case c < 8:
+					what = "quits"
+					b.write(keptNote, text+fmt.Sprintf("\nquit %d.", i))
+					b.crash(1 + r.Intn(12))
+				default:
+					what = "older file"
+					w.turns([]int{0, 1, 40}[r.Intn(3)])
+					text = b.read(keptNote)
+					info, err := os.Stat(b.path(keptNote))
+					do(t, err)
+					seen := string(w.files[keptNote+".md"].data) == text // else no pass need have seen it
+					span := max(1, int64(info.ModTime().Add(-time.Second).Sub(began)))
+					at := began.Add(time.Duration(r.Int63n(span)))
+					b.broughtBack(keptNote, fmt.Sprintf("Shopping\nof old %d.", i), at)
+					w.turns(60)
+					if seen && !w.texts()[text] {
+						t.Errorf("%q is nowhere", text)
+					}
+				}
+				said = append(said, fmt.Sprintf("%s: %q", what, b.read(keptNote)))
+			}
+			if t.Failed() {
+				t.Log(strings.Join(said, "\n"))
+			}
 		})
 	}
 }
