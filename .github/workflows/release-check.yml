@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [FJADBEIZ] # few jobs: a Mac is hard to get today
+        what: [GHXC] # few jobs: a Mac is hard to get today
         os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120

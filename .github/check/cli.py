@@ -347,6 +347,7 @@ def cdhash(): return (re.findall(r"^CDHash=(\w+)", run("codesign", "-dvvv", APP)
 FINAL = [""]
 def final(p):
     """A point before may have left another build: X and C ran on H's old test 0.4.3 for a day, and said this one was at fault."""
+    K.SERVE = "nothing" # H's feed would update this one to the old test 0.4.3 in the middle of a point
     if not FINAL[0]: install(DMG); FINAL[0] = cdhash()
     if cdhash() != FINAL[0]: say("   another build is here (%s): this one again" % (ver() if os.path.exists(APP) else "none")); install(DMG)
     check("%s runs on the build to publish" % p, cdhash() == FINAL[0] and ver() == "0.4.2", (ver(), cdhash(), FINAL[0]))
@@ -357,5 +358,6 @@ if __name__ == "__main__":
         try:
             if p not in "GHRSTY": final(p)
             globals()[p]()
+            if p in "XCDBEIY": check("%s ran on it to its end" % p, cdhash() == FINAL[0] or p == "Y", (ver(), cdhash()))
         except Exception: shot("error-" + p); check(p + " ran to the end", False, traceback.format_exc())
     say("FAILED: %s" % fails if fails else "ALL OK"); sys.exit(bool(fails))
