@@ -93,7 +93,7 @@ def C():
 def X():
     """Whether what is typed after gocast note open goes into the note."""
     def types(label, n):
-        time.sleep(3); f = ui("focus", "Gocast"); tok = "typed-%d;" % len(done); done.append(tok); key('keystroke "%s"' % tok); time.sleep(1.5); g = notes().get(n, ""); shot("X-%d" % len(done)); check("X %s: typing goes into the note" % label, tok in g, (f, "after: " + ui("focus", "Gocast"), g)); return tok in g
+        at = time.time(); up = wait(K.visible, 20); say("   the window was there after %.1f s more" % (time.time() - at)) if up else say("   NO WINDOW"); time.sleep(1); f = ui("focus", "Gocast"); tok = "typed-%d;" % len(done); done.append(tok); key('keystroke "%s"' % tok); time.sleep(1.5); g = notes().get(n, ""); shot("X-%d" % len(done)); check("X %s: typing goes into the note" % label, tok in g, (f, "after: " + ui("focus", "Gocast"), g)); return tok in g
     done = []
     for front in ("TextEdit", "Terminal"):
         for how in ("right after a command opened Gocast", "note open itself opens Gocast", "Gocast up for 8 s", "opened by the user, 8 s"):
@@ -150,6 +150,9 @@ def general(name):
             time.sleep(3)
             if ui("press", "Gocast", "General")[:1].isdigit(): say("   Settings opened by", how); break
     time.sleep(2); w = ui("at", "Gocast", "gocast Terminal Command"); ui("scroll", "600", "400", "-60"); time.sleep(1.5); t = ui("tree", "Gocast"); shot(name)
+    for _ in range(10): # a slow Mac: its controls are not told yet
+        if "AXButton" in t: break
+        say("   no controls yet:", t[:80]); time.sleep(3); ui("at", "Gocast", "gocast Terminal Command"); ui("scroll", "600", "400", "-60"); time.sleep(1.5); t = ui("tree", "Gocast"); shot(name + "-again")
     if "Terminal Command" not in t: say(w, t[:6000])
     return t
 def row(t): # of the command, in Settings
@@ -300,20 +303,29 @@ def opened_once(dmg, name, rounds=24):
 def R(): opened_once("old/old042.dmg", "before the fix"); check("R after the fix: no window in any round", not opened_once(DMG, "after the fix")); crashes("R")
 def S(): check("S after the fix: no window in any round", not opened_once(DMG, "after the fix")); opened_once("old/old042.dmg", "before the fix"); crashes("S")
 def Y():
-    """Typing right after Gocast opened, again and again, with what the page and Gocast say of the focus; without the fix tried and with it."""
-    run("ditto", "-x", "-k", "old/dbg.zip", "/Applications"); run("xattr", "-cr", APP); logf = os.path.expanduser("~/Library/Logs/Gocast/gocast.log")
-    bad = {False: [], True: []}
-    for i in range(84): # note open itself opens Gocast
-        fix = i % 2 == 1
-        open("/tmp/gocast-fix", "w").close() if fix else (os.path.exists("/tmp/gocast-fix") and os.remove("/tmp/gocast-fix"))
-        wipe(); settings(BASE); n = ident(cmd("note", "Y note")); textedit(); quit_(); open(logf, "w").close()
-        load = (6, 12, 24)[i // 2 % 3]; busy = [subprocess.Popen(["sh", "-c", "while :; do :; done"]) for _ in range(load)] # a slow Mac: the page takes long
-        cmd("note", "open", n); wait(K.visible, 20); time.sleep(4); [b.kill() or b.wait() for b in busy]; time.sleep(3); f = ui("focus", "Gocast"); key('keystroke "typed;"'); time.sleep(1.5); g = notes().get(n, ""); ok = g.count("typed;") == 1
-        if not ok: bad[fix].append(i)
-        say("Y fix=%s %d %s" % (fix, i, "ok" if ok else "NOT TYPED"), "load", load, repr(g), f)
-        if 1: say("\n".join("      " + l.split("DBG ", 1)[0][11:27] + l.split("DBG ", 1)[1] for l in open(logf).read().splitlines() if "DBG " in l))
-    for fix in bad: say("Y fix=%s: %d of 42 not typed" % (fix, len(bad[fix])), bad[fix])
-    check("Y with the fix each is typed", not bad[True], bad[True])
+    """Once the window of the note is there, half a second later, what is typed goes in, the page held back for some seconds as on a slow Mac: the window that did not wait for its page, one that waited 3 s, and this one."""
+    lost, res = collections.defaultdict(list), collections.defaultdict(list)
+    for turn in range(3):
+        for name, dmg in (("no wait", "old/old042.dmg"), ("3 s", "old/w3.dmg"), ("now", DMG)):
+            install(dmg)
+            for load in (0, 0, 2, 4, 6):
+                wipe(); settings(BASE); n = ident(cmd("note", "Y note")); textedit(); quit_()
+                pages = lambda: set(run("pgrep", "-f", "com.apple.WebKit.WebContent").stdout.split()); held, off = set(), threading.Event(); before = pages()
+                def hold(end):
+                    while time.time() < end and not off.is_set():
+                        for q in pages() - before - held: run("kill", "-STOP", q); held.add(q)
+                        time.sleep(.02)
+                    [run("kill", "-CONT", q) for q in held]
+                h = threading.Thread(target=hold, args=(time.time() + load,)); h.start()
+                try:
+                    t = time.time(); cmd("note", "open", n)
+                    while not K.visible() and time.time() < t + 30: time.sleep(.05)
+                    at = time.time() - t; time.sleep(.5); key('keystroke "typed;"'); typed = time.time() - t
+                finally: h.join()
+                time.sleep(3); g = notes().get(n, ""); ok = g.count("typed;") == 1; shot("Y-%d-%s-%d" % (turn, name.replace(" ", ""), load))
+                res[name].append(round(at, 1)); ok or lost[name].append(load); say("Y %s, page held %d s (%d): window after %.1f s, typed by %.1f s: %s" % (name, load, len(held), at, typed, "ok" if ok else "NOT TYPED"), repr(g), ui("focus", "Gocast"))
+    for name in res: say("Y %s: lost %d of %d (held %s s); window after %s" % (name, len(lost[name]), len(res[name]), lost[name], res[name]))
+    check("Y now: what is typed goes in", not lost["now"], lost["now"]); say("   the check sees the fault:", bool(lost["no wait"])); crashes("Y")
 def T():
     """How long until the window of note open shows, and whether what is typed at once goes in: Gocast closed, and open already; before the window waited for its page, and with it."""
     med = {}
