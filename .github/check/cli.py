@@ -307,10 +307,11 @@ def Y():
         fix = i % 2 == 1
         open("/tmp/gocast-fix", "w").close() if fix else (os.path.exists("/tmp/gocast-fix") and os.remove("/tmp/gocast-fix"))
         wipe(); settings(BASE); n = ident(cmd("note", "Y note")); textedit(); quit_(); open(logf, "w").close()
-        cmd("note", "open", n); time.sleep(4); f = ui("focus", "Gocast"); key('keystroke "typed;"'); time.sleep(1.2); g = notes().get(n, ""); ok = g.count("typed;") == 1
+        load = (6, 12, 24)[i // 2 % 3]; busy = [subprocess.Popen(["sh", "-c", "while :; do :; done"]) for _ in range(load)] # a slow Mac: the page takes long
+        cmd("note", "open", n); wait(K.visible, 20); time.sleep(4); [b.kill() or b.wait() for b in busy]; time.sleep(3); f = ui("focus", "Gocast"); key('keystroke "typed;"'); time.sleep(1.5); g = notes().get(n, ""); ok = g.count("typed;") == 1
         if not ok: bad[fix].append(i)
-        say("Y fix=%s %d %s" % (fix, i, "ok" if ok else "NOT TYPED"), repr(g), f)
-        if not ok or i < 4: say("\n".join("      " + l.split("DBG ", 1)[0][11:27] + l.split("DBG ", 1)[1] for l in open(logf).read().splitlines() if "DBG " in l))
+        say("Y fix=%s %d %s" % (fix, i, "ok" if ok else "NOT TYPED"), "load", load, repr(g), f)
+        if 1: say("\n".join("      " + l.split("DBG ", 1)[0][11:27] + l.split("DBG ", 1)[1] for l in open(logf).read().splitlines() if "DBG " in l))
     for fix in bad: say("Y fix=%s: %d of 42 not typed" % (fix, len(bad[fix])), bad[fix])
     check("Y with the fix each is typed", not bad[True], bad[True])
 def T():
