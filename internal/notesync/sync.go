@@ -80,6 +80,8 @@ type side struct {
 	sum   string // "" when its text is not known: not downloaded, or err
 	err   error  // why it can't be read, here
 	item  Item   // in iCloud
+	// unsettled: iCloud put other texts of it aside that can't be read yet.
+	unsettled bool
 }
 
 // id is what the notes window calls the note: its file as the disk spells
@@ -671,14 +673,11 @@ func (p *pass) doubts() {
 func (p *pass) over(id string, r *record, l *side, was, data []byte, mod time.Time) error {
 	name := p.name(id)
 	lost, came := p.s.follow(r, was, data)
-	if l == nil && (len(r.Seen) > 0 || r.Sent != "") {
-		// Back: which lines are new is not known, nor whose the others are.
-		// One it has no more is typed here, should it come again.
-		has := map[uint64]bool{}
-		for line := range linesOf(data, bare) {
-			has[lineSum(line)] = true
-		}
-		came = slices.DeleteFunc(slices.Clone(r.Came), func(sum uint64) bool { return !has[sum] })
+	if len(was) == 0 && (len(r.Seen) > 0 || r.Sent != "" || r.Base != "") {
+		// Back, the file gone or empty: which lines are new is not known, nor
+		// whose the others are. One it has no more is typed here, should it come
+		// again.
+		came = still(r.Came, data)
 	}
 	if l != nil {
 		name = l.id()
@@ -734,6 +733,12 @@ func (p *pass) note(id string) error {
 		return nil
 	}
 	mine := l != nil && l.sum != r.Base // changed here
+	if mine && len(r.Came) > 0 {
+		// A line taken out here is typed here, should it come again.
+		if data, err := p.s.readLocal(l); err == nil && len(data) > 0 {
+			r.Came = still(r.Came, data)
+		}
+	}
 	switch {
 	case l != nil && c != nil && l.sum == c.sum:
 		p.same(id, r, c)
@@ -790,7 +795,7 @@ func (p *pass) note(id string) error {
 		return nil
 	case theirs:
 		return p.take(id, r, l, c)
-	case mine && r.knew(l.sum) && older(l, c):
+	case r.knew(l.sum) && older(l, c):
 		// The note's file here is an older one, brought back: the newer text
 		// is a note of its own.
 		was, err := p.s.readCloud(c)
@@ -852,8 +857,13 @@ func (p *pass) write(id string, r *record, data []byte, mod time.Time, c *side) 
 		if was, err = p.s.readCloud(c); err != nil {
 			return err
 		}
-		if c.sum != r.Base && c.sum != r.Sent {
-			// Not what this text was made from: whichever step led here.
+		back := mod.Unix() < c.second()
+		if at, ok := p.s.sentAt[id]; ok {
+			back = mod.Before(at)
+		}
+		if c.sum != r.Base && c.sum != r.Sent || back || r.knew(notes.Sum(data)) {
+			// Not what this text was made from, whichever step led here; or this
+			// may be an older file, brought back, known here or not.
 			if err := p.keepSeen(id, c.id(), was, c.time()); err != nil {
 				return err
 			}
@@ -954,6 +964,13 @@ func (p *pass) forget(id string) {
 func (p *pass) gone(id string, r *record, c *side) error {
 	if r.Base == "" && r.Sent == "" || c.sum != r.Base && c.sum != r.Sent {
 		return p.take(id, r, nil, c)
+	}
+	if c.unsettled {
+		if !c.item.Here {
+			p.fetch(c)
+		}
+		p.busy = true // iCloud has another text of it, to be read first
+		return nil
 	}
 	_, ours := p.s.st.Mine.deleted(id)
 	if !ours {
@@ -1170,6 +1187,7 @@ func (p *pass) settleConflicts() {
 			if err := p.settle(id, c); err != nil {
 				p.fail(err)
 				p.busy = true
+				c.unsettled = true
 			}
 		}
 	}

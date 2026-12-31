@@ -211,6 +211,15 @@ func (s *Sync) follow(r *record, was, now []byte) (lost, came []uint64) {
 	return lost, came
 }
 
+// still are those of the lines came that text has.
+func still(came []uint64, text []byte) []uint64 {
+	has := map[uint64]bool{}
+	for line := range linesOf(text, bare) {
+		has[lineSum(line)] = true
+	}
+	return slices.DeleteFunc(slices.Clone(came), func(sum uint64) bool { return !has[sum] })
+}
+
 // --- Keeping ---
 
 func (s *Sync) keptPath(sum string) string {
