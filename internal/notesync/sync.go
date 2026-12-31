@@ -1199,10 +1199,12 @@ func (p *pass) settle(id string, c *side) error {
 	if err != nil {
 		return err
 	}
-	if err := p.versions(id, c, versions); err != nil {
-		for _, v := range versions { // they may be gone by the next pass
-			p.fail(p.keepSeen(id, noteID(c.name), v.Data, v.Modified))
+	for _, v := range versions { // they may be gone by the next pass
+		if err := p.keepSeen(id, noteID(c.name), v.Data, v.Modified); err != nil {
+			return err
 		}
+	}
+	if err := p.versions(id, c, versions); err != nil {
 		return err
 	}
 	return p.s.cloud.Settle(c.name)
