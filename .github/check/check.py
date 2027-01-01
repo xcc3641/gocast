@@ -5,12 +5,14 @@ APP = "/Applications/Gocast.app"
 CLI = APP + "/Contents/Resources/bin/gocast"
 DATA = os.path.expanduser("~/Library/Application Support/com.hugo.gocast")
 NOTES = DATA + "/Notes"
+LOGS = os.path.expanduser("~/Library/Logs/Gocast")
 CLOUD = "/tmp/cloud/Gocast"  # in place of iCloud Drive
 REPO = "xcc3641/gocast"
 BASE = {"spotlightChecked": True, "terminalShortcut": "Ctrl+Alt+T", "clipboardShortcut": "Ctrl+Alt+V"}
 
 began = time.time()
 fails, crashed = [], set()
+GROUP = [""]  # the one running
 
 
 def say(*a):
@@ -61,7 +63,7 @@ def key(s):
 def shot(name):
     mac = run("sw_vers", "-productVersion").stdout.split(".")[0]
     os.makedirs("shots", exist_ok=True)
-    run("screencapture", "-x", "shots/%s-%s.png" % (name, mac))
+    run("screencapture", "-x", "shots/%s-%s-%s.png" % (GROUP[0], name, mac))
     say("shot", name)
 
 
@@ -149,9 +151,19 @@ def quit_():
 
 def gocast_log():
     try:
-        return open(os.path.expanduser("~/Library/Logs/Gocast/gocast.log"), errors="replace").read()
+        return open(LOGS + "/gocast.log", errors="replace").read()
     except FileNotFoundError:
-        return "there is no log file"
+        return ""
+
+
+def reset():
+    """As if Gocast was never here: what the group before left is gone."""
+    quit_()
+    run("killall", "TextEdit")
+    if os.path.exists(CLOUD):
+        os.chmod(CLOUD, 0o700)
+    for d in (APP, DATA, "/tmp/cloud", LOGS):
+        shutil.rmtree(d, ignore_errors=True)
 
 
 def crashes():
@@ -258,12 +270,18 @@ def works():
 
 # A stand-in for github.com, for Gocast alone: its latest release is the package given.
 
+served = []  # the package given, last
+
+
 def feed(which):
     fetch(which, "*")
+    served.append(which)
+    if len(served) > 1:
+        return
 
     class Feed(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
-            f = which + "/" + os.path.basename(self.path)
+            f = served[-1] + "/" + os.path.basename(self.path)
             say("   asked for", self.path)
             if not self.path.startswith("/%s/releases/" % REPO) or not os.path.isfile(f):
                 self.send_error(404)
@@ -295,3 +313,9 @@ def feed(which):
     url = "https://github.com/%s/releases/latest/download/update-darwin-arm64.json" % REPO
     r = run("curl", "-sS", "-o", "/dev/null", "-w", "%{http_code}", url)
     assert r.stdout == "200", r
+
+
+def unfeed():
+    """github.com is itself again."""
+    subprocess.run("sudo pfctl -d; sudo sed -i '' '/127.0.0.1 github.com/d' /etc/hosts; sudo dscacheutil -flushcache",
+                   shell=True, capture_output=True)

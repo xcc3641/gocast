@@ -1,4 +1,4 @@
-"""The groups of the release check, each a letter: RELEASING.md says what they are for. Usage: groups.py <letter>"""
+"""The groups of the release check, each a letter: RELEASING.md says what they are for. Usage: groups.py H O U ..."""
 import concurrent.futures, glob, json, os, re, shutil, subprocess, sys, time, traceback
 from check import *
 
@@ -82,7 +82,6 @@ def U():
     def both():
         return {p["name"] for p in read("presets.json")["presets"]} == {"a", "b"}
 
-    shutil.rmtree("/tmp/cloud", ignore_errors=True)
     os.makedirs("/tmp/cloud")
     mac("a", "echo one", 15, TOKEN="SECRET-A")
     mac("b", "echo two", 12, KEY="SECRET-B")
@@ -163,7 +162,7 @@ def H():
     """The version before updates itself to this one: by itself, and by the button that says so."""
     image("from")
     feed("to")
-    # No key was pressed on this Mac yet, so the time it is left alone counts from its start.
+    # The first group: no key was pressed on this Mac yet, so the time it is left alone counts from its start.
     old, intact = update("from", "to")
     updated(old, version("to"), 200)
     intact()
@@ -336,6 +335,7 @@ def S():
         shot("scrollbar-%s-middle" % look)
         close(CMD_W)
         quit_()
+    run("defaults", "delete", "-g", "AppleShowScrollBars")
 
 
 def I():
@@ -352,6 +352,7 @@ def P():
     """After publishing: Homebrew, the install script and the version before all get the one checked."""
     def signature():
         return re.search(r"^CDHash=(\w+)", run("codesign", "-dvvv", APP).stderr, re.M)[1]
+    unfeed()
     install("to")
     want = signature()
     shutil.rmtree(APP)
@@ -367,17 +368,31 @@ def P():
     check("the version before gets the same", signature() == want)
 
 
-if __name__ == "__main__":
-    group = sys.argv[1]
-    say("group %s: %s" % (group, globals()[group].__doc__))
+def one(group):
+    """Runs a group on a Mac without Gocast's data, and tells how it went."""
+    at = time.time()
+    fails.clear()
+    GROUP[0] = group
+    say("=== %s: %s" % (group, globals()[group].__doc__))
     try:
+        reset()
         globals()[group]()
         crashes()
     except Exception:
         check("it ran to its end", False, traceback.format_exc())
     if fails:
         shot("failed")
-    say("Gocast's log:")
-    print(gocast_log())
-    say("FAILED: %s" % fails if fails else "ALL OK")
-    sys.exit(bool(fails))
+    if gocast_log():
+        print("Gocast's log:\n" + gocast_log())
+    return "%s %s, %.0f s%s" % (group, "FAILED" if fails else "ok", time.time() - at, "".join("\n    " + f for f in fails))
+
+
+if __name__ == "__main__":
+    results = []
+    for letter in sys.argv[1:]:
+        results.append(one(letter))
+        say("=== " + results[-1])
+    summary = "\n".join(results)
+    print("\nRESULTS\n" + summary)
+    open(os.environ["GITHUB_STEP_SUMMARY"], "a").write("```\n%s\n```\n" % summary)
+    sys.exit("FAILED" in summary)

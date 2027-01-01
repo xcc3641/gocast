@@ -12,10 +12,13 @@ on:
       back:
         description: A tag with a higher number, for group Z (none if empty)
       groups:
-        description: The groups (O U H N if empty, and Z with a back)
+        description: The groups, H first (H O U N S if empty, and Z with a back)
       systems:
         description: The systems
         default: macos-26
+      split:
+        description: A Mac for each group, when many are free
+        type: boolean
 
 permissions:
   contents: write # a draft release can only be read with it
@@ -43,30 +46,32 @@ jobs:
           BACK: ${{ inputs.back }}
           GROUPS_: ${{ inputs.groups }}
           SYSTEMS: ${{ inputs.systems }}
+          SPLIT: ${{ inputs.split }}
         run: |
           export GH_REPO="$GITHUB_REPOSITORY"
           from="${FROM:-$(gh release view --json tagName -q .tagName)}"
-          groups="${GROUPS_:-O U H N${BACK:+ Z}}"
+          groups="${GROUPS_:-H O U N S${BACK:+ Z}}"
           for tag in "$TO" "$from" $BACK; do gh release view "$tag" --json tagName,isDraft; done
           if [[ "$groups" == *Z* && -z "$BACK" ]]; then echo "group Z needs a back"; exit 1; fi
           if [[ "$groups" == *H* && "$from" == "$TO" ]]; then echo "from and to are both $TO"; exit 1; fi
           echo "from=$from" >> "$GITHUB_OUTPUT"
-          jq -cn --arg g "$groups" --arg s "$SYSTEMS" \
-            '"jobs=" + ([($s | split(" "))[] as $s | ($g | split(" "))[] as $g | {group: $g, system: $s}] | tojson)' -r >> "$GITHUB_OUTPUT"
+          jq -rn --arg g "$groups" --arg s "$SYSTEMS" --arg split "$SPLIT" \
+            '(if $split == "true" then $g | split(" ") else [$g] end) as $g
+            | "jobs=" + ([($s | split(" "))[] as $s | $g[] as $g | {groups: $g, system: $s}] | tojson)' >> "$GITHUB_OUTPUT"
 
   check:
     needs: plan
-    name: ${{ matrix.group }} on ${{ matrix.system }}
+    name: ${{ matrix.groups }} on ${{ matrix.system }}
     strategy:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.jobs) }}
     runs-on: ${{ matrix.system }}
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - run: swiftc .github/check/ui.swift -o ui
-      - run: python3 -u .github/check/groups.py ${{ matrix.group }}
+      - run: python3 -u .github/check/groups.py ${{ matrix.groups }}
         env:
           TO: ${{ inputs.to }}
           FROM: ${{ needs.plan.outputs.from }}
@@ -74,5 +79,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: shots-${{ matrix.system }}-${{ matrix.group }}
+          name: shots-${{ matrix.system }}-${{ matrix.groups }}
           path: shots

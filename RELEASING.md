@@ -153,17 +153,22 @@ fails later costs a new build, a new notarization and new checks.
 
 ```sh
 gh workflow run release-check.yml -f to=v0.6.1                   # the draft, updated from the latest release
-gh workflow run release-check.yml -f to=v0.6.1 -f groups=H       # one group again
+gh workflow run release-check.yml -f to=v0.6.1 -f groups=U       # one group again
 gh workflow run release-check.yml -f to=v0.6.1 -f systems="macos-26 macos-15"
 gh workflow run release-check.yml -f to=v0.6.1 -f from=v0.5.1    # updated from another version
 gh workflow run release-check.yml -f to=v0.6.1 -f back=next-test # and Z, back being a draft with a higher number
 gh run list -w release-check.yml -L 1                            # its number, for the next two
-gh run watch <number>
+gh run watch <number>                                            # its page has the results, group by group
 gh run download <number> -D /tmp/shots                           # look at the pictures
 ```
 
-Every group is a job of its own, and all run at once (GitHub gives five Macs at
-a time). `gh run rerun <number> --failed` runs again those that failed.
+One Mac for each system runs the groups one after the other, and goes on after
+one that failed. They take a minute or two each, while a free Mac can take ten
+minutes to come, and GitHub runs at most five at a time for an account: a Mac
+for each group (`-f split=true`) mostly waits, and its jobs block each other.
+For the same reason don't start more than is needed, and cancel a run once a
+newer one replaces it (`gh run cancel <number>`; the same inputs again do so by
+themselves).
 
 | Group | What it checks | Minutes |
 | --- | --- | --- |
@@ -178,7 +183,8 @@ a time). `gh run rerun <number> --failed` runs again those that failed.
 | I | What Settings says when iCloud Drive may not be read | TBD |
 | P | After publishing: Homebrew, the install script and the update from github.com | TBD |
 
-O, U, H and N run for every release, the others when what they check changed.
+H, O, U, N and S run for every release, H first, as an update by itself waits for
+a Mac left alone. The others run when what they check changed.
 How many systems depends on that too:
 
 - Only looks, texts and small fixes: macOS 26.
