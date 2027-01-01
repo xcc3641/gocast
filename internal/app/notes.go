@@ -239,6 +239,10 @@ type notesWindow struct {
 
 	stop noteStop   // the sync stopped (notestop.go)
 	kept noteCopies // notes edited on two devices (notecopies.go)
+
+	// hasKeys is whether the keyboard goes to the window. MyGo tells a view
+	// that a panel is active (ui.Context.WindowActive) always.
+	hasKeys *ui.Signal[bool]
 }
 
 func newNotesWindow(g *gocast) *notesWindow {
@@ -273,6 +277,7 @@ func newNotesWindow(g *gocast) *notesWindow {
 		}
 	})
 	n.doubleClick = doubleClickInterval()
+	n.win.OnFocus(func() { n.post(func() { n.hasKeys.Set(n.win.IsFocused()) }) })
 	n.win.OnBlur(func() {
 		n.post(func() { n.blurred(n.win.IsFocused()) })
 	})
@@ -284,7 +289,7 @@ func newNotesWindow(g *gocast) *notesWindow {
 // without its window: newNotesWindow's, and the tests'.
 func newNotesState(g *gocast, dir string) *notesWindow {
 	n := &notesWindow{g: g, docs: map[string]*noteDoc{}, byKey: map[int]*noteDoc{}, now: time.Now, doubleClick: defaultDoubleClick,
-		find: newNoteFind(), browse: newNoteBrowse(), menu: newNoteMenu()}
+		hasKeys: ui.NewSignal(true), find: newNoteFind(), browse: newNoteBrowse(), menu: newNoteMenu()}
 	n.store = notes.Open(dir)
 	n.store.Trash = func(path string) error { return sysTrash(path) }
 	n.after = func(time.Duration, func()) func() { return func() {} }
@@ -305,6 +310,7 @@ func (n *notesWindow) post(fn func()) {
 // 11.7), the caret back in the text for the window's return; focused
 // says the window has the focus again already.
 func (n *notesWindow) blurred(focused bool) {
+	n.hasKeys.Set(focused)
 	if focused || !n.browse.open && !n.menu.open && !n.toc.open {
 		return
 	}
@@ -421,6 +427,7 @@ func (n *notesWindow) show() {
 		return
 	}
 	n.win.SetBounds(n.frame())
+	n.hasKeys.Set(true) // it takes them, and is drawn before it says so
 	n.win.Show()
 	n.win.Focus()
 	n.redraw()

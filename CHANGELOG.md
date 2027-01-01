@@ -8,6 +8,14 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
+## [0.5.1] - 2027-01-01
+
+- 笔记窗口左上角加了红色的关闭按钮，点一下就收起，写的字会先存好。按 Esc 或 ⌘W 也照样能收起。
+- 同一篇笔记留了两份时，列表里的「另一份」会一直标着，直到你删掉其中一篇，或者两篇的标题不一样了。以前改一个字，标记就没了。
+
+- The notes window now has a red close button in the top-left corner. Click it to hide the window; what you wrote is saved first. Esc and ⌘W still work too.
+- When two copies of a note are kept, “Other copy” now stays in the list until you delete one or their titles differ. Before, changing a single character removed it.
+
 ## [0.5.0] - 2026-12-31
 
 - 笔记可以用 iCloud 同步了，目前是试用，默认关着。想用的话，在每台 Mac 的设置 › 笔记里打开「用 iCloud 同步笔记（试用）」。笔记会放进你 iCloud 云盘的“Gocast”文件夹，在 iPhone 的“文件”里也能看到。

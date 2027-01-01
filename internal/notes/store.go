@@ -62,7 +62,7 @@ type Store struct {
 	pinned []string
 	last   string
 	// copies are the notes kept as the other copy of one edited in two
-	// places (SetCopy), with what each is known by.
+	// places (SetCopy).
 	copies map[string]otherCopy
 	// Trash moves a file to the Trash (the system's, in Gocast), from
 	// where Finder's Put Back brings it back.
@@ -87,12 +87,9 @@ type index struct {
 	Copies map[string]otherCopy `json:"copies,omitempty"`
 }
 
-// otherCopy is what a note kept as the other copy of the note Of was, and
-// what that one was, by their texts' sums.
+// otherCopy is that a note was kept as the other copy of the note Of.
 type otherCopy struct {
-	Of    string `json:"of"`
-	Sum   string `json:"sum"`
-	OfSum string `json:"ofSum"`
+	Of string `json:"of"`
 }
 
 // Scan reads the folder again: the notes that came (as Put Back brings
@@ -257,13 +254,12 @@ func (s *Store) SetLast(id string) error {
 }
 
 // SetCopy notes that the note id is the other copy of the note of, both
-// in the list as they are now, until either changes (Copy).
+// in the list (Copy).
 func (s *Store) SetCopy(id, of string) error {
-	a, b := s.notes[id], s.notes[of]
-	if a == nil || b == nil {
+	if s.notes[id] == nil || s.notes[of] == nil {
 		return nil
 	}
-	copies := map[string]otherCopy{id: {Of: of, Sum: a.Sum, OfSum: b.Sum}}
+	copies := map[string]otherCopy{id: {Of: of}}
 	for k := range s.copies {
 		if k != id && s.Copy(k) {
 			copies[k] = s.copies[k] // those said no more are forgotten
@@ -273,15 +269,16 @@ func (s *Store) SetCopy(id, of string) error {
 	return s.saveIndex()
 }
 
-// Copy reports whether the note id is the other copy of another, neither
-// changed nor gone since (copy.md 25.4).
+// Copy reports whether the note id is the other copy of another that is
+// still there, and has its title: only then the list must tell them apart
+// (copy.md 25.4).
 func (s *Store) Copy(id string) bool {
 	c, ok := s.copies[id]
 	if !ok {
 		return false
 	}
 	a, b := s.notes[id], s.notes[c.Of]
-	return a != nil && b != nil && a.Sum == c.Sum && b.Sum == c.OfSum
+	return a != nil && b != nil && a.Title() == b.Title()
 }
 
 func (s *Store) saveIndex() error {
