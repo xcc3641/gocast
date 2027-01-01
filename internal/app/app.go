@@ -16,6 +16,7 @@ import (
 	"gocast/internal/cli"
 	"gocast/internal/keepawake"
 	"gocast/internal/presets"
+	"gocast/internal/setsync"
 	"gocast/internal/settings"
 	"gocast/internal/shortcut"
 	"gocast/internal/sysact"
@@ -50,17 +51,18 @@ type gocast struct {
 	rexHost  *termHost
 	rexStore *rexStore
 	// herdrHost is herdr, likewise (termherdr.go).
-	herdrHost  *termHost
-	herdrStore *herdrStore
-	prefs      *prefsWindow
-	notes      *notesWindow
-	noteSync   noteSync     // the notes in iCloud Drive (notesync.go)
-	sync       syncShow     // what is shown of it (syncshow.go)
-	cliInstall cliInstaller // the gocast command; nil in tests (cliinstall.go)
-	tray       *mygo.Tray
-	clip       *clipService
-	calc       *calcService
-	updates    *updateService
+	herdrHost    *termHost
+	herdrStore   *herdrStore
+	prefs        *prefsWindow
+	notes        *notesWindow
+	noteSync     noteSync     // the notes in iCloud Drive (notesync.go)
+	sync         syncShow     // what is shown of it (syncshow.go)
+	settingsSync settingsSync // the settings in iCloud Drive (setlocal.go)
+	cliInstall   cliInstaller // the gocast command; nil in tests (cliinstall.go)
+	tray         *mygo.Tray
+	clip         *clipService
+	calc         *calcService
+	updates      *updateService
 	// termCloseAt is the last ⌘W the floating terminal took (closeKey),
 	// which hiding it keeps: a ⌘W soon after, in whatever window has the
 	// keyboard then, is the same gesture (pressed twice, held).
@@ -103,7 +105,8 @@ type gocast struct {
 
 	presets      []presets.Preset
 	presetsStamp time.Time
-	presetsErr   error // presets.json could not be read: no presets for now
+	presetsErr   error        // presets.json could not be read: no presets for now
+	presetsHere  setsync.Here // what the presets have on this Mac alone
 	usage        *usage.Store
 }
 
@@ -127,8 +130,8 @@ func (g *gocast) loadPresets() bool {
 	if err == nil && fi.ModTime().Equal(g.presetsStamp) {
 		return false
 	}
-	if err != nil && g.presetsStamp.IsZero() && g.presets != nil {
-		return false
+	if err != nil && g.presets != nil && g.presetsErr == nil {
+		return false // never there, or taken away: the next change writes it
 	}
 	ps, err := presets.Load(path)
 	if err != nil {
@@ -146,14 +149,22 @@ func (g *gocast) loadPresets() bool {
 
 // savePresets writes the presets and tells the panels.
 func (g *gocast) savePresets(ps []presets.Preset) error {
-	if err := presets.Save(g.presetsPath(), ps); err != nil {
+	if err := g.writePresets(ps); err != nil {
 		return err
 	}
 	g.presets, g.presetsErr = ps, nil
+	g.presetsChanged()
+	return nil
+}
+
+// writePresets writes ps alone.
+func (g *gocast) writePresets(ps []presets.Preset) error {
+	if err := presets.Save(g.presetsPath(), ps); err != nil {
+		return err
+	}
 	if fi, err := os.Stat(g.presetsPath()); err == nil {
 		g.presetsStamp = fi.ModTime()
 	}
-	g.presetsChanged()
 	return nil
 }
 
@@ -161,6 +172,13 @@ func (g *gocast) savePresets(ps []presets.Preset) error {
 // hotkeys of those deleted.
 func (g *gocast) presetsChanged() {
 	g.prunePresetHotkeys()
+	g.settlePresetsHere()
+	g.tellPresets()
+	g.lookSettings()
+}
+
+// tellPresets has the panels show the presets as they are.
+func (g *gocast) tellPresets() {
 	g.launcher.rebuild()
 	g.term.presetsChanged()
 	g.launcher.redraw()
@@ -190,6 +208,14 @@ func (g *gocast) record(id, query string) {
 func (g *gocast) saveSettings() {
 	if err := g.settings.Save(g.settingsPath()); err != nil {
 		log.Printf("settings: %v", err)
+	}
+	g.lookSettings()
+}
+
+// lookSettings tells the settings' sync that something was set here.
+func (g *gocast) lookSettings() {
+	if g.settingsSync != nil {
+		g.settingsSync.Look()
 	}
 }
 
@@ -362,9 +388,8 @@ func (g *gocast) ready() {
 		}
 	}()
 	var err error
-	if g.settings, err = settings.Load(g.settingsPath()); err != nil {
-		log.Printf("settings: %v", err)
-	}
+	hostDir := termHostDir(g.dir, sysBundleID(), sysDevBuild())
+	settingsErr := g.loadSettings()
 	if g.settings.MigrateUpdater(g.updaterPath()) {
 		g.saveSettings()
 	}
@@ -372,6 +397,7 @@ func (g *gocast) ready() {
 		log.Printf("usage: %v", err)
 	}
 	g.loadPresets()
+	g.beginSettingsAnew(hostDir, settingsErr)
 	// The clipboard history, read on a goroutine from now: the view shows
 	// it at once later (design.md 2.8.8).
 	g.clip = newClipService(g)
@@ -379,7 +405,6 @@ func (g *gocast) ready() {
 	g.setUpAwake() // before the search panel, which shows Keep Awake
 	g.launcher = newLauncher(g)
 	g.launcher.updated = g.takeUpdated(mygo.App.Version())
-	hostDir := termHostDir(g.dir, sysBundleID(), sysDevBuild())
 	g.host = newTermHost(hostDir)
 	g.rexStore = loadRexStore(filepath.Join(hostDir, rexStoreName))
 	g.rexHost = newRexHost(g.rexStore, rexSessionFor(hostDir, g.dir))

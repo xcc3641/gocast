@@ -212,20 +212,14 @@ func (p *prefsWindow) show(page string) {
 	p.login.Set(mygo.App.OpenAtLogin())
 	p.autoUpdate.Set(p.g.settings.AutoUpdates())
 	p.autoRelaunch.Set(p.g.settings.AutoRelaunches())
-	p.searchOnly.Set(p.g.settings.SearchOnly)
-	p.calculator.Set(p.g.settings.Calculator())
-	p.screenOff.Set(p.g.settings.AwakeScreenOff)
-	p.showLook()
-	p.termPos.Set(p.g.settings.TermPosition())
+	p.showSet()
 	p.termWidth.Set(float64(p.g.settings.TermWidth()))
 	p.termHeight.Set(float64(p.g.settings.TermHeight()))
-	p.hideBlur.Set(!p.g.settings.KeepTerminalOnBlur)
 	p.termBackend.Set(backendLabel(p.g.settings.TermBackend()))
 	p.checkDefaultFolder()
 	p.checkRex()
 	p.checkHerdr()
 	p.enterGeneral()
-	p.loadClipboard()
 	if !p.win.IsVisible() {
 		p.win.Center()
 	}
@@ -237,6 +231,17 @@ func (p *prefsWindow) show(page string) {
 	if hidden {
 		drawNow(p.win)
 	}
+}
+
+// showSet shows what another Mac may have set, as Settings has it.
+func (p *prefsWindow) showSet() {
+	p.searchOnly.Set(p.g.settings.SearchOnly)
+	p.calculator.Set(p.g.settings.Calculator())
+	p.screenOff.Set(p.g.settings.AwakeScreenOff)
+	p.showLook()
+	p.termPos.Set(p.g.settings.TermPosition())
+	p.hideBlur.Set(!p.g.settings.KeepTerminalOnBlur)
+	p.loadClipboard()
 }
 
 // showLook shows the floating terminal's look as Settings has it, and the

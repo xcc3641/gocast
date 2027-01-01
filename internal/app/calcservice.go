@@ -73,6 +73,12 @@ func (s *calcService) on() bool { return s.g.settings.Calculator() }
 func (s *calcService) setOn(on bool) {
 	s.g.settings.CalculatorOff = !on
 	s.g.saveSettings()
+	s.turned()
+}
+
+// turned follows the setting, on or off now.
+func (s *calcService) turned() {
+	on := s.on()
 	s.store.SetEnabled(on)
 	if on {
 		s.refresh()
