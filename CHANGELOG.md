@@ -8,12 +8,18 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
-## [0.5.2] - 2027-01-01
+## [0.6.0] - 2027-01-02
 
-- 在悬浮终端里用快捷键切走再切回来，打的第一个中文词不会再丢。
+- 设置窗口换了新样子。常用的三个快捷键放在最上面，点一下就能改；终端的出现位置和外观可以直接看图选。「关于」移到了左下角。原来的设置都还在。
+- 快捷键、设置和终端预设也能用 iCloud 同步了，还在试用，默认关着，也还没在两台 Mac 之间实际试过。想用的话，在每台 Mac 的设置 › 同步里打开「快捷键和设置」。原来的「笔记」页并到了这里，已经打开的笔记同步不受影响。
+- 预设里环境变量的值不会同步，每台 Mac 各填各的。命令会原样同步，密钥请不要写在命令里。
+- 找不到预设的文件夹时，先不运行命令，让你选一个文件夹。以前会改在默认文件夹里运行。
 - 修好一个终端闪退：程序输出的颜色很多、又带可点的链接时，悬浮终端可能突然停掉，正在跑的命令也跟着断。
 
-- In the floating terminal, the first word you type with a Chinese input method is no longer lost after you switch away with a shortcut and come back.
+- Settings has a new look. The three main shortcuts are at the top, where you can click one to change it, and you choose the terminal’s position and appearance from pictures. About is now in the bottom-left corner. All your settings are kept.
+- Shortcuts, settings and terminal presets can now sync with iCloud too. This is a beta, it’s off by default, and it hasn’t been tested between two real Macs yet. To use it, turn on Shortcuts and settings in Settings › Sync on each Mac. The old Notes page is now part of Sync, and if note syncing is already on, it stays on.
+- Values of environment variables in presets aren’t synced, so fill them in on each Mac. Commands are synced exactly as written, so don’t put keys or passwords in them.
+- If a preset’s folder can’t be found, Gocast now asks you to choose one before running the command. It used to run in your default folder instead.
 - Fixed a terminal crash. Output with many colors and a clickable link could stop the floating terminal, along with any commands running in it.
 
 ## [0.5.1] - 2027-01-01
