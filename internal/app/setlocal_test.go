@@ -320,3 +320,51 @@ func TestPresetsArriveRunNothing(t *testing.T) {
 		t.Errorf("%d tabs, the one running has %q", len(m.term.tabs), s.preset.Command)
 	}
 }
+
+// What came is set here just as it came, whatever Gocast makes of it: a
+// difference would go back as a change of the user's, and so on for ever.
+func TestSettingsArriveAsTheyAre(t *testing.T) {
+	m := newSetMac(t, presets.Preset{ID: "p", Name: "Agent", Env: map[string]string{"A": "1"}})
+	m.keys.refuse["Ctrl+Alt+2"] = true
+	m.settings.SetHotkey(settings.Hotkey{Preset: "p"}, "Ctrl+Alt+9")
+	var want setsync.Doc
+	m.arrive(t, nil, func(a *setsync.All) {
+		s := &a.Settings
+		s.LauncherShortcut, s.TerminalShortcut, s.ClipboardShortcut = "Ctrl+Alt+2", "Alt+Shift+Space", "Cmd+Space"
+		s.SetHotkey(settings.Hotkey{App: "not.installed"}, "Ctrl+Alt+3")
+		s.SetAppHotkeyName("not.installed", "Gone")
+		s.SetHotkey(settings.Hotkey{Preset: "q"}, "Ctrl+Alt+4")
+		s.SetHotkey(settings.Hotkey{Preset: "p"}, "")
+		s.SetHotkey(settings.Hotkey{Action: "no-such"}, "Ctrl+Alt+5")
+		s.SetHotkey(settings.Hotkey{Awake: "45"}, "Ctrl+Alt+6")
+		s.SearchOnly, s.CalculatorOff, s.KeepTerminalOnBlur, s.ClipboardCopyOnly, s.AwakeScreenOff = true, true, true, true, true
+		s.FontSize, s.NotesZoom = 99, 777
+		s.TerminalLook, s.TerminalPosition = settings.LookGhostty, settings.PositionTop
+		s.HiddenItems, s.HiddenGroups = []string{"app:x", "preset:q"}, []string{settings.GroupSystem}
+		s.ShownItems = map[string][]string{settings.GroupSystem: {"action:lock"}}
+		s.ClipboardIgnoredApps = &[]string{"b", "a"}
+		a.Presets = []presets.Preset{{ID: "q", Name: "New", Dir: "/nowhere", Command: "x", Default: true}, a.Presets[0]}
+		a.Here = a.Settled()
+		want = a.Doc()
+	})
+	m.prefsChanged()
+	m.refreshAppHotkeys(true)
+	a, err := m.local().Now()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := a.Doc(); !reflect.DeepEqual(got, want) {
+		t.Errorf("set\n%s\ncame\n%s", got, want)
+	}
+	g := &gocast{dir: m.dir} // and once Gocast is opened again
+	if err := g.loadSettings(); err != nil {
+		t.Fatal(err)
+	}
+	g.loadPresets()
+	if err := g.loadPresetsHere(); err != nil {
+		t.Fatal(err)
+	}
+	if got := g.allSet().Doc(); !reflect.DeepEqual(got, want) {
+		t.Errorf("read\n%s\ncame\n%s", got, want)
+	}
+}
