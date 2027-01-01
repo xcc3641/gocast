@@ -8,6 +8,14 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
+## [0.5.2] - 2027-01-01
+
+- 在悬浮终端里用快捷键切走再切回来，打的第一个中文词不会再丢。
+- 修好一个终端闪退：程序输出的颜色很多、又带可点的链接时，悬浮终端可能突然停掉，正在跑的命令也跟着断。
+
+- In the floating terminal, the first word you type with a Chinese input method is no longer lost after you switch away with a shortcut and come back.
+- Fixed a terminal crash. Output with many colors and a clickable link could stop the floating terminal, along with any commands running in it.
+
 ## [0.5.1] - 2027-01-01
 
 - 笔记窗口左上角加了红色的关闭按钮，点一下就收起，写的字会先存好。按 Esc 或 ⌘W 也照样能收起。
