@@ -40,7 +40,10 @@ const (
 	fetchAgain = 30 * time.Second
 	// brokenFor is how long a file that can't be read is said to go wrong:
 	// the Mac whose it is writes it anew, if it still syncs at all.
-	brokenFor   = day
+	brokenFor = day
+	// joinPast is how long this Mac waits for such a one before it begins
+	// to sync without: presets on both would be there twice.
+	joinPast    = 10 * time.Minute
 	failedAfter = 3
 	lookEvery   = time.Second
 	lookLate    = 15 * time.Second
@@ -453,6 +456,7 @@ func (s *Sync) run() (notesync.Status, error) {
 	if now.Before(s.last) { // the clock was set back: nothing waits for it
 		s.noFolder = time.Time{}
 		clear(s.fetched)
+		clear(s.broken)
 		if s.wrote.After(now) {
 			s.wrote = now
 		}
@@ -512,7 +516,7 @@ func (s *Sync) run() (notesync.Status, error) {
 		if r.away {
 			return waiting(), nil // it is to have a say first
 		}
-		if r.broken != nil {
+		if r.broken != nil && r.mending {
 			return notesync.Status{}, r.broken // likewise
 		}
 		err = s.join(a, r.items, now)
@@ -559,6 +563,7 @@ type reading struct {
 	items     items    // of the other Macs
 	away      bool     // one is to be downloaded first
 	broken    error    // one can't be read
+	mending   bool     // it may soon be
 	conflicts []string // files with versions of another device's
 
 	mine     []byte // this Mac's file, nil for none
@@ -598,6 +603,7 @@ func (s *Sync) read(now time.Time) (*reading, error) {
 			if r.broken = err; own {
 				return nil, err
 			}
+			r.mending = r.mending || now.Sub(s.brokenSince(name, "", now)) < joinPast
 			continue
 		}
 		if it.Conflicts {
@@ -634,20 +640,27 @@ func (s *Sync) read(now time.Time) (*reading, error) {
 			s.st.Said, s.st.Saying = "", ""
 		}
 		if perr != nil {
-			b, ok := s.broken[name]
-			if !ok || b.sum != sum {
-				b = brokenFile{sum, now}
-				s.broken[name] = b
-			}
-			if now.Sub(b.since) < brokenFor {
+			since := now.Sub(s.brokenSince(name, sum, now))
+			if since < brokenFor {
 				r.broken = fmt.Errorf("%s: %w", name, perr)
 			}
+			r.mending = r.mending || since < joinPast
 			continue
 		}
 		delete(s.broken, name)
 		r.items.take(m)
 	}
 	return r, nil
+}
+
+// brokenSince is since when the file name can't be read as it is.
+func (s *Sync) brokenSince(name, sum string, now time.Time) time.Time {
+	b, ok := s.broken[name]
+	if !ok || b.sum != sum {
+		b = brokenFile{sum, now}
+		s.broken[name] = b
+	}
+	return b.since
 }
 
 // write writes this Mac's file, if it is another than the one there.

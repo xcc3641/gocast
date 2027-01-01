@@ -1,10 +1,14 @@
 package setsync
 
 import (
+	"fmt"
+	"maps"
+	"math/rand"
 	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -70,9 +74,9 @@ func TestJoinWaitsForBroken(t *testing.T) {
 	a = w.macs[0]
 	a.c.folder, a.c.files[Folder+"/x"+ext] = true, []byte("{")
 	_, _ = a.pass()
-	w.clock = w.clock.Add(brokenFor)
-	if _, err := a.pass(); err != nil || !a.s.st.Joined {
-		t.Fatal(err)
+	w.clock = w.clock.Add(joinPast)
+	if _, _ = a.pass(); !a.s.st.Joined {
+		t.Fatal("waits still")
 	}
 }
 
@@ -272,5 +276,134 @@ func TestRenamedAndStateLost(t *testing.T) {
 	}
 	if l, _ := filepath.Glob(filepath.Join(b.dir, backupPrefix+"*")); len(l) != 4 {
 		t.Fatal(l)
+	}
+}
+
+// Many Macs as in TestManyMacs, and all that may go wrong with files: what
+// came cut short or under another name, files and the whole folder gone, the
+// state lost, Gocast quitting between two of its files, the sync off for a
+// while, clocks that jump by years. In the end all have the same, it comes
+// to rest, and no preset is lost that is not kept.
+func TestRoughMacs(t *testing.T) {
+	rounds := 60
+	if n, err := strconv.Atoi(os.Getenv("GOCAST_ROUNDS")); err == nil {
+		rounds = n
+	}
+	for seed := range rounds {
+		t.Run(fmt.Sprint(seed), func(t *testing.T) {
+			r := rand.New(rand.NewSource(int64(seed) + 1e6))
+			w := newWorld(t, 2+r.Intn(3))
+			off := map[*mac]bool{}
+			for i, m := range w.macs {
+				m.skew = time.Duration(r.Intn(20)-10) * time.Minute
+				for range r.Intn(6) {
+					m.any(r, i)
+				}
+			}
+			all := map[*mac][]presets.Preset{} // each as it ever was between two steps of the user's
+			pass := func(m *mac) {
+				if off[m] {
+					m.s.noteOff()
+					return
+				}
+				_, _ = m.pass()
+			}
+			for range 80 {
+				i := r.Intn(len(w.macs))
+				m := w.macs[i]
+				w.clock = w.clock.Add(time.Duration(r.Intn(90)) * time.Second)
+				names := slices.Sorted(maps.Keys(m.c.files))
+				switch r.Intn(16) {
+				case 0, 1, 2:
+					m.any(r, i)
+				case 3, 4:
+					m.c.send()
+				case 5, 6:
+					m.c.receive()
+					for _, name := range names {
+						m.c.away[name] = r.Intn(6) == 0
+					}
+				case 7:
+					m.half = []string{"here", "presets"}[r.Intn(2)]
+					_, _ = m.pass()
+					m.half = ""
+				case 8:
+					if len(names) > 0 { // cut short here, till it comes again
+						name := names[r.Intn(len(names))]
+						m.c.files[name] = m.c.files[name][:r.Intn(len(m.c.files[name])+1)]
+					}
+				case 9:
+					if names := slices.Sorted(maps.Keys(w.d.files)); len(names) > 0 {
+						name := names[r.Intn(len(names))]
+						w.d.files[strings.TrimSuffix(name, ext)+" 2"+ext] = w.d.files[name]
+						delete(w.d.files, name)
+						for _, o := range w.macs {
+							if !o.c.unsent[name] {
+								delete(o.c.files, name)
+							}
+						}
+					}
+				case 10:
+					if r.Intn(4) == 0 {
+						_ = os.Remove(m.s.o.File)
+						m.open()
+					}
+				case 11:
+					if r.Intn(4) == 0 {
+						clear(w.d.files)
+						for _, o := range w.macs {
+							clear(o.c.files)
+							clear(o.c.unsent)
+							o.c.folder = false
+						}
+					}
+				case 12:
+					off[m] = !off[m]
+				case 13:
+					if r.Intn(5) == 0 {
+						m.skew += time.Duration(r.Intn(6)-3) * 365 * day
+					}
+				default:
+					pass(m)
+				}
+			}
+			for _, m := range w.macs {
+				all[m] = clone(m.a).Presets
+				m.skew = time.Duration(r.Intn(20)-10) * time.Minute
+			}
+			w.clock = w.clock.Add(time.Minute)
+			for i := range 4 { // what was cut short comes again, and a folder gone is made
+				if i == 3 {
+					w.clock = w.clock.Add(brokenFor) // a file no Mac has any more
+				}
+				for _, m := range w.macs {
+					m.c.online, m.busy = true, false
+					for name := range m.c.files {
+						if _, ok := w.d.files[name]; !ok && !m.c.unsent[name] {
+							delete(m.c.files, name) // gone from iCloud
+						}
+					}
+					m.c.receive()
+					clear(m.c.away)
+					_, _ = m.pass()
+					m.c.send()
+				}
+				w.clock = w.clock.Add(goneAfter)
+			}
+			w.settle()
+			w.same()
+			w.noSecrets()
+			for _, m := range w.macs {
+				kept := KeptIn(m.dir, w.clock.Add(m.skew))
+				for _, p := range all[m] {
+					same := func(q presets.Preset) bool {
+						return q.Name == p.Name && q.Dir == p.Dir && q.Command == p.Command && maps.Equal(q.Env, p.Env)
+					}
+					if !slices.ContainsFunc(m.a.Presets, same) && !slices.ContainsFunc(kept, func(k Kept) bool { return same(k.Preset) }) {
+						t.Fatalf("%s lost %+v", m.name, p)
+					}
+				}
+			}
+		})
 	}
 }
