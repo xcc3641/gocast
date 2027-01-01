@@ -27,6 +27,7 @@ func (b *odd) broughtBack(id, text string, at time.Time) {
 // now and then: 200 texts later the sync does not know the older one,
 // and takes it for one typed after the newer, which is nowhere then.
 func TestSixthOlderFileOfManyTextsAgo(t *testing.T) {
+	t.Parallel()
 	w, b := shopping(t)
 	at := w.now
 	w.now = w.now.Add(24 * time.Hour)
@@ -198,12 +199,8 @@ func TestSixthNothingLostInTheEnd(t *testing.T) {
 // in the Trash in the end (rule 2), and the text an older file takes the place
 // of is somewhere (rule 1). GOCAST_SYNC_SIXTH are the seeds.
 func TestSixthTypedAgainAndBroughtBack(t *testing.T) {
-	first, seeds := 0, 60
-	if v := os.Getenv("GOCAST_SYNC_SIXTH"); v != "" {
-		if n, _ := fmt.Sscanf(v, "%d-%d", &first, &seeds); n != 2 {
-			t.Fatal(v)
-		}
-	}
+	t.Parallel()
+	first, seeds := someSeeds(t, "GOCAST_SYNC_SIXTH", 60)
 	for seed := first; seed < seeds; seed++ {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
 			t.Parallel()

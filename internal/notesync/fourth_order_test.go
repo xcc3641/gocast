@@ -137,12 +137,8 @@ func (w *rewriter) strictly(all []*strict) {
 }
 
 func TestFourthAnyOrder(t *testing.T) {
-	first, seeds := 0, 60
-	if v := os.Getenv("GOCAST_SYNC_FOURTH"); v != "" {
-		if n, _ := fmt.Sscanf(v, "%d-%d", &first, &seeds); n != 2 {
-			t.Fatal(v)
-		}
-	}
+	t.Parallel()
+	first, seeds := someSeeds(t, "GOCAST_SYNC_FOURTH", 60)
 	for seed := first; seed < seeds; seed++ {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
 			t.Parallel()
@@ -271,12 +267,8 @@ func TestFourthAnyOrder(t *testing.T) {
 // back: once it is deleted for good each line typed here is in the Trash, and
 // each deletion puts one file there at most beside the note.
 func TestFourthLinesTakenOut(t *testing.T) {
-	first, seeds := 0, 200
-	if v := os.Getenv("GOCAST_SYNC_LINES"); v != "" {
-		if n, _ := fmt.Sscanf(v, "%d-%d", &first, &seeds); n != 2 {
-			t.Fatal(v)
-		}
-	}
+	t.Parallel()
+	first, seeds := someSeeds(t, "GOCAST_SYNC_LINES", 200)
 	for seed := first; seed < seeds; seed++ {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
 			t.Parallel()

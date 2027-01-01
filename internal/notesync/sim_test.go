@@ -763,18 +763,36 @@ func (a *tallies) add(o tally) {
 // print says the tally once the runs are over (go test -v).
 func (a *tallies) print(t *testing.T) { t.Cleanup(func() { t.Log(a.tally) }) }
 
+// everything is for a run of all there is; an everyday one does less of what
+// is slow.
+var everything = os.Getenv("GOCAST_SYNC_ALL") == "1"
+
+// few is how many of something slow a run does: some of them, or all.
+func few(all, some int) int {
+	if everything {
+		return all
+	}
+	return some
+}
+
+// someSeeds are the seeds of a random simulation, from first up to end: those
+// the variable env names ("1000-5000"), or else the first tenth of all, the
+// same each time (few). A seed that fails gets a test of its own.
+func someSeeds(t *testing.T, env string, all int) (first, end int) {
+	if v := os.Getenv(env); v != "" {
+		if n, _ := fmt.Sscanf(v, "%d-%d", &first, &end); n != 2 {
+			t.Fatalf("%s=%s", env, v)
+		}
+		return first, end
+	}
+	return 0, few(all, (all+9)/10)
+}
+
 // Whatever happens in whatever order, no text is lost, and all Macs end
 // with the same notes.
 func TestAnyOrder(t *testing.T) {
-	first, seeds := 0, 40
-	if testing.Short() {
-		seeds = 20
-	}
-	if v := os.Getenv("GOCAST_SYNC_SEEDS"); v != "" { // "1000-5000"
-		if n, _ := fmt.Sscanf(v, "%d-%d", &first, &seeds); n != 2 {
-			t.Fatal(v)
-		}
-	}
+	t.Parallel()
+	first, seeds := someSeeds(t, "GOCAST_SYNC_SEEDS", 40)
 	var all tallies
 	all.print(t)
 	for seed := int64(first); seed < int64(seeds); seed++ {

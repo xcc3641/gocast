@@ -17,6 +17,7 @@ import (
 // is dated after the last text sent from here (sentAt), though long before the
 // one in iCloud Drive that it is sent over, which is nowhere then.
 func TestSeventhOlderFileOfANoteWrittenElsewhere(t *testing.T) {
+	t.Parallel()
 	for _, again := range []bool{false, true} {
 		t.Run(fmt.Sprintf("started again %v", again), func(t *testing.T) {
 			w, b := shopping(t)
@@ -119,8 +120,10 @@ func TestSeventhStrayWithATextPutAside(t *testing.T) {
 
 // How many texts an hour of ordinary writing keeps (question 4): none.
 func TestSeventhAnHourOfWriting(t *testing.T) {
+	t.Parallel()
 	for _, how := range []string{"on and on", "words taken back", "a task ticked and not", "clock 5 min behind the other's", "and the iPhone every 10 min", "started again every 10 min"} {
 		t.Run(how, func(t *testing.T) {
+			t.Parallel()
 			w, b := shopping(t)
 			if strings.HasPrefix(how, "clock") {
 				w.now = w.now.Add(5 * time.Minute)
@@ -130,7 +133,7 @@ func TestSeventhAnHourOfWriting(t *testing.T) {
 			}
 			before := len(b.s.st.Kept)
 			texts := 0
-			for i := range 720 {
+			for i := range few(720, 240) {
 				text := b.read(keptNote)
 				switch {
 				case how == "words taken back" && i%4 == 3:
@@ -177,12 +180,8 @@ func TestSeventhAnHourOfWriting(t *testing.T) {
 // its place that the sync never saw, or did: the text it takes the place of is
 // somewhere. GOCAST_SYNC_SEVENTH are the seeds.
 func TestSeventhUnknownOlderFiles(t *testing.T) {
-	first, seeds := 0, 60
-	if v := os.Getenv("GOCAST_SYNC_SEVENTH"); v != "" {
-		if n, _ := fmt.Sscanf(v, "%d-%d", &first, &seeds); n != 2 {
-			t.Fatal(v)
-		}
-	}
+	t.Parallel()
+	first, seeds := someSeeds(t, "GOCAST_SYNC_SEVENTH", 60)
 	for seed := first; seed < seeds; seed++ {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
 			t.Parallel()
@@ -262,6 +261,7 @@ func TestSeventhKeptFolderEmptied(t *testing.T) {
 
 // Two texts in turn, as a task ticked and not: each is kept once a day.
 func TestSeventhToAndFro(t *testing.T) {
+	t.Parallel()
 	w, b := shopping(t)
 	for i := range 720 {
 		b.write(keptNote, []string{"Shopping\n- [ ] milk", "Shopping\n- [x] milk"}[i%2])

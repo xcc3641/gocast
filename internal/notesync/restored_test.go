@@ -231,12 +231,13 @@ func TestKeptElsewhereAndChanged(t *testing.T) {
 
 // Thousands of notes at once, both ways.
 func TestThousands(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip()
 	}
 	w := newWorld(t, 1, 1)
 	a := oddly(w.macs[0])
-	const n = 3000
+	n := few(3000, 300)
 	for i := range n {
 		w.now = w.now.Add(time.Second)
 		a.write(w.now.Format("2006-01-02-150405"), fmt.Sprintf("<%d>", i))

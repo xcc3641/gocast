@@ -459,12 +459,8 @@ func (w *more) check() {
 // GOCAST_SYNC_MORE is the seeds ("1000-5000"), GOCAST_SYNC_MAY what may
 // happen ("iPhone,late"; else each seed has its own).
 func TestAnyOrderAndMore(t *testing.T) {
-	first, seeds := 0, 40
-	if v := os.Getenv("GOCAST_SYNC_MORE"); v != "" {
-		if n, _ := fmt.Sscanf(v, "%d-%d", &first, &seeds); n != 2 {
-			t.Fatal(v)
-		}
-	}
+	t.Parallel()
+	first, seeds := someSeeds(t, "GOCAST_SYNC_MORE", 40)
 	var all tallies
 	all.print(t)
 	for seed := int64(first); seed < int64(seeds); seed++ {

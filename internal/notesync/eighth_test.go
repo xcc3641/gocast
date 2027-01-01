@@ -177,6 +177,7 @@ func TestEighthDeletedInGocastAfter(t *testing.T) {
 // Gocast quits at any step as the text from elsewhere becomes another note, or
 // comes back from the Trash.
 func TestEighthQuitAsItIsPutHere(t *testing.T) {
+	t.Parallel()
 	for _, how := range []string{"copy", "put back"} {
 		for n := 1; ; n++ {
 			w, b := shopping(t)
