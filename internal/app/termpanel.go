@@ -1914,6 +1914,12 @@ func (p *termPanel) exited(s *session, term *terminal.Terminal, conn *hostConn) 
 	p.closePane(s)
 }
 
+// runsHere reports whether a terminal runs in Gocast itself, no host having
+// it, and ends with it.
+func (p *termPanel) runsHere() bool {
+	return slices.ContainsFunc(p.sessions(), func(s *session) bool { return s.term != nil && s.conn == nil })
+}
+
 // connect has the host start the terminal req asks, or find its terminal
 // id, and joins conn to it; with no host, the terminal runs in Gocast
 // instead, and a terminal of the host's that ended meanwhile closes its

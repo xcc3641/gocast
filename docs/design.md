@@ -1082,6 +1082,7 @@ macOS 不让窗口从菜单栏上方滑进来，所以不做整窗从屏幕外�
 | 已同步 | `checkmark.circle` | `textSecondary` | | 两边对完，并且系统说都传上去了 |
 | 没网 | `wifi.slash` | `textSecondary` | | 不算出错 |
 | 没给权限 | `exclamationmark.triangle` | `warning` | 打开系统设置（到「文件与文件夹」） | 开关保持打开 |
+| 原来能同步，后来读不到了（0.6.2） | `exclamationmark.triangle` | `warning` | 重新打开 Gocast | 先后同「没给权限」。重新打开后直接显示这一页；还是读不到，按钮换成「打开系统设置」（copy.md 28.2） |
 | 没登录或 iCloud 云盘关着 | 同上 | `warning` | 打开系统设置（到「Apple 账户」） | 开关保持打开 |
 | 空间满了 | 同上 | `warning` | 打开系统设置（到「Apple 账户」） | |
 | 一下少了很多，或整个文件夹没了 | 同上 | `warning` | 放回 iCloud、也移到废纸篓（这个顺序） | 25.2 的规则。两个都是普通按钮，不用红色，不弹确认 |

@@ -245,6 +245,24 @@ def N():
         quit_()
     check("no sync stopped, in Gocast's log", not stops(), stops())
 
+    # The folder can't be read any more, as it happened with iCloud Drive.
+    run("launchctl", "setenv", "GOCAST_ICLOUD", CLOUD)  # for the one it opens itself
+    settings(syncNotes=True)
+    start(**env)
+    os.chmod(CLOUD, 0)
+    note("Not in the folder yet")
+    sync_page("lost", "syncLost")
+    was = pids()
+    press(label("syncReopen"))
+    until("it opens again by its button", lambda: pids() and pids() != was, 40, pids)
+    shows(label("syncStillLost"), 40)  # the page opens by itself
+    shot("still-lost")
+    os.chmod(CLOUD, 0o755)
+    until("the folder is read again, by itself", lambda: notes(CLOUD) == notes(), 90, lambda: len(notes(CLOUD)))
+    shows(label("syncSynced"))
+    quit_()
+    run("launchctl", "unsetenv", "GOCAST_ICLOUD")
+
     shutil.rmtree(DATA)
     settings(syncNotes=True)
     start()

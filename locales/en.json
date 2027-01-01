@@ -3276,6 +3276,22 @@
   "@syncNoPermission": {
     "description": "Settings › Sync: the status once the user said no to the system, with clipOpenSettings as its button (copy.md 25.2)."
   },
+  "syncLost": "Gocast can’t read iCloud Drive right now, so nothing is syncing. Everything on this Mac is safe. Relaunching Gocast may help.",
+  "@syncLost": {
+    "description": "Settings › Sync: the status once iCloud Drive, read before, can't be read any more, with syncReopen as its button (copy.md 28.2)."
+  },
+  "syncStillLost": "Gocast still can’t read iCloud Drive after relaunching. In System Settings › Privacy & Security › Files & Folders, check that Gocast is allowed.",
+  "@syncStillLost": {
+    "description": "Settings › Sync: the status where it can't be read after syncReopen either, with clipOpenSettings as its button (copy.md 28.2)."
+  },
+  "syncReopen": "Relaunch Gocast",
+  "@syncReopen": {
+    "description": "Settings › Sync: the button that quits Gocast and opens it again (copy.md 28.2)."
+  },
+  "syncReopenTitle": "Relaunch Gocast?",
+  "@syncReopenTitle": {
+    "description": "The alert's title before syncReopen ends commands of the floating terminal; its message is confirmTerminalsStop (copy.md 28.2)."
+  },
   "syncNoDrive": "iCloud Drive is off on this Mac, so syncing is paused. Sign in to your Apple Account, then turn on iCloud Drive.",
   "@syncNoDrive": {
     "description": "Settings › Sync: the status while iCloud Drive is off or no one is signed in, with clipOpenSettings as its button (copy.md 25.2)."

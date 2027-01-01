@@ -434,6 +434,10 @@ func (g *gocast) ready() {
 			return
 		}
 	}
+	if sysReopenedToRead() && !g.showWhenReady {
+		g.openSettings(pageSync)
+		return
+	}
 	if g.showWhenReady || !mygo.App.WasOpenedAtLogin() && !relaunched() {
 		// Started by the user: show what it does. Relaunched to update,
 		// it shows nothing, as at login (design.md 4.5), unless the user

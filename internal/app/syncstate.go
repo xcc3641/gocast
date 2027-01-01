@@ -6,6 +6,7 @@ package app
 // once, and Synced only of both.
 
 import (
+	"os"
 	"slices"
 	"strings"
 
@@ -29,7 +30,8 @@ const (
 	trashNotesToo                // Move to Trash Too
 	retryNotes                   // Try Again, each for its own sync
 	retrySettings
-	showBackup // Show in Finder: what this Mac had before
+	showBackup   // Show in Finder: what this Mac had before
+	reopenToRead // Relaunch Gocast, which may have iCloud Drive read again
 )
 
 func (b statusButton) label() string {
@@ -44,6 +46,8 @@ func (b statusButton) label() string {
 		return locales.NotesTryAgain()
 	case showBackup:
 		return locales.ActionShowInFinder()
+	case reopenToRead:
+		return locales.SyncReopen()
 	}
 	return ""
 }
@@ -69,6 +73,37 @@ func (g *gocast) pressStatus(b statusButton) {
 		if dir := g.setNews().Backup; dir != "" {
 			sysReveal(dir)
 		}
+	case reopenToRead:
+		g.reopenToRead()
+	}
+}
+
+// reopenedToReadArg tells a Gocast that the button Relaunch Gocast of
+// Settings › Sync opened it: it shows that page again.
+const reopenedToReadArg = "--relaunched-to-sync"
+
+var (
+	sysReopenedToRead = func() bool { return slices.Contains(os.Args[1:], reopenedToReadArg) }
+	sysReopenToRead   = func() { mygo.App.Relaunch(reopenedToReadArg) }
+	// sysConfirmReopen asks before commands stop with Gocast.
+	sysConfirmReopen = func() bool {
+		mygo.App.Focus()
+		r, err := mygo.Dialog.Message(mygo.MessageOptions{
+			Message:       locales.SyncReopenTitle(),
+			Detail:        locales.ConfirmTerminalsStop(),
+			Buttons:       []string{locales.UpdateRelaunch(), locales.Cancel()},
+			DefaultButton: 1,
+			CancelButton:  1,
+		})
+		return err == nil && r.Button == 0
+	}
+)
+
+// reopenToRead quits Gocast and opens it again, asking first where that ends
+// commands of the floating terminal.
+func (g *gocast) reopenToRead() {
+	if g.term == nil || !g.term.runsHere() || sysConfirmReopen() {
+		sysReopenToRead()
 	}
 }
 
@@ -119,6 +154,10 @@ func (g *gocast) statusLines() []statusLine {
 	switch {
 	case any(notesync.NoDrive):
 		return []statusLine{warn(locales.SyncNoDrive(), openAccountPane)}
+	case any(notesync.Lost):
+		return []statusLine{warn(locales.SyncLost(), reopenToRead)}
+	case any(notesync.NoPermission) && sysReopenedToRead():
+		return []statusLine{warn(locales.SyncStillLost(), openFilesPane)}
 	case any(notesync.NoPermission):
 		return []statusLine{warn(locales.SyncNoPermission(), openFilesPane)}
 	case any(notesync.Full):

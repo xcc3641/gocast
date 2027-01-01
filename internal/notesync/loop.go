@@ -100,6 +100,7 @@ type Sync struct {
 	said     []byte            // this Mac's own file in iCloud Drive
 	meta     map[string]device // the other Macs' as last read
 	allowed  bool              // the system let Gocast read iCloud Drive
+	readOnce bool              // it did since Gocast opened
 	unwatch  func()
 }
 
@@ -359,7 +360,9 @@ func (s *Sync) loop() {
 		}
 		switch {
 		case errors.Is(err, ErrNoPermission):
-			st, next = Status{State: NoPermission}, time.Minute
+			if st, next = (Status{State: NoPermission}), time.Minute; s.readOnce {
+				st.State = Lost
+			}
 		case errors.Is(err, ErrNoDrive):
 			st, next = Status{State: NoDrive}, time.Minute
 		case errors.Is(err, ErrFull):
@@ -429,6 +432,7 @@ func (s *Sync) pass() (Status, error) {
 	s.mu.Unlock()
 	s.do(t)
 	st, err := s.run()
+	s.readOnce = s.readOnce || err == nil
 	switch {
 	case errors.Is(err, ErrNoPermission):
 		s.allowed = false

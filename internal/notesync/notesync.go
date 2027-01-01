@@ -23,17 +23,18 @@ const (
 	Syncing            // reading, writing, or waiting for iCloud to send or fetch
 	Synced             // the same on both sides, and sent
 	Offline            // no network: goes on by itself
-	NoPermission       // the user said no
+	NoPermission       // the system doesn't let Gocast read iCloud Drive
 	NoDrive            // not signed in, or iCloud Drive off
 	Full               // no room left in iCloud
 	Missing            // many notes gone from iCloud, or the folder: paused
 	Failed             // anything else, several times over: tried again later
+	Lost               // iCloud Drive was read since Gocast opened, and can't be now
 )
 
 // NeedsUser reports whether only the user can make syncing go on: the
 // notes window says so (copy.md 25.3).
 func (s State) NeedsUser() bool {
-	return s == NoPermission || s == NoDrive || s == Full || s == Missing
+	return s == NoPermission || s == Lost || s == NoDrive || s == Full || s == Missing
 }
 
 // Status is the state, and how many notes are Missing.

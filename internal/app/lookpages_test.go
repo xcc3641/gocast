@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/herdr"
+	"gocast/internal/notesync"
 	"gocast/internal/presets"
 	"gocast/internal/settings"
 )
@@ -118,5 +119,33 @@ func TestLookPages(t *testing.T) {
 		shot("about-checking")
 		f.settle()
 		shot("about-ready")
+	}
+}
+
+// TestLookSyncStops draws Settings › Sync where iCloud Drive can't be read,
+// as TestLook.
+func TestLookSyncStops(t *testing.T) {
+	dir := os.Getenv("GOCAST_LOOK")
+	if dir == "" {
+		t.Skip("GOCAST_LOOK is not set")
+	}
+	old := sysReopenedToRead
+	t.Cleanup(func() { sysReopenedToRead = old })
+	for _, locale := range []string{"zh-Hans", "en"} {
+		p, tt, _ := presetPrefs(t, locale)
+		f := useFakeSync(t, p.g)
+		p.page = pageSync
+		notesOn(p)
+		tt.SetScale(2)
+		for name, st := range map[string]notesync.State{"lost": notesync.Lost, "still-lost": notesync.NoPermission} {
+			sysReopenedToRead = func() bool { return st == notesync.NoPermission }
+			f.say(st, 0)
+			f.advance(10 * time.Second)
+			for _, dark := range []bool{false, true} {
+				tt.SetDark(dark)
+				tt.Advance(time.Second)
+				savePicture(t, tt, filepath.Join(dir, "sync-"+name+"-"+locale+map[bool]string{true: "-dark"}[dark]+".png"))
+			}
+		}
 	}
 }

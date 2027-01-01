@@ -174,6 +174,7 @@ type Sync struct {
 	last     time.Time // when the last pass was
 	purged   time.Time
 	allowed  bool
+	readOnce bool // iCloud Drive was read since Gocast opened
 	held     bool // ErrBusy: to look again soon
 	unwatch  func()
 }
@@ -376,7 +377,9 @@ func (s *Sync) loop() {
 		}
 		switch {
 		case errors.Is(err, notesync.ErrNoPermission):
-			st, next = notesync.Status{State: notesync.NoPermission}, time.Minute
+			if st, next = (notesync.Status{State: notesync.NoPermission}), time.Minute; s.readOnce {
+				st.State = notesync.Lost
+			}
 		case errors.Is(err, notesync.ErrNoDrive):
 			st, next = notesync.Status{State: notesync.NoDrive}, time.Minute
 		case errors.Is(err, notesync.ErrFull):
@@ -468,6 +471,7 @@ func (s *Sync) pass() (notesync.Status, error) {
 		s.set(notesync.Status{State: notesync.Syncing})
 	}
 	st, err := s.run()
+	s.readOnce = s.readOnce || err == nil
 	switch {
 	case errors.Is(err, notesync.ErrNoPermission):
 		s.allowed = false

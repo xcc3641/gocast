@@ -174,6 +174,37 @@ func TestLoopProblems(t *testing.T) {
 	})
 }
 
+// iCloud Drive that was read, and can't be any more, is lost: not the user's
+// no, as where it never was read since Gocast opened.
+func TestLoopLost(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		_, c, s, _ := running(t)
+		for _, step := range []struct {
+			err  error
+			want State
+		}{
+			{ErrNoPermission, NoPermission}, {nil, Synced}, {ErrNoPermission, Lost}, {ErrNoDrive, NoDrive}, {ErrNoPermission, Lost}, {nil, Synced},
+		} {
+			c.err = step.err
+			s.SetOn(true)
+			s.Check()
+			after(s, 5*time.Second)
+			if got := s.Status().State; got != step.want {
+				t.Errorf("%v: %v, want %v", step.err, got, step.want)
+			}
+		}
+		// Turned off and on, it is no other.
+		c.err = ErrNoPermission
+		s.SetOn(false)
+		after(s, time.Second)
+		s.SetOn(true)
+		after(s, 5*time.Second)
+		if got := s.Status().State; got != Lost {
+			t.Error(got)
+		}
+	})
+}
+
 // The log has what the system answered where only the user can make the sync
 // go on: once, not each time it is tried again.
 func TestLoopLogsWhyItStopped(t *testing.T) {

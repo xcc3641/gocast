@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/notesync"
@@ -69,6 +70,9 @@ func TestStatusLines(t *testing.T) {
 		{notesync.NoDrive, notesync.NoDrive, []string{locales.SyncNoDrive()}},
 		{notesync.NoDrive, notesync.Failed, []string{locales.SyncNoDrive()}},
 		{notesync.Failed, notesync.NoPermission, []string{locales.SyncNoPermission()}},
+		{notesync.Lost, notesync.Lost, []string{locales.SyncLost()}},
+		{notesync.Synced, notesync.Lost, []string{locales.SyncLost()}},
+		{notesync.Lost, notesync.NoPermission, []string{locales.SyncLost()}},
 		{notesync.Full, notesync.Synced, []string{locales.SyncFull()}},
 		{notesync.Failed, notesync.Synced, []string{locales.SyncFailed()}},
 		{notesync.Synced, notesync.Failed, []string{trouble}},
@@ -89,6 +93,50 @@ func TestStatusLines(t *testing.T) {
 		if !slices.Equal(got, c.want) {
 			t.Errorf("notes %v, settings %v: %q, want %q", c.notes, c.set, got, c.want)
 		}
+	}
+}
+
+// Relaunch Gocast asks first only where it ends commands, those of terminals
+// that run in Gocast itself; and where iCloud Drive can't be read after it
+// either, the button is gone.
+func TestReopenToRead(t *testing.T) {
+	p, tt, f := prefsOn(t, pageSync)
+	asked, opened, yes, again := 0, 0, false, false
+	oldAsk, oldOpen, oldAgain := sysConfirmReopen, sysReopenToRead, sysReopenedToRead
+	t.Cleanup(func() { sysConfirmReopen, sysReopenToRead, sysReopenedToRead = oldAsk, oldOpen, oldAgain })
+	sysConfirmReopen = func() bool { asked++; return yes }
+	sysReopenToRead = func() { opened++ }
+	sysReopenedToRead = func() bool { return again }
+	notesOn(p)
+	say := func(st notesync.State) {
+		f.say(st, 0)
+		f.advance(10 * time.Second)
+		tt.Frame()
+	}
+	say(notesync.Lost)
+	for _, c := range []struct {
+		name          string
+		tabs          []*tab
+		yes           bool
+		asked, opened int
+	}{
+		{"no terminal", nil, false, 0, 1},
+		{"one of the host's", []*tab{{root: &pane{s: &session{term: new(terminal.Terminal), conn: new(hostConn)}}}}, false, 0, 1},
+		{"one of its own, no", []*tab{{root: &pane{s: &session{term: new(terminal.Terminal)}}}}, false, 1, 0},
+		{"one of its own, yes", []*tab{{root: &pane{s: &session{term: new(terminal.Terminal)}}}}, true, 1, 1},
+	} {
+		asked, opened, yes = 0, 0, c.yes
+		p.g.term = &termPanel{g: p.g, tabs: c.tabs}
+		click(t, tt, locales.SyncReopen())
+		if asked != c.asked || opened != c.opened {
+			t.Errorf("%s: asked %d times, opened %d times", c.name, asked, opened)
+		}
+	}
+	p.g.term = nil
+	again = true
+	say(notesync.NoPermission)
+	if !tt.HasText(locales.SyncStillLost()) || tt.HasText(locales.SyncReopen()) {
+		t.Errorf("%q", tt.Texts())
 	}
 }
 

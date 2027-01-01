@@ -8,6 +8,12 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
+## [0.6.2] - 2027-01-02
+
+- iCloud 同步有时会中途停下，设置里却说是没有权限。现在会写明是暂时读不到 iCloud 云盘，旁边可以直接点「重新打开 Gocast」。停下的原因还在查。
+
+- iCloud sync could stop partway, and Settings said Gocast wasn’t allowed to access iCloud Drive. It now says that iCloud Drive can’t be read right now, with a Relaunch Gocast button next to it. We’re still looking into why it stops.
+
 ## [0.6.1] - 2027-01-02
 
 - 设置窗口改了几处小地方：在列表里录快捷键时，滚动条不再压住开关；录快捷键时，只有你点的那一处会变；刚打开时，第一行不再像已经选中；深色时，编辑预设的框能看清边了。

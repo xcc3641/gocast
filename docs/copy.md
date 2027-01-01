@@ -1,4 +1,8 @@
-# Gocast 界面文案 v1.67（搜索面板 · 悬浮终端 · 笔记 · 设置）
+# Gocast 界面文案 v1.69（搜索面板 · 悬浮终端 · 笔记 · 设置）
+
+v1.69 改动：0.6.2，原来能同步、后来读不到 iCloud 云盘时的说明和「重新打开 Gocast」按钮（28.2，Ato 3216）。v1.68 的「允许访问…」没有做，已拿掉（Ato 3191）。
+
+v1.68 改动：0.6.1，没给 iCloud 云盘权限时多一个「允许访问…」按钮（28.2，Hugo 3176）。
 
 v1.67 改动：28.4 补上预设没有命令、只缺环境变量的值时的说明（Pluso 3155）和次按钮。
 
@@ -2215,7 +2219,17 @@ README 不写「Homebrew 装的自带」：以前用 Homebrew 装的人靠 Gocas
 | 情况 | 中文 | English |
 |---|---|---|
 | 等系统弹窗、正在同步、已同步、没网、没打开 iCloud 云盘、空间满了 | 照 25.2，字不变 | Same as 25.2 |
-| 没给权限 | 中文照 25.2 | Gocast can’t access iCloud Drive, so nothing is syncing. Allow it in System Settings › Privacy & Security › Files & Folders. |
+| 从来没读到过（没给权限） | 中文照 25.2 | Gocast can’t access iCloud Drive, so nothing is syncing. Allow it in System Settings › Privacy & Security › Files & Folders. |
+| 原来能同步，后来读不到了（0.6.2） | 暂时读不到 iCloud 云盘，所以没有同步。这台 Mac 上的都还在，重新打开 Gocast 可能就好了。<br>按钮：重新打开 Gocast | Gocast can’t read iCloud Drive right now, so nothing is syncing. Everything on this Mac is safe. Relaunching Gocast may help.<br>按钮：Relaunch Gocast |
+| 点了那个按钮，重新打开后还是读不到（0.6.2） | 重新打开后，还是读不到 iCloud 云盘。请在系统设置 › 隐私与安全性 › 文件与文件夹里，看看有没有允许 Gocast。<br>按钮：打开系统设置 | Gocast still can’t read iCloud Drive after relaunching. In System Settings › Privacy & Security › Files & Folders, check that Gocast is allowed.<br>按钮：Open System Settings |
+
+点「重新打开 Gocast」时，只有悬浮终端里的命令会因此停掉才先问一句，别的时候直接重新打开：
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 标题 | 重新打开 Gocast？ | Relaunch Gocast? |
+| 说明（用现有的 confirmTerminalsStop） | 悬浮终端里正在跑的命令会停掉。 | Commands running in the floating terminal will stop. |
+| 按钮 | 重新打开；取消 | Relaunch; Cancel |
 
 只关一项的事，出在那个开关下面，不影响另一项：
 

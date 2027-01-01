@@ -36,6 +36,7 @@ type noteStop struct {
 // stopNames are the reasons as settings.json keeps them.
 var stopNames = map[notesync.State]string{
 	notesync.NoPermission: "noPermission",
+	notesync.Lost:         "lost",
 	notesync.NoDrive:      "noDrive",
 	notesync.Full:         "full",
 	notesync.Missing:      "missing",

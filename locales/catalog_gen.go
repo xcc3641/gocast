@@ -12082,6 +12082,78 @@ func (msgs Messages) SyncNoPermission() string {
 	return Catalog.Format(msgs.locale, "syncNoPermission", nil)
 }
 
+// SyncLost says "Gocast can’t read iCloud Drive right now, so nothing is syncing. Everything on this Mac is safe. Relaunching Gocast…"
+// in the language the app shows.
+//
+// Settings › Sync: the status once iCloud Drive, read before, can't be
+// read any more, with syncReopen as its button (copy.md 28.2).
+func SyncLost() string {
+	return Catalog.Say("syncLost", nil)
+}
+
+// SyncLost says "Gocast can’t read iCloud Drive right now, so nothing is syncing. Everything on this Mac is safe. Relaunching Gocast…"
+// in the language of msgs.
+//
+// Settings › Sync: the status once iCloud Drive, read before, can't be
+// read any more, with syncReopen as its button (copy.md 28.2).
+func (msgs Messages) SyncLost() string {
+	return Catalog.Format(msgs.locale, "syncLost", nil)
+}
+
+// SyncStillLost says "Gocast still can’t read iCloud Drive after relaunching. In System Settings › Privacy & Security › Files & Folde…"
+// in the language the app shows.
+//
+// Settings › Sync: the status where it can't be read after syncReopen
+// either, with clipOpenSettings as its button (copy.md 28.2).
+func SyncStillLost() string {
+	return Catalog.Say("syncStillLost", nil)
+}
+
+// SyncStillLost says "Gocast still can’t read iCloud Drive after relaunching. In System Settings › Privacy & Security › Files & Folde…"
+// in the language of msgs.
+//
+// Settings › Sync: the status where it can't be read after syncReopen
+// either, with clipOpenSettings as its button (copy.md 28.2).
+func (msgs Messages) SyncStillLost() string {
+	return Catalog.Format(msgs.locale, "syncStillLost", nil)
+}
+
+// SyncReopen says "Relaunch Gocast"
+// in the language the app shows.
+//
+// Settings › Sync: the button that quits Gocast and opens it again
+// (copy.md 28.2).
+func SyncReopen() string {
+	return Catalog.Say("syncReopen", nil)
+}
+
+// SyncReopen says "Relaunch Gocast"
+// in the language of msgs.
+//
+// Settings › Sync: the button that quits Gocast and opens it again
+// (copy.md 28.2).
+func (msgs Messages) SyncReopen() string {
+	return Catalog.Format(msgs.locale, "syncReopen", nil)
+}
+
+// SyncReopenTitle says "Relaunch Gocast?"
+// in the language the app shows.
+//
+// The alert's title before syncReopen ends commands of the floating
+// terminal; its message is confirmTerminalsStop (copy.md 28.2).
+func SyncReopenTitle() string {
+	return Catalog.Say("syncReopenTitle", nil)
+}
+
+// SyncReopenTitle says "Relaunch Gocast?"
+// in the language of msgs.
+//
+// The alert's title before syncReopen ends commands of the floating
+// terminal; its message is confirmTerminalsStop (copy.md 28.2).
+func (msgs Messages) SyncReopenTitle() string {
+	return Catalog.Format(msgs.locale, "syncReopenTitle", nil)
+}
+
 // SyncNoDrive says "iCloud Drive is off on this Mac, so syncing is paused. Sign in to your Apple Account, then turn on iCloud Drive."
 // in the language the app shows.
 //
