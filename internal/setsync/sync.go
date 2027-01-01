@@ -331,6 +331,7 @@ func (s *Sync) loop() {
 	timer.Stop()
 	var busy time.Time // since when there is something under way, zero for not
 	fails := 0
+	stop := "" // what stops it, as the log has it
 	for {
 		select {
 		case <-s.wake:
@@ -368,6 +369,11 @@ func (s *Sync) loop() {
 			continue
 		}
 		next := 10 * time.Minute
+		if said := notesync.StopText(err); said != stop {
+			if stop = said; said != "" {
+				log.Printf("settings sync: stopped: %s", said)
+			}
+		}
 		switch {
 		case errors.Is(err, notesync.ErrNoPermission):
 			st, next = notesync.Status{State: notesync.NoPermission}, time.Minute

@@ -223,8 +223,11 @@ func (c *icloud) problem(err error) error {
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, fs.ErrPermission) && readable(c.root) != nil:
-		return c.denied(err)
+	case errors.Is(err, fs.ErrPermission):
+		if rerr := readable(c.root); rerr != nil {
+			return c.denied(fmt.Errorf("%w; the folder: %w", err, rerr))
+		}
+		return err
 	case errors.Is(err, fs.ErrNotExist):
 		// Without the folder, the file is not known to be gone.
 		if _, rerr := os.Lstat(c.root); errors.Is(rerr, fs.ErrNotExist) {

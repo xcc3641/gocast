@@ -312,6 +312,7 @@ func (s *Sync) loop() {
 	timer.Stop()
 	var busy time.Time // since when there is something under way, zero for not
 	fails := 0
+	stop := "" // what stops it, as the log has it
 	for {
 		select {
 		case <-s.wake:
@@ -351,6 +352,11 @@ func (s *Sync) loop() {
 			continue
 		}
 		next := 10 * time.Minute
+		if said := StopText(err); said != stop {
+			if stop = said; said != "" {
+				log.Printf("notes sync: stopped: %s", said)
+			}
+		}
 		switch {
 		case errors.Is(err, ErrNoPermission):
 			st, next = Status{State: NoPermission}, time.Minute
@@ -389,6 +395,16 @@ func (s *Sync) loop() {
 		s.set(st)
 		timer.Reset(next)
 	}
+}
+
+// StopText is what the log says of err where only the user can make the sync
+// go on, "" for another error: the status says what to do, not what the
+// system answered.
+func StopText(err error) string {
+	if errors.Is(err, ErrNoPermission) || errors.Is(err, ErrNoDrive) || errors.Is(err, ErrFull) {
+		return err.Error()
+	}
+	return ""
 }
 
 // pass makes a pass, after what was asked for; it may wait for the user to

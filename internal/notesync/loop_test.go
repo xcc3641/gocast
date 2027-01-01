@@ -1,9 +1,14 @@
 package notesync
 
 import (
+	"bytes"
 	"errors"
+	"fmt"
+	"log"
+	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -165,6 +170,28 @@ func TestLoopProblems(t *testing.T) {
 		after(s, 2*time.Minute)
 		if s.Status().State != Synced {
 			t.Error(s.Status())
+		}
+	})
+}
+
+// The log has what the system answered where only the user can make the sync
+// go on: once, not each time it is tried again.
+func TestLoopLogsWhyItStopped(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var said bytes.Buffer
+		log.SetOutput(&said)
+		defer log.SetOutput(os.Stderr)
+		_, c, s, _ := running(t)
+		c.err = fmt.Errorf("%w: open x: not permitted", ErrNoPermission)
+		s.SetOn(true)
+		after(s, 10*time.Minute)
+		c.err = nil
+		after(s, 2*time.Minute)
+		c.err = fmt.Errorf("%w: open x: not permitted", ErrNoPermission)
+		s.Check()
+		after(s, 10*time.Minute)
+		if n := strings.Count(said.String(), "stopped: no permission to read iCloud Drive: open x: not permitted"); n != 2 {
+			t.Errorf("said %d times:\n%s", n, &said)
 		}
 	})
 }
