@@ -33,7 +33,7 @@ func (nt *notesTest) stopShows() (banner, icon bool) {
 
 func TestNotesSyncStopped(t *testing.T) {
 	// A sync stopped shows its banner once, then an icon as long as it is
-	// stopped; both open Settings › Notes, and go as it recovers
+	// stopped; both open Settings › Sync, and go as it recovers
 	// (design.md 11.14).
 	nt, f, pages := stopTester(t)
 	nt.tt.UseScreenReader()
@@ -53,7 +53,7 @@ func TestNotesSyncStopped(t *testing.T) {
 	click(t, nt.tt, locales.Dismiss())
 	check("closed", false, true)
 	click(t, nt.tt, locales.SyncStoppedTip())
-	if !slices.Equal(*pages, []string{pageNotes}) {
+	if !slices.Equal(*pages, []string{pageSync}) {
 		t.Errorf("the icon opened %q", *pages)
 	}
 
@@ -85,7 +85,7 @@ func TestNotesSyncStopped(t *testing.T) {
 	*pages = nil
 	click(t, nt.tt, locales.SyncSeeWhy())
 	check("after See Why", false, true)
-	if !slices.Equal(*pages, []string{pageNotes}) {
+	if !slices.Equal(*pages, []string{pageSync}) {
 		t.Errorf("See Why opened %q", *pages)
 	}
 }

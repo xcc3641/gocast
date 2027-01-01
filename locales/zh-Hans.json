@@ -684,7 +684,7 @@
   "notesTodoOpen": "待办，未完成",
   "notesRowLabel": "{title}，{modified}",
   "notesRowLabelPinned": "{title}，已置顶，{modified}",
-  "pageNotes": "笔记",
+  "pageSync": "同步",
   "syncSwitch": "用 iCloud 同步笔记（试用）",
   "syncHint": "笔记会放进你 iCloud 云盘的“Gocast”文件夹，每台要同步的 Mac 都要打开这个开关。只同步笔记。关掉后，这台 Mac 和 iCloud 里的笔记都会留着。\n还没在两台 Mac 之间实际试过。第一次打开时，会先把现有的笔记另存一份。",
   "syncAsking": "请在弹出的窗口里允许 Gocast 访问 iCloud 云盘。",

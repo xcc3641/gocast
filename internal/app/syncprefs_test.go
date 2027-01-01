@@ -112,7 +112,7 @@ func click(t *testing.T, tt *ui.Tester, s string) {
 func TestSyncSwitch(t *testing.T) {
 	// The switch turns the sync on and off at once and is kept; Syncing
 	// shows from the click on, and no status once it is off (design.md 4.4).
-	p, tt, f := prefsOn(t, pageNotes)
+	p, tt, f := prefsOn(t, pageSync)
 	click(t, tt, locales.SyncSwitch())
 	if got := f.took(); !slices.Equal(got, []string{"on"}) || !savedSettings(t, p.g).SyncNotes {
 		t.Fatalf("on: asked %q, saved %v", got, savedSettings(t, p.g).SyncNotes)
@@ -140,7 +140,7 @@ func TestSyncSwitch(t *testing.T) {
 func TestSyncStatusButtons(t *testing.T) {
 	// Each status that only the user can mend has the button that does it
 	// (design.md 4.4's table).
-	p, tt, f := prefsOn(t, pageNotes)
+	p, tt, f := prefsOn(t, pageSync)
 	var opened []string
 	old := sysOpenURL
 	sysOpenURL = func(url string) error { opened = append(opened, url); return nil }
@@ -181,7 +181,7 @@ func TestSyncStatusButtons(t *testing.T) {
 func TestSyncTrashed(t *testing.T) {
 	// Move to Trash Too says how many notes it moved for 4 s, then how the
 	// sync stands again (copy.md 25.2).
-	p, tt, f := prefsOn(t, pageNotes)
+	p, tt, f := prefsOn(t, pageSync)
 	p.syncNotes.Set(true)
 	f.say(notesync.Missing, 12)
 	tt.Frame()
@@ -203,7 +203,7 @@ func TestSyncStatusSaid(t *testing.T) {
 	// A status is read out as it changes, but not Syncing and Synced by
 	// turns, as notes are saved (copy.md 25.6); one that changed while
 	// Settings was hidden, as it shows again.
-	p, tt, f := prefsOn(t, pageNotes)
+	p, tt, f := prefsOn(t, pageSync)
 	p.syncNotes.Set(true)
 	f.say(notesync.Synced, 0)
 	tt.Frame()

@@ -1,0 +1,45 @@
+package app
+
+import (
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+
+	"gocast/locales"
+)
+
+func TestPrefsSidebar(t *testing.T) {
+	// The pages are one stop of Tab, where Down goes through them, About
+	// at the bottom the last (settings-design.md 2).
+	p, tt, _ := updatePrefs(t, "en", pageShortcuts)
+	click(t, tt, locales.PageClipboard())
+	if p.page != pageClipboard {
+		t.Fatalf("clicked Clipboard: %q", p.page)
+	}
+	click(t, tt, locales.PageAbout())
+	if p.page != pageAbout {
+		t.Fatalf("clicked About: %q", p.page)
+	}
+	p.goTo(pageShortcuts)
+	tt.Frame()
+	tt.Key(ui.Shift, ui.KeyTab) // from the search field
+	tt.Frame()
+	if !tt.Focused(locales.SettingsTitle()) {
+		t.Fatal("the pages are not the stop before the page's first")
+	}
+	for _, want := range []string{pagePresets, pageClipboard, pageSync, pageGeneral, pageAbout, pageAbout} {
+		if tt.Key(0, ui.KeyDown); p.page != want {
+			t.Errorf("Down: %q, want %q", p.page, want)
+		}
+		tt.Frame()
+	}
+}
+
+func TestPrefsFit(t *testing.T) {
+	// As high as it is made for, or 16 short of a lower screen's room.
+	for room, want := range map[int]int{0: prefsHeight, 1000: prefsHeight, 640: 624, 600: 584} {
+		if got := prefsFit(room); got != want {
+			t.Errorf("room %d: %d, want %d", room, got, want)
+		}
+	}
+}

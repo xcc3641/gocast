@@ -1,6 +1,6 @@
 package app
 
-// syncprefs.go is Settings › Notes (design.md 4.4, copy.md 25): the sync
+// syncprefs.go is Settings › Sync (design.md 4.4, copy.md 25): the sync
 // with iCloud, its switch and, while it is on, how it stands.
 
 import (
@@ -70,11 +70,11 @@ func syncLineOf(s *syncShow) syncLine {
 	return syncLine{icon: spinnerIcon, text: locales.SyncSyncing(), settled: true}
 }
 
-func (p *prefsWindow) notesPage(k tokens) {
+func (p *prefsWindow) syncPage(k tokens) {
 	p.sayNotesStatus()
 	newGroup(k, func(g *group) {
 		g.row(k, locales.SyncSwitch(), locales.SyncHint(), func() {
-			ui.Switch(p.syncNotes, "").Label(locales.SyncSwitch()).OnChange(func() { p.g.setSync(p.syncNotes.Peek()) })
+			setSwitch(k, p.syncNotes, locales.SyncSwitch()).OnChange(func() { p.g.setSync(p.syncNotes.Peek()) })
 		})
 		ui.Show(p.syncNotes.Get, func() {
 			groupDivider(k)
@@ -130,7 +130,7 @@ func (p *prefsWindow) syncStatusRow(k tokens, l syncLine) {
 			ui.Text(l.text).Style(style.FontSize(12), style.FixedLineHeight(syncLineHeight), style.TextColor(color), style.Shrink(1))
 		})
 		button := func(label string, act func()) {
-			ui.Button(label).Style(style.Height(24), style.FontSize(12), style.NoShrink(true)).OnClick(act)
+			setButton(k, label).Style(style.NoShrink(true)).OnClick(act)
 		}
 		if l.buttons == syncNoButtons {
 			return

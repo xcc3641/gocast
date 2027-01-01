@@ -8,12 +8,14 @@ package app
 
 import (
 	"errors"
+	"log"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/sfsymbols"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -24,13 +26,6 @@ import (
 	"gocast/internal/shortcut"
 	"gocast/internal/sysact"
 	"gocast/locales"
-)
-
-// The Settings window's size (design.md 4.1): room for the shortcuts'
-// name, recorder and switch columns, about 11 rows high.
-const (
-	prefsWidth  = 820
-	prefsHeight = 580
 )
 
 // The measures of the list (design.md 4.4).
@@ -49,12 +44,11 @@ const (
 	hkDescLeft    = hkIcon + 10 // the line under a row, from the row's padding: under the name
 	hkNoteHeight  = 52          // the line under Gocast's own in With Shortcut, none set
 	hkExpandFor   = 120 * time.Millisecond
-	hkContentLeft = 200 + pagePadX // the sidebar and the content's padding
 )
 
-// hkListWidth is a row's width: the content area's, less its padding and
-// the list card's border and padding.
-const hkListWidth = prefsWidth - hkContentLeft - pagePadX - 2*cardBorder - 2*hkListPad
+// hkListWidth is a row's width: the page's content's, less
+// the list card's padding.
+const hkListWidth = pageWidth - 2*hkListPad
 
 // hkNoteWidth is the widest a line of the list empty, or of the note
 // under Gocast's own, is: 20 clear of either side (design.md 4.4).
@@ -836,14 +830,11 @@ func (p *prefsWindow) shortcutsPage(k tokens) {
 	})
 	p.spotlightNotice(k)
 	ui.Text(locales.HotkeysIntro()).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.MaxLines(2), style.Margin(0, 0, 14, 0), style.NoShrink(true))
-	ui.Row().Style(style.Height(28), style.NoShrink(true), style.Gap(10), style.Align(style.Center), style.Margin(0, 0, 10, 0)).Children(func() {
+	ui.Row().Style(style.Height(32), style.NoShrink(true), style.Gap(10), style.Align(style.Center), style.Margin(0, 0, 10, 0)).Children(func() {
 		p.hotkeySearch(k)
-		ui.Themed(segmentTheme()).Style(style.Background(style.Transparent), style.NoShrink(true)).Children(func() {
-			ui.Segmented(h.filter, locales.HotkeysFilterAll(), locales.HotkeysFilterSet(), locales.HotkeysFilterHidden()).
-				Style(style.Height(28), style.FontSize(12), style.NoShrink(true)).Label(locales.HotkeysFilter()).OnChange(func() {
-				p.stopRecording(false)
-				p.filterHotkeys(true)
-			})
+		setSegmented(k, h.filter, locales.HotkeysFilterAll(), locales.HotkeysFilterSet(), locales.HotkeysFilterHidden()).Label(locales.HotkeysFilter()).OnChange(func() {
+			p.stopRecording(false)
+			p.filterHotkeys(true)
 		})
 	})
 	card(k).Style(style.Grow(1), style.Shrink(1), style.Padding(hkListPad)).Children(func() {
@@ -1092,7 +1083,7 @@ func (p *prefsWindow) groupTitle(k tokens, lr ui.ListRow, group string) {
 				return s
 			}).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.FontFeatures("tnum"), style.SingleLine(true), style.NoShrink(true)).AccessHidden(true)
 			ui.Box().Style(style.Grow(1))
-			p.smallSwitch(p.of(func() bool { return p.groupShown(group) }), func(on bool) { p.setGroupShown(group, on) },
+			p.smallSwitch(k, p.of(func() bool { return p.groupShown(group) }), func(on bool) { p.setGroupShown(group, on) },
 				locales.GroupShowTip(), locales.GroupSwitchSpoken(groupName(group)))
 		})
 	})
@@ -1106,69 +1097,14 @@ func chosenFill(k tokens, chosen bool) style.Color {
 	return style.Transparent
 }
 
-// smallSwitch is the small switch of the list, 32 by 18 (design.md
-// 4.4), rather than the regular one of the other pages, in the window's
-// theme, for its accent: on as on says; turned, set gets it.
-func (p *prefsWindow) smallSwitch(on func() bool, set func(bool), tip, label string) {
-	sig := ui.NewSignal(false)
+// smallSwitch is a switch of the list, in the window's theme, for its
+// accent: on as on says; turned, set gets it.
+func (p *prefsWindow) smallSwitch(k tokens, on func() bool, set func(bool), tip, label string) {
+	sig := ui.NewSignal(ui.Untrack(on))
 	ui.Watch(on, func(v, _ bool) { sig.Set(v) })
 	ui.Themed(p.hk.theme).Style(style.Background(style.Transparent), style.NoShrink(true)).Children(func() {
-		pos := glide{to: 1}
-		if !ui.Untrack(on) {
-			pos.to = 0
-		}
-		sw := ui.SwitchBase(sig).Style(style.Width(hkSwitchW), style.Height(hkSwitchH), style.Radius(hkSwitchH/2), style.NoShrink(true)).
-			Tooltip(tip).Label(label).OnChange(func() { set(sig.Peek()) })
-		// MyGo's switch, its track and knob painted at this size.
-		sw.Draw(func(p *ui.Painter, r ui.Rect) {
-			t := p.Theme()
-			at := pos.at(p)
-			off := t.Resolve(t.Border).Mix(t.Resolve(t.Text), 0.15)
-			p.Fill(r, off.Mix(t.Resolve(t.Accent), at), r.H/2)
-			d := r.H - 4
-			knob := ui.Rect{X: r.X + 2 + at*(r.W-r.H), Y: r.Y + 2, W: d, H: d}
-			p.Shadow(knob, d/2, 0, 1, 3, 0, style.RGBA(0, 0, 0, 0.25))
-			p.Fill(knob, style.RGB(255, 255, 255), d/2)
-		})
-		ui.Watch(sig.Get, func(v, _ bool) {
-			pos.set(v)
-			sw.Repaint()
-		})
+		setSmallSwitch(k, sig, label).Tooltip(tip).OnChange(func() { set(sig.Peek()) })
 	})
-}
-
-// glide is where a switch's knob is, 0 off to 1 on, as it slides there
-// in 140 ms.
-type glide struct {
-	from, to, shown float32
-	start           time.Time
-	turned          bool
-}
-
-func (g *glide) set(on bool) {
-	to := float32(0)
-	if on {
-		to = 1
-	}
-	if to != g.to {
-		g.from, g.to, g.turned = g.shown, to, true
-	}
-}
-
-// at is where the knob is in the frame p paints, asking for the next
-// while it slides.
-func (g *glide) at(p *ui.Painter) float32 {
-	if g.turned { // from the first frame painted since
-		g.turned, g.start = false, p.Now()
-	}
-	f := float32(p.Now().Sub(g.start)) / float32(140*time.Millisecond)
-	if g.start.IsZero() || f >= 1 || p.ReduceMotion() {
-		g.shown = g.to
-		return g.to
-	}
-	p.AnimationFrame()
-	g.shown = g.from + (g.to-g.from)*(1-(1-f)*(1-f)*(1-f)) // ease out
-	return g.shown
 }
 
 // hkDesc is the line under a row: what it says, in the danger color for
@@ -1230,7 +1166,7 @@ func (p *prefsWindow) hotkeyRow(k tokens, ln hkLine, lr ui.ListRow, accent func(
 			cell := ui.Box().Style(style.Width(hkSwitchW), style.Height(hkSwitchH), style.NoShrink(true), style.Margin(0, 0, 0, hkSwitchGap))
 			if r.searchID != "" {
 				cell.Children(func() {
-					p.smallSwitch(p.of(func() bool { return !p.rowHidden(r) }), func(on bool) { p.setRowShown(r, on) },
+					p.smallSwitch(k, p.of(func() bool { return !p.rowHidden(r) }), func(on bool) { p.setRowShown(r, on) },
 						locales.RowShowTip(), locales.RowSwitchSpoken(r.name))
 				})
 			}
@@ -1535,4 +1471,75 @@ func (p *prefsWindow) hotkeyRowLabel(i int) string {
 		s += sep + locales.RowHiddenSpoken()
 	}
 	return s
+}
+
+// The notices of the Shortcuts page.
+const (
+	noticeNone      = iota
+	noticeSpotlight // Spotlight has ⌘Space: ⌥⇧Space stands in
+	noticeSolved    // ⌘Space is the search panel's now
+)
+
+// noticeSolvedFor is how long "Now using ⌘Space" shows.
+const noticeSolvedFor = 3 * time.Second
+
+// spotlightNotice is the notice over the shortcuts, on the groups' fill:
+// that Spotlight has ⌘Space, with a button to System Settings and one to
+// keep ⌥⇧Space; then, once the user freed ⌘Space, that the search panel
+// has it, for a while (design.md 4.4). It fades as it goes.
+func (p *prefsWindow) spotlightNotice(k tokens) {
+	dyn(&p.model, func() int { return p.notice }, func(notice int) {
+		if notice == noticeNone {
+			return
+		}
+		block := card(k).Style(style.Direction(style.Horizontal), style.Padding(14), style.Gap(10), style.Margin(0, 0, 14, 0), style.NoShrink(true), style.Align(style.Start),
+			style.Exit(style.Opacity(0)), ui.Animate(&ui.Transition{Opacity: true, ExitDuration: 150 * time.Millisecond}))
+		if notice == noticeSolved {
+			block.Style(style.Align(style.Center)).Role(ui.RoleStatus).Children(func() {
+				sfsymbols.Symbol("checkmark.circle.fill").Size(16).Color(k.success)
+				ui.Text(locales.ShortcutSpotlightSolved()).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text))
+			})
+			return
+		}
+		block.Role(ui.RoleGroup).Label(locales.ShortcutSpotlightTitle()).Children(func() {
+			sfsymbols.Symbol("exclamationmark.triangle.fill").Size(16).Color(k.warning)
+			ui.Column().Style(style.Grow(1), style.Shrink(1), style.Gap(2)).Children(func() {
+				ui.Text(locales.ShortcutSpotlightTitle()).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text)).Role(ui.RoleHeading)
+				ui.Text(locales.ShortcutSpotlightBody()).Style(style.FontSize(12), style.TextColor(k.textSecondary))
+				ui.Row().Style(style.Gap(8), style.Margin(8, 0, 0, 0)).Children(func() { // 10 under the text with the column's gap
+					setPrimaryButton(locales.ShortcutSpotlightOpen()).OnClick(func() {
+						if err := mygo.Shell.OpenExternal(shortcut.SpotlightURL); err != nil {
+							log.Printf("system settings: %v", err)
+						}
+					})
+					setButton(k, locales.ShortcutSpotlightKeep()).OnClick(func() {
+						p.notice = noticeNone
+						p.g.keepFallback()
+						p.changed()
+					})
+				})
+			})
+		})
+	})
+}
+
+// spotlightSolved says, in place of the notice, that the search panel
+// has ⌘Space now, for noticeSolvedFor, if the notice showed.
+func (p *prefsWindow) spotlightSolved() {
+	if p.notice == noticeNone {
+		p.changed()
+		return
+	}
+	p.notice = noticeSolved
+	p.noticeGen++
+	gen := p.noticeGen
+	time.AfterFunc(noticeSolvedFor, func() {
+		p.win.Update(func() {
+			if p.noticeGen == gen && p.notice == noticeSolved {
+				p.notice = noticeNone
+				p.changed()
+			}
+		})
+	})
+	p.changed()
 }

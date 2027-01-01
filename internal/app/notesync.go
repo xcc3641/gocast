@@ -1,12 +1,12 @@
 package app
 
 // The sync of the notes with iCloud Drive, as the app shows and steers it
-// (design.md 4.4, 11.14): Settings › Notes and the notes window ask here
+// (design.md 4.4, 11.14): Settings › Sync and the notes window ask here
 // how it stands. The work is in internal/notesync.
 
 import "gocast/internal/notesync"
 
-// syncShips has the sync in this build: Settings › Notes, and what runs
+// syncShips has the sync in this build: Settings › Sync, and what runs
 // behind it. False, Gocast can be released before it is ready.
 const syncShips = true
 

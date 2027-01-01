@@ -3226,49 +3226,49 @@
       }
     }
   },
-  "pageNotes": "Notes",
-  "@pageNotes": {
-    "description": "Settings: the sidebar item and the header of the Notes page (copy.md 25.1)."
+  "pageSync": "Sync",
+  "@pageSync": {
+    "description": "Settings: the sidebar item of the Sync page (copy.md 28.1)."
   },
   "syncSwitch": "Sync notes with iCloud (Beta)",
   "@syncSwitch": {
-    "description": "Settings › Notes: the switch, off by default (copy.md 25.1)."
+    "description": "Settings › Sync: the switch, off by default (copy.md 25.1)."
   },
   "syncHint": "Your notes go in the “Gocast” folder in your iCloud Drive. Turn this on for each Mac you want to sync. Only notes are synced. If you turn it off, your notes stay both on this Mac and in iCloud.\nNot yet tested between two real Macs. The first time you turn this on, Gocast saves a copy of your notes first.",
   "@syncHint": {
-    "description": "Settings › Notes: the text under syncSwitch, there whether it is on or off (copy.md 25.1)."
+    "description": "Settings › Sync: the text under syncSwitch, there whether it is on or off (copy.md 25.1)."
   },
   "syncAsking": "Allow Gocast to access iCloud Drive in the window that appears.",
   "@syncAsking": {
-    "description": "Settings › Notes: the status under the switch while the system asks for permission (copy.md 25.2)."
+    "description": "Settings › Sync: the status under the switch while the system asks for permission (copy.md 25.2)."
   },
   "syncSyncing": "Syncing…",
   "@syncSyncing": {
-    "description": "Settings › Notes: the status while notes are read, sent or fetched (copy.md 25.2)."
+    "description": "Settings › Sync: the status while notes are read, sent or fetched (copy.md 25.2)."
   },
   "syncSynced": "Synced",
   "@syncSynced": {
-    "description": "Settings › Notes: the status once every note is the same on both sides and sent (copy.md 25.2)."
+    "description": "Settings › Sync: the status once every note is the same on both sides and sent (copy.md 25.2)."
   },
   "syncOffline": "You’re offline. Syncing will continue when you reconnect.",
   "@syncOffline": {
-    "description": "Settings › Notes: the status with no network (copy.md 25.2)."
+    "description": "Settings › Sync: the status with no network (copy.md 25.2)."
   },
   "syncNoPermission": "Gocast can’t access iCloud Drive, so notes aren’t syncing. Allow it in System Settings › Privacy & Security › Files & Folders.",
   "@syncNoPermission": {
-    "description": "Settings › Notes: the status once the user said no to the system, with clipOpenSettings as its button (copy.md 25.2)."
+    "description": "Settings › Sync: the status once the user said no to the system, with clipOpenSettings as its button (copy.md 25.2)."
   },
   "syncNoDrive": "iCloud Drive is off on this Mac, so syncing is paused. Sign in to your Apple Account, then turn on iCloud Drive.",
   "@syncNoDrive": {
-    "description": "Settings › Notes: the status while iCloud Drive is off or no one is signed in, with clipOpenSettings as its button (copy.md 25.2)."
+    "description": "Settings › Sync: the status while iCloud Drive is off or no one is signed in, with clipOpenSettings as its button (copy.md 25.2)."
   },
   "syncFull": "Your iCloud storage is full, so new changes can’t be uploaded.",
   "@syncFull": {
-    "description": "Settings › Notes: the status with no room left in iCloud, with clipOpenSettings as its button (copy.md 25.2)."
+    "description": "Settings › Sync: the status with no room left in iCloud, with clipOpenSettings as its button (copy.md 25.2)."
   },
   "syncMissing": "{n, plural, one {# note is missing from iCloud, so syncing is paused. It’s still on this Mac.} other {# notes are missing from iCloud, so syncing is paused. They’re still on this Mac.}}",
   "@syncMissing": {
-    "description": "Settings › Notes: the status while many notes, or the folder, are gone from iCloud, with syncPutBack and syncTrashToo as its buttons (copy.md 25.2).",
+    "description": "Settings › Sync: the status while many notes, or the folder, are gone from iCloud, with syncPutBack and syncTrashToo as its buttons (copy.md 25.2).",
     "placeholders": {
       "n": {
         "type": "int",
@@ -3278,15 +3278,15 @@
   },
   "syncPutBack": "Put Back in iCloud",
   "@syncPutBack": {
-    "description": "Settings › Notes: the first button beside syncMissing: writes the missing notes back to iCloud (copy.md 25.2)."
+    "description": "Settings › Sync: the first button beside syncMissing: writes the missing notes back to iCloud (copy.md 25.2)."
   },
   "syncTrashToo": "Move to Trash Too",
   "@syncTrashToo": {
-    "description": "Settings › Notes: the second button beside syncMissing: moves the missing notes to the Trash here too (copy.md 25.2)."
+    "description": "Settings › Sync: the second button beside syncMissing: moves the missing notes to the Trash here too (copy.md 25.2)."
   },
   "syncTrashed": "{n, plural, one {Moved # note to the Trash} other {Moved # notes to the Trash}}",
   "@syncTrashed": {
-    "description": "Settings › Notes: the status for 4 seconds after syncTrashToo (copy.md 25.2).",
+    "description": "Settings › Sync: the status for 4 seconds after syncTrashToo (copy.md 25.2).",
     "placeholders": {
       "n": {
         "type": "int",
@@ -3296,7 +3296,7 @@
   },
   "syncFailed": "Couldn’t sync. Gocast will try again later. The notes on this Mac are safe.",
   "@syncFailed": {
-    "description": "Settings › Notes: the status when syncing failed for any other reason, with notesTryAgain as its button (copy.md 25.2)."
+    "description": "Settings › Sync: the status when syncing failed for any other reason, with notesTryAgain as its button (copy.md 25.2)."
   },
   "syncBanner": "Notes aren’t syncing. What you write is saved on this Mac.",
   "@syncBanner": {
@@ -3304,7 +3304,7 @@
   },
   "syncSeeWhy": "See Why",
   "@syncSeeWhy": {
-    "description": "Notes: the button of syncBanner, which opens Settings › Notes (copy.md 25.3)."
+    "description": "Notes: the button of syncBanner, which opens Settings › Sync (copy.md 25.3)."
   },
   "syncStoppedTip": "Notes aren’t syncing",
   "@syncStoppedTip": {

@@ -72,7 +72,7 @@ func (p *prefsWindow) clipboardPage(k tokens) {
 	s := p.g.clip
 	newGroup(k, func(g *group) {
 		g.row(k, locales.ClipKeep(), locales.ClipKeepHint(), func() {
-			ui.Switch(p.clipKeep, "").Label(locales.ClipKeep()).OnChange(func() { s.setRecording(p.clipKeep.Peek()) })
+			setSwitch(k, p.clipKeep, locales.ClipKeep()).OnChange(func() { s.setRecording(p.clipKeep.Peek()) })
 		})
 		g.row(k, locales.ClipRetention(), locales.ClipRetentionHint(), func() {
 			labels := make([]string, len(clipboard.Retentions))
@@ -97,19 +97,19 @@ func (p *prefsWindow) clipboardPage(k tokens) {
 		under := func() {
 			ui.Show(noAX, func() {
 				ui.Row().Style(style.Margin(5, 0, 0, 0)).Children(func() { // 8 under the text with the gap
-					ui.Button(locales.ClipOpenSettings()).Style(style.Height(24), style.FontSize(12)).OnClick(s.openAccessibility)
+					setButton(k, locales.ClipOpenSettings()).Style(style.Height(24), style.FontSize(12)).OnClick(s.openAccessibility)
 				})
 			})
 		}
 		g.rowWith(k, locales.ClipPasteOnEnter(), desc, under, func() {
-			ui.Switch(p.clipPaste, "").Label(locales.ClipPasteOnEnter()).OnChange(func() { s.setPasteOnReturn(p.clipPaste.Peek()) })
+			setSwitch(k, p.clipPaste, locales.ClipPasteOnEnter()).OnChange(func() { s.setPasteOnReturn(p.clipPaste.Peek()) })
 		})
 	})
 	groupTitle(k, locales.ClipIgnoredTitle(), locales.ClipIgnoredHint())
 	p.ignoredGroup(k)
 	cannotClear := p.of(func() bool { return s.store == nil || !s.store.CanClear() })
 	ui.Row().Children(func() {
-		ui.Button(locales.ClipClear()).Style(style.TextColor(k.danger)).Disabled(cannotClear).OnClick(func() { p.clipConfirm.Set(true) })
+		setDangerButton(k, locales.ClipClear()).Disabled(cannotClear).OnClick(func() { p.clipConfirm.Set(true) })
 	})
 }
 
@@ -222,8 +222,8 @@ func (p *prefsWindow) clearConfirmation(k tokens) {
 			ui.Text(body).Style(style.FontSize(13), style.TextColor(k.textSecondary))
 			ui.Row().Style(style.Margin(10, 0, 0, 0), style.Gap(8)).Children(func() {
 				ui.Spacer()
-				ui.Button(locales.Cancel()).AutoFocus().OnClick(func() { p.clipConfirm.Set(false) })
-				ui.Button(locales.ClipClearConfirm()).Style(style.TextColor(k.danger)).OnClick(func() {
+				setButton(k, locales.Cancel()).AutoFocus().OnClick(func() { p.clipConfirm.Set(false) })
+				setDangerButton(k, locales.ClipClearConfirm()).OnClick(func() {
 					p.clipConfirm.Set(false)
 					s.clear()
 				})
