@@ -18,6 +18,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"maps"
+	"slices"
 	"strings"
 )
 
@@ -45,6 +46,9 @@ type Item struct {
 	// since when. It gives way to any change, and to the first of a Mac that
 	// began earlier.
 	First bool `json:"first,omitempty"`
+	// Took is the key that took this one's shortcut, as two Macs had set the
+	// same one (settle).
+	Took string `json:"took,omitempty"`
 }
 
 // over reports whether i takes the place of o: a total order.
@@ -58,7 +62,7 @@ func (i Item) over(o Item) bool {
 	}
 	if c == 0 {
 		// A shortcut taken away has the time of what took it (settle).
-		c = cmp.Or(-cmp.Compare(len(i.Value), len(o.Value)), bytes.Compare(i.Value, o.Value))
+		c = cmp.Or(-cmp.Compare(len(i.Value), len(o.Value)), bytes.Compare(i.Value, o.Value), strings.Compare(i.Took, o.Took))
 	}
 	return c > 0
 }
@@ -94,9 +98,43 @@ func (m items) doc() Doc {
 	return d
 }
 
+// settle takes a shortcut that several have from all but the one set last,
+// the same on every Mac. They get the time of what took it: whoever sets
+// them again later has them.
+func (m items) settle() {
+	by := map[string][]string{} // the keys by their shortcuts
+	for key, v := range cleaned(m.doc()) {
+		if a := accelOf(key, v); a != "" {
+			by[a] = append(by[a], key)
+		}
+	}
+	for _, keys := range by {
+		if len(keys) < 2 {
+			continue
+		}
+		slices.Sort(keys)
+		last := keys[0]
+		for _, key := range keys[1:] {
+			if m[key].over(m[last]) {
+				last = key
+			}
+		}
+		w := m[last]
+		for _, key := range keys {
+			if key != last {
+				m[key] = Item{At: w.At, By: w.By, First: w.First, Took: last}
+			}
+		}
+	}
+}
+
 // format is the files' format. A later Gocast that needs another writes a
 // higher number, and this one leaves the file alone.
 const format = 1
+
+// latest is the latest time there may be: whatever a file says, there is
+// room for later ones.
+const latest = 1 << 53
 
 // file is what a Mac writes to iCloud Drive.
 type file struct {
@@ -119,7 +157,7 @@ func parseFile(data []byte) (m items, ok bool, err error) {
 		return nil, f.Format > format, nil
 	}
 	for key, i := range f.Items {
-		if i.Value = compact(i.Value); i.At <= 0 {
+		if i.Value = compact(i.Value); i.At <= 0 || i.At > latest {
 			delete(f.Items, key)
 			continue
 		}
