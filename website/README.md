@@ -22,4 +22,10 @@ Cloudflare Workers Builds deploys on every push to `main`:
 | Deploy command | `npx wrangler deploy`         |
 | Watch paths    | `website/*`, `CHANGELOG.md`   |
 
+A push that changes nothing in the watch paths builds nothing, and neither does
+one whose last commit says `[skip ci]` (its check is then "skipped"). When that
+commit came with a new version, the changelog stays behind: push another that
+changes something in here, without those words. The check fails on every branch
+but `main`; only `main`'s counts.
+
 The app's build and tests don't read anything in here.

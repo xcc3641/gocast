@@ -112,6 +112,7 @@ anywhere, or keep them in the repository.
    It doesn't if the last commit pushed says `[skip ci]`: Cloudflare then
    skips the website, and GitHub the tests. A squashed pull request can carry
    those words over from one of its commits: take them out of its message.
+   If it happened, see [website/README.md](website/README.md).
 
    Publish a beta (`x.y.z-beta.n`) with `--prerelease` in place of
    `--latest`, and stop here: installed apps, the install script and the
