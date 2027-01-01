@@ -367,7 +367,7 @@ func (p *prefsWindow) editor(k tokens) {
 	ui.DialogBase(p.editing, func(back, panel ui.Element) {
 		back.Style(style.Background(style.RGBA(0, 0, 0, 0.18)))
 		panel.Style(style.Background(k.setGround), style.Radius(18), style.MaxHeight(func() float32 { return size.Get().Height - 2*editorClear }),
-			style.Shadow(style.BoxShadow{Y: 18, Blur: 50, Color: style.RGBA(0, 0, 0, 0.28)}))
+			style.Shadow(style.BoxShadow{Spread: 0.5, Color: k.setRing}, style.BoxShadow{Y: 18, Blur: 50, Color: style.RGBA(0, 0, 0, 0.28)}))
 		panel.OnKey(func(ev ui.KeyEvent) bool {
 			if ev.Key != ui.KeyEscape || ev.Mods != 0 || p.confirmDelete || !p.draftChanged() {
 				return false

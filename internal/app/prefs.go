@@ -50,7 +50,7 @@ const (
 	prefsSideIconCell, prefsSideIconGap                          = 18, 10
 	prefsSideAppIcon                                             = 36 // the frame of the app's icon, which has a margin of its own
 
-	pageTop, pageLeft, pageRight, pageBottom = 44, 12, 24, 28
+	pageTop, pageLeft, pageRight, pageBottom = 44, 12, 24, 20
 	pageWidth                                = prefsWidth - prefsSideWidth - pageLeft - pageRight // its content's
 
 	fadeHeight = 34 // what fades in over the top of a page scrolled

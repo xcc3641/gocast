@@ -37,6 +37,16 @@ func TestPrefsSidebar(t *testing.T) {
 	}
 }
 
+// General in Chinese has room for all of it: it does not scroll, by 5 as it
+// did, with a bar where they always show.
+func TestPrefsGeneralFits(t *testing.T) {
+	p, tt, _ := updatePrefs(t, "zh-Hans", pageGeneral)
+	tt.Frame()
+	if y := p.scrollOf(pageGeneral).MaxY(); y != 0 {
+		t.Errorf("scrolls by %v", y)
+	}
+}
+
 func TestPrefsFit(t *testing.T) {
 	// As high as it is made for, or 16 short of a lower screen's room.
 	for room, want := range map[int]int{0: prefsHeight, 1000: prefsHeight, 640: 624, 600: 584} {
