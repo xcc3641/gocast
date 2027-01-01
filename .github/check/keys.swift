@@ -8,13 +8,19 @@ func post(_ c: CGKeyCode, _ down: Bool, _ f: CGEventFlags = []) { let e = CGEven
 func name(_ s: TISInputSource) -> String { Unmanaged<CFString>.fromOpaque(TISGetInputSourceProperty(s, kTISPropertyInputSourceID)).takeUnretainedValue() as String }
 switch a[1] {
 case "type": for c in a[2] { post(codes[c]!, true); post(codes[c]!, false); usleep(60_000) }
-case "tap":
-  let f: CGEventFlags = a.count > 3 ? (a[3] == "cmd" ? .maskCommand : a[3] == "ctrl" ? .maskControl : .maskAlternate) : []
-  post(CGKeyCode(a[2])!, true, f); post(CGKeyCode(a[2])!, false, f)
+case "tap": // with the modifiers held as a hand does, each told of by its own flagsChanged:
+  let m: [String: (CGKeyCode, CGEventFlags, UInt64)] = ["cmd": (55, .maskCommand, 8), "ctrl": (59, .maskControl, 1), "opt": (58, .maskAlternate, 0x20)]
+  let held = a.count > 3 ? a[3].split(separator: "+").map { m[String($0)]! } : []
+  var f: CGEventFlags = []
+  func flag(_ c: CGKeyCode, _ down: Bool) { let e = CGEvent(keyboardEventSource: src, virtualKey: c, keyDown: down)!; e.type = .flagsChanged; e.flags = f; e.post(tap: .cghidEventTap); usleep(40_000) }
+  for h in held { f.formUnion(h.1); f.insert(CGEventFlags(rawValue: h.2)); flag(h.0, true) }
+  let fn: CGEventFlags = [96, 97, 98, 99, 100, 101, 103, 109, 111, 118, 120, 122].contains(Int(a[2])!) ? .maskSecondaryFn : []
+  post(CGKeyCode(a[2])!, true, f.union(fn)); post(CGKeyCode(a[2])!, false, f.union(fn))
+  for h in held.reversed() { f.subtract(h.1); f.remove(CGEventFlags(rawValue: h.2)); flag(h.0, false) }
 case "shift": // flagsChanged, as the keyboard says it: the left Shift's bit too
   for down in [true, false] { let e = CGEvent(keyboardEventSource: src, virtualKey: 56, keyDown: down)!; e.type = .flagsChanged; e.flags = down ? [.maskShift, CGEventFlags(rawValue: 2)] : []; e.post(tap: .cghidEventTap); usleep(60_000) }
 case "source":
-  if a.count > 2, let l = TISCreateInputSourceList(nil, true)?.takeRetainedValue() as? [TISInputSource] { for s in l where name(s).hasPrefix(a[2]) { print(name(s), "enable", TISEnableInputSource(s), "select", TISSelectInputSource(s)) } }
+  if a.count > 2, let l = TISCreateInputSourceList(nil, true)?.takeRetainedValue() as? [TISInputSource] { for s in l where name(s) == a[2] { print(name(s), "enable", TISEnableInputSource(s), "select", TISSelectInputSource(s)) } }
   print("now", name(TISCopyCurrentKeyboardInputSource().takeRetainedValue()))
 default: exit(2)
 }

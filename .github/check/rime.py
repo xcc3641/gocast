@@ -1,7 +1,7 @@
 """Chinese in the floating terminal with Squirrel: left Shift, and the first word after the focus is back."""
 import glob, os, shutil, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
-from check import say, check, run, procs, wait, shot, stop, install, settings, crashes, visible, fails, DATA, BASE, mac
+from check import windows, say, check, run, procs, wait, shot, stop, install, settings, crashes, visible, fails, DATA, BASE, mac
 GOT, RIME = "/tmp/got", os.path.expanduser("~/Library/Rime"); SQ = "/Library/Input Methods/Squirrel.app/Contents/MacOS/Squirrel"
 def keys(*a): r = run("./keys", *a); r.stderr and say("   keys:", r.stderr.strip()); return r.stdout.strip()
 def ui(*a): return run("./ui", *a).stdout.strip()
@@ -15,8 +15,9 @@ ABC, RIMEID, PINYIN = "com.apple.keylayout.ABC", "im.rime.inputmethod.Squirrel.H
 def enable():
     for d in SQ_ON: run("defaults", "write", "com.apple.inputsources", "AppleEnabledThirdPartyInputSources", "-array-add", d)
     run("defaults", "write", "com.apple.HIToolbox", "AppleGlobalTextInputProperties", "-dict", "TextInputGlobalPropertyPerContextInput", "-int", "1") # as on the user's Mac
-    run("killall", "cfprefsd"); run("killall", "TextInputMenuAgent"); run("killall", "ControlCenter"); time.sleep(5)
-    for s in (PINYIN, RIMEID): say("  ", source(s))
+    run("defaults", "write", "com.apple.symbolichotkeys", "AppleSymbolicHotKeys", "-dict-add", "60", "<dict><key>enabled</key><true/><key>value</key><dict><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>262144</integer></array><key>type</key><string>standard</string></dict></dict>")
+    run("/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings", "-u"); run("killall", "cfprefsd"); run("killall", "TextInputMenuAgent"); run("killall", "ControlCenter"); time.sleep(5)
+    for s in (ABC, PINYIN, RIMEID): say("  ", source(s))
 def source(s=None):
     r = keys("source", s) if s else keys("source"); time.sleep(1.2 if s else 0); return r.splitlines()[-1].replace("now ", "") if r else "none"
 def chosen(s): # until it is so
@@ -37,14 +38,17 @@ def control():
     open("/tmp/a.txt", "w").write(""); edit(); chosen(RIMEID); keys("type", "nihao "); one = text(); shot("textedit"); keys("shift"); keys("type", "nihao "); two = text(); keys("shift"); keys("type", "nihao "); three = text()
     check("TextEdit: Chinese; English after Shift; Chinese after it again", "你好" in one and "nihao" in two.lower() and "你好" in three, (one, two, three))
 def start(where, s):
-    install(where); run("sudo", "xattr", "-cr", "/Applications/Gocast.app"); settings(dict(BASE, terminalShortcut="F1")); edit(); chosen(s)
+    install(where); run("sudo", "xattr", "-cr", "/Applications/Gocast.app"); settings(dict(BASE, terminalShortcut=["Ctrl+Alt+T", "F1"][F1])); edit(); chosen(s)
     run("open", "/Applications/Gocast.app", "--args", "--relaunched"); wait(procs, 20); time.sleep(6); edit()
-def term(): keys("tap", "122"); time.sleep(2)
+F1 = 0
+def term(): keys("tap", "122") if F1 else keys("tap", "17", "ctrl+opt"); time.sleep(2)
+def opened(): # or there is nothing to check
+    term(); time.sleep(2); assert visible(), "no terminal: %s %s" % (windows(), ui("focus", "Gocast"))
 def there(label): # the terminal has the keyboard
     f = ui("focus", "Gocast"); say("   %s: source %s, %s" % (label, source(), f)); return f
 def word(w="nihao "): keys("type", w); return got()
 def A(name, where): # the user's: English by default in Gocast
-    start(where, RIMEID); conf(True); edit(); chosen(RIMEID); term(); got(); there("opened"); shot(name + "-A")
+    start(where, RIMEID); conf(True); edit(); chosen(RIMEID); opened(); got(); there("opened"); shot(name + "-A")
     l = name + ", English by default: "; typed(l + "English at first", en); keys("shift"); typed(l + "Chinese after Shift", zh); shot(name + "-A-shift"); typed(l + "and on", zh); keys("shift"); typed(l + "English after Shift", en)
     for i in range(3): # from another app, hidden and shown, Shift each time
         term(); edit(); g = text(); keys("type", "nihao "); say("   TextEdit meanwhile:", repr(text())); term(); there("back"); a = word(); keys("shift"); b = word(); check(l + "Shift turns it, back from TextEdit, %d" % i, en(a) != en(b) and zh(a) != zh(b), (a, b))
@@ -52,7 +56,7 @@ def A(name, where): # the user's: English by default in Gocast
     for how in ("ctrl", "cmd"): # Shift right after a chord
         term(); term(); keys("tap", "8", how); got(); a = word(); keys("shift"); b = word(); check(l + "Shift after a key with " + how, en(a) != en(b), (a, b))
 def B(name, where, s, sname): # the first word, in Chinese
-    start(where, s); conf(False) if s == RIMEID else None; edit(); chosen(s); term(); chosen(s); got(); there("opened"); l = "%s, %s: " % (name, sname); typed(l + "Chinese", zh); typed(l + "and on", zh); shot(name + "-B-" + sname)
+    start(where, s); conf(False) if s == RIMEID else None; edit(); chosen(s); opened(); chosen(s); got(); there("opened"); l = "%s, %s: " % (name, sname); typed(l + "Chinese", zh); typed(l + "and on", zh); shot(name + "-B-" + sname)
     for i in range(3): term(); edit(); term(); typed(l + "the first word, back from another app %d" % i, zh)
     for i in range(3):
         keys("tap", "17", "cmd"); time.sleep(2.5); got(); typed(l + "of a new tab %d" % i, zh); keys("tap", "18", "cmd"); time.sleep(1.5); typed(l + "back by Cmd-1 %d" % i, zh); keys("tap", "19", "cmd"); time.sleep(1); typed(l + "by Cmd-2 %d" % i, zh); keys("tap", "13", "cmd"); time.sleep(1.5); typed(l + "as the tab closes %d" % i, zh)
@@ -62,7 +66,7 @@ def B(name, where, s, sname): # the first word, in Chinese
     keys("tap", "9", "cmd"); got() # paste
     if "New tab" not in ui("tree", "Gocast"): print(ui("tree", "Gocast")[:3000])
 def C(name, where): # the source kept for the terminal: ABC as Gocast starts
-    start(where, ABC); conf(False); edit(); chosen(ABC); term(); there("opened with ABC"); got(); say("   typed:", repr(word())); keys("tap", "49", "ctrl"); time.sleep(1); there("after Ctrl-Space"); a = word()
+    start(where, ABC); conf(False); edit(); chosen(ABC); opened(); there("opened with ABC"); got(); say("   typed:", repr(word())); keys("tap", "49", "ctrl"); time.sleep(1); there("after Ctrl-Space"); a = word()
     check(name + ": Chinese once the input source is switched in the terminal", zh(a) or source() != RIMEID, a)
     chosen(RIMEID); there("Squirrel chosen"); typed(name + ": Chinese once Squirrel is chosen", zh); term(); edit(); chosen(ABC); term(); s = source(); there("back, ABC in TextEdit"); g = word(); say("   typed:", repr(g)); check(name + ": what it types is its source's", zh(g) == (s == RIMEID), (s, g))
     term(); edit(); chosen(RIMEID); term(); s = source(); g = word(); check(name + ": back, Squirrel in TextEdit: as its source", zh(g) == (s == RIMEID), (s, g)); say("   the source then:", s)
