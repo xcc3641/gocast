@@ -193,14 +193,27 @@ func pressedIn() style.Attr {
 		style.Pressed(style.Scale(0.96)), ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: pressFor}, Colors: true, Pose: true}))
 }
 
+// buttonLook is the look of a button that is not the primary one.
+func buttonLook(k tokens) style.Attr {
+	return style.Of(style.Height(buttonHeight), style.Padding(0, buttonPad), style.Radius(buttonHeight/2), style.TextColor(k.text), raised(k),
+		style.Hover(style.Background(k.setRaiseHover)), style.Pressed(style.Background(k.setRaisePress)), style.Disabled(style.Opacity(0.5)), pressedIn())
+}
+
 // setButton is a button, a capsule 28 high. Its label takes the button's
 // TextColor.
 func setButton[V ui.StringValue](k tokens, label V) ui.Element {
-	return ui.ButtonBase().Style(style.Height(buttonHeight), style.Padding(0, buttonPad), style.Radius(buttonHeight/2), style.TextColor(k.text), raised(k),
-		style.Hover(style.Background(k.setRaiseHover)), style.Pressed(style.Background(k.setRaisePress)), style.Disabled(style.Opacity(0.5)), pressedIn()).
-		Label(label).Children(func() {
+	return ui.ButtonBase().Style(buttonLook(k)).Label(label).Children(func() {
 		ui.Text(label).Style(style.FontSize(buttonFont), style.FontWeight(500), style.SingleLine(true))
 	})
+}
+
+// setDropdown is a button showing the one chosen of several, value, whose
+// click opens the system's menu of them, which build fills. Label names it.
+func setDropdown(k tokens, label string, value func() string, build func(m *ui.Menu)) ui.Element {
+	return ui.ButtonBase().Style(buttonLook(k), style.Padding(0, 8, 0, buttonPad), style.Gap(8)).Label(label).Value(value).Children(func() {
+		ui.Text(value).Style(style.FontSize(buttonFont), style.FontWeight(500), style.SingleLine(true)).AccessHidden(true)
+		sfsymbols.Symbol("chevron.up.chevron.down").Size(9).Color(k.setText2)
+	}).Menu(build).Role(ui.RolePopUpButton)
 }
 
 // setDangerButton is a setButton whose words are in the danger color, for

@@ -129,9 +129,9 @@ type prefsWindow struct {
 
 	// Clipboard.
 	clipKeep, clipPaste *ui.Signal[bool]
-	clipRetention       *ui.Signal[string] // the label chosen
-	clipIgnoredSel      string             // the bundle ID of the ignored app chosen
-	clipConfirm         *ui.Signal[bool]   // asking before clearing the history
+	clipRetention       *ui.Signal[string]    // the label chosen
+	clipTiles           map[string]ui.Element // the ignored apps' tiles, by bundle ID
+	clipConfirm         *ui.Signal[bool]      // asking before clearing the history
 
 	// About: the status line read out last (design.md 6).
 	updateSaid string
@@ -160,7 +160,7 @@ func makePrefs(g *gocast) *prefsWindow {
 		calculator: ui.NewSignal(false), screenOff: ui.NewSignal(false), termLook: ui.NewSignal(0),
 		fontSize: ui.NewSignal(0.0), termPos: ui.NewSignal(""), termWidth: ui.NewSignal(0.0),
 		termHeight: ui.NewSignal(0.0), hideBlur: ui.NewSignal(false), termBackend: ui.NewSignal(""),
-		clipKeep: ui.NewSignal(false), clipPaste: ui.NewSignal(false), clipRetention: ui.NewSignal(""),
+		clipKeep: ui.NewSignal(false), clipPaste: ui.NewSignal(false), clipRetention: ui.NewSignal(""), clipTiles: map[string]ui.Element{},
 		clipConfirm: ui.NewSignal(false),
 		hk:          newHotkeyPage(),
 	}
