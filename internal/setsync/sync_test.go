@@ -38,6 +38,7 @@ type macDrive struct {
 	conflic map[string][]notesync.Version
 	writes  int
 	writeE  error
+	opened  func() // as Open answers
 }
 
 func (m *macDrive) send() {
@@ -57,6 +58,9 @@ func (m *macDrive) receive() {
 }
 
 func (m *macDrive) Open(create bool) error {
+	if m.opened != nil {
+		m.opened()
+	}
 	if m.err != nil {
 		return m.err
 	}
@@ -126,14 +130,26 @@ type mac struct {
 	bad  error // of Now
 	// crash has Gocast quit once the change is made.
 	crash bool
-	c     *macDrive
-	s     *Sync
-	clock *time.Time
-	skew  time.Duration
-	moved map[string]string
+	// half has it quit before: with the files up to "here" or "presets"
+	// written.
+	half string
+	// changing is called as a change begins.
+	changing func()
+	lost     bool // what was set, since the last Now
+	c        *macDrive
+	s        *Sync
+	clock    *time.Time
+	skew     time.Duration
+	moved    map[string]string
 }
 
-func (m *mac) Now() (All, error) { return clone(m.a), m.bad }
+func (m *mac) Now() (All, error) {
+	if m.lost {
+		m.lost = false
+		return All{}, ErrLost
+	}
+	return clone(m.a), m.bad
+}
 
 type crashed struct{}
 
@@ -141,9 +157,19 @@ func (m *mac) Change(renamed map[string]string, change func(All) (All, error)) e
 	if m.busy {
 		return ErrBusy
 	}
+	if m.changing != nil {
+		m.changing()
+	}
 	b, err := change(clone(m.a))
 	if err != nil {
 		return err
+	}
+	if m.half != "" {
+		if m.a.Here = clone(b).Here; m.half == "presets" {
+			m.a.Presets = clone(b).Presets
+		}
+		m.half = ""
+		panic(crashed{})
 	}
 	m.a = clone(b)
 	for from, to := range renamed {

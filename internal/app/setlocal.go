@@ -152,7 +152,11 @@ func (l settingsLocal) onMain(fn func()) {
 }
 
 func (l settingsLocal) Now() (a setsync.All, err error) {
-	l.onMain(func() { a, err = l.g.setNow() })
+	l.onMain(func() {
+		if a, err = l.g.setNow(); errors.Is(err, setsync.ErrLost) {
+			l.g.presetsLost = false // said
+		}
+	})
 	return a, err
 }
 
@@ -163,6 +167,9 @@ func (g *gocast) setNow() (setsync.All, error) {
 	}
 	if g.presetsErr != nil {
 		return setsync.All{}, g.presetsErr
+	}
+	if g.presetsLost {
+		return setsync.All{}, setsync.ErrLost
 	}
 	for path, write := range map[string]func() error{
 		g.settingsPath():    func() error { return g.settings.Save(g.settingsPath()) },

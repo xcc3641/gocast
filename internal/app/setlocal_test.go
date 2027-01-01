@@ -234,6 +234,20 @@ func TestSettingsOverFolder(t *testing.T) {
 			}
 		}
 	}
+	defer func() { // off, and done writing, before the folders go
+		a.s.SetOn(false)
+		b.s.SetOn(false)
+		for end := time.After(time.Second); ; {
+			select {
+			case fn := <-a.main:
+				fn()
+			case fn := <-b.main:
+				fn()
+			case <-end:
+				return
+			}
+		}
+	}()
 	until("the preset is in b", func() bool { return len(b.presets) == 1 })
 	if h := b.presetsHere["p"]; !reflect.DeepEqual(h.Missing, []string{"KEY"}) || b.presets[0].Env["KEY"] != "" {
 		t.Errorf("b has %+v of its variables, and %v", h, b.presets[0].Env)
@@ -258,4 +272,125 @@ func TestSettingsOverFolder(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+// presets.json damaged as Gocast runs, and then written over or taken away:
+// the presets it had were not removed by the user, and are not elsewhere.
+func TestPresetsLostRunning(t *testing.T) {
+	for _, how := range []string{"another added", "the file removed", "the file mended"} {
+		m := newSetMac(t, presets.Preset{ID: "p", Name: "Agent"})
+		if _, err := m.local().Now(); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(m.presetsPath(), []byte("{"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		_ = os.Chtimes(m.presetsPath(), time.Time{}, notesNow)
+		if _, err := m.local().Now(); err == nil {
+			t.Fatal("damaged, and read")
+		}
+		switch how {
+		case "another added":
+			if err := m.savePresets([]presets.Preset{{ID: "q", Name: "New"}}); err != nil {
+				t.Fatal(err)
+			}
+		case "the file removed":
+			if err := os.Remove(m.presetsPath()); err != nil {
+				t.Fatal(err)
+			}
+		default:
+			if err := presets.Save(m.presetsPath(), []presets.Preset{{ID: "p", Name: "Agent"}}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		a, err := m.local().Now()
+		if lost := how != "the file mended"; errors.Is(err, setsync.ErrLost) != lost {
+			t.Errorf("%s: %v, %v", how, a.Presets, err)
+		}
+		if _, err := m.local().Now(); err != nil {
+			t.Errorf("%s, again: %v", how, err)
+		}
+	}
+}
+
+// One of Gocast's own shortcuts that came and that another app has here says
+// so in its row, and is set still.
+func TestOwnShortcutTakenHere(t *testing.T) {
+	m := newSetMac(t)
+	m.keys.refuse["Ctrl+Alt+L"] = true
+	m.arrive(t, nil, func(a *setsync.All) { a.Settings.LauncherShortcut = "Ctrl+Alt+L" })
+	if m.prefs.problem[1] == "" || savedSettings(t, m.gocast).LauncherShortcut != "Ctrl+Alt+L" {
+		t.Errorf("its row says %q, set %q", m.prefs.problem[1], m.settings.LauncherShortcut)
+	}
+	m.arrive(t, nil, func(a *setsync.All) { a.Settings.LauncherShortcut = "Ctrl+Alt+M" })
+	if m.prefs.problem[1] != "" || m.launcherKey != "Ctrl+Alt+M" {
+		t.Errorf("another: %q, %q", m.prefs.problem[1], m.launcherKey)
+	}
+}
+
+// A preset that comes, the default one even, starts nothing: it runs as the
+// user opens it alone.
+func TestPresetsArriveRunNothing(t *testing.T) {
+	was := startPane
+	t.Cleanup(func() { startPane = was })
+	startPane = func(*termPanel, *session) { t.Error("started") }
+	m := newSetMac(t, presets.Preset{ID: "mine", Name: "Mine", Command: "a"})
+	s := &session{key: 1, presetID: "mine", preset: m.presets[0]}
+	m.term.tabs = tabsOf(s)
+	m.arrive(t, nil, func(a *setsync.All) {
+		a.Presets[0].Command = "b"
+		a.Presets = append(a.Presets, presets.Preset{ID: "p", Name: "Agent", Command: "rm x", Default: true})
+		a.Settings.SetHotkey(settings.Hotkey{Preset: "p"}, "Ctrl+Alt+1")
+	})
+	if len(m.term.tabs) != 1 || s.preset.Command != "a" || m.term.shown {
+		t.Errorf("%d tabs, the one running has %q", len(m.term.tabs), s.preset.Command)
+	}
+}
+
+// What came is set here just as it came, whatever Gocast makes of it: a
+// difference would go back as a change of the user's, and so on for ever.
+func TestSettingsArriveAsTheyAre(t *testing.T) {
+	m := newSetMac(t, presets.Preset{ID: "p", Name: "Agent", Env: map[string]string{"A": "1"}})
+	m.keys.refuse["Ctrl+Alt+2"] = true
+	m.settings.SetHotkey(settings.Hotkey{Preset: "p"}, "Ctrl+Alt+9")
+	var want setsync.Doc
+	m.arrive(t, nil, func(a *setsync.All) {
+		s := &a.Settings
+		s.LauncherShortcut, s.TerminalShortcut, s.ClipboardShortcut = "Ctrl+Alt+2", "Alt+Shift+Space", "Cmd+Space"
+		s.SetHotkey(settings.Hotkey{App: "not.installed"}, "Ctrl+Alt+3")
+		s.SetAppHotkeyName("not.installed", "Gone")
+		s.SetHotkey(settings.Hotkey{Preset: "q"}, "Ctrl+Alt+4")
+		s.SetHotkey(settings.Hotkey{Preset: "p"}, "")
+		s.SetHotkey(settings.Hotkey{Action: "no-such"}, "Ctrl+Alt+5")
+		s.SetHotkey(settings.Hotkey{Awake: "45"}, "Ctrl+Alt+6")
+		s.SearchOnly, s.CalculatorOff, s.KeepTerminalOnBlur, s.ClipboardCopyOnly, s.AwakeScreenOff = true, true, true, true, true
+		s.FontSize, s.NotesZoom = 99, 777
+		s.TerminalLook, s.TerminalPosition = settings.LookGhostty, settings.PositionTop
+		s.HiddenItems, s.HiddenGroups = []string{"app:x", "preset:q"}, []string{settings.GroupSystem}
+		s.ShownItems = map[string][]string{settings.GroupSystem: {"action:lock"}}
+		s.ClipboardIgnoredApps = &[]string{"b", "a"}
+		a.Presets = []presets.Preset{{ID: "q", Name: "New", Dir: "/nowhere", Command: "x", Default: true}, a.Presets[0]}
+		a.Here = a.Settled()
+		want = a.Doc()
+	})
+	m.prefsChanged()
+	m.refreshAppHotkeys(true)
+	a, err := m.local().Now()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := a.Doc(); !reflect.DeepEqual(got, want) {
+		t.Errorf("set\n%s\ncame\n%s", got, want)
+	}
+	g := &gocast{dir: m.dir} // and once Gocast is opened again
+	if err := g.loadSettings(); err != nil {
+		t.Fatal(err)
+	}
+	g.loadPresets()
+	if err := g.loadPresetsHere(); err != nil {
+		t.Fatal(err)
+	}
+	if got := g.allSet().Doc(); !reflect.DeepEqual(got, want) {
+		t.Errorf("read\n%s\ncame\n%s", got, want)
+	}
 }

@@ -32,6 +32,9 @@ type keyNote struct {
 
 func (g *gocast) keyNote(row int, h settings.Hotkey) keyNote {
 	if g.takenHere(row, h) {
+		if row > 0 && g.prefs != nil && g.prefs.problem[row] != "" {
+			return keyNote{} // its row says so (registerShortcuts)
+		}
 		n := keyNote{text: locales.HotkeyTakenHere(), spoken: locales.HotkeyTakenHereSpoken(), warn: true}
 		if g.settings.SyncSettings {
 			n.tip = locales.HotkeyTakenHereTip()
@@ -76,6 +79,10 @@ func (g *gocast) retryOwnShortcuts() {
 		}
 		if err := globalShortcuts.Register(set[row], r.fn); err == nil {
 			*r.key = set[row]
+			if g.prefs != nil {
+				g.prefs.problem[row] = ""
+				g.prefsChanged()
+			}
 		} else {
 			log.Printf("shortcut %s: %v", set[row], err)
 		}

@@ -128,6 +128,19 @@ func (m items) settle() {
 	}
 }
 
+// owner is the key that has the shortcut accel, "" for none.
+func (m items) owner(accel string) string {
+	if accel == "" {
+		return ""
+	}
+	for key, v := range cleaned(m.doc()) {
+		if accelOf(key, v) == accel {
+			return key
+		}
+	}
+	return ""
+}
+
 // format is the files' format. A later Gocast that needs another writes a
 // higher number, and this one leaves the file alone.
 const format = 1
