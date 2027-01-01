@@ -107,6 +107,12 @@ anywhere, or keep them in the repository.
    Publishing makes it the latest release: installed apps find it on their
    next automatic check, or when the user chooses Check for Updates.
 
+   The push of `main` updates the website, whose changelog should show the
+   version within a few minutes: <https://gocast.yichenlab.com/changelog/>.
+   It doesn't if the last commit pushed says `[skip ci]`: Cloudflare then
+   skips the website, and GitHub the tests. A squashed pull request can carry
+   those words over from one of its commits: take them out of its message.
+
    Publish a beta (`x.y.z-beta.n`) with `--prerelease` in place of
    `--latest`, and stop here: installed apps, the install script and the
    Homebrew cask stay on the latest release.
@@ -161,12 +167,12 @@ CI must be green on the pushed branch before the package is built: a test that
 fails later costs a new build, a new notarization and new checks.
 
 ```sh
-gh workflow run release-check.yml -f to=v0.6.1 -f wait=true      # before the build: waits for the draft
-gh workflow run release-check.yml -f to=v0.6.1                   # the draft is there, updated from the latest release
-gh workflow run release-check.yml -f to=v0.6.1 -f groups=U       # one group again
-gh workflow run release-check.yml -f to=v0.6.1 -f systems="macos-26 macos-15"
-gh workflow run release-check.yml -f to=v0.6.1 -f from=v0.5.1    # updated from another version
-gh workflow run release-check.yml -f to=v0.6.1 -f back=next-test # and Z, back being a draft with a higher number
+gh workflow run release-check.yml -f to=v0.6.2 -f wait=true      # before the build: waits for the draft
+gh workflow run release-check.yml -f to=v0.6.2                   # the draft is there, updated from the latest release
+gh workflow run release-check.yml -f to=v0.6.2 -f groups=U       # one group again
+gh workflow run release-check.yml -f to=v0.6.2 -f systems="macos-26 macos-15"
+gh workflow run release-check.yml -f to=v0.6.2 -f from=v0.6.0    # updated from another version
+gh workflow run release-check.yml -f to=v0.6.2 -f back=next-test # and Z, back being a draft with a higher number
 gh run list -w release-check.yml -L 1                            # its number, for the next two
 gh run watch <number>                                            # its page has the results, group by group
 gh run download <number> -D /tmp/shots                           # look at the pictures
