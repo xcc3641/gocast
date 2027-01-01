@@ -10,6 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-15, macos-26]
+        what: [A, B, P, C]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env:
@@ -19,15 +20,15 @@ jobs:
       - name: Get the versions
         run: |
           gh release download v0.5.0 -R xcc3641/gocast -D new -p '*.dmg'
-          gh release download v0.5.1 -R xcc3641/gocast -D next -p '*.dmg'
+          gh release download next-test6 -R xcc3641/gocast -D b20 -p 'try-*.dmg'
           gh release download 1.1.2 -R rime/squirrel -p '*.pkg' -O Squirrel.pkg
           swiftc -O .github/check/windows.swift -o windows
           swiftc -O .github/check/ui.swift -o ui
           swiftc -O .github/check/keys.swift -o keys
       - name: Check
-        run: python3 -u .github/check/rime.py R
+        run: python3 -u .github/check/rime.py ${{ matrix.what }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots-${{ matrix.os }}
+          name: shots-${{ matrix.os }}-${{ matrix.what }}
           path: shots

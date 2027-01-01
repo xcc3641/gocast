@@ -1,7 +1,7 @@
 """Chinese in the floating terminal with Squirrel: left Shift, and the first word after the focus is back."""
 import glob, os, shutil, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
-from check import say, check, run, procs, wait, shot, stop, install, settings, crashes, visible, fails, DATA, mac
+from check import say, check, run, procs, wait, shot, stop, install, settings, crashes, visible, fails, DATA, BASE, mac
 GOT, RIME = "/tmp/got", os.path.expanduser("~/Library/Rime"); SQ = "/Library/Input Methods/Squirrel.app/Contents/MacOS/Squirrel"
 def keys(*a): r = run("./keys", *a); r.stderr and say("   keys:", r.stderr.strip()); return r.stdout.strip()
 def ui(*a): return run("./ui", *a).stdout.strip()
@@ -10,46 +10,71 @@ def got():
 def typed(label, want, word="nihao "): keys("type", word); g = got(); return check(label, want(g), repr(g))
 zh = lambda s: "你好" in s and "nihao" not in s
 en = lambda s: s.strip() == "nihao"
+SQ_ON = """<dict><key>Bundle ID</key><string>im.rime.inputmethod.Squirrel</string><key>Input Mode</key><string>im.rime.inputmethod.Squirrel.Hans</string><key>InputSourceKind</key><string>Input Mode</string></dict>""", """<dict><key>Bundle ID</key><string>im.rime.inputmethod.Squirrel</string><key>InputSourceKind</key><string>Keyboard Input Method</string></dict>"""
+ABC, RIMEID, PINYIN = "com.apple.keylayout.ABC", "im.rime.inputmethod.Squirrel.Hans", "com.apple.inputmethod.SCIM.ITABC"
+def enable():
+    for d in SQ_ON: run("defaults", "write", "com.apple.inputsources", "AppleEnabledThirdPartyInputSources", "-array-add", d)
+    run("defaults", "write", "com.apple.HIToolbox", "AppleGlobalTextInputProperties", "-dict", "TextInputGlobalPropertyPerContextInput", "-int", "1") # as on the user's Mac
+    run("killall", "cfprefsd"); run("killall", "TextInputMenuAgent"); run("killall", "ControlCenter"); time.sleep(5)
+    for s in (PINYIN, RIMEID): say("  ", source(s))
+def source(s=None):
+    r = keys("source", s) if s else keys("source"); time.sleep(1.2 if s else 0); return r.splitlines()[-1].replace("now ", "") if r else "none"
+def chosen(s): # until it is so
+    for _ in range(10):
+        if source() == s: return True
+        source(s)
+    say("   NOT chosen:", s, "but", source()); return False
 def conf(ascii):
     os.makedirs(RIME, exist_ok=True)
     open(RIME + "/squirrel.custom.yaml", "w").write("patch:\n  app_options/com.hugo.gocast:\n    ascii_mode: %s\n  style/inline_preedit: true\n" % str(ascii).lower())
-    open(RIME + "/default.custom.yaml", "w").write("patch:\n  ascii_composer/switch_key/Shift_L: commit_code\n  ascii_composer/switch_key/Shift_R: noop\n  schema_list:\n    - schema: luna_pinyin_simp\n")
-    r = run(SQ, "--build", cwd=RIME); run("killall", "Squirrel"); time.sleep(2); say("   Squirrel built", r.returncode, r.stderr[-300:])
-    keys("source", "com.apple.keylayout.ABC"); time.sleep(1); say("  ", keys("source", "im.rime.inputmethod.Squirrel")); time.sleep(3)
-def textedit():
-    open("/tmp/a.txt", "w").write(""); run("open", "-a", "TextEdit", "/tmp/a.txt"); time.sleep(4); run("osascript", "-e", 'tell application "TextEdit" to activate'); time.sleep(1)
-    t = lambda: run("osascript", "-e", 'tell application "TextEdit" to get text of document 1').stdout.strip()
-    keys("type", "nihao "); time.sleep(1); one = t(); keys("shift"); keys("type", "nihao "); time.sleep(1); two = t(); shot("textedit")
-    check("TextEdit: Chinese, then English after Shift", "你好" in one and two.endswith("nihao"), (one, two)); run("killall", "TextEdit")
-def term(): keys("tap", "122"); time.sleep(2.5)
-def gocast(name, where, ascii):
-    install(where); run("sudo", "xattr", "-cr", "/Applications/Gocast.app")
-    settings({"terminalShortcut": "F1"}); conf(ascii)
-    run("open", "/Applications/Gocast.app"); wait(procs, 20); time.sleep(6)
-    label = "%s, %s by default" % (name, "English" if ascii else "Chinese"); say("==", label, [w[3:] for w in visible()])
-    keys("tap", "53"); keys("tap", "53"); run("osascript", "-e", 'tell application "Finder" to activate'); time.sleep(1)
-    term(); got(); say("   source", keys("source"), ui("focus", "Gocast")); shot(name + str(ascii) + "-open")
-    if ascii:
-        typed(label + ": English at first", en); keys("shift"); typed(label + ": Chinese after Shift", zh); shot(name + "-after-shift")
-        typed(label + ": and on", zh); keys("shift"); typed(label + ": English after Shift again", en); keys("shift"); typed(label + ": Chinese again", zh)
-        term(); time.sleep(1); term(); g = (keys("type", "nihao "), got())[1]; say("   hidden and shown:", repr(g)); keys("shift"); g = (keys("type", "nihao "), got())[1]; say("   Shift after it:", repr(g))
-    else:
-        typed(label + ": Chinese at once", zh); typed(label + ": and on", zh)
-        for i in range(3): term(); term(); typed(label + ": the first word, hidden and shown %d" % i, zh)
-        for i in range(3):
-            keys("tap", "17", "cmd"); time.sleep(3); got(); typed(label + ": the first word of a new tab %d" % i, zh)
-            keys("tap", "13", "cmd"); time.sleep(1.5); typed(label + ": the first word as the tab closes %d" % i, zh)
-        keys("shift"); typed(label + ": English after Shift", en)
-    shot(name + str(ascii) + "-end"); crashes(label); stop()
+    open(RIME + "/default.custom.yaml", "w").write("patch:\n  ascii_composer/good_old_caps_lock: true\n  ascii_composer/switch_key/Shift_L: commit_code\n  ascii_composer/switch_key/Shift_R: noop\n  schema_list:\n    - schema: luna_pinyin_simp\n")
+    chosen(ABC); r = run(SQ, "--build", cwd=RIME); run("killall", "Squirrel"); time.sleep(2); say("   Squirrel built", r.returncode, r.stderr[-300:]); chosen(RIMEID); time.sleep(3)
+def edit():
+    run("open", "-a", "TextEdit", "/tmp/a.txt"); wait(lambda: ui("front") == "TextEdit", 15); time.sleep(1.5)
+def text(): # all TextEdit holds, then none of it
+    time.sleep(1); import re; m = re.search(r"AXTextArea \[(.*?)\]", ui("tree", "TextEdit")); keys("tap", "0", "cmd"); keys("tap", "51"); return m[1] if m else ""
+def control():
+    open("/tmp/a.txt", "w").write(""); edit(); chosen(RIMEID); keys("type", "nihao "); one = text(); shot("textedit"); keys("shift"); keys("type", "nihao "); two = text(); keys("shift"); keys("type", "nihao "); three = text()
+    check("TextEdit: Chinese; English after Shift; Chinese after it again", "你好" in one and "nihao" in two.lower() and "你好" in three, (one, two, three))
+def start(where, s):
+    install(where); run("sudo", "xattr", "-cr", "/Applications/Gocast.app"); settings(dict(BASE, terminalShortcut="F1")); edit(); chosen(s)
+    run("open", "/Applications/Gocast.app", "--args", "--relaunched"); wait(procs, 20); time.sleep(6); edit()
+def term(): keys("tap", "122"); time.sleep(2)
+def there(label): # the terminal has the keyboard
+    f = ui("focus", "Gocast"); say("   %s: source %s, %s" % (label, source(), f)); return f
+def word(w="nihao "): keys("type", w); return got()
+def A(name, where): # the user's: English by default in Gocast
+    start(where, RIMEID); conf(True); edit(); chosen(RIMEID); term(); got(); there("opened"); shot(name + "-A")
+    l = name + ", English by default: "; typed(l + "English at first", en); keys("shift"); typed(l + "Chinese after Shift", zh); shot(name + "-A-shift"); typed(l + "and on", zh); keys("shift"); typed(l + "English after Shift", en)
+    for i in range(3): # from another app, hidden and shown, Shift each time
+        term(); edit(); g = text(); keys("type", "nihao "); say("   TextEdit meanwhile:", repr(text())); term(); there("back"); a = word(); keys("shift"); b = word(); check(l + "Shift turns it, back from TextEdit, %d" % i, en(a) != en(b) and zh(a) != zh(b), (a, b))
+        if zh(b): keys("shift")
+    for how in ("ctrl", "cmd"): # Shift right after a chord
+        term(); term(); keys("tap", "8", how); got(); a = word(); keys("shift"); b = word(); check(l + "Shift after a key with " + how, en(a) != en(b), (a, b))
+def B(name, where, s, sname): # the first word, in Chinese
+    start(where, s); conf(False) if s == RIMEID else None; edit(); chosen(s); term(); chosen(s); got(); there("opened"); l = "%s, %s: " % (name, sname); typed(l + "Chinese", zh); typed(l + "and on", zh); shot(name + "-B-" + sname)
+    for i in range(3): term(); edit(); term(); typed(l + "the first word, back from another app %d" % i, zh)
+    for i in range(3):
+        keys("tap", "17", "cmd"); time.sleep(2.5); got(); typed(l + "of a new tab %d" % i, zh); keys("tap", "18", "cmd"); time.sleep(1.5); typed(l + "back by Cmd-1 %d" % i, zh); keys("tap", "19", "cmd"); time.sleep(1); typed(l + "by Cmd-2 %d" % i, zh); keys("tap", "13", "cmd"); time.sleep(1.5); typed(l + "as the tab closes %d" % i, zh)
+    for i in range(3): # the new tab menu, by Return, and back
+        say("  ", ui("press", "Gocast", "New tab (⌘T)")); time.sleep(1.5); i or shot(name + "-menu"); keys("tap", "125"); keys("tap", "36"); time.sleep(3); got(); typed(l + "of a tab from the menu %d" % i, zh)
+        keys("tap", "18", "cmd"); time.sleep(1.5); typed(l + "back from it, the first word %d" % i, zh); typed(l + "and the second %d" % i, zh); keys("tap", "19", "cmd"); time.sleep(1); keys("tap", "13", "cmd"); time.sleep(1.5)
+    keys("tap", "9", "cmd"); got() # paste
+    if "New tab" not in ui("tree", "Gocast"): print(ui("tree", "Gocast")[:3000])
+def C(name, where): # the source kept for the terminal: ABC as Gocast starts
+    start(where, ABC); conf(False); edit(); chosen(ABC); term(); there("opened with ABC"); got(); say("   typed:", repr(word())); keys("tap", "49", "ctrl"); time.sleep(1); there("after Ctrl-Space"); a = word()
+    check(name + ": Chinese once the input source is switched in the terminal", zh(a) or source() != RIMEID, a)
+    chosen(RIMEID); there("Squirrel chosen"); typed(name + ": Chinese once Squirrel is chosen", zh); term(); edit(); chosen(ABC); term(); s = source(); there("back, ABC in TextEdit"); g = word(); say("   typed:", repr(g)); check(name + ": what it types is its source's", zh(g) == (s == RIMEID), (s, g))
+    term(); edit(); chosen(RIMEID); term(); s = source(); g = word(); check(name + ": back, Squirrel in TextEdit: as its source", zh(g) == (s == RIMEID), (s, g)); say("   the source then:", s)
 for f in (".zshrc", ".bash_profile", ".bashrc"):
     open(os.path.expanduser("~/" + f), "a").write('\ncase $- in *i*) exec /usr/bin/python3 /tmp/tap.py;; esac\n')
 open("/tmp/tap.py", "w").write("import os,tty\ntty.setraw(0)\nprint('ready',end='\\r\\n',flush=True)\nwhile True:\n b=os.read(0,999)\n if not b: break\n open('/tmp/got','ab').write(b); os.write(1,b)\n")
-say("macOS", mac, "pkg", run("sudo", "installer", "-pkg", "Squirrel.pkg", "-target", "/").returncode)
-for o in ("--register-input-source", "--enable-input-source", "--select-input-source"): r = run(SQ, o); say("  ", o, r.returncode, r.stdout[-200:], r.stderr[-200:])
-conf(True); say("   source", keys("source")); shot("start"); textedit()
-for name, d in (("0.5.0", "new"), ("0.5.1", "next"), ("beta20", "b20")):
-    for dmg in glob.glob(d + "/*.dmg")[:1]:
-        for ascii in (True, False):
-            try: gocast(name, dmg, ascii)
-            except Exception as e: check("%s %s ran" % (name, ascii), False, repr(e))
+say("macOS", mac, "pkg", run("sudo", "installer", "-pkg", "Squirrel.pkg", "-target", "/").returncode); run("killall", "System Settings")
+enable(); conf(True); control()
+V = [("0.5.0", "new/*.dmg"), ("0.5.2", "b20/*.dmg")]
+for name, d in V:
+    for fn, a in {"A": [(A, ())], "B": [(B, (RIMEID, "Squirrel"))], "P": [(B, (PINYIN, "Pinyin"))], "C": [(C, ())]}[sys.argv[1]]:
+        try: fn(name, glob.glob(d)[0], *a)
+        except Exception as e: import traceback; traceback.print_exc(); check("%s %s ran" % (name, fn.__name__), False, repr(e))
+        shot("%s-%s-end" % (name, fn.__name__)); crashes(name); stop()
 say("FAILED" if fails else "ALL OK", fails); sys.exit(bool(fails))
