@@ -5,28 +5,38 @@ on:
 permissions:
   contents: write # a draft release can only be read with it
 jobs:
-  rime:
+  cli:
     strategy:
       fail-fast: false
       matrix:
+        what: [UA, XCDE, NM, HZ, rime]
         os: [macos-15, macos-26]
-        what: [A, B, P, C]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 90
     env:
       GH_TOKEN: ${{ github.token }}
+      WHAT: ${{ matrix.what }}
     steps:
       - uses: actions/checkout@v7
       - name: Get the versions
         run: |
-          gh release download v0.5.0 -R xcc3641/gocast -D new -p '*.dmg'
-          gh release download next-test6 -R xcc3641/gocast -D b20 -p 'try-*.dmg'
+          gh release download v0.5.1 -R xcc3641/gocast -D new
+          gh release download v0.6.0 -R xcc3641/gocast -D next
+          gh release download v0.4.2 -R xcc3641/gocast -D older2
+          gh release download v0.3.11 -R xcc3641/gocast -D older
+          gh release download next-test7 -R xcc3641/gocast -D next2
+          cp -R next2 back
+          (cd new && shasum -a 256 -c SHA256SUMS)
+          (cd next && shasum -a 256 -c SHA256SUMS && cat SHA256SUMS)
           gh release download 1.1.2 -R rime/squirrel -p '*.pkg' -O Squirrel.pkg
           swiftc -O .github/check/windows.swift -o windows
           swiftc -O .github/check/ui.swift -o ui
+          swiftc -O .github/check/hidpi.swift -o hidpi
           swiftc -O .github/check/keys.swift -o keys
       - name: Check
-        run: python3 -u .github/check/rime.py ${{ matrix.what }}
+        run: |
+          if [ "$WHAT" = rime ]; then r=0; python3 -u .github/check/rime.py A || r=1; python3 -u .github/check/rime.py L || r=1; exit $r
+          else python3 -u .github/check/cli.py $WHAT; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

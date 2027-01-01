@@ -96,7 +96,7 @@ for f in (".zshrc", ".bash_profile", ".bashrc"):
 open("/tmp/tap.py", "w").write("import os,tty\ntty.setraw(0)\nprint('ready',end='\\r\\n',flush=True)\nwhile True:\n b=os.read(0,999)\n if not b: break\n open('/tmp/got','ab').write(b); os.write(1,b)\n")
 say("macOS", mac, "pkg", run("sudo", "installer", "-pkg", "Squirrel.pkg", "-target", "/").returncode); run("killall", "System Settings")
 enable(); conf(True); control()
-V = [("0.5.0", "new/*.dmg"), ("0.5.2", "b20/*.dmg")]
+V = [("0.6.0", "next/*.dmg")]
 for name, d in V:
     for fn, a in {"A": [(A, ())], "B": [(B, (RIMEID, "Squirrel"))], "P": [(B, (PINYIN, "Pinyin"))], "C": [(C, ())], "L": [(L, ())]}[sys.argv[1]]:
         try: fn(name, glob.glob(d)[0], *a)

@@ -1,4 +1,4 @@
-"""The gocast command of 0.5.2, on a fresh Mac. sys.argv[1]: the points to check, as letters."""
+"""The gocast command of 0.6.0, on a fresh Mac. sys.argv[1]: the points to check, as letters."""
 import base64, collections, concurrent.futures as cf, getpass, glob, json, os, random, re, shutil, signal, subprocess, sys, threading, time, traceback
 sys.path.insert(0, os.path.dirname(__file__))
 import check as K
@@ -184,7 +184,7 @@ def F():
     wipe(); settings(BASE); rootdir(); t = general("F-0-settings"); check("F Settings offers Install", row(t) == "Write and find notes", row(t))
     say("   Install:", ui("press", "Gocast", "Install")); ok = answer("F-1-dialog-cancel", True); infront("canceled"); t = general("F-2-canceled"); check("F canceled: nothing installed, nothing said", ok and not os.path.lexists(LINK) and row(t) == "Write and find notes", (ok, row(t)))
     say("   Install:", ui("press", "Gocast", "Install")); ok = answer("F-3-dialog"); check("F the dialog took the password", ok); infront("installed"); t = general("F-4-installed"); check("F installed", row(t) == "Installed. Open", row(t)); say("  ", run("ls", "-l", LINK).stdout.strip(), run("ls", "-l", LINK).stderr.strip())
-    w = fresh(); check("F in a fresh login zsh", w.split("\n")[0] == LINK and "0.5.2" in w, w); r = fresh("gocast note from-fresh-zsh"); check("F and it works", count("from-fresh-zsh") == 1, r); say("   bash:", fresh(sh="/bin/bash"))
+    w = fresh(); check("F in a fresh login zsh", w.split("\n")[0] == LINK and "0.6.0" in w, w); r = fresh("gocast note from-fresh-zsh"); check("F and it works", count("from-fresh-zsh") == 1, r); say("   bash:", fresh(sh="/bin/bash"))
     if not ok: return
     say("   Remove:", ui("press", "Gocast", "Remove")); ok = answer("F-5-dialog-remove"); infront("removed"); t = general("F-6-removed"); check("F removed", ok and not os.path.lexists(LINK) and row(t) == "Write and find notes", (os.path.lexists(LINK), row(t))); w = fresh("command -v gocast"); check("F gone from a fresh zsh", LINK not in w, w)
     say("   Install again:", ui("press", "Gocast", "Install")); answer("F-7-again"); time.sleep(3); say("   there:", os.path.lexists(LINK)); crashes("F")
@@ -236,21 +236,21 @@ def G():
     stop(); shutil.rmtree(APP, ignore_errors=True); shutil.rmtree(DATA, ignore_errors=True); run("sudo", "rm", "-f", LINK); print(run("brew", "--version").stdout); say("Gatekeeper:", run("spctl", "--status").stdout.strip())
     subprocess.Popen([sys.executable, "-m", "http.server", "8099", "--bind", "127.0.0.1", "-d", "next"], stderr=subprocess.DEVNULL); time.sleep(1)
     brew("tap", "xcc3641/tap"); repo = run("brew", "--repository", "xcc3641/tap").stdout.strip(); src = open(repo + "/Casks/gocast.rb").read(); sha = hashlib.sha256(open(DMG, "rb").read()).hexdigest()
-    s = re.sub(r'version ".*?"', 'version "0.5.2"', src); s = re.sub(r'sha256 ".*?"', 'sha256 "%s"' % sha, s); real = s
+    s = re.sub(r'version ".*?"', 'version "0.6.0"', src); s = re.sub(r'sha256 ".*?"', 'sha256 "%s"' % sha, s); real = s
     s = re.sub(r'url "https.*?"', 'url "http://127.0.0.1:8099/gocast-#{version}-arm64.dmg"', s); assert s.count("binary") == 1 and s != real
     brew("tap-new", "--no-git", "check/local"); lr = run("brew", "--repository", "check/local").stdout.strip(); os.makedirs(lr + "/Casks", exist_ok=True); cask = lr + "/Casks/gocast.rb"
     if "trust" in run("brew", "commands", "--quiet").stdout.split(): brew("trust", "check/local")
     open(cask, "w").write(real); print(real[:900]); r = brew("style", "check/local/gocast"); check("G brew style", r.returncode == 0); r = brew("audit", "--cask", "check/local/gocast"); check("G brew audit --cask (the real URL, offline)", r.returncode == 0)
     open(cask, "w").write(s); r = brew("install", "--cask", "check/local/gocast"); check("G brew install", r.returncode == 0 and os.path.exists(APP))
-    say("  ", run("ls", "-l", "/opt/homebrew/bin/gocast").stdout.strip(), "| quarantine:", run("xattr", "-p", "com.apple.quarantine", APP).stdout.strip()); w = fresh(); check("G the command in a fresh zsh", w.split("\n")[0] == "/opt/homebrew/bin/gocast" and "0.5.2" in w, w); textedit()
+    say("  ", run("ls", "-l", "/opt/homebrew/bin/gocast").stdout.strip(), "| quarantine:", run("xattr", "-p", "com.apple.quarantine", APP).stdout.strip()); w = fresh(); check("G the command in a fresh zsh", w.split("\n")[0] == "/opt/homebrew/bin/gocast" and "0.6.0" in w, w); textedit()
     with Watch() as wt: t = time.time(); r = fresh("gocast note brewed-first"); t = time.time() - t; shot("G-1-first-note"); time.sleep(3)
     check("G its first note, Gocast never opened: macOS asks first, the command says to open it", count("brewed-first") == 1 or "Couldn’t open Gocast" in r, "%.1f s: %s" % (t, r)); say("   windows:", wt.wins, wt.front, allprocs(), [l for l in run("ps", "-axo", "comm=").stdout.splitlines() if "CoreServicesUIAgent" in l])
     if count("brewed-first") != 1: # Gatekeeper asks: the user says Open
         print(run("osascript", "-e", 'tell application "System Events" to tell process "CoreServicesUIAgent" to get {role, name, value} of every UI element of window 1').stdout); say(run("osascript", "-e", 'tell application "System Events" to tell process "CoreServicesUIAgent" to click button "Open" of window 1').stderr); time.sleep(5); shot("G-2-after-open"); say("   ", allprocs()); r = fresh("gocast note brewed-second"); check("G a note once it was opened", count("brewed-second") == 1, r)
     t = general("G-3-settings"); check("G Settings: installed with Homebrew", row(t) == "Installed with Homebrew", row(t)); shot("G-3-settings"); r = brew("uninstall", "--cask", "check/local/gocast"); check("G brew uninstall removes both", r.returncode == 0 and not os.path.exists(APP) and not os.path.lexists("/opt/homebrew/bin/gocast"), (os.path.exists(APP), os.path.lexists("/opt/homebrew/bin/gocast"))); w = fresh("command -v gocast"); check("   gone from a fresh zsh", w == "", w); say("   left running:", allprocs()); check("   the notes stay", count("brewed-first") + count("brewed-second") > 0); stop()
     brew("untap", "-f", "check/local"); shutil.rmtree(DATA, ignore_errors=True)
-    r = brew("install", "--cask", "xcc3641/tap/gocast"); check("G 0.5.1 by the real tap", r.returncode == 0 and ver() == "0.5.1"); run("xattr", "-dr", "com.apple.quarantine", APP); settings(BASE); K.SERVE = "next"; feed(); updates("G", "0.5.1", "0.5.2")
-    r = cmd("note", "after-brew-update"); check("G the bundle's command works", r.rc == 0 and count("after-brew-update") == 1, tell(r)); say("   brew says:", run("brew", "list", "--cask", "--versions").stdout.strip(), os.path.lexists("/opt/homebrew/bin/gocast")); t = general("G-4-settings-updated"); check("G Settings: still installed with Homebrew", row(t) == "Installed with Homebrew", row(t)); w = fresh(); check("   and the command is the new one", "0.5.2" in w, w); crashes("G")
+    r = brew("install", "--cask", "xcc3641/tap/gocast"); check("G 0.5.1 by the real tap", r.returncode == 0 and ver() == "0.5.1"); run("xattr", "-dr", "com.apple.quarantine", APP); settings(BASE); K.SERVE = "next"; feed(); updates("G", "0.5.1", "0.6.0")
+    r = cmd("note", "after-brew-update"); check("G the bundle's command works", r.rc == 0 and count("after-brew-update") == 1, tell(r)); say("   brew says:", run("brew", "list", "--cask", "--versions").stdout.strip(), os.path.lexists("/opt/homebrew/bin/gocast")); t = general("G-4-settings-updated"); check("G Settings: still installed with Homebrew", row(t) == "Installed with Homebrew", row(t)); w = fresh(); check("   and the command is the new one", "0.6.0" in w, w); crashes("G")
 def updates(label, old, new):
     """The running old, updating itself to new."""
     run("open", APP, "--args", "--relaunched"); p = wait(procs, 20); check("%s %s runs" % (label, old), bool(p) and ver() == old, ver()); say("   staged:", wait(staged, 120)); t = time.time()
@@ -259,7 +259,7 @@ def ver_():
     try: return ver()
     except Exception: return None
 def H():
-    install(glob.glob("new/*.dmg")[0]); settings(BASE); K.SERVE = "next"; feed(); updates("H", "0.5.1", "0.5.2"); r = cmd("note", "after 0.5.2"); check("H the command works right after", r.rc == 0, tell(r)); check("H it says 0.5.2", cmd("--version").out == "gocast 0.5.2", cmd("--version").out)
+    install(glob.glob("new/*.dmg")[0]); settings(BASE); K.SERVE = "next"; feed(); updates("H", "0.5.1", "0.6.0"); r = cmd("note", "after 0.6.0"); check("H the command works right after", r.rc == 0, tell(r)); check("H it says 0.6.0", cmd("--version").out == "gocast 0.6.0", cmd("--version").out)
     a, b = ident(cmd("note", "H closed")), ident(cmd("note", "H opened")); cmd("note", "open", b); time.sleep(3); shot("H-opened"); key('keystroke "w" using command down'); check("   the window closed", not K.visible(), K.windows()); quit_()
     d = json.load(open(DATA + "/settings.json")); d.pop("updatesCheckedAt", None); json.dump(d, open(DATA + "/settings.json", "w")); K.SERVE = "next2"; run("open", APP, "--args", "--relaunched"); old = wait(procs, 20); cmd("note", "open", b); time.sleep(2); key('keystroke "w" using command down'); say("   staged:", wait(staged, 120), procs(), ver()); res, ts, seen, on = [], [], [], [True]
     def one(tok, k): r = cmd("note", "append", (a, b)[k % 2], tok); r.v = ver_(); res.append((tok, r))
@@ -271,20 +271,20 @@ def H():
     lt = threading.Thread(target=look); lt.start(); k, until, t0 = 0, None, time.time()
     while time.time() - t0 < 330 and (until is None or time.time() < until):
         t = threading.Thread(target=one, args=("h%04d;" % k, k)); t.start(); ts.append(t); k += 1; time.sleep(.3)
-        if until is None and ver_() == "0.5.3" and procs() and procs()[0][0] != old[0][0]: until = time.time() + 20
-    [t.join() for t in ts]; on[0] = False; lt.join(); time.sleep(1); check("H 0.5.2 → 0.5.3 by itself while commands run", until is not None and ver_() == "0.5.3", (ver_(), procs())); settled("H", res)
+        if until is None and ver_() == "0.6.1" and procs() and procs()[0][0] != old[0][0]: until = time.time() + 20
+    [t.join() for t in ts]; on[0] = False; lt.join(); time.sleep(1); check("H 0.6.0 → 0.6.1 by itself while commands run", until is not None and ver_() == "0.6.1", (ver_(), procs())); settled("H", res)
     ok = sorted(r.end for _, r in res if r.rc == 0); gaps = sorted(((y - x, x - t0) for x, y in zip(ok, ok[1:])), reverse=True)[:3]; say("H the gap between two that worked: %s" % ", ".join("%.1f s (at %.0f s)" % g for g in gaps)); s = sorted(res, key=lambda x: -x[1].secs)[:5]; say("H the longest waits:", [(t, "%.1f s" % r.secs, r.rc) for t, r in s]); say("H not worked:", [(t, "%.1f" % (r.start - t0), tell(r)) for t, r in res if r.rc][:25])
-    check("H it says 0.5.3", cmd("--version").out == "gocast 0.5.3", cmd("--version").out); r = cmd("note", "after 0.5.3"); check("H and works", r.rc == 0, tell(r)); check("H one Gocast", len(procs()) == 1, procs()); check("H no copies", len(notes()) == 4, list(notes().values())[:3] if len(notes()) < 9 else len(notes())); check("H no window came", not K.visible()); crashes("H")
+    check("H it says 0.6.1", cmd("--version").out == "gocast 0.6.1", cmd("--version").out); r = cmd("note", "after 0.6.1"); check("H and works", r.rc == 0, tell(r)); check("H one Gocast", len(procs()) == 1, procs()); check("H no copies", len(notes()) == 4, list(notes().values())[:3] if len(notes()) < 9 else len(notes())); check("H no window came", not K.visible()); crashes("H")
 def Z():
-    """0.5.2 taken back: 0.5.3 with 0.5.1's code (the draft in back/), as an update."""
+    """0.6.0 taken back: 0.6.1 with 0.5.1's code (the draft in back/), as an update."""
     for whose in ("root", ME):
         install(DMG); d = dict(BASE, fontSize=15, keepAwakeScreenOff=True, calculatorOff=True, syncNotes=True); settings(d); run("sudo", "rm", "-f", LINK); rootdir(); run("sudo", "chown", whose, "/usr/local/bin"); run("sudo", "ln", "-s", CLI, LINK)
-        a = ident(cmd("note", "Z one")); cmd("note", "append", a, "with a line"); cmd("note", "Z two\n\n- item"); check("Z the command works before", "Z one" in fresh("gocast note list"), fresh("gocast note list")); before = notes(); quit_(); K.SERVE = "back"; feed(); updates("Z", "0.5.2", "0.5.3"); shot("Z-updated-" + whose)
-        now = json.load(open(DATA + "/settings.json")); check("Z notes all there", notes() == before and len(before) == 2, notes()); check("Z settings kept", all(now.get(k) == v for k, v in d.items()), now); w = fresh(); check("Z the command is this one's", "0.5.3" in w, w); say("   Sockets left:", glob.glob(DATA + "/command.*"))
-        K.works("rolled back", "0.5.3"); key("key code 53"); run("open", APP); time.sleep(3); shot("Z-panel-" + whose); key('keystroke "Z one"'); time.sleep(2); shot("Z-search-" + whose); key("key code 53"); key("key code 53")
+        a = ident(cmd("note", "Z one")); cmd("note", "append", a, "with a line"); cmd("note", "Z two\n\n- item"); check("Z the command works before", "Z one" in fresh("gocast note list"), fresh("gocast note list")); before = notes(); quit_(); K.SERVE = "back"; feed(); updates("Z", "0.6.0", "0.6.1"); shot("Z-updated-" + whose)
+        now = json.load(open(DATA + "/settings.json")); check("Z notes all there", notes() == before and len(before) == 2, notes()); check("Z settings kept", all(now.get(k) == v for k, v in d.items()), now); w = fresh(); check("Z the command is this one's", "0.6.1" in w, w); say("   Sockets left:", glob.glob(DATA + "/command.*"))
+        K.works("rolled back", "0.6.1"); key("key code 53"); run("open", APP); time.sleep(3); shot("Z-panel-" + whose); key('keystroke "Z one"'); time.sleep(2); shot("Z-search-" + whose); key("key code 53"); key("key code 53")
         quit_(); run("open", APP); check("Z opens again", bool(wait(procs, 20))); time.sleep(3); stop(); crashes("Z")
         # A later version with the command: the link works again, or Settings puts it right.
-        kept = DATA + ".kept"; shutil.rmtree(kept, ignore_errors=True); run("ditto", DATA, kept); shutil.move(APP, "/tmp/back.app"); install(DMG); shutil.rmtree(DATA, ignore_errors=True); shutil.move(kept, DATA); w = fresh("gocast note back-again"); check("Z with 0.5.2 back, the command works again", count("back-again") == 1, w); t = general("Z-settings-" + whose); check("   Settings: installed", row(t) == "Installed. Open", row(t)); stop(); shutil.rmtree(APP); shutil.move("/tmp/back.app", APP)
+        kept = DATA + ".kept"; shutil.rmtree(kept, ignore_errors=True); run("ditto", DATA, kept); shutil.move(APP, "/tmp/back.app"); install(DMG); shutil.rmtree(DATA, ignore_errors=True); shutil.move(kept, DATA); w = fresh("gocast note back-again"); check("Z with 0.6.0 back, the command works again", count("back-again") == 1, w); t = general("Z-settings-" + whose); check("   Settings: installed", row(t) == "Installed. Open", row(t)); stop(); shutil.rmtree(APP); shutil.move("/tmp/back.app", APP)
         by = "back" if whose == "root" else "next"; r = run("sh", by + "/install.sh", "--uninstall", stdin=subprocess.DEVNULL); check("Z install.sh of " + by + "/ --uninstall", r.returncode == 0 and not os.path.exists(APP), (r.stdout, r.stderr)); say("   the link is left:", os.path.lexists(LINK), "| told how:", "sudo rm" in r.stdout); check("   the notes stay", count("Z two") == 1)
 def opened_once(dmg, name, rounds=24):
     """No data folder, 10 commands at once, round after round: how often a window shows; half of them with the CPU busy, a third with the app just copied."""
@@ -345,19 +345,19 @@ def T():
 def P():
     """What is public: Homebrew, the install script, and 0.4.2 and 0.3.11 updating themselves from github.com."""
     install(DMG); want = cdhash(); wipe(); stop(); shutil.rmtree(APP)
-    r = brew("install", "--cask", "xcc3641/tap/gocast"); check("P brew installs 0.5.2, the one checked", r.returncode == 0 and ver() == "0.5.2" and cdhash() == want, (ver(), cdhash(), want)); w = fresh(); check("P the command in a fresh zsh", "0.5.2" in w, w); r = brew("uninstall", "--cask", "xcc3641/tap/gocast"); check("P and removes it", not os.path.exists(APP))
-    shutil.rmtree(DATA, ignore_errors=True); r = subprocess.run("curl -fsSL https://github.com/xcc3641/gocast/releases/latest/download/install.sh | sh", shell=True, capture_output=True, text=True); say(r.stdout[-600:], r.stderr[-600:]); check("P install.sh installs 0.5.2", os.path.exists(APP) and ver() == "0.5.2" and cdhash() == want, r.returncode); stop()
+    r = brew("install", "--cask", "xcc3641/tap/gocast"); check("P brew installs 0.6.0, the one checked", r.returncode == 0 and ver() == "0.6.0" and cdhash() == want, (ver(), cdhash(), want)); w = fresh(); check("P the command in a fresh zsh", "0.6.0" in w, w); r = brew("uninstall", "--cask", "xcc3641/tap/gocast"); check("P and removes it", not os.path.exists(APP))
+    shutil.rmtree(DATA, ignore_errors=True); r = subprocess.run("curl -fsSL https://github.com/xcc3641/gocast/releases/latest/download/install.sh | sh", shell=True, capture_output=True, text=True); say(r.stdout[-600:], r.stderr[-600:]); check("P install.sh installs 0.6.0", os.path.exists(APP) and ver() == "0.6.0" and cdhash() == want, r.returncode); stop()
     for old in ("0.5.1", "0.4.2", "0.3.11"):
-        install(glob.glob("%s/*.dmg" % ({"0.5.1": "new", "0.4.2": "older2", "0.3.11": "older"}[old]))[0]); settings(BASE); updates("P", old, "0.5.2"); check("P the same build", cdhash() == want, cdhash()); r = cmd("note", "after the update"); check("P its command works", r.rc == 0 and count("after the update") == 1, tell(r)); quit_()
+        install(glob.glob("%s/*.dmg" % ({"0.5.1": "new", "0.4.2": "older2", "0.3.11": "older"}[old]))[0]); settings(BASE); updates("P", old, "0.6.0"); check("P the same build", cdhash() == want, cdhash()); r = cmd("note", "after the update"); check("P its command works", r.rc == 0 and count("after the update") == 1, tell(r)); quit_()
     crashes("P")
 def cdhash(): return (re.findall(r"^CDHash=(\w+)", run("codesign", "-dvvv", APP).stderr, re.M) or ["none"])[0] if os.path.exists(APP) else "none"
 FINAL = [""]
 def final(p):
-    """A point before may have left another build: X and C ran on H's old test 0.5.3 for a day, and said this one was at fault."""
-    K.SERVE = "nothing" # H's feed would update this one to the old test 0.5.3 in the middle of a point
+    """A point before may have left another build: X and C ran on H's old test 0.6.1 for a day, and said this one was at fault."""
+    K.SERVE = "nothing" # H's feed would update this one to the old test 0.6.1 in the middle of a point
     if not FINAL[0]: install(DMG); FINAL[0] = cdhash()
     if cdhash() != FINAL[0]: say("   another build is here (%s): this one again" % (ver() if os.path.exists(APP) else "none")); install(DMG)
-    check("%s runs on the build to publish" % p, cdhash() == FINAL[0] and ver() == "0.5.2", (ver(), cdhash(), FINAL[0]))
+    check("%s runs on the build to publish" % p, cdhash() == FINAL[0] and ver() == "0.6.0", (ver(), cdhash(), FINAL[0]))
 CLOUD = "/tmp/cloud/Gocast"
 def script(s): r = run("osascript", "-e", s); return r.stdout.strip() + r.stderr.strip()
 def size(w, h): return script('tell application "System Events" to tell process "Gocast" to set size of window 1 to {%d, %d}' % (w, h))
@@ -366,7 +366,7 @@ def N():
     """The notes' sync, a folder in place of iCloud Drive: what shows, and what is typed around it."""
     say("   displays:", run("system_profiler", "SPDisplaysDataType").stdout[-700:]); say("   retina:", run("./hidpi").stdout.strip())
     up = lambda: (run("open", "-g", "--env", "GOCAST_ICLOUD=" + CLOUD, APP, "--args", "--relaunched"), wait(procs, 20), wait(lambda: cmd("note", "list").rc == 0, 20))
-    words = {"en": ("Notes", "Open Other Copy", "Settings"), "zh": ("\u7b14\u8bb0", "\u6253\u5f00\u53e6\u4e00\u4efd", "\u8bbe\u7f6e")}
+    words = {"en": ("Sync", "Open Other Copy", "Settings"), "zh": ("\u540c\u6b65", "\u6253\u5f00\u53e6\u4e00\u4efd", "\u8bbe\u7f6e")}
     # A light desktop, for the windows' shadows to be seen.
     import zlib, struct
     part = lambda k, d: struct.pack(">I", len(d)) + k + d + struct.pack(">I", zlib.crc32(k + d))
@@ -394,9 +394,9 @@ def N():
     # No iCloud on this Mac: it says so, the notes stay, and nothing else suffers.
     wipe(); settings(dict(BASE, syncNotes=True)); run("open", "-g", APP, "--args", "--relaunched"); wait(procs, 20); r = cmd("note", "no iCloud here"); time.sleep(8); check("N without iCloud: notes work", r.rc == 0 and count("no iCloud here") == 1, tell(r)); cmd("note", "open", nid(r)); time.sleep(3); shot("N-no-icloud-1-note"); say(ui("tree", "Gocast")[:1500]); key('keystroke "w" using command down'); time.sleep(1); textedit(); run("open", APP); time.sleep(3)
     if not K.visible(): K.panel(); time.sleep(1)
-    key('keystroke "," using command down'); time.sleep(3); ui("press", "Gocast", "Notes"); time.sleep(2); run("osascript", "-e", 'tell application "System Events" to set visible of process "TextEdit" to false'); time.sleep(1); shot("N-no-icloud-2-settings"); crashes("N")
+    key('keystroke "," using command down'); time.sleep(3); ui("press", "Gocast", "Sync"); time.sleep(2); run("osascript", "-e", 'tell application "System Events" to set visible of process "TextEdit" to false'); time.sleep(1); shot("N-no-icloud-2-settings"); crashes("N")
 def M():
-    """What is new in 0.5.2: the close button of the notes, the mark of the other copy, and the window's line beside the page."""
+    """What is new in 0.6.0: the close button of the notes, the mark of the other copy, and the window's line beside the page."""
     zh = lambda s: s.encode().decode("unicode_escape"); CLOSE = zh("\\u5173\\u95ed"); MARK = zh("\\u53e6\\u4e00\\u4efd")
     def dot(): # its middle on the screen
         m = re.search(r"\(([\d.-]+), ([\d.-]+), ([\d.-]+), ([\d.-]+)\)", ui("at", "Gocast", CLOSE, "first")); x, y, w, h = map(float, m.groups()); return x + w / 2, y + h / 2
@@ -425,6 +425,33 @@ def M():
         wipe(); settings(dict(BASE, syncNotes=True)); up(False); n = nid(cmd("note", zh("\\u5468\\u4f1a\\u8bb0\\u5f55\n") + body)); time.sleep(8); cmd("note", "open", n); time.sleep(3); away(); shot("M-%s-9-stopped" % tag); say("   smallest:", size(360, 240), geo()); time.sleep(1.5); shot("M-%s-10-stopped-small" % tag)
         x, y = dot(); ui("click", str(x), str(y)); check("M %s: stopped and smallest, a click closes it" % tag, bool(wait(lambda: not K.visible(), 3)), K.windows())
     quit_(); run("defaults", "delete", "com.hugo.gocast", "AppleLanguages"); crashes("M")
+def U():
+    """What is new in 0.6.0: the settings window, every page, and the sync of settings and presets between two data folders, one after the other."""
+    U8 = lambda x: x.encode().decode("unicode_escape")
+    PAGES = {"zh": [U8(x) for x in ("\\u641c\\u7d22\\u4e0e\\u5feb\\u6377\\u952e", "\\u60ac\\u6d6e\\u7ec8\\u7aef", "\\u526a\\u8d34\\u677f", "\\u540c\\u6b65", "\\u901a\\u7528")], "en": ["Search & Shortcuts", "Floating Terminal", "Clipboard", "Sync", "General"]}
+    up = lambda: (run("open", "-g", "--env", "GOCAST_ICLOUD=" + CLOUD, APP, "--args", "--relaunched"), wait(procs, 20), wait(lambda: cmd("note", "list").rc == 0, 20))
+    def prefs():
+        textedit(); run("open", APP); time.sleep(3)
+        if not K.visible(): K.panel(); time.sleep(1)
+        key('keystroke "," using command down'); time.sleep(3); run("osascript", "-e", 'tell application "System Events" to set visible of process "TextEdit" to false'); time.sleep(1)
+    P = lambda i, n, c, **e: {"id": i, "name": n, "dir": os.path.expanduser("~"), "command": c, **({"env": e} if e else {})}
+    def one(name, sets, pres): # a Mac's data folder
+        d = "/tmp/mac-" + name; shutil.rmtree(d, ignore_errors=True); os.makedirs(d, 0o700); json.dump(sets, open(d + "/settings.json", "w")); json.dump({"presets": pres}, open(d + "/presets.json", "w")); return d
+    def on(d): quit_() if procs() else None; stop(); shutil.rmtree(DATA, ignore_errors=True); run("ditto", d, DATA); up()
+    def off(d): quit_(); shutil.rmtree(d, ignore_errors=True); run("ditto", DATA, d)
+    got = lambda f: json.load(open(DATA + "/" + f)); files = lambda: "\n".join(open(f, errors="replace").read() for f in glob.glob(CLOUD + "/**/*", recursive=True) if os.path.isfile(f))
+    script('tell application "System Events" to tell appearance preferences to set dark mode to false'); shutil.rmtree("/tmp/cloud", ignore_errors=True); os.makedirs("/tmp/cloud")
+    a = one("a", dict(BASE, syncSettings=True, fontSize=15, appHotkeys={"com.apple.Calculator": "Ctrl+Alt+K"}), [P("one", "One", "echo one", TOKEN="SECRET-A")]); b = one("b", dict(BASE, syncSettings=True, fontSize=12), [P("two", "Two", "echo two", KEY="SECRET-B")])
+    on(a); check("U the settings are in the folder", bool(wait(lambda: "echo one" in files(), 40)), files()[:300]); check("U its copy of before", len(glob.glob(DATA + "/settings-backup-*")) == 1); time.sleep(4); off(a)
+    on(b); ok = wait(lambda: got("settings.json").get("fontSize") == 15 and {p["name"] for p in got("presets.json")["presets"]} == {"One", "Two"}, 40); check("U the other has both presets, and iCloud's settings", bool(ok), (got("settings.json"), got("presets.json"))); check("U and the shortcut of an app", got("settings.json").get("appHotkeys") == {"com.apple.Calculator": "Ctrl+Alt+K"}); check("U no value came with it", "SECRET-A" not in open(DATA + "/presets.json").read()); check("U its own is there", "SECRET-B" in open(DATA + "/presets.json").read()); time.sleep(6)
+    check("U no value in the folder", "SECRET" not in files()); check("U nothing ran by itself", not hosts(), hosts()); prefs(); ui("press", "Gocast", "Sync"); time.sleep(2); shot("U-joined"); say(ui("tree", "Gocast")[:2500]); off(b)
+    on(a); ok = wait(lambda: {p["name"] for p in got("presets.json")["presets"]} == {"One", "Two"}, 40); check("U the first has both too", bool(ok), got("presets.json")); check("U its value still there", "SECRET-A" in open(DATA + "/presets.json").read()); off(a); crashes("U")
+    for lang, dark in (("zh", False), ("zh", True), ("en", False)):
+        tag = lang + ("-dark" if dark else ""); script('tell application "System Events" to tell appearance preferences to set dark mode to %s' % str(dark).lower()); run("defaults", "write", "com.hugo.gocast", "AppleLanguages", "-array", "zh-Hans" if lang == "zh" else "en"); on(a); prefs()
+        for i, page in enumerate(PAGES[lang]):
+            r = ui("press", "Gocast", page); check("U %s: the page %d opens" % (tag, i), r[:1].isdigit(), r); time.sleep(1.5); shot("U-%s-%d" % (tag, i)); ui("scroll", "600", "400", "-30"); time.sleep(1); shot("U-%s-%d-end" % (tag, i)); ui("scroll", "600", "400", "60")
+        r = ui("press", "Gocast", "Gocast"); time.sleep(1.5); shot("U-%s-about" % tag); off(a); crashes("U " + tag)
+    run("defaults", "delete", "com.hugo.gocast", "AppleLanguages"); script('tell application "System Events" to tell appearance preferences to set dark mode to false')
 def light():
     """A light desktop, for the windows' shadows to be seen."""
     import zlib, struct
@@ -438,6 +465,6 @@ if __name__ == "__main__":
         try:
             if p not in "GHRSTYP": final(p)
             globals()[p]()
-            if p in "XCDBEIYNM": check("%s ran on it to its end" % p, cdhash() == FINAL[0] or p == "Y", (ver(), cdhash()))
+            if p in "XCDBEIYNMU": check("%s ran on it to its end" % p, cdhash() == FINAL[0] or p == "Y", (ver(), cdhash()))
         except Exception: shot("error-" + p); check(p + " ran to the end", False, traceback.format_exc())
     say("FAILED: %s" % fails if fails else "ALL OK"); sys.exit(bool(fails))
