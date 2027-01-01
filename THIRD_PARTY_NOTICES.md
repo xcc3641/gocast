@@ -6,15 +6,15 @@ Gocast is licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE
 
 | Component | Version | License |
 | --- | --- | --- |
-| github.com/coder/websocket | v1.8.15 | see text |
-| github.com/ebitengine/purego | v0.11.1 | Apache-2.0 |
+| github.com/coder/websocket | v1.8.17 | see text |
+| github.com/ebitengine/purego | v0.11.3 | Apache-2.0 |
 | github.com/egoist/mygo | v1.0.0-beta.20 | MIT |
 | github.com/go-text/typesetting | v0.3.5 | Unlicense OR BSD-3-Clause |
 | github.com/mozillazg/go-pinyin | v0.21.0 | MIT |
-| golang.org/x/image | v0.46.0 | BSD-3-Clause |
+| golang.org/x/image | v0.49.0 | BSD-3-Clause |
 | golang.org/x/net | v0.59.0 | BSD-3-Clause |
-| golang.org/x/sys | v0.50.0 | BSD-3-Clause |
-| golang.org/x/text | v0.43.0 | BSD-3-Clause |
+| golang.org/x/sys | v0.51.0 | BSD-3-Clause |
+| golang.org/x/text | v0.45.0 | BSD-3-Clause |
 | howett.net/plist | v1.0.1 | BSD-3-Clause |
 | iTerm2-Color-Schemes (in MyGo's plugins/terminal) | as shipped with Ghostty | MIT |
 | Unicode CLDR data (in MyGo's i18n) | 48.2.0 | Unicode-3.0 |
@@ -47,7 +47,7 @@ Gocast is licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE
 
 Compiled into the Gocast executable (`Contents/MacOS/Gocast`).
 
-### github.com/coder/websocket v1.8.15
+### github.com/coder/websocket v1.8.17
 
 `LICENSE.txt` (see text):
 
@@ -67,7 +67,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### github.com/ebitengine/purego v0.11.1
+### github.com/ebitengine/purego v0.11.3
 
 `LICENSE` (Apache-2.0):
 
@@ -393,7 +393,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### golang.org/x/image v0.46.0
+### golang.org/x/image v0.49.0
 
 `LICENSE` (BSD-3-Clause):
 
@@ -515,7 +515,7 @@ rights granted to you under this License for this implementation of Go
 shall terminate as of the date such litigation is filed.
 ```
 
-### golang.org/x/sys v0.50.0
+### golang.org/x/sys v0.51.0
 
 `LICENSE` (BSD-3-Clause):
 
@@ -576,7 +576,7 @@ rights granted to you under this License for this implementation of Go
 shall terminate as of the date such litigation is filed.
 ```
 
-### golang.org/x/text v0.43.0
+### golang.org/x/text v0.45.0
 
 `LICENSE` (BSD-3-Clause):
 
