@@ -193,6 +193,7 @@ def K():
         old = data + tag + ".json"  # what 0.5.1 wrote; the later ones have every setting
         had = json.load(open(old if tag == "v0.5.1" else data + "full.json"))
         had.update(autoUpdate=True, autoRelaunch=True, syncNotes=True)
+        had["presetHotkeys"] = {"p1": "Ctrl+Alt+1", "p2": "Ctrl+Alt+2"}  # of presets.json: one of no preset is dropped
         for k in ("syncStopClosed", *own):  # the sync goes on here, and an update is due
             had.pop(k, None)
         os.makedirs(DATA, 0o700)
