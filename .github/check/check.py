@@ -151,7 +151,7 @@ def gocast_log():
     try:
         return open(os.path.expanduser("~/Library/Logs/Gocast/gocast.log"), errors="replace").read()
     except FileNotFoundError:
-        return ""
+        return "there is no log file"
 
 
 def crashes():

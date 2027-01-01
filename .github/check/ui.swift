@@ -69,7 +69,7 @@ case "press":
   var hits: [AXUIElement] = []
   walk { e, _ in
     let found = args[2].hasPrefix("*") ? texts(e).contains { $0.hasSuffix(args[2].dropFirst()) } : texts(e).contains(args[2])
-    if found { hits.append(e) }
+    if found, frame(e).width > 0 { hits.append(e) } // the app itself has no frame
   }
   let buttons = hits.filter { text($0, "AXRole") == "AXButton" }
   if !buttons.isEmpty { hits = buttons }

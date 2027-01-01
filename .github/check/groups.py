@@ -120,11 +120,11 @@ def U():
             time.sleep(.5)
             shot("%s-%s-%s-end" % (page, locale, look))
         press("Gocast")
-        time.sleep(.8)
+        shows(label("aboutCheck"))
         shot("about-%s-%s" % (locale, look))
         close(CMD_W)
         quit_()
-    never_stopped()
+    check("no sync stopped, in Gocast's log", not stops(), stops())
 
 
 def updated(old, want, secs):
@@ -244,7 +244,7 @@ def N():
         until("the folder has what is here", lambda: notes(CLOUD) == notes() and len(notes()) == 26, 40, lambda: len(notes(CLOUD)))
         sync_page("sync-%s-%s" % (locale, look), "syncSynced")
         quit_()
-    never_stopped()
+    check("no sync stopped, in Gocast's log", not stops(), stops())
 
     shutil.rmtree(DATA)
     settings(syncNotes=True)
@@ -252,11 +252,12 @@ def N():
     i = note("No iCloud here")
     check("without iCloud, notes work", count("No iCloud here") == 1)
     sync_page("no-icloud", "syncNoDrive")
+    check("and Gocast's log says why it stopped", stops(), gocast_log())
 
 
-def never_stopped():
-    lines = [l for l in gocast_log().splitlines() if "sync: stopped:" in l]
-    check("no sync stopped, in Gocast's log", not lines, lines)
+def stops():
+    """The lines of Gocast's log that say a sync stopped."""
+    return [l for l in gocast_log().splitlines() if "sync: stopped:" in l]
 
 
 def sync_page(name, says):
