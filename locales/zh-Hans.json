@@ -861,6 +861,7 @@
   "presetNamesMore": "{first} 等 {n} 个变量",
   "presetFillIn": "去填写",
   "presetRunWithout": "不填，直接运行",
+  "presetOpenWithout": "不填，直接打开",
   "presetNeedsValues": "环境变量的值要在这台 Mac 上填",
   "presetDeleteSynced": "其他打开了同步的 Mac 上也会删掉。",
   "presetsDeleted": "最近删除",

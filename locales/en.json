@@ -4402,6 +4402,10 @@
   "@presetRunWithout": {
     "description": "The other button: runs it this time without the values (copy.md 28.4)."
   },
+  "presetOpenWithout": "Open Without Them",
+  "@presetOpenWithout": {
+    "description": "The same button for a preset without a command: opens its shell without the values (copy.md 28.4)."
+  },
   "presetNeedsValues": "Environment variables need values on this Mac",
   "@presetNeedsValues": {
     "description": "Settings: under a preset in the list, in place of its folder and command (copy.md 28.4)."

@@ -1,4 +1,6 @@
-# Gocast 界面文案 v1.66（搜索面板 · 悬浮终端 · 笔记 · 设置）
+# Gocast 界面文案 v1.67（搜索面板 · 悬浮终端 · 笔记 · 设置）
+
+v1.67 改动：28.4 补上预设没有命令、只缺环境变量的值时的说明（Pluso 3155）和次按钮。
 
 v1.66 改动：对过设置页新样子的图（Colo 3113），只改一句：28.5 通用页最下面的外观说明，没了「外观」这个名字，句子里要自己说清是 Gocast。
 
@@ -2258,9 +2260,11 @@ iCloud 里有这个版本看不懂的设置时，不出提示。
 |---|---|---|
 | 标题 | 先填环境变量的值 | Fill In Environment Variables |
 | 说明 | “{预设}”用到 {变量名}。它的值不会从其他 Mac 同步过来，所以命令还没运行。 | “{preset}” uses {names}. Values aren’t synced from your other Macs, so its command hasn’t run. |
+| 说明 · 没有命令 | “{预设}”用到 {变量名}。它的值不会从其他 Mac 同步过来。 | “{preset}” uses {names}. Values aren’t synced from your other Macs. |
 | {变量名} 有几个时 | 两三个都写出来，用顿号隔开；更多时写「{第一个} 等 {n} 个变量」，说明里的「它的值」改成「它们的值」 | Two or three: list them all. More: “{first} and {n} others” |
 | 主按钮（打开编辑预设，环境变量那栏展开） | 去填写 | Fill In |
 | 次按钮（已经在 shell 里设过的人用） | 不填，直接运行 | Run Without Them |
+| 次按钮 · 没有命令 | 不填，直接打开 | Open Without Them |
 | 预设列表里，那一行的小字 | 环境变量的值要在这台 Mac 上填 | Environment variables need values on this Mac |
 | 编辑预设，环境变量的格式提示下面（第二个开关开着时才出） | 值不会同步，每台 Mac 各填各的。密钥请写在这里，不要写进命令：命令会同步。 | Values aren’t synced, so fill them in on each Mac. Put keys and passwords here, not in the command. Commands are synced. |
 

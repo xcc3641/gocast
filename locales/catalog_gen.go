@@ -14924,6 +14924,24 @@ func (msgs Messages) PresetRunWithout() string {
 	return Catalog.Format(msgs.locale, "presetRunWithout", nil)
 }
 
+// PresetOpenWithout says "Open Without Them"
+// in the language the app shows.
+//
+// The same button for a preset without a command: opens its shell without
+// the values (copy.md 28.4).
+func PresetOpenWithout() string {
+	return Catalog.Say("presetOpenWithout", nil)
+}
+
+// PresetOpenWithout says "Open Without Them"
+// in the language of msgs.
+//
+// The same button for a preset without a command: opens its shell without
+// the values (copy.md 28.4).
+func (msgs Messages) PresetOpenWithout() string {
+	return Catalog.Format(msgs.locale, "presetOpenWithout", nil)
+}
+
 // PresetNeedsValues says "Environment variables need values on this Mac"
 // in the language the app shows.
 //

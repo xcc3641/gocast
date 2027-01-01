@@ -152,6 +152,7 @@ type presetSay struct {
 	wait        presetWait
 	s           *session
 	title, text string
+	runs        bool // the preset has a command
 }
 
 func (p *termPanel) presetSays() presetSay {
@@ -164,7 +165,7 @@ func (p *termPanel) presetSays() presetSay {
 		pr = p.g.presets[i] // as it is now
 	}
 	name, runs := presetTitle(pr), strings.TrimSpace(pr.Command) != ""
-	say := presetSay{wait: s.waits, s: s}
+	say := presetSay{wait: s.waits, s: s, runs: runs}
 	if s.waits == waitFolder {
 		say.title, say.text = locales.PresetNoFolderTitle(), locales.PresetNoFolder(name, p.g.shortDir(pr))
 		if runs {
@@ -250,7 +251,10 @@ func (p *termPanel) presetEmpty(k tokens) {
 				return
 			case waitValues:
 				symbol, size = "curlybraces", waitIcon
-				first, second = locales.PresetFillIn(), locales.PresetRunWithout()
+				first, second = locales.PresetFillIn(), locales.PresetOpenWithout()
+				if now.runs {
+					second = locales.PresetRunWithout()
+				}
 			}
 			ui.Box().Style(style.Height(waitIcon), style.Align(style.Center), style.Justify(style.Center), style.Margin(0, 0, 14, 0)).AccessHidden(true).Children(func() {
 				sfsymbols.Symbol(symbol).Size(size).Color(icon)

@@ -248,6 +248,21 @@ func TestPresetRunWithout(t *testing.T) {
 	}
 }
 
+// Without a command there is nothing to run: the button opens the shell.
+func TestPresetOpenWithout(t *testing.T) {
+	m := newWaitMac(t, presets.Preset{ID: "p", Name: "Agent"})
+	m.presetsHere = setsync.Here{"p": {Names: []string{"KEY"}, Missing: []string{"KEY"}}}
+	m.open("p")
+	if m.tt.HasText(locales.PresetRunWithout()) {
+		t.Error("offers to run a preset without a command")
+	}
+	click(t, m.tt, locales.PresetOpenWithout())
+	m.frames()
+	if got := m.ranNow(); !slices.Equal(got, []string{"in ~"}) {
+		t.Errorf("opened %q", got)
+	}
+}
+
 // Both missing: the folder first, then the values.
 func TestPresetWaitsInOrder(t *testing.T) {
 	m := newWaitMac(t, presets.Preset{ID: "p", Name: "Agent", Dir: "/other", Command: "pi"})
