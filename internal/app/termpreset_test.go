@@ -1,7 +1,6 @@
 package app
 
 import (
-	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -329,34 +328,6 @@ func TestNameList(t *testing.T) {
 		inLocale(t, c.locale)
 		if got := nameList(c.names); got != c.want {
 			t.Errorf("%v: %q, want %q", c.names, got, c.want)
-		}
-	}
-}
-
-// TestPresetEmptyPicture draws both, in both looks, light and dark, into the
-// folder GOCAST_NEWS names.
-func TestPresetEmptyPicture(t *testing.T) {
-	dir := newsPictures(t)
-	for _, look := range []string{"ghostty", "gocast"} {
-		for _, id := range []string{"f", "v"} {
-			m := newWaitMac(t)
-			inLocale(t, "zh-Hans")
-			m.presets = []presets.Preset{{ID: "f", Name: "my-app · pi", Dir: "~/Projects/my-app", Command: "pi"}, {ID: "v", Name: "my-app · pi", Command: "pi"}}
-			m.presetsHere = setsync.Here{"v": {Names: []string{"API_KEY"}, Missing: []string{"API_KEY"}}}
-			m.settings.TerminalLook = look
-			m.term.readConf()
-			m.term.applyLook(m.term.prefs)
-			m.tt.SetScale(2)
-			m.open(id)
-			for _, dark := range []bool{false, true} {
-				name := "term-" + map[string]string{"f": "nofolder", "v": "novalues"}[id] + "-" + look
-				if dark {
-					name += "-dark"
-				}
-				m.tt.SetDark(dark)
-				m.frames()
-				savePicture(t, m.tt, filepath.Join(dir, name+".png"))
-			}
 		}
 	}
 }

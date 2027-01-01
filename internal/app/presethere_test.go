@@ -281,26 +281,3 @@ func TestDeletedCard(t *testing.T) {
 		t.Errorf("put back by the keyboard: %v, %q", m.presets, tt.Texts())
 	}
 }
-
-// TestDeletedPicture draws the card into the folder GOCAST_NEWS names.
-func TestDeletedPicture(t *testing.T) {
-	dir := newsPictures(t)
-	now := hereNow(t)
-	m := newWaitMac(t, presets.Preset{ID: "q", Name: "dotfiles"})
-	inLocale(t, "zh-Hans")
-	for i, name := range []string{"api · 日志", "dotfiles"} {
-		if err := setsync.Keep(m.dir, setsync.Kept{Preset: presets.Preset{ID: name, Name: name}, At: now.Add(-time.Duration(18-9*i) * 24 * time.Hour), Deleted: true}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	tt := ui.NewTester(deletedView(m.prefs), 640, 300)
-	tt.SetScale(2)
-	for _, dark := range []bool{false, true} {
-		tt.SetDark(dark)
-		for _, open := range []bool{false, true} {
-			m.kept.opened().Set(open)
-			tt.Advance(time.Second)
-			savePicture(t, tt, dir+"/deleted"+map[bool]string{true: "-open"}[open]+map[bool]string{true: "-dark"}[dark]+".png")
-		}
-	}
-}

@@ -202,7 +202,7 @@ func (l settingsLocal) Change(renamed map[string]string, change func(setsync.All
 // settingNow reports whether the user sets something just now that a change
 // would take from under them: a recorder listens, or a preset is edited.
 func (g *gocast) settingNow() bool {
-	return g.suspended || g.prefs != nil && (g.prefs.isRecording() || g.prefs.editing.Peek())
+	return g.suspended || g.prefs != nil && (g.prefs.isRecording() || g.prefs.editing.Peek() || g.prefs.draftChanged())
 }
 
 // changeSet puts what change makes of what is set in its place, in the

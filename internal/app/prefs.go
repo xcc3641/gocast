@@ -156,7 +156,7 @@ type prefsWindow struct {
 
 // makePrefs is Settings' state, without its window (a test's).
 func makePrefs(g *gocast) *prefsWindow {
-	return &prefsWindow{
+	p := &prefsWindow{
 		g: g, page: pageShortcuts,
 		editing: ui.NewSignal(false), draftName: ui.NewSignal(""), draftCommand: ui.NewSignal(""),
 		envText: ui.NewSignal(""), envOpen: ui.NewSignal(false), makeDefault: ui.NewSignal(false),
@@ -169,6 +169,8 @@ func makePrefs(g *gocast) *prefsWindow {
 		clipConfirm: ui.NewSignal(false),
 		hk:          newHotkeyPage(),
 	}
+	p.wireKeyNotes()
+	return p
 }
 
 func newPrefsWindow(g *gocast) *prefsWindow {

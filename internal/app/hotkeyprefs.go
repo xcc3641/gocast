@@ -1439,7 +1439,7 @@ func (p *prefsWindow) rowNote(r *hkRow) hkNote {
 }
 
 // dismissLabel is what assistive technology calls its ×.
-func dismissLabel() string { return locales.Dismiss() }
+func dismissLabel() string { return locales.HotkeyGivenDismiss() }
 
 func (p *prefsWindow) dismissNote(r *hkRow) {
 	if p.hk.dismiss != nil {

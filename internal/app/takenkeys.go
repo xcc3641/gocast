@@ -8,8 +8,6 @@ package app
 import (
 	"log"
 
-	"github.com/egoist/mygo/style"
-
 	"gocast/internal/presets"
 	"gocast/internal/setsync"
 	"gocast/internal/settings"
@@ -32,9 +30,6 @@ type keyNote struct {
 
 func (g *gocast) keyNote(row int, h settings.Hotkey) keyNote {
 	if g.takenHere(row, h) {
-		if row > 0 && g.prefs != nil && g.prefs.problem[row] != "" {
-			return keyNote{} // its row says so (registerShortcuts)
-		}
 		n := keyNote{text: locales.HotkeyTakenHere(), spoken: locales.HotkeyTakenHereSpoken(), warn: true}
 		if g.settings.SyncSettings {
 			n.tip = locales.HotkeyTakenHereTip()
@@ -162,34 +157,21 @@ func (g *gocast) showShortcut(row int, h settings.Hotkey) {
 	}
 }
 
-// revealShortcut chooses the row of the shortcut in the list, in its middle:
-// all of the list's rows, none filtered out, its group expanded. id is the
-// row's in the list, "" for none.
+// revealShortcut shows the row of the shortcut, and points it out
+// (revealRow). id is the row's, "" for none.
 func (p *prefsWindow) revealShortcut(row int, h settings.Hotkey) (id string) {
-	p.stopRecording(false)
-	hk := &p.hk
 	p.syncHotkeyRows()
-	for i := range hk.rows {
-		if r := &hk.rows[i]; !r.noKeys && r.own == row && r.item == h {
-			id = r.id
-			hk.query.Set("")
-			hk.filter.Set(0)
-			if p.g.settings.Collapsed(r.group) {
-				p.g.settings.SetCollapsed(r.group, false)
-				p.g.saveSettings()
-			}
-			break
+	for i := range p.hk.rows {
+		if r := &p.hk.rows[i]; !r.noKeys && r.own == row && r.item == h {
+			p.revealRow(r.id)
+			return r.id
 		}
 	}
-	if id == "" {
-		return ""
-	}
-	p.filterHotkeys(false)
-	if i := p.lineIndex(id); i >= 0 {
-		p.chooseLine(i)
-		if hk.list != nil && hk.list.Valid() {
-			hk.list.ScrollTo(i, style.Center)
-		}
-	}
-	return id
+	return ""
+}
+
+// wireKeyNotes has the shortcuts' rows say what keyNote has for them.
+func (p *prefsWindow) wireKeyNotes() {
+	p.hk.notes = func(r *hkRow) hkNote { return hkNote(p.g.keyNote(r.own, r.item)) }
+	p.hk.dismiss = func(r *hkRow) { p.g.dismissKeyNote(r.own, r.item) }
 }
