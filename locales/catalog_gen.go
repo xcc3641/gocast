@@ -11840,28 +11840,26 @@ func (msgs Messages) NotesRowLabelPinned(title string, modified string) string {
 	return Catalog.Format(msgs.locale, "notesRowLabelPinned", map[string]any{"title": title, "modified": modified})
 }
 
-// PageNotes says "Notes"
+// PageSync says "Sync"
 // in the language the app shows.
 //
-// Settings: the sidebar item and the header of the Notes page (copy.md
-// 25.1).
-func PageNotes() string {
-	return Catalog.Say("pageNotes", nil)
+// Settings: the sidebar item of the Sync page (copy.md 28.1).
+func PageSync() string {
+	return Catalog.Say("pageSync", nil)
 }
 
-// PageNotes says "Notes"
+// PageSync says "Sync"
 // in the language of msgs.
 //
-// Settings: the sidebar item and the header of the Notes page (copy.md
-// 25.1).
-func (msgs Messages) PageNotes() string {
-	return Catalog.Format(msgs.locale, "pageNotes", nil)
+// Settings: the sidebar item of the Sync page (copy.md 28.1).
+func (msgs Messages) PageSync() string {
+	return Catalog.Format(msgs.locale, "pageSync", nil)
 }
 
 // SyncSwitch says "Sync notes with iCloud (Beta)"
 // in the language the app shows.
 //
-// Settings › Notes: the switch, off by default (copy.md 25.1).
+// Settings › Sync: the switch, off by default (copy.md 25.1).
 func SyncSwitch() string {
 	return Catalog.Say("syncSwitch", nil)
 }
@@ -11869,7 +11867,7 @@ func SyncSwitch() string {
 // SyncSwitch says "Sync notes with iCloud (Beta)"
 // in the language of msgs.
 //
-// Settings › Notes: the switch, off by default (copy.md 25.1).
+// Settings › Sync: the switch, off by default (copy.md 25.1).
 func (msgs Messages) SyncSwitch() string {
 	return Catalog.Format(msgs.locale, "syncSwitch", nil)
 }
@@ -11877,7 +11875,7 @@ func (msgs Messages) SyncSwitch() string {
 // SyncHint says "Your notes go in the “Gocast” folder in your iCloud Drive. Turn this on for each Mac you want to sync. Only notes…"
 // in the language the app shows.
 //
-// Settings › Notes: the text under syncSwitch, there whether it is on or
+// Settings › Sync: the text under syncSwitch, there whether it is on or
 // off (copy.md 25.1).
 func SyncHint() string {
 	return Catalog.Say("syncHint", nil)
@@ -11886,7 +11884,7 @@ func SyncHint() string {
 // SyncHint says "Your notes go in the “Gocast” folder in your iCloud Drive. Turn this on for each Mac you want to sync. Only notes…"
 // in the language of msgs.
 //
-// Settings › Notes: the text under syncSwitch, there whether it is on or
+// Settings › Sync: the text under syncSwitch, there whether it is on or
 // off (copy.md 25.1).
 func (msgs Messages) SyncHint() string {
 	return Catalog.Format(msgs.locale, "syncHint", nil)
@@ -11895,7 +11893,7 @@ func (msgs Messages) SyncHint() string {
 // SyncAsking says "Allow Gocast to access iCloud Drive in the window that appears."
 // in the language the app shows.
 //
-// Settings › Notes: the status under the switch while the system asks for
+// Settings › Sync: the status under the switch while the system asks for
 // permission (copy.md 25.2).
 func SyncAsking() string {
 	return Catalog.Say("syncAsking", nil)
@@ -11904,7 +11902,7 @@ func SyncAsking() string {
 // SyncAsking says "Allow Gocast to access iCloud Drive in the window that appears."
 // in the language of msgs.
 //
-// Settings › Notes: the status under the switch while the system asks for
+// Settings › Sync: the status under the switch while the system asks for
 // permission (copy.md 25.2).
 func (msgs Messages) SyncAsking() string {
 	return Catalog.Format(msgs.locale, "syncAsking", nil)
@@ -11913,7 +11911,7 @@ func (msgs Messages) SyncAsking() string {
 // SyncSyncing says "Syncing…"
 // in the language the app shows.
 //
-// Settings › Notes: the status while notes are read, sent or fetched
+// Settings › Sync: the status while notes are read, sent or fetched
 // (copy.md 25.2).
 func SyncSyncing() string {
 	return Catalog.Say("syncSyncing", nil)
@@ -11922,7 +11920,7 @@ func SyncSyncing() string {
 // SyncSyncing says "Syncing…"
 // in the language of msgs.
 //
-// Settings › Notes: the status while notes are read, sent or fetched
+// Settings › Sync: the status while notes are read, sent or fetched
 // (copy.md 25.2).
 func (msgs Messages) SyncSyncing() string {
 	return Catalog.Format(msgs.locale, "syncSyncing", nil)
@@ -11931,7 +11929,7 @@ func (msgs Messages) SyncSyncing() string {
 // SyncSynced says "Synced"
 // in the language the app shows.
 //
-// Settings › Notes: the status once every note is the same on both sides
+// Settings › Sync: the status once every note is the same on both sides
 // and sent (copy.md 25.2).
 func SyncSynced() string {
 	return Catalog.Say("syncSynced", nil)
@@ -11940,7 +11938,7 @@ func SyncSynced() string {
 // SyncSynced says "Synced"
 // in the language of msgs.
 //
-// Settings › Notes: the status once every note is the same on both sides
+// Settings › Sync: the status once every note is the same on both sides
 // and sent (copy.md 25.2).
 func (msgs Messages) SyncSynced() string {
 	return Catalog.Format(msgs.locale, "syncSynced", nil)
@@ -11949,7 +11947,7 @@ func (msgs Messages) SyncSynced() string {
 // SyncOffline says "You’re offline. Syncing will continue when you reconnect."
 // in the language the app shows.
 //
-// Settings › Notes: the status with no network (copy.md 25.2).
+// Settings › Sync: the status with no network (copy.md 25.2).
 func SyncOffline() string {
 	return Catalog.Say("syncOffline", nil)
 }
@@ -11957,7 +11955,7 @@ func SyncOffline() string {
 // SyncOffline says "You’re offline. Syncing will continue when you reconnect."
 // in the language of msgs.
 //
-// Settings › Notes: the status with no network (copy.md 25.2).
+// Settings › Sync: the status with no network (copy.md 25.2).
 func (msgs Messages) SyncOffline() string {
 	return Catalog.Format(msgs.locale, "syncOffline", nil)
 }
@@ -11965,7 +11963,7 @@ func (msgs Messages) SyncOffline() string {
 // SyncNoPermission says "Gocast can’t access iCloud Drive, so notes aren’t syncing. Allow it in System Settings › Privacy & Security …"
 // in the language the app shows.
 //
-// Settings › Notes: the status once the user said no to the system, with
+// Settings › Sync: the status once the user said no to the system, with
 // clipOpenSettings as its button (copy.md 25.2).
 func SyncNoPermission() string {
 	return Catalog.Say("syncNoPermission", nil)
@@ -11974,7 +11972,7 @@ func SyncNoPermission() string {
 // SyncNoPermission says "Gocast can’t access iCloud Drive, so notes aren’t syncing. Allow it in System Settings › Privacy & Security …"
 // in the language of msgs.
 //
-// Settings › Notes: the status once the user said no to the system, with
+// Settings › Sync: the status once the user said no to the system, with
 // clipOpenSettings as its button (copy.md 25.2).
 func (msgs Messages) SyncNoPermission() string {
 	return Catalog.Format(msgs.locale, "syncNoPermission", nil)
@@ -11983,7 +11981,7 @@ func (msgs Messages) SyncNoPermission() string {
 // SyncNoDrive says "iCloud Drive is off on this Mac, so syncing is paused. Sign in to your Apple Account, then turn on iCloud Drive."
 // in the language the app shows.
 //
-// Settings › Notes: the status while iCloud Drive is off or no one is
+// Settings › Sync: the status while iCloud Drive is off or no one is
 // signed in, with clipOpenSettings as its button (copy.md 25.2).
 func SyncNoDrive() string {
 	return Catalog.Say("syncNoDrive", nil)
@@ -11992,7 +11990,7 @@ func SyncNoDrive() string {
 // SyncNoDrive says "iCloud Drive is off on this Mac, so syncing is paused. Sign in to your Apple Account, then turn on iCloud Drive."
 // in the language of msgs.
 //
-// Settings › Notes: the status while iCloud Drive is off or no one is
+// Settings › Sync: the status while iCloud Drive is off or no one is
 // signed in, with clipOpenSettings as its button (copy.md 25.2).
 func (msgs Messages) SyncNoDrive() string {
 	return Catalog.Format(msgs.locale, "syncNoDrive", nil)
@@ -12001,7 +11999,7 @@ func (msgs Messages) SyncNoDrive() string {
 // SyncFull says "Your iCloud storage is full, so new changes can’t be uploaded."
 // in the language the app shows.
 //
-// Settings › Notes: the status with no room left in iCloud, with
+// Settings › Sync: the status with no room left in iCloud, with
 // clipOpenSettings as its button (copy.md 25.2).
 func SyncFull() string {
 	return Catalog.Say("syncFull", nil)
@@ -12010,7 +12008,7 @@ func SyncFull() string {
 // SyncFull says "Your iCloud storage is full, so new changes can’t be uploaded."
 // in the language of msgs.
 //
-// Settings › Notes: the status with no room left in iCloud, with
+// Settings › Sync: the status with no room left in iCloud, with
 // clipOpenSettings as its button (copy.md 25.2).
 func (msgs Messages) SyncFull() string {
 	return Catalog.Format(msgs.locale, "syncFull", nil)
@@ -12019,7 +12017,7 @@ func (msgs Messages) SyncFull() string {
 // SyncMissing says "{n, plural, one {# note is missing from iCloud, so syncing is paused. It’s still on this Mac.} other {# notes are m…"
 // in the language the app shows.
 //
-// Settings › Notes: the status while many notes, or the folder, are gone
+// Settings › Sync: the status while many notes, or the folder, are gone
 // from iCloud, with syncPutBack and syncTrashToo as its buttons (copy.md
 // 25.2).
 func SyncMissing(n int) string {
@@ -12029,7 +12027,7 @@ func SyncMissing(n int) string {
 // SyncMissing says "{n, plural, one {# note is missing from iCloud, so syncing is paused. It’s still on this Mac.} other {# notes are m…"
 // in the language of msgs.
 //
-// Settings › Notes: the status while many notes, or the folder, are gone
+// Settings › Sync: the status while many notes, or the folder, are gone
 // from iCloud, with syncPutBack and syncTrashToo as its buttons (copy.md
 // 25.2).
 func (msgs Messages) SyncMissing(n int) string {
@@ -12039,7 +12037,7 @@ func (msgs Messages) SyncMissing(n int) string {
 // SyncPutBack says "Put Back in iCloud"
 // in the language the app shows.
 //
-// Settings › Notes: the first button beside syncMissing: writes the
+// Settings › Sync: the first button beside syncMissing: writes the
 // missing notes back to iCloud (copy.md 25.2).
 func SyncPutBack() string {
 	return Catalog.Say("syncPutBack", nil)
@@ -12048,7 +12046,7 @@ func SyncPutBack() string {
 // SyncPutBack says "Put Back in iCloud"
 // in the language of msgs.
 //
-// Settings › Notes: the first button beside syncMissing: writes the
+// Settings › Sync: the first button beside syncMissing: writes the
 // missing notes back to iCloud (copy.md 25.2).
 func (msgs Messages) SyncPutBack() string {
 	return Catalog.Format(msgs.locale, "syncPutBack", nil)
@@ -12057,7 +12055,7 @@ func (msgs Messages) SyncPutBack() string {
 // SyncTrashToo says "Move to Trash Too"
 // in the language the app shows.
 //
-// Settings › Notes: the second button beside syncMissing: moves the
+// Settings › Sync: the second button beside syncMissing: moves the
 // missing notes to the Trash here too (copy.md 25.2).
 func SyncTrashToo() string {
 	return Catalog.Say("syncTrashToo", nil)
@@ -12066,7 +12064,7 @@ func SyncTrashToo() string {
 // SyncTrashToo says "Move to Trash Too"
 // in the language of msgs.
 //
-// Settings › Notes: the second button beside syncMissing: moves the
+// Settings › Sync: the second button beside syncMissing: moves the
 // missing notes to the Trash here too (copy.md 25.2).
 func (msgs Messages) SyncTrashToo() string {
 	return Catalog.Format(msgs.locale, "syncTrashToo", nil)
@@ -12075,7 +12073,7 @@ func (msgs Messages) SyncTrashToo() string {
 // SyncTrashed says "{n, plural, one {Moved # note to the Trash} other {Moved # notes to the Trash}}"
 // in the language the app shows.
 //
-// Settings › Notes: the status for 4 seconds after syncTrashToo (copy.md
+// Settings › Sync: the status for 4 seconds after syncTrashToo (copy.md
 // 25.2).
 func SyncTrashed(n int) string {
 	return Catalog.Say("syncTrashed", map[string]any{"n": n})
@@ -12084,7 +12082,7 @@ func SyncTrashed(n int) string {
 // SyncTrashed says "{n, plural, one {Moved # note to the Trash} other {Moved # notes to the Trash}}"
 // in the language of msgs.
 //
-// Settings › Notes: the status for 4 seconds after syncTrashToo (copy.md
+// Settings › Sync: the status for 4 seconds after syncTrashToo (copy.md
 // 25.2).
 func (msgs Messages) SyncTrashed(n int) string {
 	return Catalog.Format(msgs.locale, "syncTrashed", map[string]any{"n": n})
@@ -12093,7 +12091,7 @@ func (msgs Messages) SyncTrashed(n int) string {
 // SyncFailed says "Couldn’t sync. Gocast will try again later. The notes on this Mac are safe."
 // in the language the app shows.
 //
-// Settings › Notes: the status when syncing failed for any other reason,
+// Settings › Sync: the status when syncing failed for any other reason,
 // with notesTryAgain as its button (copy.md 25.2).
 func SyncFailed() string {
 	return Catalog.Say("syncFailed", nil)
@@ -12102,7 +12100,7 @@ func SyncFailed() string {
 // SyncFailed says "Couldn’t sync. Gocast will try again later. The notes on this Mac are safe."
 // in the language of msgs.
 //
-// Settings › Notes: the status when syncing failed for any other reason,
+// Settings › Sync: the status when syncing failed for any other reason,
 // with notesTryAgain as its button (copy.md 25.2).
 func (msgs Messages) SyncFailed() string {
 	return Catalog.Format(msgs.locale, "syncFailed", nil)
@@ -12129,7 +12127,7 @@ func (msgs Messages) SyncBanner() string {
 // SyncSeeWhy says "See Why"
 // in the language the app shows.
 //
-// Notes: the button of syncBanner, which opens Settings › Notes (copy.md
+// Notes: the button of syncBanner, which opens Settings › Sync (copy.md
 // 25.3).
 func SyncSeeWhy() string {
 	return Catalog.Say("syncSeeWhy", nil)
@@ -12138,7 +12136,7 @@ func SyncSeeWhy() string {
 // SyncSeeWhy says "See Why"
 // in the language of msgs.
 //
-// Notes: the button of syncBanner, which opens Settings › Notes (copy.md
+// Notes: the button of syncBanner, which opens Settings › Sync (copy.md
 // 25.3).
 func (msgs Messages) SyncSeeWhy() string {
 	return Catalog.Format(msgs.locale, "syncSeeWhy", nil)

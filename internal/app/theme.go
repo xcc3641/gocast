@@ -42,6 +42,32 @@ type tokens struct {
 	// floating over a window, opaque, instead of the glass: the floating
 	// terminal's Ghostty look (design.md 3.3b, overlaid). Unset elsewhere.
 	overlay s.Color
+
+	// Settings' own (settings-design.md 1), all its windows' are made of;
+	// its view has them in place of those above too (setTokens).
+	setGround  s.Color // the whole window
+	setCard    s.Color // what lies flat on it: cards, tiles not chosen
+	setRaise   s.Color // what is chosen, buttons, fields
+	setCap     s.Color // keycaps
+	setText2   s.Color // notes, icons not chosen
+	setFill    s.Color // under the pointer; a segmented control's ground
+	setFill2   s.Color // pressed; the squares of symbols
+	setLine    s.Color // between rows
+	setRing    s.Color // around what is raised, 0.5 outside it
+	setKeyEdge s.Color // a keycap's thick lower edge
+	setOff     s.Color // a switch that is off, a slider's rest
+	setWarn    s.Color
+	setDanger  s.Color
+	// setTileRing is around what lies flat and can be chosen: with more
+	// contrast alone.
+	setTileRing s.Color
+	// setRaiseHover and setRaisePress are setRaise under the pointer, and
+	// pressed: setFill and setFill2 over it; setCardPress a tile pressed.
+	setRaiseHover, setRaisePress, setCardPress s.Color
+	// setIconRing is around the app's icon: on the dark ground alone.
+	setIconRing s.Color
+	// The shadows' blacks: sh1's, and sh2's near and far (raised, lifted).
+	setShade1, setShade2, setShade3 s.Color
 }
 
 // The alpha of glassTint over each glass window (design.md 1.2): the
@@ -74,6 +100,12 @@ func tokensOf(dark, highContrast bool) tokens {
 			danger:      s.Hex("#FF6961"), warning: s.Hex("#FFB340"), success: s.Hex("#30D158"),
 			destructive: s.Hex("#FF453A"),
 			scrim:       s.RGBA(0, 0, 0, 0.30),
+			setGround:   s.Hex("#1D1D1F"), setCard: s.Hex("#28282A"), setRaise: s.Hex("#3C3C3F"), setCap: s.Hex("#4A4A4E"),
+			setText2: s.Hex("#A8A8AD"), setFill: s.RGBA(255, 255, 255, 0.06), setFill2: s.RGBA(255, 255, 255, 0.11),
+			setLine: s.RGBA(255, 255, 255, 0.08), setRing: s.RGBA(255, 255, 255, 0.18), setKeyEdge: s.RGBA(0, 0, 0, 0.50),
+			setOff: s.Hex("#56565B"), setWarn: s.Hex("#FFB340"), setDanger: s.Hex("#FF8078"),
+			setTileRing: s.Transparent, setIconRing: s.RGBA(255, 255, 255, 0.30),
+			setShade1: s.RGBA(0, 0, 0, 0.25), setShade2: s.RGBA(0, 0, 0, 0.30), setShade3: s.RGBA(0, 0, 0, 0.26),
 		}
 	} else {
 		k = tokens{
@@ -87,16 +119,27 @@ func tokensOf(dark, highContrast bool) tokens {
 			danger:      s.Hex("#D70015"), warning: s.Hex("#A05A00"), success: s.Hex("#34C759"),
 			destructive: s.Hex("#FF3B30"),
 			scrim:       s.RGBA(0, 0, 0, 0.12),
+			setGround:   s.Hex("#EDEDEF"), setCard: s.Hex("#F7F7F8"), setRaise: s.Hex("#FFFFFF"), setCap: s.Hex("#FFFFFF"),
+			setText2: s.Hex("#626267"), setFill: s.RGBA(0, 0, 0, 0.05), setFill2: s.RGBA(0, 0, 0, 0.10),
+			setLine: s.RGBA(0, 0, 0, 0.075), setRing: s.RGBA(0, 0, 0, 0.15), setKeyEdge: s.RGBA(0, 0, 0, 0.14),
+			setOff: s.Hex("#C9C9CE"), setWarn: s.Hex("#945300"), setDanger: s.Hex("#D70015"),
+			setTileRing: s.Transparent, setIconRing: s.Transparent,
+			setShade1: s.RGBA(0, 0, 0, 0.07), setShade2: s.RGBA(0, 0, 0, 0.07), setShade3: s.RGBA(0, 0, 0, 0.08),
 		}
 	}
+	k.setRaiseHover, k.setRaisePress = k.setFill.Over(k.setRaise), k.setFill2.Over(k.setRaise)
+	k.setCardPress = k.setFill.Over(k.setCard)
 	k.keycapText = k.textOnGlass
 	if highContrast {
 		k.selection = k.selection.Alpha(1.5)
 		if dark {
 			k.hairline = s.RGBA(255, 255, 255, 0.25)
+			k.setRing, k.setLine = s.RGBA(255, 255, 255, 0.45), s.RGBA(255, 255, 255, 0.25)
 		} else {
 			k.hairline = s.RGBA(0, 0, 0, 0.25)
+			k.setRing, k.setLine = s.RGBA(0, 0, 0, 0.45), s.RGBA(0, 0, 0, 0.25)
 		}
+		k.setTileRing = k.setRing
 	}
 	return k
 }
@@ -138,6 +181,28 @@ func pairTokens(light, dark tokens) tokens {
 		destructive: pair(light.destructive, dark.destructive), success: pair(light.success, dark.success),
 		scrim: pair(light.scrim, dark.scrim), keycapText: pair(light.keycapText, dark.keycapText),
 		overlay: pair(light.overlay, dark.overlay),
+
+		setGround:     pair(light.setGround, dark.setGround),
+		setCard:       pair(light.setCard, dark.setCard),
+		setRaise:      pair(light.setRaise, dark.setRaise),
+		setCap:        pair(light.setCap, dark.setCap),
+		setText2:      pair(light.setText2, dark.setText2),
+		setFill:       pair(light.setFill, dark.setFill),
+		setFill2:      pair(light.setFill2, dark.setFill2),
+		setLine:       pair(light.setLine, dark.setLine),
+		setRing:       pair(light.setRing, dark.setRing),
+		setKeyEdge:    pair(light.setKeyEdge, dark.setKeyEdge),
+		setOff:        pair(light.setOff, dark.setOff),
+		setWarn:       pair(light.setWarn, dark.setWarn),
+		setDanger:     pair(light.setDanger, dark.setDanger),
+		setTileRing:   pair(light.setTileRing, dark.setTileRing),
+		setRaiseHover: pair(light.setRaiseHover, dark.setRaiseHover),
+		setRaisePress: pair(light.setRaisePress, dark.setRaisePress),
+		setCardPress:  pair(light.setCardPress, dark.setCardPress),
+		setIconRing:   pair(light.setIconRing, dark.setIconRing),
+		setShade1:     pair(light.setShade1, dark.setShade1),
+		setShade2:     pair(light.setShade2, dark.setShade2),
+		setShade3:     pair(light.setShade3, dark.setShade3),
 	}
 }
 
@@ -194,22 +259,9 @@ func themedWith(dark bool, k tokens, p ui.Preferences) *ui.Theme {
 	return t.WithPreferences(p)
 }
 
-// segmentTheme is the theme of Settings › Shortcuts' filter: the window's,
-// its spacing 2.4 for 4, which pads the segments' labels 7 at each side
-// for 12, nearer AppKit's segmented control, so that in English (System &
-// Window the longest) the search field keeps its 200 (design.md 4.4).
-func segmentTheme() func() *ui.Theme {
-	c := ui.Current()
-	return func() *ui.Theme {
-		t := *c.Theme()
-		t.Spacing = 2.4
-		return &t
-	}
-}
-
 // listTheme is the theme of lists in the selection gray: rows chosen in
 // the neutral selection color with their text unchanged, as Raycast's,
-// and no hover; the search results and Settings' sidebar. It follows the
+// and no hover; the search results. It follows the
 // window's theme.
 func listTheme(k tokens) func() *ui.Theme {
 	return listThemeWith(k, func(t *ui.Theme) {})
@@ -230,10 +282,26 @@ func listThemeWith(k tokens, edit func(t *ui.Theme)) func() *ui.Theme {
 	}
 }
 
-// sidebarTheme is the theme of Settings' tabs: listTheme's, a tab under
-// the pointer in the hover gray (design.md 4.2).
-func sidebarTheme(k tokens) func() *ui.Theme {
-	return listThemeWith(k, func(t *ui.Theme) { t.SurfaceHover = k.hover })
+// setTokens are the tokens of Settings' view: k, Settings' own colors in
+// place of the other windows' (settings-design.md 1), for what is drawn in
+// both to take them.
+func setTokens(k tokens) tokens {
+	k.textSecondary, k.danger, k.warning = k.setText2, k.setDanger, k.setWarn
+	k.surface, k.groupFill, k.cardFill = k.setCard, k.setCard, k.setRaise
+	k.hairline, k.keycap = k.setLine, k.setFill2
+	k.hover, k.selection = k.setFill, k.setFill2
+	return k
+}
+
+// setTheme is Settings' theme: MyGo's controls in Settings' colors, and
+// its ring of the keyboard's focus (settings-design.md 3).
+func setTheme(dark bool, p ui.Preferences) *ui.Theme {
+	k := setTokens(tokensOf(dark, p.HighContrast))
+	t := *themedWith(dark, k, p)
+	t.Background, t.Surface, t.SurfaceHover, t.SurfacePressed = k.setGround, k.setRaise, k.setRaiseHover, k.setRaisePress
+	t.Border = k.setRing
+	t.FocusRingWidth, t.FocusRingOffset = 2.5, 2
+	return &t
 }
 
 // searchListTheme is the search panel's list's: its rows draw their own

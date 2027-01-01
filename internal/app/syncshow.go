@@ -1,7 +1,7 @@
 package app
 
 // What the app shows of the notes' sync (design.md 4.4, 11.14): how it
-// stands, paced (syncPace), for Settings › Notes and the notes window, and
+// stands, paced (syncPace), for Settings › Sync and the notes window, and
 // what their buttons do.
 
 import (
@@ -42,7 +42,7 @@ type syncShow struct {
 	trashedStop func()
 }
 
-// syncChanged follows the sync, on the main thread: Settings › Notes, and
+// syncChanged follows the sync, on the main thread: Settings › Sync, and
 // the notes window's banner.
 func (g *gocast) syncChanged() {
 	s, now := &g.sync, sysSyncNow()

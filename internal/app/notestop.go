@@ -91,10 +91,10 @@ func (n *notesWindow) keepClosed(why string) {
 	}
 }
 
-// seeWhy opens Settings › Notes, which says why.
+// seeWhy opens Settings › Sync, which says why.
 func (n *notesWindow) seeWhy() {
 	n.closeStop()
-	n.g.openSettings(pageNotes)
+	n.g.openSettings(pageSync)
 }
 
 // syncBanner draws the banner: the place and the look of a note not
@@ -113,7 +113,7 @@ func (n *notesWindow) syncBanner(k tokens) {
 }
 
 // stopIcon draws the icon in the top bar, right of the close button, which
-// opens Settings › Notes.
+// opens Settings › Sync.
 func (n *notesWindow) stopIcon(k tokens) {
 	ui.Box().Style(s.Position(s.Absolute), s.Left(noteCloseLeft+noteButtonSize), s.Top((notesBarHeight-noteButtonSize)/2), s.Width(noteButtonSize), s.Height(noteButtonSize), s.Radius(noteButtonSize/2),
 		s.Align(s.Center), s.Justify(s.Center), s.Pressed(s.Background(k.selection))).

@@ -7,7 +7,6 @@ package app
 import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
-	"github.com/egoist/mygo/ui"
 
 	"gocast/locales"
 )
@@ -135,7 +134,7 @@ func (p *prefsWindow) cliGroup(k tokens) {
 				case cliOurs:
 					label = locales.CliRemove()
 				}
-				ui.Button(label).Style(style.Height(24), style.FontSize(12), style.NoShrink(true)).
+				setButton(k, label).Style(style.Height(24), style.FontSize(12), style.NoShrink(true)).
 					Disabled(p.of(func() bool { return p.cli.busy })).OnClick(p.clickCLI)
 			})
 		})
