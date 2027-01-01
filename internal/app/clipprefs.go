@@ -39,16 +39,11 @@ func retentionLabel(r clipboard.Retention) string {
 func (p *prefsWindow) loadClipboard() {
 	s := p.g.clip
 	p.clipKeep.Set(s.recording())
-	p.pastes().Set(p.g.settings.PasteOnReturn())
+	p.on(&p.g.settings.ClipboardCopyOnly, false).Set(p.g.settings.PasteOnReturn()) // the search panel sets it too
 	p.clipRetention.Set(retentionLabel(s.retention()))
 	if !p.g.launcher.loaded {
 		p.g.launcher.load() // the apps, to show the ignored ones
 	}
-}
-
-// pastes is the signal of the switch "Press Return to paste".
-func (p *prefsWindow) pastes() *ui.Signal[bool] {
-	return p.on(&p.g.settings.ClipboardCopyOnly, false)
 }
 
 // ignoredApp is an app whose copies are not kept, installed on this Mac.
@@ -93,7 +88,7 @@ func (p *prefsWindow) clipboardPage(k tokens) {
 		})
 		// Pasting on Return: while Gocast may not press ⌘V, the
 		// description says so, with a button to System Settings.
-		paste := p.pastes()
+		paste := p.on(&p.g.settings.ClipboardCopyOnly, false)
 		noAX := p.of(func() bool { return paste.Get() && !s.trusted() })
 		desc := func() rowNote {
 			if noAX() {

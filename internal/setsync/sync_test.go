@@ -185,7 +185,8 @@ func (m *mac) Change(renamed map[string]string, change func(All) (All, error)) e
 func clone(a All) All {
 	b := a
 	s := &b.Settings
-	for _, p := range hotkeyMaps(s) {
+	for _, k := range settings.HotkeyKinds {
+		p := k.Map(s)
 		*p = maps.Clone(*p)
 	}
 	s.AppHotkeyNames = maps.Clone(s.AppHotkeyNames)
@@ -945,7 +946,8 @@ func (m *mac) any(r *rand.Rand, i int) {
 				*p = ""
 			}
 		}
-		for _, p := range hotkeyMaps(s) {
+		for _, k := range settings.HotkeyKinds {
+			p := k.Map(s)
 			maps.DeleteFunc(*p, func(_, a string) bool { return a == accel })
 		}
 	}

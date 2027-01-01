@@ -23,8 +23,8 @@ func TestHotkeyTilesRows(t *testing.T) {
 	if slices.Contains(lineIDs(p), "own:1") {
 		t.Error("the search panel's shortcut is in the list")
 	}
-	if n, _ := p.groupCounts(settings.GroupGocast); n != 8 {
-		t.Errorf("Gocast's rows: %d, want 8", n)
+	if n, _ := p.groupCounts(settings.GroupGocast); n != len(ownShortcuts)+5 {
+		t.Errorf("Gocast's rows: %d, want %d", n, len(ownShortcuts)+5)
 	}
 	p.hk.filter.Set(hkFilterSet)
 	p.filterHotkeys(true)

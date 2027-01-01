@@ -15,7 +15,7 @@ import (
 	"gocast/locales"
 )
 
-// A shortcut is that of row, 1 to 3, of Gocast's own, as in ownShortcuts, or
+// A shortcut is that of row, one of ownRows, of Gocast's own, or
 // with row 0 the hotkey of h.
 
 // keyNote is what the row of a shortcut says under its name, no text for
@@ -58,7 +58,7 @@ func (g *gocast) dismissKeyNote(row int, h settings.Hotkey) {
 // What is set stays so: it is not this Mac's to change for the others.
 func (g *gocast) takenHere(row int, h settings.Hotkey) bool {
 	if row > 0 {
-		return *g.shortcutRows()[row].key == ""
+		return *g.ownKey(row) == ""
 	}
 	st, ok := g.hotkeyStates[h]
 	return ok && (st == hotkeyTaken || st == hotkeyConflict)
@@ -67,19 +67,19 @@ func (g *gocast) takenHere(row int, h settings.Hotkey) bool {
 // retryOwnShortcuts tries again those of Gocast's own shortcuts that the
 // system refused: the app that had one may be gone.
 func (g *gocast) retryOwnShortcuts() {
-	set := [4]string{"", g.settings.Launcher(), g.settings.Shortcut(2), g.settings.Shortcut(3)}
-	for row, r := range g.shortcutRows() {
-		if row == 0 || *r.key != "" || g.registeredOwner(set[row], settings.Hotkey{}) {
+	for _, row := range ownRows() {
+		set := g.settings.Shortcut(row)
+		if *g.ownKey(row) != "" || g.registeredOwner(set, settings.Hotkey{}) {
 			continue
 		}
-		if err := globalShortcuts.Register(set[row], r.fn); err == nil {
-			*r.key = set[row]
+		if err := g.registerOwn(row, set); err == nil {
+			*g.ownKey(row) = set
 			if g.prefs != nil {
 				g.prefs.problem[row] = ""
 				g.prefsChanged()
 			}
 		} else {
-			log.Printf("shortcut %s: %v", set[row], err)
+			log.Printf("shortcut %s: %v", set, err)
 		}
 	}
 }

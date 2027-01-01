@@ -18,10 +18,8 @@ import (
 
 // The measures of the tiles.
 const (
-	hkTiles      = 3
 	hkTileGap    = 12
 	hkTileHeight = 92
-	hkTileWidth  = (pageWidth - (hkTiles-1)*hkTileGap) / float32(hkTiles)
 	hkTilePad    = 10 // the least beside the keys
 	hkTilesUnder = 34 // from the tiles' names to the search field
 	hkTileLine   = 17 // a line under a tile's name, which is in that room
@@ -34,12 +32,18 @@ const (
 	flashFade = 700 * time.Millisecond
 )
 
+// hkTileWidth is how wide a tile is: all are in one row.
+func hkTileWidth() float32 {
+	n := float32(len(ownShortcuts))
+	return (pageWidth - (n-1)*hkTileGap) / n
+}
+
 func ownRowID(row int) string { return "own:" + strconv.Itoa(row) }
 
 // tileLine is the line under the name of the tile of one of Gocast's own
 // shortcuts, no text for none: Spotlight has ⌘Space, or as its row's.
 func (p *prefsWindow) tileLine(row int) hkNote {
-	if row == 1 && p.g.spotlight {
+	if p.g.spotlightHas(row) {
 		return hkNote{text: locales.ShortcutSpotlightBusy(), spoken: locales.ShortcutSpotlightBusy()}
 	}
 	if r := p.hkRowByID(ownRowID(row)); r != nil {
@@ -66,7 +70,7 @@ func (p *prefsWindow) tilesProblem() hkDesc {
 	if rec := &p.hk.rec; rec.tile {
 		return hkDesc{text: rec.problem, danger: true, movable: rec.movable}
 	}
-	for row := 1; row <= hkTiles; row++ {
+	for _, row := range ownRows() {
 		if s := p.standing(row); s != "" {
 			return hkDesc{text: s, danger: true}
 		}
@@ -78,7 +82,7 @@ func (p *prefsWindow) tilesProblem() hkDesc {
 // one under them, down to the search field.
 func (p *prefsWindow) keyTiles(k tokens) {
 	ui.Row().Style(style.Gap(hkTileGap), style.Align(style.Start), style.NoShrink(true)).Children(func() {
-		for row := 1; row <= hkTiles; row++ {
+		for _, row := range ownRows() {
 			p.keyTile(k, row)
 		}
 	})
@@ -109,7 +113,7 @@ func (p *prefsWindow) keyTiles(k tokens) {
 	// The names have room for a line under them: one having it pushes
 	// nothing down.
 	ui.Box().Style(style.NoShrink(true), style.Height(p.of(func() float32 {
-		for row := 1; row <= hkTiles; row++ {
+		for _, row := range ownRows() {
 			if p.tileLine(row).text != "" {
 				return hkTilesUnder - hkTileLine
 			}
@@ -145,7 +149,7 @@ func (p *prefsWindow) keyTile(k tokens, row int) {
 		}
 		return s
 	})
-	ui.Column().Style(style.Width(hkTileWidth), style.NoShrink(true)).Children(func() {
+	ui.Column().Style(style.Width(hkTileWidth()), style.NoShrink(true)).Children(func() {
 		hovered := ui.NewSignal(false)
 		cell := ui.Box().Style(style.Height(hkTileHeight), style.NoShrink(true)).OnHover(hovered.Set)
 		cell.Children(func() {
@@ -154,7 +158,7 @@ func (p *prefsWindow) keyTile(k tokens, row int) {
 				Label(label).OnClick(func() { p.record(r, true) })
 			tile.Tooltip(func() string { return line().tip })
 			tile.Children(func() {
-				if row == 1 { // which has no row in the list to point out
+				if ownShortcuts[row-1].item == "" { // which has no row in the list to point out
 					ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Right(0), style.Bottom(0), style.Radius(setRadius),
 						style.Background(p.of(func() style.Color {
 							if h.flash != id {
@@ -167,7 +171,7 @@ func (p *prefsWindow) keyTile(k tokens, row int) {
 					caps, color := l.caps(k)
 					switch {
 					case len(caps) > 0:
-						setCaps(k, fitCaps(capBig, caps, hkTileWidth-2*hkTilePad), caps, color)
+						setCaps(k, fitCaps(capBig, caps, hkTileWidth()-2*hkTilePad), caps, color)
 					case l.recording:
 						ui.Column().Style(style.Gap(2), style.Align(style.Center)).AccessHidden(true).Children(func() {
 							ui.Text(locales.ShortcutRecording()).Style(style.FontSize(12.5), style.FixedLineHeight(18), style.FontWeight(500), style.TextColor(k.setText2), style.SingleLine(true))

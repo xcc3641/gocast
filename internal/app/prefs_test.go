@@ -22,7 +22,7 @@ func TestPrefsSidebar(t *testing.T) {
 	}
 	p.goTo(pageShortcuts)
 	tt.Frame()
-	for range 1 + hkTiles { // from the search field, by the tiles over it
+	for range 1 + len(ownShortcuts) { // from the search field, by the tiles over it
 		tt.Key(ui.Shift, ui.KeyTab)
 		tt.Frame()
 	}

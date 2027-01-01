@@ -73,9 +73,7 @@ type gocast struct {
 	termCloseAt time.Time
 
 	settings settings.Settings
-	// The shortcuts registered, or "": the search panel's, the floating
-	// terminal's and the clipboard history's.
-	launcherKey, terminalKey, clipKey string
+	ownKeys  // the shortcuts registered (ownshortcuts.go)
 	// spotlight: Spotlight has ⌘Space, the search panel's shortcut, which
 	// would open both; ⌥⇧Space stands in until it doesn't.
 	spotlight bool
@@ -242,54 +240,35 @@ var errShortcutTaken = errors.New("shortcut taken")
 // another app has, which Settings › Shortcuts then says; then the hotkeys
 // of apps and presets.
 func (g *gocast) registerShortcuts() {
-	try := func(row int, accel string, fn func()) string {
-		if err := globalShortcuts.Register(accel, fn); err != nil {
+	g.spotlight = g.settings.Launcher() == settings.DefaultLauncherShortcut && shortcut.SpotlightHasCmdSpace()
+	for _, row := range ownRows() {
+		accel := g.settings.Shortcut(row)
+		if g.spotlightHas(row) {
+			accel = settings.FallbackLauncherShortcut
+		}
+		if err := g.registerOwn(row, accel); err != nil {
 			// Carbon refuses a shortcut another app registered (Raycast's
-			// ⌘Space), not Spotlight's, which the check below is for.
+			// ⌘Space), not Spotlight's, which the check above is for.
 			log.Printf("shortcut %s: %v", accel, err)
-			fb, ok := fallbackShortcuts[accel]
-			if ok {
-				if err = globalShortcuts.Register(fb, fn); err != nil {
-					log.Printf("shortcut %s: %v", fb, err)
+			g.prefs.problem[row] = locales.HotkeyInUse() // one another Mac set, say
+			if accel = fallbackShortcuts[accel]; accel != "" {
+				if err = g.registerOwn(row, accel); err != nil {
+					log.Printf("shortcut %s: %v", accel, err)
+					accel = ""
+				} else {
+					g.prefs.problem[row] = locales.ShortcutTaken()
 				}
 			}
-			if !ok || err != nil { // one another Mac set, say
-				g.prefs.problem[row] = locales.HotkeyInUse()
-				g.prefsChanged()
-				return ""
-			}
-			g.prefs.problem[row] = locales.ShortcutTaken()
 			g.prefsChanged()
-			return fb
 		}
-		return accel
+		*g.ownKey(row) = accel
 	}
-	launcher := g.settings.Launcher()
-	g.spotlight = launcher == settings.DefaultLauncherShortcut && shortcut.SpotlightHasCmdSpace()
-	if g.spotlight {
-		launcher = settings.FallbackLauncherShortcut
-	}
-	g.launcherKey = try(1, launcher, g.launcher.toggle)
-	g.terminalKey = try(2, g.settings.Shortcut(2), g.term.toggle)
-	g.clipKey = try(3, g.settings.Shortcut(3), g.launcher.toggleClip)
 	g.registerHotkeys()
 }
 
-// shortcutRows are the shortcuts by their row in Settings › Shortcuts
-// (1 to 3): what each is registered as, and what it does.
-func (g *gocast) shortcutRows() [4]struct {
-	key *string
-	fn  func()
-} {
-	var rows [4]struct {
-		key *string
-		fn  func()
-	}
-	rows[1].key, rows[1].fn = &g.launcherKey, g.launcher.toggle
-	rows[2].key, rows[2].fn = &g.terminalKey, g.term.toggle
-	rows[3].key, rows[3].fn = &g.clipKey, g.launcher.toggleClip
-	return rows
-}
+// spotlightHas reports whether Spotlight has the default of the shortcut of
+// the row: the search panel's, for which ⌥⇧Space stands in.
+func (g *gocast) spotlightHas(row int) bool { return g.spotlight && row == settings.LauncherRow }
 
 // spotlightChanged checks again whether Spotlight has ⌘Space, as the user
 // may have turned it off in System Settings, and takes ⌘Space for the
@@ -302,8 +281,8 @@ func (g *gocast) spotlightChanged() bool {
 	g.spotlight = false
 	g.suspendShortcuts()
 	set := g.settings.LauncherShortcut
-	if err := g.setShortcut(1, settings.DefaultLauncherShortcut); err != nil {
-		g.prefs.problem[1] = locales.ShortcutTaken() // another app has it: ⌥⇧Space stays
+	if err := g.setShortcut(settings.LauncherRow, settings.DefaultLauncherShortcut); err != nil {
+		g.prefs.problem[settings.LauncherRow] = locales.ShortcutTaken() // another app has it: ⌥⇧Space stays
 		g.prefsChanged()
 		return false
 	}
@@ -329,8 +308,8 @@ func (g *gocast) keepFallback() {
 		return
 	}
 	g.suspendShortcuts()
-	if err := g.setShortcut(1, settings.FallbackLauncherShortcut); err != nil {
-		g.prefs.problem[1] = locales.ShortcutTaken()
+	if err := g.setShortcut(settings.LauncherRow, settings.FallbackLauncherShortcut); err != nil {
+		g.prefs.problem[settings.LauncherRow] = locales.ShortcutTaken()
 		g.prefsChanged()
 		g.saveSettings()
 	}
@@ -340,59 +319,31 @@ func (g *gocast) keepFallback() {
 // apps and presets, through to the app, while the user records a new one;
 // resumeShortcuts takes them again.
 func (g *gocast) suspendShortcuts() {
-	rows := g.shortcutRows()
-	for _, r := range rows[1:] {
-		if *r.key != "" {
-			globalShortcuts.Unregister(*r.key)
+	for _, row := range ownRows() {
+		if k := *g.ownKey(row); k != "" {
+			globalShortcuts.Unregister(k)
 		}
 	}
 	g.suspendHotkeys()
 }
 
 func (g *gocast) resumeShortcuts() {
-	rows := g.shortcutRows()
-	for _, r := range rows[1:] {
-		if *r.key != "" {
-			_ = globalShortcuts.Register(*r.key, r.fn)
-		}
-	}
+	g.resumeOwn(0)
 	g.resumeHotkeys()
 }
 
-// setShortcut makes accel the shortcut of the row (1 the search panel, 2
-// the floating terminal, 3 the clipboard history), at once, keeping the
+// setShortcut makes accel the shortcut of the row, at once, keeping the
 // old one when the system refuses it (errShortcutTaken). Call it with the
 // shortcuts suspended; it resumes them.
 func (g *gocast) setShortcut(row int, accel string) error {
-	rows := g.shortcutRows()
-	if err := globalShortcuts.Register(accel, rows[row].fn); err != nil {
+	if err := g.registerOwn(row, accel); err != nil {
 		log.Printf("shortcut %s: %v", accel, err)
 		g.resumeShortcuts()
 		return errShortcutTaken
 	}
-	*rows[row].key = accel
-	switch row {
-	case 1:
-		g.settings.LauncherShortcut = accel
-		if accel == g.settings.DefaultShortcut(1) {
-			g.settings.LauncherShortcut = ""
-		}
-	case 2:
-		g.settings.TerminalShortcut = accel
-		if accel == settings.DefaultTerminalShortcut {
-			g.settings.TerminalShortcut = ""
-		}
-	case 3:
-		g.settings.ClipboardShortcut = accel
-		if accel == settings.DefaultClipboardShortcut {
-			g.settings.ClipboardShortcut = ""
-		}
-	}
-	for i, r := range rows[1:] {
-		if i+1 != row && *r.key != "" {
-			_ = globalShortcuts.Register(*r.key, r.fn)
-		}
-	}
+	*g.ownKey(row) = accel
+	g.settings.SetShortcut(row, accel)
+	g.resumeOwn(row)
 	g.resumeHotkeys()
 	g.saveSettings()
 	g.updateTray()

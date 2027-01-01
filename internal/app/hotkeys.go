@@ -44,7 +44,7 @@ const (
 )
 
 // hotkeyOwner is who has a shortcut: one of Gocast's own, by its row in
-// Settings › Shortcuts (1 to 3), else the app or preset of item.
+// settings.Shortcuts, else the app or preset of item.
 type hotkeyOwner struct {
 	row  int
 	item settings.Hotkey
@@ -170,18 +170,6 @@ func (g *gocast) hotkeyProblem(err error) string {
 	return locales.HotkeyNeedsModifier()
 }
 
-// shortcutLabel is the label of the row of one of Gocast's own
-// shortcuts, 1 to 3.
-func shortcutLabel(row int) string {
-	switch row {
-	case 1:
-		return locales.ShortcutLauncher()
-	case 2:
-		return locales.ShortcutTerminal()
-	}
-	return locales.ShortcutClipboard()
-}
-
 // hotkeyLabel names the app, preset or action of h, as a conflict says
 // it: the app's name, else its bundle's, else (not installed) the name
 // stored when its hotkey was set, else its bundle ID.
@@ -238,28 +226,24 @@ func (g *gocast) storeHotkeyName(h settings.Hotkey) {
 
 // --- Checking ---
 
-// ownShortcuts are Gocast's own shortcuts by row (1 to 3), each as
+// ownAccels are Gocast's own shortcuts by row (none at 0), each as
 // registered and as set, which differ for ⌥⇧Space standing in for ⌘Space
 // or a shortcut the system refused: neither may be another's.
-func (g *gocast) ownShortcuts() [4][]string {
-	set := [4]string{"", g.settings.Launcher(), g.settings.Shortcut(2), g.settings.Shortcut(3)}
-	var own [4][]string
-	for r, s := range g.shortcutRows() {
-		if r == 0 {
-			continue
+func (g *gocast) ownAccels() [][]string {
+	accels := [][]string{nil}
+	for _, row := range ownRows() {
+		of := []string{g.settings.Shortcut(row)}
+		if k := *g.ownKey(row); k != "" && k != of[0] {
+			of = []string{k, of[0]}
 		}
-		for _, k := range []string{*s.key, set[r]} {
-			if k != "" && !slices.Contains(own[r], k) {
-				own[r] = append(own[r], k)
-			}
-		}
+		accels = append(accels, of)
 	}
-	return own
+	return accels
 }
 
 // shortcutOwner is who but self has accel: one of Gocast's own shortcuts
 // (own, by row), else an app or preset of st, however each is spelled.
-func shortcutOwner(accel string, own [4][]string, st settings.Settings, self settings.Hotkey) (hotkeyOwner, bool) {
+func shortcutOwner(accel string, own [][]string, st settings.Settings, self settings.Hotkey) (hotkeyOwner, bool) {
 	for r, keys := range own {
 		if slices.ContainsFunc(keys, func(k string) bool { return shortcut.Same(accel, k) }) {
 			return hotkeyOwner{row: r}, true
@@ -273,7 +257,7 @@ func shortcutOwner(accel string, own [4][]string, st settings.Settings, self set
 
 // checkHotkey is accel normalized ("Cmd+Alt+T" as "Alt+Cmd+T"), when it
 // may be h's hotkey: one the recorder takes, which no other has.
-func checkHotkey(h settings.Hotkey, accel string, own [4][]string, st settings.Settings) (string, error) {
+func checkHotkey(h settings.Hotkey, accel string, own [][]string, st settings.Settings) (string, error) {
 	n, ok := shortcut.Normalize(accel)
 	if !ok || !shortcut.Valid(n) {
 		return "", errHotkeyInvalid
@@ -309,7 +293,7 @@ func (g *gocast) registerHotkey(h settings.Hotkey) hotkeyState {
 	if h.App != "" && sysAppPath(h.App) == "" {
 		return hotkeyMissing
 	}
-	if _, ok := shortcutOwner(n, g.ownShortcuts(), settings.Settings{}, h); ok || g.registeredOwner(n, h) {
+	if _, ok := shortcutOwner(n, g.ownAccels(), settings.Settings{}, h); ok || g.registeredOwner(n, h) {
 		log.Printf("hotkey %v: %s is another's", h, n)
 		return hotkeyConflict
 	}
@@ -391,7 +375,7 @@ func (g *gocast) resumeHotkeys() {
 // shortcuts if a recorder suspended them, unless accel is refused before
 // it is tried (errHotkeyInvalid, a conflict): the recorder goes on then.
 func (g *gocast) setHotkey(h settings.Hotkey, accel string) error {
-	n, err := checkHotkey(h, accel, g.ownShortcuts(), g.settings)
+	n, err := checkHotkey(h, accel, g.ownAccels(), g.settings)
 	if err != nil {
 		return err
 	}
@@ -464,13 +448,13 @@ func (g *gocast) moveHotkey(from, to settings.Hotkey) error {
 	return nil
 }
 
-// takeHotkey gives one of Gocast's own shortcuts, by its row (1 to 3),
+// takeHotkey gives one of Gocast's own shortcuts, by its row,
 // the hotkey of from, an app's or preset's, which loses it (design.md
 // 4.4: Use Here). When the system refuses it, both keep what they had
 // (errShortcutTaken).
 func (g *gocast) takeHotkey(row int, from settings.Hotkey) error {
 	accel, ok := shortcut.Normalize(g.settings.Hotkey(from))
-	if !ok || row < 1 || row > 3 {
+	if !ok {
 		return errHotkeyInvalid
 	}
 	key, on := g.hotkeys[from]

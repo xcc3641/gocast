@@ -19,13 +19,9 @@ const (
 	keyOrder   = "presets/order"
 	keyDefault = "presets/default"
 
-	// These go before an ID.
+	// These go before an ID, as those of settings.HotkeyKinds.
 	underApp     = "hotkey/app/"
 	underPreset  = "hotkey/preset/"
-	underAction  = "hotkey/action/"
-	underNote    = "hotkey/note/"
-	underOwn     = "hotkey/own/"
-	underAwake   = "hotkey/awake/"
 	underName    = "appname/" // of the app of a hotkey
 	underHidden  = "hidden/item/"
 	underGroup   = "hidden/group/"
@@ -45,10 +41,12 @@ var (
 		}
 		return append(keys, keyOrder, keyDefault)
 	}()
-	under = []string{
-		underApp, underPreset, underAction, underNote, underOwn, underAwake, underName,
-		underHidden, underGroup, underShown, underIgnored, underOne,
-	}
+	under = func() (keys []string) {
+		for _, k := range settings.HotkeyKinds {
+			keys = append(keys, k.Sync)
+		}
+		return append(keys, underName, underHidden, underGroup, underShown, underIgnored, underOne)
+	}()
 )
 
 // kindOf is the kind of key: itself, or what goes before its ID; "" for one
@@ -113,7 +111,7 @@ func list(v json.RawMessage) (l []string) {
 
 // accelOf is the shortcut an item gives, "" for none.
 func accelOf(key string, v json.RawMessage) string {
-	if v == nil || !strings.HasPrefix(key, "hotkey/") && !strings.HasPrefix(key, "shortcut/") || kindOf(key) == "" {
+	if _, _, ok := ShortcutOf(key); !ok {
 		return ""
 	}
 	a, _ := shortcut.Normalize(text(v))
@@ -137,9 +135,6 @@ func cleanSetting(r settings.Setting, v json.RawMessage) json.RawMessage {
 			return value(n)
 		}
 	case *string:
-		if r.Default != "" {
-			return cleanAccel(v)
-		}
 		if t := text(v); slices.Contains(r.OneOf, t) {
 			return value(t)
 		}
@@ -147,22 +142,19 @@ func cleanSetting(r settings.Setting, v json.RawMessage) json.RawMessage {
 	return nil
 }
 
-func cleanAccel(v json.RawMessage) json.RawMessage {
-	if a, _ := shortcut.Normalize(text(v)); shortcut.Valid(a) {
-		return value(a)
-	}
-	return nil
-}
-
 // clean is v as this Gocast writes it, nil for what it can make nothing of
 // (a later one's, or a file edited by hand).
 func clean(key string, v json.RawMessage) json.RawMessage {
+	if _, _, ok := ShortcutOf(key); ok {
+		if a := accelOf(key, v); shortcut.Valid(a) {
+			return value(a)
+		}
+		return nil
+	}
 	if i := settingAt(settings.Table, key); i >= 0 {
 		return cleanSetting(settings.Table[i], v)
 	}
 	switch kindOf(key) {
-	case underApp, underPreset, underAction, underNote, underOwn, underAwake:
-		return cleanAccel(v)
 	case underHidden, underGroup:
 		if is(v) {
 			return yes
@@ -347,9 +339,9 @@ func (a All) Doc() Doc {
 	for _, r := range settings.Table {
 		put(r.Sync, r.At(&s))
 	}
-	for u, m := range hotkeyMaps(&s) {
-		for id, accel := range *m {
-			put(u+id, accel)
+	for _, k := range settings.HotkeyKinds {
+		for id, accel := range *k.Map(&s) {
+			put(k.Sync+id, accel)
 		}
 	}
 	for id, name := range s.AppHotkeyNames {
@@ -394,13 +386,6 @@ func (a All) Doc() Doc {
 	return cleaned(d)
 }
 
-func hotkeyMaps(s *settings.Settings) map[string]*map[string]string {
-	return map[string]*map[string]string{
-		underApp: &s.AppHotkeys, underPreset: &s.PresetHotkeys, underAction: &s.ActionHotkeys,
-		underNote: &s.NoteHotkeys, underOwn: &s.GocastHotkeys, underAwake: &s.AwakeHotkeys,
-	}
-}
-
 // With is a with d in place of what is synced of it, and gone the presets
 // that are in it no more, or are others now, as they were. renamed are the
 // presets that took another Mac's ID (Join). a is left as it is.
@@ -422,8 +407,8 @@ func (a All) With(d Doc, renamed map[string]string) (b All, gone []presets.Prese
 			}
 		}
 	}
-	for u, m := range hotkeyMaps(s) {
-		*m = d.under(u, *m)
+	for _, k := range settings.HotkeyKinds {
+		*k.Map(s) = d.under(k.Sync, *k.Map(s))
 	}
 	s.AppHotkeyNames = d.under(underName, nil)
 	s.HiddenItems = d.on(underHidden, s.HiddenItems)
@@ -539,21 +524,13 @@ func (a All) giveBack(kept []Kept, was All, renamed map[string]string) {
 // KeyOf is the key of the shortcut of h, or, with a row of
 // settings.Shortcuts, of Gocast's own.
 func KeyOf(row int, h settings.Hotkey) string {
-	switch {
-	case row > 0:
+	if row > 0 {
 		return settings.Shortcuts[row-1].Sync
-	case h.App != "":
-		return underApp + h.App
-	case h.Preset != "":
-		return underPreset + h.Preset
-	case h.Action != "":
-		return underAction + h.Action
-	case h.Note != "":
-		return underNote + h.Note
-	case h.Own != "":
-		return underOwn + h.Own
-	case h.Awake != "":
-		return underAwake + h.Awake
+	}
+	for _, k := range settings.HotkeyKinds {
+		if id := *k.ID(&h); id != "" {
+			return k.Sync + id
+		}
 	}
 	return ""
 }
@@ -564,25 +541,13 @@ func ShortcutOf(key string) (row int, h settings.Hotkey, ok bool) {
 	if i := settingAt(settings.Shortcuts, key); i >= 0 {
 		return i + 1, h, true
 	}
-	kind := kindOf(key)
-	id := strings.TrimPrefix(key, kind)
-	switch kind {
-	case underApp:
-		h.App = id
-	case underPreset:
-		h.Preset = id
-	case underAction:
-		h.Action = id
-	case underNote:
-		h.Note = id
-	case underOwn:
-		h.Own = id
-	case underAwake:
-		h.Awake = id
-	default:
-		return 0, h, false
+	for _, k := range settings.HotkeyKinds {
+		if id, ok := strings.CutPrefix(key, k.Sync); ok && id != "" {
+			*k.ID(&h) = id
+			return 0, h, true
+		}
 	}
-	return 0, h, true
+	return 0, h, false
 }
 
 // under are the values below u, spelled as in was where they are the same;

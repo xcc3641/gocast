@@ -69,10 +69,9 @@ type prefsWindow struct {
 	page string
 
 	// Settings › Shortcuts: the list, its recorder, and what stands wrong
-	// with Gocast's own shortcuts by row (1 the search panel's, 2 the
-	// terminal's, 3 the clipboard history's), as the system refused one.
+	// with Gocast's own shortcuts by row, as the system refused one.
 	hk      hotkeyPage
-	problem [4]string
+	problem map[int]string
 	// The notice over the shortcuts that Spotlight has ⌘Space, or that
 	// ⌘Space is the search panel's now (design.md 4.4).
 	notice    int
@@ -97,8 +96,10 @@ type prefsWindow struct {
 	opened        int         // how many times it opened, for its form to be made anew
 	confirmDelete bool        // the editor asks before deleting
 
-	// What the widgets show of the settings (live), by the setting.
-	lives map[any]liveSetting
+	// What the widgets show of the settings (live): the signals, by the
+	// setting, and what sets them again.
+	lives map[any]any
+	shows []func()
 
 	// General.
 	login      *ui.Signal[bool]
@@ -161,7 +162,7 @@ func makePrefs(g *gocast) *prefsWindow {
 		termHeight: ui.NewSignal(0.0), termBackend: ui.NewSignal(""),
 		clipKeep: ui.NewSignal(false), clipRetention: ui.NewSignal(""), clipTiles: map[string]ui.Element{},
 		clipConfirm: ui.NewSignal(false),
-		hk:          newHotkeyPage(), lives: map[any]liveSetting{},
+		hk:          newHotkeyPage(), lives: map[any]any{}, problem: map[int]string{},
 	}
 	p.termPos = p.live(&g.settings.TerminalPosition, func() string { return g.settings.TermPosition() })
 	p.wireKeyNotes()
@@ -246,28 +247,21 @@ func (p *prefsWindow) show(page string) {
 // showSet has the widgets show the settings as they are, which another Mac may
 // have set.
 func (p *prefsWindow) showSet() {
-	for _, l := range p.lives {
-		l.show()
+	for _, show := range p.shows {
+		show()
 	}
 	p.showLook()
-}
-
-// liveSetting is a setting a widget shows: its signal, and setting that again.
-type liveSetting struct {
-	signal any
-	show   func()
 }
 
 // live is the signal of what read makes of the setting at, a field of
 // gocast.settings, for a widget to show: showSet keeps it so.
 func (p *prefsWindow) live[T comparable](at any, read func() T) *ui.Signal[T] {
-	l, ok := p.lives[at]
+	s, ok := p.lives[at].(*ui.Signal[T])
 	if !ok {
-		s := ui.NewSignal(read())
-		l = liveSetting{s, func() { s.Set(read()) }}
-		p.lives[at] = l
+		s = ui.NewSignal(read())
+		p.lives[at], p.shows = s, append(p.shows, func() { s.Set(read()) })
 	}
-	return l.signal.(*ui.Signal[T])
+	return s
 }
 
 // on is the signal of the switch of the setting at, which is on while the

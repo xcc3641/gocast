@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"time"
 
 	"gocast/internal/notesync"
@@ -310,19 +311,15 @@ func (g *gocast) presetsRenamed(renamed map[string]string) {
 
 // sameShortcuts reports whether a and b have the same shortcuts.
 func sameShortcuts(a, b settings.Settings) bool {
-	return a.Launcher() == b.Launcher() && a.Shortcut(2) == b.Shortcut(2) && a.Shortcut(3) == b.Shortcut(3) &&
-		maps.Equal(a.AppHotkeys, b.AppHotkeys) && maps.Equal(a.PresetHotkeys, b.PresetHotkeys) &&
-		maps.Equal(a.ActionHotkeys, b.ActionHotkeys) && maps.Equal(a.NoteHotkeys, b.NoteHotkeys) &&
-		maps.Equal(a.GocastHotkeys, b.GocastHotkeys) && maps.Equal(a.AwakeHotkeys, b.AwakeHotkeys)
+	return !slices.ContainsFunc(ownRows(), func(row int) bool { return a.Shortcut(row) != b.Shortcut(row) }) &&
+		!slices.ContainsFunc(settings.HotkeyKinds, func(k settings.HotkeyKind) bool { return !maps.Equal(*k.Map(&a), *k.Map(&b)) })
 }
 
 // takeShortcuts lets go of every shortcut, and takes those of the settings.
 func (g *gocast) takeShortcuts() {
 	g.suspendShortcuts()
 	g.suspended = false
-	g.launcherKey, g.terminalKey, g.clipKey = "", "", ""
-	for row := range g.prefs.problem {
-		g.prefs.problem[row] = ""
-	}
+	g.ownKeys = ownKeys{}
+	clear(g.prefs.problem)
 	g.registerShortcuts()
 }

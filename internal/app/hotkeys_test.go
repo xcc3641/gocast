@@ -11,7 +11,7 @@ import (
 func TestCheckHotkey(t *testing.T) {
 	// ⌥⇧Space registered for ⌘Space, which Spotlight has: both are the
 	// search panel's.
-	own := [4][]string{nil, {"Alt+Shift+Space", "Cmd+Space"}, {"Ctrl+`"}, {"Ctrl+Cmd+V"}}
+	own := [][]string{nil, {"Alt+Shift+Space", "Cmd+Space"}, {"Ctrl+`"}, {"Ctrl+Cmd+V"}}
 	term, safari, preset := settings.Hotkey{App: "com.apple.Terminal"}, settings.Hotkey{App: "com.apple.Safari"}, settings.Hotkey{Preset: "p1"}
 	var st settings.Settings
 	st.SetHotkey(term, "Alt+Cmd+T")

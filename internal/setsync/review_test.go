@@ -196,6 +196,7 @@ const (
 	keyFont      = "terminal/fontSize"
 	keyLook      = "terminal/look"
 	keyNotesZoom = "notes/zoom"
+	underNote    = "hotkey/note/"
 )
 
 // Every setting is in settings.Table, and goes out and comes in by its key

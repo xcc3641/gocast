@@ -134,3 +134,24 @@ func TestClipTilesRemove(t *testing.T) {
 	tt.Key(0, ui.KeyBackspace)
 	check("⌫ on the tile adding", "x.gone")
 }
+
+// The Clipboard page shows that the search panel's banner turned pasting on
+// Return off, since the page was last on screen.
+func TestClipPasteTurnedOffElsewhere(t *testing.T) {
+	p, tt := clipPrefs(t, "en")
+	paste := func() ui.AccessInfo {
+		a, ok := tt.AccessByRole(ui.RoleSwitch, locales.ClipPasteOnEnter())
+		if !ok {
+			t.Fatal("no switch")
+		}
+		return a
+	}
+	before := paste()
+	p.goTo(pageGeneral)
+	p.g.clip.setPasteOnReturn(false)
+	p.goTo(pageClipboard)
+	tt.Advance(time.Second)
+	if after := paste(); before.Checked == after.Checked {
+		t.Errorf("the switch is as before: %v", after.Checked)
+	}
+}

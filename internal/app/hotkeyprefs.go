@@ -10,6 +10,7 @@ package app
 // field staying at the top.
 
 import (
+	"cmp"
 	"errors"
 	"log"
 	"path/filepath"
@@ -89,10 +90,10 @@ var errSpotlightBusy = errors.New("spotlight has Cmd-Space")
 
 // hkRow is a row of the list.
 type hkRow struct {
-	// id: "own:1" to "own:3", "note:" + item, "gocast:" + item, "app:"
+	// id: "own:" + row, "note:" + item, "gocast:" + item, "app:"
 	// + bundle ID, "preset:" + ID, "action:" + ID, "awake:" + item.
 	id   string
-	own  int             // 1 to 3 for Gocast's own shortcuts, by its row; else 0
+	own  int             // for Gocast's own shortcuts, its row; else 0
 	item settings.Hotkey // the others', but Quit Gocast's
 	// noKeys: no recorder, Quit Gocast (design.md 4.4).
 	noKeys bool
@@ -220,7 +221,7 @@ func (p *prefsWindow) hotkeyRowsOf() string {
 // pinyin), as the search panel sorts them.
 func (p *prefsWindow) makeHotkeyRows() []hkRow {
 	g, l := p.g, p.g.launcher
-	rows := make([]hkRow, 0, 9+len(g.presets)+len(l.apps)+len(sysact.Actions)+5)
+	rows := make([]hkRow, 0, len(ownShortcuts)+6+len(g.presets)+len(l.apps)+len(sysact.Actions)+5)
 	gocast := func(r hkRow) {
 		r.kind, r.group = hkGocast, settings.GroupGocast
 		names := ownSearchNames(r.searchID, "")
@@ -230,9 +231,9 @@ func (p *prefsWindow) makeHotkeyRows() []hkRow {
 		r.match = search.NewItem(r.id, r.name, names...)
 		rows = append(rows, r)
 	}
-	ownIDs := [4]string{"", "", termItemID, clipItemID} // the search panel's own has no item
-	for r := 1; r <= 3; r++ {
-		gocast(hkRow{id: "own:" + strconv.Itoa(r), own: r, name: shortcutLabel(r), searchID: ownIDs[r]})
+	for _, row := range ownRows() {
+		o := ownShortcuts[row-1]
+		gocast(hkRow{id: ownRowID(row), own: row, name: o.label(), searchID: o.item, symbol: o.symbol})
 	}
 	// The notes' three after them, with no default (design.md 11.1,
 	// copy.md 16.8).
@@ -379,7 +380,7 @@ func (p *prefsWindow) filterHotkeys(top bool) {
 	anySet := false
 	for i := range h.rows {
 		r := &h.rows[i]
-		if r.own == 1 && q == "" {
+		if r.own > 0 && r.searchID == "" && q == "" {
 			continue
 		}
 		accel := p.rowAccel(r)
@@ -572,31 +573,16 @@ func (p *prefsWindow) rowAccel(r *hkRow) string {
 	if r.own == 0 {
 		return p.g.settings.Hotkey(r.item)
 	}
-	if k := *p.g.shortcutRows()[r.own].key; k != "" {
-		return k
-	}
-	switch r.own {
-	case 1:
-		return p.g.settings.Launcher()
-	case 2:
-		return p.g.settings.Shortcut(2)
-	}
-	return p.g.settings.Shortcut(3)
+	return cmp.Or(*p.g.ownKey(r.own), p.g.settings.Shortcut(r.own))
 }
 
 // ownDefault is the default of one of Gocast's own shortcuts: ⌥⇧Space for
 // the search panel while Spotlight has ⌘Space.
 func (p *prefsWindow) ownDefault(row int) string {
-	switch row {
-	case 1:
-		if p.g.spotlight {
-			return settings.FallbackLauncherShortcut
-		}
-		return p.g.settings.DefaultShortcut(1)
-	case 2:
-		return settings.DefaultTerminalShortcut
+	if p.g.spotlightHas(row) {
+		return settings.FallbackLauncherShortcut
 	}
-	return settings.DefaultClipboardShortcut
+	return p.g.settings.DefaultShortcut(row)
 }
 
 // typeLabel is the label of a row's kind: App, Preset, System, Window or
@@ -773,12 +759,12 @@ func (p *prefsWindow) setOwnShortcut(row int, accel string) error {
 	if !ok || !shortcut.Valid(n) {
 		return errHotkeyInvalid
 	}
-	own := p.g.ownShortcuts()
+	own := p.g.ownAccels()
 	own[row] = nil // its own: no conflict
 	if o, ok := shortcutOwner(n, own, p.g.settings, settings.Hotkey{}); ok {
 		return &hotkeyConflictError{o}
 	}
-	if row == 1 && shortcut.Same(n, settings.DefaultLauncherShortcut) && shortcut.SpotlightHasCmdSpace() {
+	if row == settings.LauncherRow && shortcut.Same(n, settings.DefaultLauncherShortcut) && shortcut.SpotlightHasCmdSpace() {
 		return errSpotlightBusy
 	}
 	return p.g.setShortcut(row, accel)
@@ -1286,7 +1272,7 @@ func (p *prefsWindow) hotkeyRow(k tokens, ln hkLine, lr ui.ListRow, accent func(
 					case r.missing:
 						name.Style(style.TextColor(k.setText2))
 						beside(locales.HotkeysAppMissing())
-					case r.own == 1:
+					case r.own == settings.LauncherRow:
 						ui.Show(p.of(func() bool { return p.g.spotlight }), func() { beside(locales.ShortcutSpotlightBusy()) })
 					}
 				})
@@ -1392,9 +1378,6 @@ func (p *prefsWindow) rowIcon(k tokens, r *hkRow) {
 			Children(func() { sfsymbols.Symbol(symbol).Size(size).Color(k.text) })
 	}
 	switch {
-	case r.own > 0:
-		square([4]string{"", "magnifyingglass", "apple.terminal", "doc.on.clipboard"}[r.own], 11)
-		return
 	case r.symbol != "":
 		square(r.symbol, 11)
 		return

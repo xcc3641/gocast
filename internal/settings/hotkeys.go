@@ -45,40 +45,45 @@ const (
 // Settings › Shortcuts.
 var NoteItems = []string{NoteOpen, NoteNew, NoteSearch}
 
+// HotkeyKind is a kind of hotkeys: what goes before the ID in the sync's keys,
+// where the settings have them, and where a Hotkey has the ID.
+type HotkeyKind struct {
+	Sync string
+	Map  func(*Settings) *map[string]string
+	ID   func(*Hotkey) *string
+}
+
+// HotkeyKinds are the kinds of hotkeys.
+var HotkeyKinds = []HotkeyKind{
+	{"hotkey/app/", func(s *Settings) *map[string]string { return &s.AppHotkeys }, func(h *Hotkey) *string { return &h.App }},
+	{"hotkey/preset/", func(s *Settings) *map[string]string { return &s.PresetHotkeys }, func(h *Hotkey) *string { return &h.Preset }},
+	{"hotkey/action/", func(s *Settings) *map[string]string { return &s.ActionHotkeys }, func(h *Hotkey) *string { return &h.Action }},
+	{"hotkey/note/", func(s *Settings) *map[string]string { return &s.NoteHotkeys }, func(h *Hotkey) *string { return &h.Note }},
+	{"hotkey/own/", func(s *Settings) *map[string]string { return &s.GocastHotkeys }, func(h *Hotkey) *string { return &h.Own }},
+	{"hotkey/awake/", func(s *Settings) *map[string]string { return &s.AwakeHotkeys }, func(h *Hotkey) *string { return &h.Awake }},
+}
+
+// hotkeys is where the settings have the hotkey of h: its map, and its ID
+// there, "" for none.
+func (s *Settings) hotkeys(h Hotkey) (m *map[string]string, id string) {
+	for _, k := range HotkeyKinds {
+		if m, id = k.Map(s), *k.ID(&h); id != "" {
+			break
+		}
+	}
+	return m, id
+}
+
 // Hotkey is the hotkey of h, or "".
 func (s Settings) Hotkey(h Hotkey) string {
-	switch {
-	case h.App != "":
-		return s.AppHotkeys[h.App]
-	case h.Action != "":
-		return s.ActionHotkeys[h.Action]
-	case h.Note != "":
-		return s.NoteHotkeys[h.Note]
-	case h.Own != "":
-		return s.GocastHotkeys[h.Own]
-	case h.Awake != "":
-		return s.AwakeHotkeys[h.Awake]
-	}
-	return s.PresetHotkeys[h.Preset]
+	m, id := s.hotkeys(h)
+	return (*m)[id]
 }
 
 // SetHotkey makes accel the hotkey of h; "" removes it. The maps are nil
 // again once empty, which settings.json then leaves out.
 func (s *Settings) SetHotkey(h Hotkey, accel string) {
-	m := &s.PresetHotkeys
-	key := h.Preset
-	switch {
-	case h.App != "":
-		m, key = &s.AppHotkeys, h.App
-	case h.Action != "":
-		m, key = &s.ActionHotkeys, h.Action
-	case h.Note != "":
-		m, key = &s.NoteHotkeys, h.Note
-	case h.Own != "":
-		m, key = &s.GocastHotkeys, h.Own
-	case h.Awake != "":
-		m, key = &s.AwakeHotkeys, h.Awake
-	}
+	m, key := s.hotkeys(h)
 	if key == "" {
 		return
 	}
