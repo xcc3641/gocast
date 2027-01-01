@@ -146,7 +146,8 @@ builds made before it never update themselves.
 The finished package is run on GitHub's fresh Macs before it is published
 ([release-check.yml](.github/workflows/release-check.yml), `.github/check`), so
 nothing is tried on a Mac in use. From the draft to "checked" takes 10 minutes
-at most.
+at most: the five groups of every release run 5 minutes together, the rest is
+waiting for a Mac.
 
 CI must be green on the pushed branch before the package is built: a test that
 fails later costs a new build, a new notarization and new checks.
@@ -172,15 +173,15 @@ themselves).
 
 | Group | What it checks | Minutes |
 | --- | --- | --- |
-| O | Notarization; each window opened once and used; `install.sh --uninstall` | TBD |
-| U | Every page of Settings, in both languages and looks; the sync of settings between two data folders | TBD |
-| H | The update from the version before, by itself and by its Relaunch button; settings and notes kept | TBD |
-| N | The sync of notes, and a note changed on two Macs at once | TBD |
+| H | The update from the version before, by itself and by its Relaunch button; settings and notes kept | 1.3 |
+| O | Notarization; each window opened once and used; `install.sh --uninstall` | 0.6 |
+| U | Every page of Settings, in both languages and looks; the sync of settings between two data folders | 1.2 |
+| N | The sync of notes, and a note changed on two Macs at once | 1.3 |
+| S | The notes' scroll bar, the system set to always show them | 0.2 |
 | Z | With a `back`: the update to it, and this version in its place again | TBD |
 | A | The `gocast` command while Gocast is closed | TBD |
 | F | The command installed and removed in Settings, with a password | TBD |
-| S | The notes' scroll bar, the system set to always show them | TBD |
-| I | What Settings says when iCloud Drive may not be read | TBD |
+| I | What Settings says when iCloud Drive may not be read | 0.2 |
 | P | After publishing: Homebrew, the install script and the update from github.com | TBD |
 
 H, O, U, N and S run for every release, H first, as an update by itself waits for
