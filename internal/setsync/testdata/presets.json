@@ -1,0 +1,22 @@
+{
+  "presets": [
+    {
+      "id": "p1",
+      "name": "Agent",
+      "dir": "~/Work",
+      "command": "claude",
+      "env": {
+        "API_KEY": "geheim",
+        "EMPTY": "",
+        "not a name": "geheim"
+      },
+      "default": true
+    },
+    {
+      "id": "p2",
+      "name": "Logs \u0026 more",
+      "dir": "",
+      "command": "tail -f \u003clog\u003e"
+    }
+  ]
+}

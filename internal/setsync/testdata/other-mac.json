@@ -1,0 +1,48 @@
+{
+  "launcherShortcut": "Alt+Cmd+Space",
+  "terminalShortcut": "Alt+Cmd+T",
+  "fontSize": 12,
+  "terminalPosition": "left",
+  "clipboardShortcut": "Ctrl+Alt+B",
+  "clipboardIgnoredApps": [
+    "com.apple.Passwords",
+    "com.bitwarden.desktop",
+    "com.example.other"
+  ],
+  "appHotkeys": {
+    "com.apple.Mail": "Alt+Cmd+M",
+    "com.example.jerry": "F6"
+  },
+  "presetHotkeys": {
+    "p3": "Ctrl+Alt+7"
+  },
+  "actionHotkeys": {
+    "right-half": "Ctrl+Alt+Right"
+  },
+  "appHotkeyNames": {
+    "com.apple.Mail": "Mail",
+    "com.example.jerry": "Jerry"
+  },
+  "noteHotkeys": {
+    "search": "Ctrl+Alt+F"
+  },
+  "gocastHotkeys": {
+    "add-preset": "Ctrl+Alt+P"
+  },
+  "keepAwakeHotkeys": {
+    "60": "Ctrl+Alt+6"
+  },
+  "hiddenInSearch": [
+    "app:com.apple.Mail",
+    "preset:p2"
+  ],
+  "hiddenGroupsInSearch": [
+    "presets"
+  ],
+  "shownInHiddenGroups": {
+    "presets": [
+      "preset:p3"
+    ]
+  },
+  "notesZoomPercent": 85
+}

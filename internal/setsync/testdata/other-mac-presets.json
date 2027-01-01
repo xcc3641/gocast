@@ -1,0 +1,24 @@
+{
+  "presets": [
+    {
+      "id": "p3",
+      "name": "Server",
+      "dir": "/srv",
+      "command": "npm run dev",
+      "env": {
+        "PORT": "geheim"
+      },
+      "default": true
+    },
+    {
+      "id": "p1",
+      "name": "Agent",
+      "dir": "~/Work",
+      "command": "claude --new",
+      "env": {
+        "API_KEY": "geheim",
+        "TOKEN": "geheim"
+      }
+    }
+  ]
+}

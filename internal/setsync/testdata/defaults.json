@@ -1,0 +1,3 @@
+{"launcherShortcut": "Cmd+Space", "terminalShortcut": "Ctrl+`", "clipboardShortcut": "Ctrl+Cmd+V", "fontSize": 13, "keepTerminalOnBlur": false,
+ "terminalWidthPercent": 50, "terminalPosition": "top", "terminalLook": "ghostty", "terminalBackend": "gocast", "notesZoomPercent": 100,
+ "clipboardRetention": "1m", "clipboardIgnoredApps": ["com.apple.Passwords", "com.apple.keychainaccess", "com.1password.1password", "com.agilebits.onepassword7", "com.bitwarden.desktop"]}

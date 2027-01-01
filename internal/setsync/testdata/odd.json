@@ -1,0 +1,7 @@
+{"fontSize": 5000, "launcherShortcut": "Shift+S", "terminalShortcut": "Hyper+Q", "clipboardShortcut": " command + option + pageup ",
+ "terminalPosition": "moon", "terminalLook": "ghostty", "terminalBackend": "tmux", "searchFieldOnly": false, "calculatorOff": null,
+ "notesZoomPercent": -5, "clipboardIgnoredApps": [], "autoUpdate": true, "autoRelaunch": true,
+ "appHotkeys": {"com.a": "Cmd+Alt+A", "com.b": "B", "com.c": "", "com.d": "alt+cmd+a"}, "appHotkeyNames": {"com.a": "", "com.b": "Bee", "com.z": "No hotkey"},
+ "presetHotkeys": {"p1": "ctrl+alt+1", "gone": "Ctrl+Alt+9"}, "noteHotkeys": {}, "gocastHotkeys": {"later": "Ctrl+Alt+Z"}, "keepAwakeHotkeys": {"": "Ctrl+Alt+Y"},
+ "hiddenInSearch": ["app:x", "app:x", "", "app:a"], "hiddenGroupsInSearch": ["laterGroup"], "shownInHiddenGroups": {"system": [], "": ["a"], "presets": ["preset:p1", ""]},
+ "SEARCHFIELDONLY": true, "laterSetting": {"a": 1}, "laterSwitch": true}

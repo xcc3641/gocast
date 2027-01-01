@@ -1,0 +1,58 @@
+{
+  "terminalShortcut": "Cmd+Alt+t",
+  "launcherDefaultAltShiftSpace": true,
+  "spotlightChecked": true,
+  "fontSize": 13,
+  "terminalWidthPercent": 72,
+  "terminalHeightPercent": 55,
+  "terminalPosition": "center",
+  "terminalLook": "gocast",
+  "terminalBackend": "rex",
+  "terminalDir": "~/Work",
+  "plainTerminalTipDismissed": true,
+  "autoUpdate": true,
+  "updatesCheckedAt": "2026-12-20T08:30:15.123456+09:00",
+  "autoRelaunch": false,
+  "clipboardRetention": "1w",
+  "clipboardIgnoredApps": [
+    "com.apple.Passwords",
+    "com.example.bank"
+  ],
+  "appHotkeys": {
+    "com.apple.Safari": "Alt+Cmd+S"
+  },
+  "presetHotkeys": {
+    "1a2b3c4d5e6f": "Ctrl+Alt+1"
+  },
+  "actionHotkeys": {
+    "left-half": "Ctrl+Alt+Left"
+  },
+  "appHotkeyNames": {
+    "com.apple.Safari": "Safari"
+  },
+  "noteHotkeys": {
+    "new": "Ctrl+Alt+N"
+  },
+  "hiddenInSearch": [
+    "app:com.apple.Chess"
+  ],
+  "hiddenGroupsInSearch": [
+    "system"
+  ],
+  "shownInHiddenGroups": {
+    "system": [
+      "action:lock-screen"
+    ]
+  },
+  "collapsedShortcutGroups": [
+    "otherApps"
+  ],
+  "notesZoomPercent": 115,
+  "notesWindow": {
+    "x": 120,
+    "y": 80,
+    "width": 720,
+    "height": 560
+  },
+  "syncNotes": true
+}

@@ -1,0 +1,92 @@
+{
+  "launcherShortcut": "Ctrl+Alt+L",
+  "terminalShortcut": "cmd+alt+t",
+  "launcherDefaultAltShiftSpace": true,
+  "spotlightChecked": true,
+  "fontSize": 17,
+  "keepTerminalOnBlur": true,
+  "terminalWidthPercent": 72,
+  "terminalHeightPercent": 55,
+  "terminalPosition": "pointer",
+  "terminalLook": "gocast",
+  "terminalBackend": "herdr",
+  "terminalDir": "~/Work \u0026 Play",
+  "plainTerminalTipDismissed": true,
+  "searchFieldOnly": true,
+  "calculatorOff": true,
+  "keepAwakeScreenOff": true,
+  "keepAwake": {
+    "until": "length",
+    "started": "2026-12-31T22:00:00+09:00",
+    "ends": "2026-12-31T23:30:00+09:00"
+  },
+  "autoUpdate": false,
+  "updatesCheckedAt": "2026-12-31T20:15:00.5+09:00",
+  "autoRelaunch": false,
+  "updatedTo": "0.6.1",
+  "clipboardShortcut": "Ctrl+Alt+V",
+  "clipboardHistoryOff": true,
+  "clipboardRetention": "forever",
+  "clipboardReturnCopiesOnly": true,
+  "clipboardIgnoredApps": [
+    "com.example.bank",
+    "com.apple.keychainaccess"
+  ],
+  "appHotkeys": {
+    "com.apple.Safari": "Alt+Cmd+S",
+    "com.example.jerry": "f5"
+  },
+  "presetHotkeys": {
+    "p1": "Ctrl+Alt+1",
+    "p2": "Ctrl+Alt+2"
+  },
+  "actionHotkeys": {
+    "left-half": "Ctrl+Alt+Left",
+    "lock-screen": "Ctrl+Cmd+Q"
+  },
+  "appHotkeyNames": {
+    "com.apple.Safari": "Safari 浏览器",
+    "com.example.jerry": "Tom \u0026 \u003cJerry\u003e"
+  },
+  "noteHotkeys": {
+    "new": "Ctrl+Alt+N",
+    "open": "Ctrl+Alt+O"
+  },
+  "gocastHotkeys": {
+    "settings": "Ctrl+Alt+,"
+  },
+  "keepAwakeHotkeys": {
+    "30": "Ctrl+Alt+3",
+    "toggle": "Ctrl+Alt+K"
+  },
+  "hiddenInSearch": [
+    "preset:p2",
+    "app:com.apple.Chess"
+  ],
+  "hiddenGroupsInSearch": [
+    "system",
+    "otherApps"
+  ],
+  "shownInHiddenGroups": {
+    "otherApps": [
+      "app:com.example.jerry",
+      "app:com.apple.Safari"
+    ],
+    "system": [
+      "action:lock-screen"
+    ]
+  },
+  "collapsedShortcutGroups": [
+    "presets"
+  ],
+  "notesZoomPercent": 130,
+  "notesWindow": {
+    "x": -120,
+    "y": 80,
+    "width": 720,
+    "height": 560
+  },
+  "syncNotes": true,
+  "syncSettings": true,
+  "syncStopClosed": "missing"
+}

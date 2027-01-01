@@ -1,0 +1,47 @@
+[
+  {
+    "Row": "own:1",
+    "SearchItem": "",
+    "Label": [
+      "shortcutLauncher"
+    ],
+    "Default": "Cmd+Space",
+    "AfterFallback": "Alt+Shift+Space",
+    "Spotlight": "Alt+Shift+Space",
+    "OtherwiseTaken": "Alt+Shift+Space",
+    "SyncKey": "shortcut/launcher",
+    "Setting": "launcherShortcut",
+    "SavedAsDefault": "",
+    "Registered": "launcher"
+  },
+  {
+    "Row": "own:2",
+    "SearchItem": "gocast:terminal",
+    "Label": [
+      "shortcutTerminal"
+    ],
+    "Default": "Ctrl+`",
+    "AfterFallback": "Ctrl+`",
+    "Spotlight": "Ctrl+`",
+    "OtherwiseTaken": "Ctrl+Alt+`",
+    "SyncKey": "shortcut/terminal",
+    "Setting": "terminalShortcut",
+    "SavedAsDefault": "",
+    "Registered": "terminal"
+  },
+  {
+    "Row": "own:3",
+    "SearchItem": "gocast:clipboard",
+    "Label": [
+      "shortcutClipboard"
+    ],
+    "Default": "Ctrl+Cmd+V",
+    "AfterFallback": "Ctrl+Cmd+V",
+    "Spotlight": "Ctrl+Cmd+V",
+    "OtherwiseTaken": "",
+    "SyncKey": "shortcut/clipboard",
+    "Setting": "clipboardShortcut",
+    "SavedAsDefault": "",
+    "Registered": "clipboard"
+  }
+]

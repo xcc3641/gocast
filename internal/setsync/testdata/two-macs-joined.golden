@@ -1,0 +1,2160 @@
+-- .gocast/settings/mac-A.json --
+{
+ "format": 1,
+ "items": {
+  "appname/com.apple.Mail": {
+   "v": "Mail",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "appname/com.apple.Safari": {
+   "v": "Safari 浏览器",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "appname/com.example.jerry": {
+   "v": "Tom \u0026 \u003cJerry\u003e",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "awake/screenOff": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/copyOnly": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.1password.1password": {
+   "v": false,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.agilebits.onepassword7": {
+   "v": false,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.apple.Passwords": {
+   "v": false,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.apple.keychainaccess": {
+   "v": false,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "clipboard/ignored/com.bitwarden.desktop": {
+   "v": false,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.example.bank": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.example.other": {
+   "v": true,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hidden/group/otherApps": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/group/presets": {
+   "v": true,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hidden/group/system": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/item/app:com.apple.Chess": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/item/app:com.apple.Mail": {
+   "v": true,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hidden/item/preset:p2": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/shown/otherApps/app:com.apple.Safari": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/shown/otherApps/app:com.example.jerry": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/shown/presets/preset:p3": {
+   "v": true,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hidden/shown/system/action:lock-screen": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/action/left-half": {
+   "v": "Ctrl+Alt+Left",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/action/lock-screen": {
+   "v": "Ctrl+Cmd+Q",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/action/right-half": {
+   "v": "Ctrl+Alt+Right",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/app/com.apple.Mail": {
+   "v": "Alt+Cmd+M",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/app/com.apple.Safari": {
+   "v": "Alt+Cmd+S",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/app/com.example.jerry": {
+   "v": "F5",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/awake/30": {
+   "v": "Ctrl+Alt+3",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/awake/60": {
+   "v": "Ctrl+Alt+6",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/awake/toggle": {
+   "v": "Ctrl+Alt+K",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/note/new": {
+   "v": "Ctrl+Alt+N",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/note/open": {
+   "v": "Ctrl+Alt+O",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/note/search": {
+   "v": "Ctrl+Alt+F",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/own/add-preset": {
+   "v": "Ctrl+Alt+P",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/own/settings": {
+   "v": "Ctrl+Alt+,",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/preset/p1": {
+   "v": "Ctrl+Alt+1",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/preset/p2": {
+   "v": "Ctrl+Alt+2",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/preset/p3": {
+   "v": "Ctrl+Alt+7",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "notes/zoom": {
+   "v": 130,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "preset/p1": {
+   "v": {
+    "name": "Agent",
+    "dir": "~/Work",
+    "command": "claude",
+    "env": [
+     "API_KEY"
+    ]
+   },
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "preset/p2": {
+   "v": {
+    "name": "Logs \u0026 more",
+    "command": "tail -f \u003clog\u003e"
+   },
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "preset/p3": {
+   "v": {
+    "name": "Server",
+    "dir": "/srv",
+    "command": "npm run dev",
+    "env": [
+     "PORT"
+    ]
+   },
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "presets/default": {
+   "v": "p1",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "presets/order": {
+   "v": [
+    "p1",
+    "p2",
+    "p3"
+   ],
+   "at": 1798880670000,
+   "by": "mac-B"
+  },
+  "search/calculatorOff": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "search/fieldOnly": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "shortcut/clipboard": {
+   "v": "Ctrl+Alt+V",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "shortcut/launcher": {
+   "v": "Ctrl+Alt+L",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "shortcut/terminal": {
+   "v": "Alt+Cmd+T",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "terminal/fontSize": {
+   "v": 17,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "terminal/keepOnBlur": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "terminal/look": {
+   "v": "gocast",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "terminal/position": {
+   "v": "pointer",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  }
+ }
+}
+-- .gocast/settings/mac-B.json --
+{
+ "format": 1,
+ "items": {
+  "appname/com.apple.Mail": {
+   "v": "Mail",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "appname/com.apple.Safari": {
+   "v": "Safari 浏览器",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "appname/com.example.jerry": {
+   "v": "Tom \u0026 \u003cJerry\u003e",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "awake/screenOff": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/copyOnly": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.1password.1password": {
+   "v": false,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.agilebits.onepassword7": {
+   "v": false,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.apple.Passwords": {
+   "v": false,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.apple.keychainaccess": {
+   "v": false,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "clipboard/ignored/com.bitwarden.desktop": {
+   "v": false,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.example.bank": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.example.other": {
+   "v": true,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hidden/group/otherApps": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/group/presets": {
+   "v": true,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hidden/group/system": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/item/app:com.apple.Chess": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/item/app:com.apple.Mail": {
+   "v": true,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hidden/item/preset:p2": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/shown/otherApps/app:com.apple.Safari": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/shown/otherApps/app:com.example.jerry": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/shown/presets/preset:p3": {
+   "v": true,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hidden/shown/system/action:lock-screen": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/action/left-half": {
+   "v": "Ctrl+Alt+Left",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/action/lock-screen": {
+   "v": "Ctrl+Cmd+Q",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/action/right-half": {
+   "v": "Ctrl+Alt+Right",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/app/com.apple.Mail": {
+   "v": "Alt+Cmd+M",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/app/com.apple.Safari": {
+   "v": "Alt+Cmd+S",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/app/com.example.jerry": {
+   "v": "F5",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/awake/30": {
+   "v": "Ctrl+Alt+3",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/awake/60": {
+   "v": "Ctrl+Alt+6",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/awake/toggle": {
+   "v": "Ctrl+Alt+K",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/note/new": {
+   "v": "Ctrl+Alt+N",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/note/open": {
+   "v": "Ctrl+Alt+O",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/note/search": {
+   "v": "Ctrl+Alt+F",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/own/add-preset": {
+   "v": "Ctrl+Alt+P",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/own/settings": {
+   "v": "Ctrl+Alt+,",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/preset/p1": {
+   "v": "Ctrl+Alt+1",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/preset/p2": {
+   "v": "Ctrl+Alt+2",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/preset/p3": {
+   "v": "Ctrl+Alt+7",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "notes/zoom": {
+   "v": 130,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "preset/p1": {
+   "v": {
+    "name": "Agent",
+    "dir": "~/Work",
+    "command": "claude",
+    "env": [
+     "API_KEY"
+    ]
+   },
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "preset/p2": {
+   "v": {
+    "name": "Logs \u0026 more",
+    "command": "tail -f \u003clog\u003e"
+   },
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "preset/p3": {
+   "v": {
+    "name": "Server",
+    "dir": "/srv",
+    "command": "npm run dev",
+    "env": [
+     "PORT"
+    ]
+   },
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "presets/default": {
+   "v": "p1",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "presets/order": {
+   "v": [
+    "p1",
+    "p2",
+    "p3"
+   ],
+   "at": 1798880670000,
+   "by": "mac-B"
+  },
+  "search/calculatorOff": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "search/fieldOnly": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "shortcut/clipboard": {
+   "v": "Ctrl+Alt+V",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "shortcut/launcher": {
+   "v": "Ctrl+Alt+L",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "shortcut/terminal": {
+   "v": "Alt+Cmd+T",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "terminal/fontSize": {
+   "v": 17,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "terminal/keepOnBlur": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "terminal/look": {
+   "v": "gocast",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "terminal/position": {
+   "v": "pointer",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  }
+ }
+}
+-- A: state --
+{
+ "device": "mac-A",
+ "said": "296ef125801d69dd42a92f75fc7d7910",
+ "account": "aHVnbw==",
+ "joined": true,
+ "items": {
+  "appname/com.apple.Mail": {
+   "v": "Mail",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "appname/com.apple.Safari": {
+   "v": "Safari 浏览器",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "appname/com.example.jerry": {
+   "v": "Tom \u0026 \u003cJerry\u003e",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "awake/screenOff": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/copyOnly": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.1password.1password": {
+   "v": false,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.agilebits.onepassword7": {
+   "v": false,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.apple.Passwords": {
+   "v": false,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.apple.keychainaccess": {
+   "v": false,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "clipboard/ignored/com.bitwarden.desktop": {
+   "v": false,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.example.bank": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.example.other": {
+   "v": true,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hidden/group/otherApps": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/group/presets": {
+   "v": true,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hidden/group/system": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/item/app:com.apple.Chess": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/item/app:com.apple.Mail": {
+   "v": true,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hidden/item/preset:p2": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/shown/otherApps/app:com.apple.Safari": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/shown/otherApps/app:com.example.jerry": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/shown/presets/preset:p3": {
+   "v": true,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hidden/shown/system/action:lock-screen": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/action/left-half": {
+   "v": "Ctrl+Alt+Left",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/action/lock-screen": {
+   "v": "Ctrl+Cmd+Q",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/action/right-half": {
+   "v": "Ctrl+Alt+Right",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/app/com.apple.Mail": {
+   "v": "Alt+Cmd+M",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/app/com.apple.Safari": {
+   "v": "Alt+Cmd+S",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/app/com.example.jerry": {
+   "v": "F5",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/awake/30": {
+   "v": "Ctrl+Alt+3",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/awake/60": {
+   "v": "Ctrl+Alt+6",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/awake/toggle": {
+   "v": "Ctrl+Alt+K",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/note/new": {
+   "v": "Ctrl+Alt+N",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/note/open": {
+   "v": "Ctrl+Alt+O",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/note/search": {
+   "v": "Ctrl+Alt+F",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/own/add-preset": {
+   "v": "Ctrl+Alt+P",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/own/settings": {
+   "v": "Ctrl+Alt+,",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/preset/p1": {
+   "v": "Ctrl+Alt+1",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/preset/p2": {
+   "v": "Ctrl+Alt+2",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/preset/p3": {
+   "v": "Ctrl+Alt+7",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "notes/zoom": {
+   "v": 130,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "preset/p1": {
+   "v": {
+    "name": "Agent",
+    "dir": "~/Work",
+    "command": "claude",
+    "env": [
+     "API_KEY"
+    ]
+   },
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "preset/p2": {
+   "v": {
+    "name": "Logs \u0026 more",
+    "command": "tail -f \u003clog\u003e"
+   },
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "preset/p3": {
+   "v": {
+    "name": "Server",
+    "dir": "/srv",
+    "command": "npm run dev",
+    "env": [
+     "PORT"
+    ]
+   },
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "presets/default": {
+   "v": "p1",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "presets/order": {
+   "v": [
+    "p1",
+    "p2",
+    "p3"
+   ],
+   "at": 1798880670000,
+   "by": "mac-B"
+  },
+  "search/calculatorOff": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "search/fieldOnly": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "shortcut/clipboard": {
+   "v": "Ctrl+Alt+V",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "shortcut/launcher": {
+   "v": "Ctrl+Alt+L",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "shortcut/terminal": {
+   "v": "Alt+Cmd+T",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "terminal/fontSize": {
+   "v": 17,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "terminal/keepOnBlur": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "terminal/look": {
+   "v": "gocast",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "terminal/position": {
+   "v": "pointer",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  }
+ },
+ "last": {
+  "appname/com.apple.Mail": "Mail",
+  "appname/com.apple.Safari": "Safari 浏览器",
+  "appname/com.example.jerry": "Tom \u0026 \u003cJerry\u003e",
+  "awake/screenOff": true,
+  "clipboard/copyOnly": true,
+  "clipboard/ignored/com.1password.1password": false,
+  "clipboard/ignored/com.agilebits.onepassword7": false,
+  "clipboard/ignored/com.apple.Passwords": false,
+  "clipboard/ignored/com.apple.keychainaccess": false,
+  "clipboard/ignored/com.bitwarden.desktop": false,
+  "clipboard/ignored/com.example.bank": true,
+  "clipboard/ignored/com.example.other": true,
+  "hidden/group/otherApps": true,
+  "hidden/group/presets": true,
+  "hidden/group/system": true,
+  "hidden/item/app:com.apple.Chess": true,
+  "hidden/item/app:com.apple.Mail": true,
+  "hidden/item/preset:p2": true,
+  "hidden/shown/otherApps/app:com.apple.Safari": true,
+  "hidden/shown/otherApps/app:com.example.jerry": true,
+  "hidden/shown/presets/preset:p3": true,
+  "hidden/shown/system/action:lock-screen": true,
+  "hotkey/action/left-half": "Ctrl+Alt+Left",
+  "hotkey/action/lock-screen": "Ctrl+Cmd+Q",
+  "hotkey/action/right-half": "Ctrl+Alt+Right",
+  "hotkey/app/com.apple.Mail": "Alt+Cmd+M",
+  "hotkey/app/com.apple.Safari": "Alt+Cmd+S",
+  "hotkey/app/com.example.jerry": "F5",
+  "hotkey/awake/30": "Ctrl+Alt+3",
+  "hotkey/awake/60": "Ctrl+Alt+6",
+  "hotkey/awake/toggle": "Ctrl+Alt+K",
+  "hotkey/note/new": "Ctrl+Alt+N",
+  "hotkey/note/open": "Ctrl+Alt+O",
+  "hotkey/note/search": "Ctrl+Alt+F",
+  "hotkey/own/add-preset": "Ctrl+Alt+P",
+  "hotkey/own/settings": "Ctrl+Alt+,",
+  "hotkey/preset/p1": "Ctrl+Alt+1",
+  "hotkey/preset/p2": "Ctrl+Alt+2",
+  "hotkey/preset/p3": "Ctrl+Alt+7",
+  "notes/zoom": 130,
+  "preset/p1": {
+   "name": "Agent",
+   "dir": "~/Work",
+   "command": "claude",
+   "env": [
+    "API_KEY"
+   ]
+  },
+  "preset/p2": {
+   "name": "Logs \u0026 more",
+   "command": "tail -f \u003clog\u003e"
+  },
+  "preset/p3": {
+   "name": "Server",
+   "dir": "/srv",
+   "command": "npm run dev",
+   "env": [
+    "PORT"
+   ]
+  },
+  "presets/default": "p1",
+  "presets/order": [
+   "p1",
+   "p2",
+   "p3"
+  ],
+  "search/calculatorOff": true,
+  "search/fieldOnly": true,
+  "shortcut/clipboard": "Ctrl+Alt+V",
+  "shortcut/launcher": "Ctrl+Alt+L",
+  "shortcut/terminal": "Alt+Cmd+T",
+  "terminal/fontSize": 17,
+  "terminal/keepOnBlur": true,
+  "terminal/look": "gocast",
+  "terminal/position": "pointer"
+ },
+ "want": {
+  "appname/com.apple.Mail": "Mail",
+  "appname/com.apple.Safari": "Safari 浏览器",
+  "appname/com.example.jerry": "Tom \u0026 \u003cJerry\u003e",
+  "awake/screenOff": true,
+  "clipboard/copyOnly": true,
+  "clipboard/ignored/com.1password.1password": false,
+  "clipboard/ignored/com.agilebits.onepassword7": false,
+  "clipboard/ignored/com.apple.Passwords": false,
+  "clipboard/ignored/com.apple.keychainaccess": false,
+  "clipboard/ignored/com.bitwarden.desktop": false,
+  "clipboard/ignored/com.example.bank": true,
+  "clipboard/ignored/com.example.other": true,
+  "hidden/group/otherApps": true,
+  "hidden/group/presets": true,
+  "hidden/group/system": true,
+  "hidden/item/app:com.apple.Chess": true,
+  "hidden/item/app:com.apple.Mail": true,
+  "hidden/item/preset:p2": true,
+  "hidden/shown/otherApps/app:com.apple.Safari": true,
+  "hidden/shown/otherApps/app:com.example.jerry": true,
+  "hidden/shown/presets/preset:p3": true,
+  "hidden/shown/system/action:lock-screen": true,
+  "hotkey/action/left-half": "Ctrl+Alt+Left",
+  "hotkey/action/lock-screen": "Ctrl+Cmd+Q",
+  "hotkey/action/right-half": "Ctrl+Alt+Right",
+  "hotkey/app/com.apple.Mail": "Alt+Cmd+M",
+  "hotkey/app/com.apple.Safari": "Alt+Cmd+S",
+  "hotkey/app/com.example.jerry": "F5",
+  "hotkey/awake/30": "Ctrl+Alt+3",
+  "hotkey/awake/60": "Ctrl+Alt+6",
+  "hotkey/awake/toggle": "Ctrl+Alt+K",
+  "hotkey/note/new": "Ctrl+Alt+N",
+  "hotkey/note/open": "Ctrl+Alt+O",
+  "hotkey/note/search": "Ctrl+Alt+F",
+  "hotkey/own/add-preset": "Ctrl+Alt+P",
+  "hotkey/own/settings": "Ctrl+Alt+,",
+  "hotkey/preset/p1": "Ctrl+Alt+1",
+  "hotkey/preset/p2": "Ctrl+Alt+2",
+  "hotkey/preset/p3": "Ctrl+Alt+7",
+  "notes/zoom": 130,
+  "preset/p1": {
+   "name": "Agent",
+   "dir": "~/Work",
+   "command": "claude",
+   "env": [
+    "API_KEY"
+   ]
+  },
+  "preset/p2": {
+   "name": "Logs \u0026 more",
+   "command": "tail -f \u003clog\u003e"
+  },
+  "preset/p3": {
+   "name": "Server",
+   "dir": "/srv",
+   "command": "npm run dev",
+   "env": [
+    "PORT"
+   ]
+  },
+  "presets/default": "p1",
+  "presets/order": [
+   "p1",
+   "p2",
+   "p3"
+  ],
+  "search/calculatorOff": true,
+  "search/fieldOnly": true,
+  "shortcut/clipboard": "Ctrl+Alt+V",
+  "shortcut/launcher": "Ctrl+Alt+L",
+  "shortcut/terminal": "Alt+Cmd+T",
+  "terminal/fontSize": 17,
+  "terminal/keepOnBlur": true,
+  "terminal/look": "gocast",
+  "terminal/position": "pointer"
+ },
+ "got": {
+  "appname/com.apple.Mail": "Mail",
+  "appname/com.apple.Safari": "Safari 浏览器",
+  "appname/com.example.jerry": "Tom \u0026 \u003cJerry\u003e",
+  "awake/screenOff": true,
+  "clipboard/copyOnly": true,
+  "clipboard/ignored/com.1password.1password": false,
+  "clipboard/ignored/com.agilebits.onepassword7": false,
+  "clipboard/ignored/com.apple.Passwords": false,
+  "clipboard/ignored/com.apple.keychainaccess": false,
+  "clipboard/ignored/com.bitwarden.desktop": false,
+  "clipboard/ignored/com.example.bank": true,
+  "clipboard/ignored/com.example.other": true,
+  "hidden/group/otherApps": true,
+  "hidden/group/presets": true,
+  "hidden/group/system": true,
+  "hidden/item/app:com.apple.Chess": true,
+  "hidden/item/app:com.apple.Mail": true,
+  "hidden/item/preset:p2": true,
+  "hidden/shown/otherApps/app:com.apple.Safari": true,
+  "hidden/shown/otherApps/app:com.example.jerry": true,
+  "hidden/shown/presets/preset:p3": true,
+  "hidden/shown/system/action:lock-screen": true,
+  "hotkey/action/left-half": "Ctrl+Alt+Left",
+  "hotkey/action/lock-screen": "Ctrl+Cmd+Q",
+  "hotkey/action/right-half": "Ctrl+Alt+Right",
+  "hotkey/app/com.apple.Mail": "Alt+Cmd+M",
+  "hotkey/app/com.apple.Safari": "Alt+Cmd+S",
+  "hotkey/app/com.example.jerry": "F5",
+  "hotkey/awake/30": "Ctrl+Alt+3",
+  "hotkey/awake/60": "Ctrl+Alt+6",
+  "hotkey/awake/toggle": "Ctrl+Alt+K",
+  "hotkey/note/new": "Ctrl+Alt+N",
+  "hotkey/note/open": "Ctrl+Alt+O",
+  "hotkey/note/search": "Ctrl+Alt+F",
+  "hotkey/own/add-preset": "Ctrl+Alt+P",
+  "hotkey/own/settings": "Ctrl+Alt+,",
+  "hotkey/preset/p1": "Ctrl+Alt+1",
+  "hotkey/preset/p2": "Ctrl+Alt+2",
+  "hotkey/preset/p3": "Ctrl+Alt+7",
+  "notes/zoom": 130,
+  "preset/p1": {
+   "name": "Agent",
+   "dir": "~/Work",
+   "command": "claude",
+   "env": [
+    "API_KEY"
+   ]
+  },
+  "preset/p2": {
+   "name": "Logs \u0026 more",
+   "command": "tail -f \u003clog\u003e"
+  },
+  "preset/p3": {
+   "name": "Server",
+   "dir": "/srv",
+   "command": "npm run dev",
+   "env": [
+    "PORT"
+   ]
+  },
+  "presets/default": "p1",
+  "presets/order": [
+   "p1",
+   "p2",
+   "p3"
+  ],
+  "search/calculatorOff": true,
+  "search/fieldOnly": true,
+  "shortcut/clipboard": "Ctrl+Alt+V",
+  "shortcut/launcher": "Ctrl+Alt+L",
+  "shortcut/terminal": "Alt+Cmd+T",
+  "terminal/fontSize": 17,
+  "terminal/keepOnBlur": true,
+  "terminal/look": "gocast",
+  "terminal/position": "pointer"
+ },
+ "kinds": [
+  "shortcut/launcher",
+  "shortcut/terminal",
+  "shortcut/clipboard",
+  "search/fieldOnly",
+  "search/calculatorOff",
+  "terminal/fontSize",
+  "terminal/look",
+  "terminal/position",
+  "terminal/keepOnBlur",
+  "clipboard/copyOnly",
+  "notes/zoom",
+  "awake/screenOff",
+  "presets/order",
+  "presets/default",
+  "hotkey/app/",
+  "hotkey/preset/",
+  "hotkey/action/",
+  "hotkey/note/",
+  "hotkey/own/",
+  "hotkey/awake/",
+  "appname/",
+  "hidden/item/",
+  "hidden/group/",
+  "hidden/shown/",
+  "clipboard/ignored/",
+  "preset/"
+ ]
+}
+-- A: settings --
+{
+  "launcherShortcut": "Ctrl+Alt+L",
+  "terminalShortcut": "cmd+alt+t",
+  "launcherDefaultAltShiftSpace": true,
+  "spotlightChecked": true,
+  "fontSize": 17,
+  "keepTerminalOnBlur": true,
+  "terminalWidthPercent": 72,
+  "terminalHeightPercent": 55,
+  "terminalPosition": "pointer",
+  "terminalLook": "gocast",
+  "terminalBackend": "herdr",
+  "terminalDir": "~/Work \u0026 Play",
+  "plainTerminalTipDismissed": true,
+  "searchFieldOnly": true,
+  "calculatorOff": true,
+  "keepAwakeScreenOff": true,
+  "keepAwake": {
+    "until": "length",
+    "started": "2026-12-31T22:00:00+09:00",
+    "ends": "2026-12-31T23:30:00+09:00"
+  },
+  "autoUpdate": false,
+  "updatesCheckedAt": "2026-12-31T20:15:00.5+09:00",
+  "autoRelaunch": false,
+  "updatedTo": "0.6.1",
+  "clipboardShortcut": "Ctrl+Alt+V",
+  "clipboardHistoryOff": true,
+  "clipboardRetention": "forever",
+  "clipboardReturnCopiesOnly": true,
+  "clipboardIgnoredApps": [
+    "com.example.bank",
+    "com.example.other"
+  ],
+  "appHotkeys": {
+    "com.apple.Mail": "Alt+Cmd+M",
+    "com.apple.Safari": "Alt+Cmd+S",
+    "com.example.jerry": "f5"
+  },
+  "presetHotkeys": {
+    "p1": "Ctrl+Alt+1",
+    "p2": "Ctrl+Alt+2",
+    "p3": "Ctrl+Alt+7"
+  },
+  "actionHotkeys": {
+    "left-half": "Ctrl+Alt+Left",
+    "lock-screen": "Ctrl+Cmd+Q",
+    "right-half": "Ctrl+Alt+Right"
+  },
+  "appHotkeyNames": {
+    "com.apple.Mail": "Mail",
+    "com.apple.Safari": "Safari 浏览器",
+    "com.example.jerry": "Tom \u0026 \u003cJerry\u003e"
+  },
+  "noteHotkeys": {
+    "new": "Ctrl+Alt+N",
+    "open": "Ctrl+Alt+O",
+    "search": "Ctrl+Alt+F"
+  },
+  "gocastHotkeys": {
+    "add-preset": "Ctrl+Alt+P",
+    "settings": "Ctrl+Alt+,"
+  },
+  "keepAwakeHotkeys": {
+    "30": "Ctrl+Alt+3",
+    "60": "Ctrl+Alt+6",
+    "toggle": "Ctrl+Alt+K"
+  },
+  "hiddenInSearch": [
+    "preset:p2",
+    "app:com.apple.Chess",
+    "app:com.apple.Mail"
+  ],
+  "hiddenGroupsInSearch": [
+    "system",
+    "otherApps",
+    "presets"
+  ],
+  "shownInHiddenGroups": {
+    "otherApps": [
+      "app:com.example.jerry",
+      "app:com.apple.Safari"
+    ],
+    "presets": [
+      "preset:p3"
+    ],
+    "system": [
+      "action:lock-screen"
+    ]
+  },
+  "collapsedShortcutGroups": [
+    "presets"
+  ],
+  "notesZoomPercent": 130,
+  "notesWindow": {
+    "x": -120,
+    "y": 80,
+    "width": 720,
+    "height": 560
+  },
+  "syncNotes": true,
+  "syncSettings": true,
+  "syncStopClosed": "missing"
+}
+-- A: presets --
+[
+ {
+  "id": "p1",
+  "name": "Agent",
+  "dir": "~/Work",
+  "command": "claude",
+  "env": {
+   "API_KEY": "geheim",
+   "EMPTY": "",
+   "not a name": "geheim"
+  },
+  "default": true
+ },
+ {
+  "id": "p2",
+  "name": "Logs \u0026 more",
+  "dir": "",
+  "command": "tail -f \u003clog\u003e"
+ },
+ {
+  "id": "p3",
+  "name": "Server",
+  "dir": "/srv",
+  "command": "npm run dev"
+ }
+]
+-- B: state --
+{
+ "device": "mac-B",
+ "said": "296ef125801d69dd42a92f75fc7d7910",
+ "account": "aHVnbw==",
+ "joined": true,
+ "items": {
+  "appname/com.apple.Mail": {
+   "v": "Mail",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "appname/com.apple.Safari": {
+   "v": "Safari 浏览器",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "appname/com.example.jerry": {
+   "v": "Tom \u0026 \u003cJerry\u003e",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "awake/screenOff": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/copyOnly": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.1password.1password": {
+   "v": false,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.agilebits.onepassword7": {
+   "v": false,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.apple.Passwords": {
+   "v": false,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.apple.keychainaccess": {
+   "v": false,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "clipboard/ignored/com.bitwarden.desktop": {
+   "v": false,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.example.bank": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "clipboard/ignored/com.example.other": {
+   "v": true,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hidden/group/otherApps": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/group/presets": {
+   "v": true,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hidden/group/system": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/item/app:com.apple.Chess": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/item/app:com.apple.Mail": {
+   "v": true,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hidden/item/preset:p2": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/shown/otherApps/app:com.apple.Safari": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/shown/otherApps/app:com.example.jerry": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hidden/shown/presets/preset:p3": {
+   "v": true,
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hidden/shown/system/action:lock-screen": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/action/left-half": {
+   "v": "Ctrl+Alt+Left",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/action/lock-screen": {
+   "v": "Ctrl+Cmd+Q",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/action/right-half": {
+   "v": "Ctrl+Alt+Right",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/app/com.apple.Mail": {
+   "v": "Alt+Cmd+M",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/app/com.apple.Safari": {
+   "v": "Alt+Cmd+S",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/app/com.example.jerry": {
+   "v": "F5",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/awake/30": {
+   "v": "Ctrl+Alt+3",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/awake/60": {
+   "v": "Ctrl+Alt+6",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/awake/toggle": {
+   "v": "Ctrl+Alt+K",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/note/new": {
+   "v": "Ctrl+Alt+N",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/note/open": {
+   "v": "Ctrl+Alt+O",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/note/search": {
+   "v": "Ctrl+Alt+F",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/own/add-preset": {
+   "v": "Ctrl+Alt+P",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "hotkey/own/settings": {
+   "v": "Ctrl+Alt+,",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/preset/p1": {
+   "v": "Ctrl+Alt+1",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/preset/p2": {
+   "v": "Ctrl+Alt+2",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "hotkey/preset/p3": {
+   "v": "Ctrl+Alt+7",
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "notes/zoom": {
+   "v": 130,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "preset/p1": {
+   "v": {
+    "name": "Agent",
+    "dir": "~/Work",
+    "command": "claude",
+    "env": [
+     "API_KEY"
+    ]
+   },
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "preset/p2": {
+   "v": {
+    "name": "Logs \u0026 more",
+    "command": "tail -f \u003clog\u003e"
+   },
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "preset/p3": {
+   "v": {
+    "name": "Server",
+    "dir": "/srv",
+    "command": "npm run dev",
+    "env": [
+     "PORT"
+    ]
+   },
+   "at": 1798880670000,
+   "by": "mac-B",
+   "first": true
+  },
+  "presets/default": {
+   "v": "p1",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "presets/order": {
+   "v": [
+    "p1",
+    "p2",
+    "p3"
+   ],
+   "at": 1798880670000,
+   "by": "mac-B"
+  },
+  "search/calculatorOff": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "search/fieldOnly": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "shortcut/clipboard": {
+   "v": "Ctrl+Alt+V",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "shortcut/launcher": {
+   "v": "Ctrl+Alt+L",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "shortcut/terminal": {
+   "v": "Alt+Cmd+T",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "terminal/fontSize": {
+   "v": 17,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "terminal/keepOnBlur": {
+   "v": true,
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "terminal/look": {
+   "v": "gocast",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  },
+  "terminal/position": {
+   "v": "pointer",
+   "at": 1798880520000,
+   "by": "mac-A",
+   "first": true
+  }
+ },
+ "last": {
+  "appname/com.apple.Mail": "Mail",
+  "appname/com.apple.Safari": "Safari 浏览器",
+  "appname/com.example.jerry": "Tom \u0026 \u003cJerry\u003e",
+  "awake/screenOff": true,
+  "clipboard/copyOnly": true,
+  "clipboard/ignored/com.1password.1password": false,
+  "clipboard/ignored/com.agilebits.onepassword7": false,
+  "clipboard/ignored/com.apple.Passwords": false,
+  "clipboard/ignored/com.apple.keychainaccess": false,
+  "clipboard/ignored/com.bitwarden.desktop": false,
+  "clipboard/ignored/com.example.bank": true,
+  "clipboard/ignored/com.example.other": true,
+  "hidden/group/otherApps": true,
+  "hidden/group/presets": true,
+  "hidden/group/system": true,
+  "hidden/item/app:com.apple.Chess": true,
+  "hidden/item/app:com.apple.Mail": true,
+  "hidden/item/preset:p2": true,
+  "hidden/shown/otherApps/app:com.apple.Safari": true,
+  "hidden/shown/otherApps/app:com.example.jerry": true,
+  "hidden/shown/presets/preset:p3": true,
+  "hidden/shown/system/action:lock-screen": true,
+  "hotkey/action/left-half": "Ctrl+Alt+Left",
+  "hotkey/action/lock-screen": "Ctrl+Cmd+Q",
+  "hotkey/action/right-half": "Ctrl+Alt+Right",
+  "hotkey/app/com.apple.Mail": "Alt+Cmd+M",
+  "hotkey/app/com.apple.Safari": "Alt+Cmd+S",
+  "hotkey/app/com.example.jerry": "F5",
+  "hotkey/awake/30": "Ctrl+Alt+3",
+  "hotkey/awake/60": "Ctrl+Alt+6",
+  "hotkey/awake/toggle": "Ctrl+Alt+K",
+  "hotkey/note/new": "Ctrl+Alt+N",
+  "hotkey/note/open": "Ctrl+Alt+O",
+  "hotkey/note/search": "Ctrl+Alt+F",
+  "hotkey/own/add-preset": "Ctrl+Alt+P",
+  "hotkey/own/settings": "Ctrl+Alt+,",
+  "hotkey/preset/p1": "Ctrl+Alt+1",
+  "hotkey/preset/p2": "Ctrl+Alt+2",
+  "hotkey/preset/p3": "Ctrl+Alt+7",
+  "notes/zoom": 130,
+  "preset/p1": {
+   "name": "Agent",
+   "dir": "~/Work",
+   "command": "claude",
+   "env": [
+    "API_KEY"
+   ]
+  },
+  "preset/p2": {
+   "name": "Logs \u0026 more",
+   "command": "tail -f \u003clog\u003e"
+  },
+  "preset/p3": {
+   "name": "Server",
+   "dir": "/srv",
+   "command": "npm run dev",
+   "env": [
+    "PORT"
+   ]
+  },
+  "presets/default": "p1",
+  "presets/order": [
+   "p1",
+   "p2",
+   "p3"
+  ],
+  "search/calculatorOff": true,
+  "search/fieldOnly": true,
+  "shortcut/clipboard": "Ctrl+Alt+V",
+  "shortcut/launcher": "Ctrl+Alt+L",
+  "shortcut/terminal": "Alt+Cmd+T",
+  "terminal/fontSize": 17,
+  "terminal/keepOnBlur": true,
+  "terminal/look": "gocast",
+  "terminal/position": "pointer"
+ },
+ "want": {
+  "appname/com.apple.Mail": "Mail",
+  "appname/com.apple.Safari": "Safari 浏览器",
+  "appname/com.example.jerry": "Tom \u0026 \u003cJerry\u003e",
+  "awake/screenOff": true,
+  "clipboard/copyOnly": true,
+  "clipboard/ignored/com.1password.1password": false,
+  "clipboard/ignored/com.agilebits.onepassword7": false,
+  "clipboard/ignored/com.apple.Passwords": false,
+  "clipboard/ignored/com.apple.keychainaccess": false,
+  "clipboard/ignored/com.bitwarden.desktop": false,
+  "clipboard/ignored/com.example.bank": true,
+  "clipboard/ignored/com.example.other": true,
+  "hidden/group/otherApps": true,
+  "hidden/group/presets": true,
+  "hidden/group/system": true,
+  "hidden/item/app:com.apple.Chess": true,
+  "hidden/item/app:com.apple.Mail": true,
+  "hidden/item/preset:p2": true,
+  "hidden/shown/otherApps/app:com.apple.Safari": true,
+  "hidden/shown/otherApps/app:com.example.jerry": true,
+  "hidden/shown/presets/preset:p3": true,
+  "hidden/shown/system/action:lock-screen": true,
+  "hotkey/action/left-half": "Ctrl+Alt+Left",
+  "hotkey/action/lock-screen": "Ctrl+Cmd+Q",
+  "hotkey/action/right-half": "Ctrl+Alt+Right",
+  "hotkey/app/com.apple.Mail": "Alt+Cmd+M",
+  "hotkey/app/com.apple.Safari": "Alt+Cmd+S",
+  "hotkey/app/com.example.jerry": "F5",
+  "hotkey/awake/30": "Ctrl+Alt+3",
+  "hotkey/awake/60": "Ctrl+Alt+6",
+  "hotkey/awake/toggle": "Ctrl+Alt+K",
+  "hotkey/note/new": "Ctrl+Alt+N",
+  "hotkey/note/open": "Ctrl+Alt+O",
+  "hotkey/note/search": "Ctrl+Alt+F",
+  "hotkey/own/add-preset": "Ctrl+Alt+P",
+  "hotkey/own/settings": "Ctrl+Alt+,",
+  "hotkey/preset/p1": "Ctrl+Alt+1",
+  "hotkey/preset/p2": "Ctrl+Alt+2",
+  "hotkey/preset/p3": "Ctrl+Alt+7",
+  "notes/zoom": 130,
+  "preset/p1": {
+   "name": "Agent",
+   "dir": "~/Work",
+   "command": "claude",
+   "env": [
+    "API_KEY"
+   ]
+  },
+  "preset/p2": {
+   "name": "Logs \u0026 more",
+   "command": "tail -f \u003clog\u003e"
+  },
+  "preset/p3": {
+   "name": "Server",
+   "dir": "/srv",
+   "command": "npm run dev",
+   "env": [
+    "PORT"
+   ]
+  },
+  "presets/default": "p1",
+  "presets/order": [
+   "p1",
+   "p2",
+   "p3"
+  ],
+  "search/calculatorOff": true,
+  "search/fieldOnly": true,
+  "shortcut/clipboard": "Ctrl+Alt+V",
+  "shortcut/launcher": "Ctrl+Alt+L",
+  "shortcut/terminal": "Alt+Cmd+T",
+  "terminal/fontSize": 17,
+  "terminal/keepOnBlur": true,
+  "terminal/look": "gocast",
+  "terminal/position": "pointer"
+ },
+ "got": {
+  "appname/com.apple.Mail": "Mail",
+  "appname/com.apple.Safari": "Safari 浏览器",
+  "appname/com.example.jerry": "Tom \u0026 \u003cJerry\u003e",
+  "awake/screenOff": true,
+  "clipboard/copyOnly": true,
+  "clipboard/ignored/com.1password.1password": false,
+  "clipboard/ignored/com.agilebits.onepassword7": false,
+  "clipboard/ignored/com.apple.Passwords": false,
+  "clipboard/ignored/com.apple.keychainaccess": false,
+  "clipboard/ignored/com.bitwarden.desktop": false,
+  "clipboard/ignored/com.example.bank": true,
+  "clipboard/ignored/com.example.other": true,
+  "hidden/group/otherApps": true,
+  "hidden/group/presets": true,
+  "hidden/group/system": true,
+  "hidden/item/app:com.apple.Chess": true,
+  "hidden/item/app:com.apple.Mail": true,
+  "hidden/item/preset:p2": true,
+  "hidden/shown/otherApps/app:com.apple.Safari": true,
+  "hidden/shown/otherApps/app:com.example.jerry": true,
+  "hidden/shown/presets/preset:p3": true,
+  "hidden/shown/system/action:lock-screen": true,
+  "hotkey/action/left-half": "Ctrl+Alt+Left",
+  "hotkey/action/lock-screen": "Ctrl+Cmd+Q",
+  "hotkey/action/right-half": "Ctrl+Alt+Right",
+  "hotkey/app/com.apple.Mail": "Alt+Cmd+M",
+  "hotkey/app/com.apple.Safari": "Alt+Cmd+S",
+  "hotkey/app/com.example.jerry": "F5",
+  "hotkey/awake/30": "Ctrl+Alt+3",
+  "hotkey/awake/60": "Ctrl+Alt+6",
+  "hotkey/awake/toggle": "Ctrl+Alt+K",
+  "hotkey/note/new": "Ctrl+Alt+N",
+  "hotkey/note/open": "Ctrl+Alt+O",
+  "hotkey/note/search": "Ctrl+Alt+F",
+  "hotkey/own/add-preset": "Ctrl+Alt+P",
+  "hotkey/own/settings": "Ctrl+Alt+,",
+  "hotkey/preset/p1": "Ctrl+Alt+1",
+  "hotkey/preset/p2": "Ctrl+Alt+2",
+  "hotkey/preset/p3": "Ctrl+Alt+7",
+  "notes/zoom": 130,
+  "preset/p1": {
+   "name": "Agent",
+   "dir": "~/Work",
+   "command": "claude",
+   "env": [
+    "API_KEY"
+   ]
+  },
+  "preset/p2": {
+   "name": "Logs \u0026 more",
+   "command": "tail -f \u003clog\u003e"
+  },
+  "preset/p3": {
+   "name": "Server",
+   "dir": "/srv",
+   "command": "npm run dev",
+   "env": [
+    "PORT"
+   ]
+  },
+  "presets/default": "p1",
+  "presets/order": [
+   "p1",
+   "p2",
+   "p3"
+  ],
+  "search/calculatorOff": true,
+  "search/fieldOnly": true,
+  "shortcut/clipboard": "Ctrl+Alt+V",
+  "shortcut/launcher": "Ctrl+Alt+L",
+  "shortcut/terminal": "Alt+Cmd+T",
+  "terminal/fontSize": 17,
+  "terminal/keepOnBlur": true,
+  "terminal/look": "gocast",
+  "terminal/position": "pointer"
+ },
+ "kinds": [
+  "shortcut/launcher",
+  "shortcut/terminal",
+  "shortcut/clipboard",
+  "search/fieldOnly",
+  "search/calculatorOff",
+  "terminal/fontSize",
+  "terminal/look",
+  "terminal/position",
+  "terminal/keepOnBlur",
+  "clipboard/copyOnly",
+  "notes/zoom",
+  "awake/screenOff",
+  "presets/order",
+  "presets/default",
+  "hotkey/app/",
+  "hotkey/preset/",
+  "hotkey/action/",
+  "hotkey/note/",
+  "hotkey/own/",
+  "hotkey/awake/",
+  "appname/",
+  "hidden/item/",
+  "hidden/group/",
+  "hidden/shown/",
+  "clipboard/ignored/",
+  "preset/"
+ ]
+}
+-- B: settings --
+{
+  "launcherShortcut": "Ctrl+Alt+L",
+  "terminalShortcut": "Alt+Cmd+T",
+  "fontSize": 17,
+  "keepTerminalOnBlur": true,
+  "terminalPosition": "pointer",
+  "terminalLook": "gocast",
+  "searchFieldOnly": true,
+  "calculatorOff": true,
+  "keepAwakeScreenOff": true,
+  "clipboardShortcut": "Ctrl+Alt+V",
+  "clipboardReturnCopiesOnly": true,
+  "clipboardIgnoredApps": [
+    "com.example.other",
+    "com.example.bank"
+  ],
+  "appHotkeys": {
+    "com.apple.Mail": "Alt+Cmd+M",
+    "com.apple.Safari": "Alt+Cmd+S",
+    "com.example.jerry": "F5"
+  },
+  "presetHotkeys": {
+    "p1": "Ctrl+Alt+1",
+    "p2": "Ctrl+Alt+2",
+    "p3": "Ctrl+Alt+7"
+  },
+  "actionHotkeys": {
+    "left-half": "Ctrl+Alt+Left",
+    "lock-screen": "Ctrl+Cmd+Q",
+    "right-half": "Ctrl+Alt+Right"
+  },
+  "appHotkeyNames": {
+    "com.apple.Mail": "Mail",
+    "com.apple.Safari": "Safari 浏览器",
+    "com.example.jerry": "Tom \u0026 \u003cJerry\u003e"
+  },
+  "noteHotkeys": {
+    "new": "Ctrl+Alt+N",
+    "open": "Ctrl+Alt+O",
+    "search": "Ctrl+Alt+F"
+  },
+  "gocastHotkeys": {
+    "add-preset": "Ctrl+Alt+P",
+    "settings": "Ctrl+Alt+,"
+  },
+  "keepAwakeHotkeys": {
+    "30": "Ctrl+Alt+3",
+    "60": "Ctrl+Alt+6",
+    "toggle": "Ctrl+Alt+K"
+  },
+  "hiddenInSearch": [
+    "app:com.apple.Mail",
+    "preset:p2",
+    "app:com.apple.Chess"
+  ],
+  "hiddenGroupsInSearch": [
+    "presets",
+    "otherApps",
+    "system"
+  ],
+  "shownInHiddenGroups": {
+    "otherApps": [
+      "app:com.apple.Safari",
+      "app:com.example.jerry"
+    ],
+    "presets": [
+      "preset:p3"
+    ],
+    "system": [
+      "action:lock-screen"
+    ]
+  },
+  "notesZoomPercent": 130
+}
+-- B: presets --
+[
+ {
+  "id": "p1",
+  "name": "Agent",
+  "dir": "~/Work",
+  "command": "claude",
+  "env": {
+   "API_KEY": "geheim",
+   "TOKEN": "geheim"
+  },
+  "default": true
+ },
+ {
+  "id": "p2",
+  "name": "Logs \u0026 more",
+  "dir": "",
+  "command": "tail -f \u003clog\u003e"
+ },
+ {
+  "id": "p3",
+  "name": "Server",
+  "dir": "/srv",
+  "command": "npm run dev",
+  "env": {
+   "PORT": "geheim"
+  }
+ }
+]

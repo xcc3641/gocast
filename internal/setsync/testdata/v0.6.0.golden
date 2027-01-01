@@ -1,0 +1,615 @@
+-- loaded --
+ok
+-- saved --
+{
+  "terminalShortcut": "Cmd+Alt+t",
+  "launcherDefaultAltShiftSpace": true,
+  "spotlightChecked": true,
+  "fontSize": 13,
+  "terminalWidthPercent": 72,
+  "terminalHeightPercent": 55,
+  "terminalPosition": "center",
+  "terminalLook": "gocast",
+  "terminalBackend": "rex",
+  "terminalDir": "~/Work",
+  "plainTerminalTipDismissed": true,
+  "searchFieldOnly": true,
+  "autoUpdate": true,
+  "updatesCheckedAt": "2026-12-20T08:30:15.123456+09:00",
+  "autoRelaunch": false,
+  "clipboardRetention": "1w",
+  "clipboardReturnCopiesOnly": true,
+  "clipboardIgnoredApps": [
+    "com.apple.Passwords",
+    "com.example.bank"
+  ],
+  "appHotkeys": {
+    "com.apple.Safari": "Alt+Cmd+S"
+  },
+  "presetHotkeys": {
+    "1a2b3c4d5e6f": "Ctrl+Alt+1"
+  },
+  "actionHotkeys": {
+    "left-half": "Ctrl+Alt+Left"
+  },
+  "appHotkeyNames": {
+    "com.apple.Safari": "Safari"
+  },
+  "noteHotkeys": {
+    "new": "Ctrl+Alt+N"
+  },
+  "gocastHotkeys": {
+    "settings": "Ctrl+Alt+,"
+  },
+  "keepAwakeHotkeys": {
+    "toggle": "Ctrl+Alt+K"
+  },
+  "hiddenInSearch": [
+    "app:com.apple.Chess"
+  ],
+  "hiddenGroupsInSearch": [
+    "system"
+  ],
+  "shownInHiddenGroups": {
+    "system": [
+      "action:lock-screen"
+    ]
+  },
+  "collapsedShortcutGroups": [
+    "otherApps"
+  ],
+  "notesZoomPercent": 115,
+  "notesWindow": {
+    "x": 120,
+    "y": 80,
+    "width": 720,
+    "height": 560
+  },
+  "syncSettings": true
+}
+-- synced --
+{
+ "appname/com.apple.Safari": "Safari",
+ "clipboard/copyOnly": true,
+ "clipboard/ignored/com.1password.1password": false,
+ "clipboard/ignored/com.agilebits.onepassword7": false,
+ "clipboard/ignored/com.apple.keychainaccess": false,
+ "clipboard/ignored/com.bitwarden.desktop": false,
+ "clipboard/ignored/com.example.bank": true,
+ "hidden/group/system": true,
+ "hidden/item/app:com.apple.Chess": true,
+ "hidden/shown/system/action:lock-screen": true,
+ "hotkey/action/left-half": "Ctrl+Alt+Left",
+ "hotkey/app/com.apple.Safari": "Alt+Cmd+S",
+ "hotkey/awake/toggle": "Ctrl+Alt+K",
+ "hotkey/note/new": "Ctrl+Alt+N",
+ "hotkey/own/settings": "Ctrl+Alt+,",
+ "notes/zoom": 115,
+ "preset/p1": {
+  "name": "Agent",
+  "dir": "~/Work",
+  "command": "claude",
+  "env": [
+   "API_KEY"
+  ]
+ },
+ "preset/p2": {
+  "name": "Logs \u0026 more",
+  "command": "tail -f \u003clog\u003e"
+ },
+ "presets/default": "p1",
+ "presets/order": [
+  "p1",
+  "p2"
+ ],
+ "search/fieldOnly": true,
+ "shortcut/terminal": "Alt+Cmd+T",
+ "terminal/fontSize": 13,
+ "terminal/look": "gocast",
+ "terminal/position": "center"
+}
+-- from itself --
+{
+  "terminalShortcut": "Cmd+Alt+t",
+  "launcherDefaultAltShiftSpace": true,
+  "spotlightChecked": true,
+  "fontSize": 13,
+  "terminalWidthPercent": 72,
+  "terminalHeightPercent": 55,
+  "terminalPosition": "center",
+  "terminalLook": "gocast",
+  "terminalBackend": "rex",
+  "terminalDir": "~/Work",
+  "plainTerminalTipDismissed": true,
+  "searchFieldOnly": true,
+  "autoUpdate": true,
+  "updatesCheckedAt": "2026-12-20T08:30:15.123456+09:00",
+  "autoRelaunch": false,
+  "clipboardRetention": "1w",
+  "clipboardReturnCopiesOnly": true,
+  "clipboardIgnoredApps": [
+    "com.apple.Passwords",
+    "com.example.bank"
+  ],
+  "appHotkeys": {
+    "com.apple.Safari": "Alt+Cmd+S"
+  },
+  "actionHotkeys": {
+    "left-half": "Ctrl+Alt+Left"
+  },
+  "appHotkeyNames": {
+    "com.apple.Safari": "Safari"
+  },
+  "noteHotkeys": {
+    "new": "Ctrl+Alt+N"
+  },
+  "gocastHotkeys": {
+    "settings": "Ctrl+Alt+,"
+  },
+  "keepAwakeHotkeys": {
+    "toggle": "Ctrl+Alt+K"
+  },
+  "hiddenInSearch": [
+    "app:com.apple.Chess"
+  ],
+  "hiddenGroupsInSearch": [
+    "system"
+  ],
+  "shownInHiddenGroups": {
+    "system": [
+      "action:lock-screen"
+    ]
+  },
+  "collapsedShortcutGroups": [
+    "otherApps"
+  ],
+  "notesZoomPercent": 115,
+  "notesWindow": {
+    "x": 120,
+    "y": 80,
+    "width": 720,
+    "height": 560
+  },
+  "syncSettings": true
+}
+-- presets from itself --
+[
+ {
+  "id": "p1",
+  "name": "Agent",
+  "dir": "~/Work",
+  "command": "claude",
+  "env": {
+   "API_KEY": "geheim",
+   "EMPTY": "",
+   "not a name": "geheim"
+  },
+  "default": true
+ },
+ {
+  "id": "p2",
+  "name": "Logs \u0026 more",
+  "dir": "",
+  "command": "tail -f \u003clog\u003e"
+ }
+]
+-- here from itself --
+{
+ "p1": {
+  "names": [
+   "API_KEY"
+  ],
+  "keys": [
+   "API_KEY"
+  ]
+ },
+ "p2": {}
+}
+-- gone from itself --
+null
+-- then synced --
+{
+ "appname/com.apple.Safari": "Safari",
+ "clipboard/copyOnly": true,
+ "clipboard/ignored/com.1password.1password": false,
+ "clipboard/ignored/com.agilebits.onepassword7": false,
+ "clipboard/ignored/com.apple.keychainaccess": false,
+ "clipboard/ignored/com.bitwarden.desktop": false,
+ "clipboard/ignored/com.example.bank": true,
+ "hidden/group/system": true,
+ "hidden/item/app:com.apple.Chess": true,
+ "hidden/shown/system/action:lock-screen": true,
+ "hotkey/action/left-half": "Ctrl+Alt+Left",
+ "hotkey/app/com.apple.Safari": "Alt+Cmd+S",
+ "hotkey/awake/toggle": "Ctrl+Alt+K",
+ "hotkey/note/new": "Ctrl+Alt+N",
+ "hotkey/own/settings": "Ctrl+Alt+,",
+ "notes/zoom": 115,
+ "preset/p1": {
+  "name": "Agent",
+  "dir": "~/Work",
+  "command": "claude",
+  "env": [
+   "API_KEY"
+  ]
+ },
+ "preset/p2": {
+  "name": "Logs \u0026 more",
+  "command": "tail -f \u003clog\u003e"
+ },
+ "presets/default": "p1",
+ "presets/order": [
+  "p1",
+  "p2"
+ ],
+ "search/fieldOnly": true,
+ "shortcut/terminal": "Alt+Cmd+T",
+ "terminal/fontSize": 13,
+ "terminal/look": "gocast",
+ "terminal/position": "center"
+}
+-- from another Mac --
+{
+  "launcherShortcut": "Alt+Cmd+Space",
+  "terminalShortcut": "Cmd+Alt+t",
+  "launcherDefaultAltShiftSpace": true,
+  "spotlightChecked": true,
+  "fontSize": 12,
+  "terminalWidthPercent": 72,
+  "terminalHeightPercent": 55,
+  "terminalPosition": "left",
+  "terminalBackend": "rex",
+  "terminalDir": "~/Work",
+  "plainTerminalTipDismissed": true,
+  "autoUpdate": true,
+  "updatesCheckedAt": "2026-12-20T08:30:15.123456+09:00",
+  "autoRelaunch": false,
+  "clipboardShortcut": "Ctrl+Alt+B",
+  "clipboardRetention": "1w",
+  "clipboardIgnoredApps": [
+    "com.apple.Passwords",
+    "com.bitwarden.desktop",
+    "com.example.other"
+  ],
+  "appHotkeys": {
+    "com.apple.Mail": "Alt+Cmd+M",
+    "com.example.jerry": "F6"
+  },
+  "presetHotkeys": {
+    "p3": "Ctrl+Alt+7"
+  },
+  "actionHotkeys": {
+    "right-half": "Ctrl+Alt+Right"
+  },
+  "appHotkeyNames": {
+    "com.apple.Mail": "Mail",
+    "com.example.jerry": "Jerry"
+  },
+  "noteHotkeys": {
+    "search": "Ctrl+Alt+F"
+  },
+  "gocastHotkeys": {
+    "add-preset": "Ctrl+Alt+P"
+  },
+  "keepAwakeHotkeys": {
+    "60": "Ctrl+Alt+6"
+  },
+  "hiddenInSearch": [
+    "app:com.apple.Mail",
+    "preset:p2"
+  ],
+  "hiddenGroupsInSearch": [
+    "presets"
+  ],
+  "shownInHiddenGroups": {
+    "presets": [
+      "preset:p3"
+    ]
+  },
+  "collapsedShortcutGroups": [
+    "otherApps"
+  ],
+  "notesZoomPercent": 85,
+  "notesWindow": {
+    "x": 120,
+    "y": 80,
+    "width": 720,
+    "height": 560
+  },
+  "syncSettings": true
+}
+-- presets from another Mac --
+[
+ {
+  "id": "p3",
+  "name": "Server",
+  "dir": "/srv",
+  "command": "npm run dev",
+  "default": true
+ },
+ {
+  "id": "p1",
+  "name": "Agent",
+  "dir": "~/Work",
+  "command": "claude --new",
+  "env": {
+   "API_KEY": "geheim",
+   "EMPTY": "",
+   "not a name": "geheim"
+  }
+ }
+]
+-- here from another Mac --
+{
+ "p1": {
+  "missing": [
+   "TOKEN"
+  ],
+  "names": [
+   "API_KEY",
+   "TOKEN"
+  ],
+  "keys": [
+   "API_KEY"
+  ]
+ },
+ "p3": {
+  "missing": [
+   "PORT"
+  ],
+  "names": [
+   "PORT"
+  ]
+ }
+}
+-- gone from another Mac --
+[
+ {
+  "id": "p1",
+  "name": "Agent",
+  "dir": "~/Work",
+  "command": "claude",
+  "env": {
+   "API_KEY": "geheim",
+   "EMPTY": "",
+   "not a name": "geheim"
+  },
+  "default": true
+ },
+ {
+  "id": "p2",
+  "name": "Logs \u0026 more",
+  "dir": "",
+  "command": "tail -f \u003clog\u003e"
+ }
+]
+-- then synced --
+{
+ "appname/com.apple.Mail": "Mail",
+ "appname/com.example.jerry": "Jerry",
+ "clipboard/ignored/com.1password.1password": false,
+ "clipboard/ignored/com.agilebits.onepassword7": false,
+ "clipboard/ignored/com.apple.keychainaccess": false,
+ "clipboard/ignored/com.example.other": true,
+ "hidden/group/presets": true,
+ "hidden/item/app:com.apple.Mail": true,
+ "hidden/item/preset:p2": true,
+ "hidden/shown/presets/preset:p3": true,
+ "hotkey/action/right-half": "Ctrl+Alt+Right",
+ "hotkey/app/com.apple.Mail": "Alt+Cmd+M",
+ "hotkey/app/com.example.jerry": "F6",
+ "hotkey/awake/60": "Ctrl+Alt+6",
+ "hotkey/note/search": "Ctrl+Alt+F",
+ "hotkey/own/add-preset": "Ctrl+Alt+P",
+ "hotkey/preset/p3": "Ctrl+Alt+7",
+ "notes/zoom": 85,
+ "preset/p1": {
+  "name": "Agent",
+  "dir": "~/Work",
+  "command": "claude --new",
+  "env": [
+   "API_KEY",
+   "TOKEN"
+  ]
+ },
+ "preset/p3": {
+  "name": "Server",
+  "dir": "/srv",
+  "command": "npm run dev",
+  "env": [
+   "PORT"
+  ]
+ },
+ "presets/default": "p3",
+ "presets/order": [
+  "p3",
+  "p1"
+ ],
+ "shortcut/clipboard": "Ctrl+Alt+B",
+ "shortcut/launcher": "Alt+Cmd+Space",
+ "shortcut/terminal": "Alt+Cmd+T",
+ "terminal/fontSize": 12,
+ "terminal/position": "left"
+}
+-- from a later Gocast --
+{
+  "launcherShortcut": "Alt+Cmd+L",
+  "launcherDefaultAltShiftSpace": true,
+  "spotlightChecked": true,
+  "terminalWidthPercent": 72,
+  "terminalHeightPercent": 55,
+  "terminalPosition": "top",
+  "terminalBackend": "rex",
+  "terminalDir": "~/Work",
+  "plainTerminalTipDismissed": true,
+  "autoUpdate": true,
+  "updatesCheckedAt": "2026-12-20T08:30:15.123456+09:00",
+  "autoRelaunch": false,
+  "clipboardRetention": "1w",
+  "clipboardReturnCopiesOnly": true,
+  "clipboardIgnoredApps": [
+    "com.apple.keychainaccess",
+    "com.1password.1password",
+    "com.agilebits.onepassword7",
+    "com.bitwarden.desktop",
+    "com.later"
+  ],
+  "appHotkeys": {
+    "com.apple.Safari": "Alt+Cmd+S"
+  },
+  "presetHotkeys": {
+    "p1": "Ctrl+Alt+1"
+  },
+  "appHotkeyNames": {
+    "com.apple.Safari": "Safari"
+  },
+  "hiddenInSearch": [
+    "app:z"
+  ],
+  "hiddenGroupsInSearch": [
+    "laterGroup"
+  ],
+  "shownInHiddenGroups": {
+    "system": [
+      "action:sleep"
+    ]
+  },
+  "collapsedShortcutGroups": [
+    "otherApps"
+  ],
+  "notesZoomPercent": 999,
+  "notesWindow": {
+    "x": 120,
+    "y": 80,
+    "width": 720,
+    "height": 560
+  },
+  "syncSettings": true
+}
+-- presets from a later Gocast --
+[
+ {
+  "id": "p1",
+  "name": "Agent",
+  "dir": "",
+  "command": "",
+  "env": {
+   "API_KEY": "geheim",
+   "EMPTY": "",
+   "not a name": "geheim"
+  }
+ }
+]
+-- here from a later Gocast --
+{
+ "p1": {
+  "missing": [
+   "A",
+   "B"
+  ],
+  "names": [
+   "A",
+   "B"
+  ],
+  "keys": [
+   "API_KEY"
+  ]
+ }
+}
+-- gone from a later Gocast --
+[
+ {
+  "id": "p1",
+  "name": "Agent",
+  "dir": "~/Work",
+  "command": "claude",
+  "env": {
+   "API_KEY": "geheim",
+   "EMPTY": "",
+   "not a name": "geheim"
+  },
+  "default": true
+ },
+ {
+  "id": "p2",
+  "name": "Logs \u0026 more",
+  "dir": "",
+  "command": "tail -f \u003clog\u003e"
+ }
+]
+-- then synced --
+{
+ "appname/com.apple.Safari": "Safari",
+ "clipboard/copyOnly": true,
+ "clipboard/ignored/com.apple.Passwords": false,
+ "clipboard/ignored/com.later": true,
+ "hidden/group/laterGroup": true,
+ "hidden/item/app:z": true,
+ "hidden/shown/system/action:sleep": true,
+ "hotkey/app/com.apple.Safari": "Alt+Cmd+S",
+ "hotkey/preset/p1": "Ctrl+Alt+1",
+ "notes/zoom": 999,
+ "preset/p1": {
+  "name": "Agent",
+  "env": [
+   "A",
+   "B"
+  ]
+ },
+ "presets/order": [
+  "p1"
+ ],
+ "shortcut/launcher": "Alt+Cmd+L",
+ "terminal/position": "top"
+}
+-- from a Mac with nothing set --
+{
+  "launcherDefaultAltShiftSpace": true,
+  "spotlightChecked": true,
+  "terminalWidthPercent": 72,
+  "terminalHeightPercent": 55,
+  "terminalBackend": "rex",
+  "terminalDir": "~/Work",
+  "plainTerminalTipDismissed": true,
+  "autoUpdate": true,
+  "updatesCheckedAt": "2026-12-20T08:30:15.123456+09:00",
+  "autoRelaunch": false,
+  "clipboardRetention": "1w",
+  "collapsedShortcutGroups": [
+    "otherApps"
+  ],
+  "notesWindow": {
+    "x": 120,
+    "y": 80,
+    "width": 720,
+    "height": 560
+  },
+  "syncSettings": true
+}
+-- presets from a Mac with nothing set --
+null
+-- here from a Mac with nothing set --
+{}
+-- gone from a Mac with nothing set --
+[
+ {
+  "id": "p1",
+  "name": "Agent",
+  "dir": "~/Work",
+  "command": "claude",
+  "env": {
+   "API_KEY": "geheim",
+   "EMPTY": "",
+   "not a name": "geheim"
+  },
+  "default": true
+ },
+ {
+  "id": "p2",
+  "name": "Logs \u0026 more",
+  "dir": "",
+  "command": "tail -f \u003clog\u003e"
+ }
+]
+-- then synced --
+{}
