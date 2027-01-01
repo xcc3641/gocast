@@ -13,6 +13,8 @@ on:
         description: A tag with a higher number, for group Z (none if empty)
       groups:
         description: The groups, H first (H O U N S if empty, and Z with a back)
+      kept:
+        description: The tags group K updates from
       systems:
         description: The systems
         default: macos-26
@@ -29,7 +31,7 @@ permissions:
 run-name: Release check of ${{ inputs.to }} ${{ inputs.groups }}
 
 concurrency: # started again with the same inputs, it replaces the one before
-  group: release-check ${{ inputs.to }} ${{ inputs.from }} ${{ inputs.back }} ${{ inputs.groups }} ${{ inputs.systems }}
+  group: release-check ${{ inputs.to }} ${{ inputs.from }} ${{ inputs.back }} ${{ inputs.groups }} ${{ inputs.kept }} ${{ inputs.systems }}
   cancel-in-progress: true
 
 env:
@@ -81,6 +83,7 @@ jobs:
           TO: ${{ inputs.to }}
           FROM: ${{ needs.plan.outputs.from }}
           BACK: ${{ inputs.back }}
+          KEPT: ${{ inputs.kept }}
           WAIT: ${{ inputs.wait }}
       - uses: actions/upload-artifact@v7
         if: always()

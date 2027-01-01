@@ -177,6 +177,56 @@ def H():
     intact()
 
 
+def K():
+    """Updated from each of the versions KEPT names, every setting, preset and note is kept, the syncs on."""
+    feed("to")
+    run("launchctl", "setenv", "GOCAST_ICLOUD", CLOUD)  # for the one that opens itself, too
+    own = {"updatesCheckedAt", "updatedTo", "keepAwake"}  # what Gocast itself writes as it runs
+    for tag in os.environ.get("KEPT", "").split():
+        say("-- from", tag)
+        which = "kept-" + tag
+        os.environ[which.upper()] = tag
+        install(which)
+        shutil.rmtree("/tmp/cloud", ignore_errors=True)
+        os.makedirs("/tmp/cloud")
+        data = "internal/setsync/testdata/"
+        old = data + tag + ".json"  # what 0.5.1 wrote; the later ones have every setting
+        had = json.load(open(old if tag == "v0.5.1" else data + "full.json"))
+        had.update(autoUpdate=True, autoRelaunch=True, syncNotes=True)
+        for k in ("syncStopClosed", *own):  # the sync goes on here, and an update is due
+            had.pop(k, None)
+        os.makedirs(DATA, 0o700)
+        json.dump(had, open(DATA + "/settings.json", "w"))
+        shutil.copy(data + "presets.json", DATA + "/presets.json")
+        start(GOCAST_ICLOUD=CLOUD)
+        check("it starts from " + tag, "v" + version() == tag)
+        for k in range(12):
+            note("Note %d\n\nwith *a line* and 一行字" % k)
+        until("the folder has the notes", lambda: len(notes(CLOUD)) == 12 and notes(CLOUD) == notes(), 60, lambda: len(notes(CLOUD)))
+        until("%s is downloaded" % version("to"), staged, 90)
+
+        def kept():
+            now = json.load(open(DATA + "/settings.json"))
+            return {k: v for k, v in now.items() if k not in own}, json.load(open(DATA + "/presets.json")), notes()
+        before = kept()
+        lost = {k: (v, before[0].get(k)) for k, v in had.items() if before[0].get(k) != v}
+        check("%s itself has all %d settings" % (tag, len(had)), not lost, lost)
+        updated(pids(), version("to"), 240)
+        time.sleep(15)  # the syncs have passed
+        after = kept()
+        for what, a, b in zip(("setting", "preset", "note"), before, after):
+            check("every %s is kept, %d of them" % (what, len(a if what != "preset" else a["presets"])), a == b, (a, b))
+        check("and in the folder", notes(CLOUD) == after[2], len(notes(CLOUD)))
+        # It writes the files itself, and nothing goes.
+        note("One more")
+        sync_page("kept-" + tag, "syncSynced")
+        quit_()
+        last = kept()
+        check("nor as it writes them", last[:2] == before[:2] and len(last[2]) == 13 and all(last[2].get(i) == t for i, t in before[2].items()), last)
+    run("launchctl", "unsetenv", "GOCAST_ICLOUD")
+    check("no sync stopped, in Gocast's log", not stops(), stops())
+
+
 def Z():
     """This one updates itself to a build with a higher number, back, and is put in its place again."""
     image("to")

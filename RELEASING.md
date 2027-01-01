@@ -189,6 +189,7 @@ themselves).
 | Group | What it checks | Minutes |
 | --- | --- | --- |
 | H | The update from the version before, by itself and by its Relaunch button; settings and notes kept | 1.3 |
+| K | With `kept`, tags: the update from each of them; every setting, preset and note kept, the syncs on. For a release that changes how any of these is kept | 2 each |
 | O | Notarization; each window opened once and used; `install.sh --uninstall` | 0.6 |
 | U | Every page of Settings, in both languages and looks; the sync of settings between two data folders | 1.2 |
 | N | The sync of notes, and a note changed on two Macs at once | 1.3 |
