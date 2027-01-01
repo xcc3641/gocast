@@ -222,6 +222,20 @@ func TestSettingsOverFolder(t *testing.T) {
 			}
 		}
 	}
+	defer func() { // off, and done writing, before the folders go
+		a.s.SetOn(false)
+		b.s.SetOn(false)
+		for end := time.After(time.Second); ; {
+			select {
+			case fn := <-a.main:
+				fn()
+			case fn := <-b.main:
+				fn()
+			case <-end:
+				return
+			}
+		}
+	}()
 	until("the preset is in b", func() bool { return len(b.presets) == 1 })
 	if h := b.presetsHere["p"]; !reflect.DeepEqual(h.Missing, []string{"KEY"}) || b.presets[0].Env["KEY"] != "" {
 		t.Errorf("b has %+v of its variables, and %v", h, b.presets[0].Env)
