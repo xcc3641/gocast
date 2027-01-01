@@ -58,7 +58,8 @@ case "press", "at":
   guard hits.count > n else { print("none of", hits.count); exit(1) }
   let f = frame(hits[n]); print(hits.count, str(hits[n], "AXRole"), f)
   if a[1] == "press" { click(CGPoint(x: f.midX, y: f.midY)) }
-case "move": CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: Double(a[2])!, y: Double(a[3])!), mouseButton: .left)?.post(tap: .cghidEventTap)
+case "move": // as a hand does: the last of the way in steps
+  for i in stride(from: 12.0, through: 0, by: -1) { CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: Double(a[2])! + 3 * i, y: Double(a[3])! + 2 * i), mouseButton: .left)?.post(tap: .cghidEventTap); usleep(15_000) }
 case "click": click(CGPoint(x: Double(a[2])!, y: Double(a[3])!))
 case "scroll":
   CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: Double(a[2])!, y: Double(a[3])!), mouseButton: .left)?.post(tap: .cghidEventTap); usleep(100_000)
