@@ -378,6 +378,32 @@ func TestAutoRelaunch(t *testing.T) {
 	}
 }
 
+// GOCAST_UPDATE_IDLE shortens how long the Mac must be left alone before
+// Gocast relaunches by itself, never lengthens it, and lets no window
+// showing be closed; what is no time changes nothing.
+func TestAutoRelaunchSooner(t *testing.T) {
+	for env, want := range map[string]time.Duration{"5s": 5 * time.Second, "1h": autoIdle, "0s": autoIdle, "-5s": autoIdle, "soon": autoIdle} {
+		t.Setenv("GOCAST_UPDATE_IDLE", env)
+		_, f := updateGocast(t)
+		f.ready("0.2.0")
+		f.idle = want - time.Second
+		f.advance(time.Hour)
+		if f.relaunches != 0 {
+			t.Errorf("%s: relaunched after %v alone", env, f.idle)
+		}
+		f.idle, f.showing = want, true
+		f.advance(time.Hour)
+		if f.relaunches != 0 {
+			t.Errorf("%s: relaunched over a window showing", env)
+		}
+		f.showing = false
+		f.advance(min(want, autoEvery))
+		if f.relaunches != 1 {
+			t.Errorf("%s: %d relaunches after %v alone", env, f.relaunches, want)
+		}
+	}
+}
+
 // Relaunching by itself waits for a check or download to end, and is
 // never done with either switch off or in a build that can't update
 // itself; switched on while a version is ready, it is armed (design.md
