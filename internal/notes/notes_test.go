@@ -324,26 +324,26 @@ func TestPlainTitle(t *testing.T) {
 func TestStoreCopies(t *testing.T) {
 	// A text kept as the other copy of a note is one note however often it
 	// is kept, never over another, with its own time; it is said to be one
-	// until either of the two changes.
+	// as long as both are there and have one title.
 	dir := t.TempDir()
 	mod := time.Date(2026, 12, 30, 9, 0, 0, 0, time.Local)
 	const id = "2026-12-30-194600"
-	if _, err := Write(dir, id, "mine\n", time.Time{}); err != nil {
+	if _, err := Write(dir, id, "Plan\nmine\n", time.Time{}); err != nil {
 		t.Fatal(err)
 	}
-	other, err := WriteCopy(dir, id, []byte("theirs\n"), mod)
+	other, err := WriteCopy(dir, id, []byte("Plan\ntheirs\n"), mod)
 	if err != nil || other == id {
 		t.Fatalf("kept as %q, %v", other, err)
 	}
-	if again, err := WriteCopy(dir, id, []byte("theirs\n"), mod); err != nil || again != other {
+	if again, err := WriteCopy(dir, id, []byte("Plan\ntheirs\n"), mod); err != nil || again != other {
 		t.Errorf("kept again as %q, %v, want %q", again, err, other)
 	}
-	if of := CopyID(other, []byte("third\n")); !strings.HasPrefix(of, id+"-") || len(of) != len(other) {
+	if of := CopyID(other, []byte("Plan\nthird\n")); !strings.HasPrefix(of, id+"-") || len(of) != len(other) {
 		t.Errorf("a copy's copy: %q", of)
 	}
 	s := Open(dir)
 	_, _ = s.Scan()
-	if n := s.Note(other); n == nil || !n.Modified.Equal(mod) || n.Title() != "theirs" {
+	if n := s.Note(other); n == nil || !n.Modified.Equal(mod) || n.Title() != "Plan" {
 		t.Fatalf("the copy: %+v", n)
 	}
 	if err := s.SetCopy(other, id); err != nil {
@@ -354,18 +354,29 @@ func TestStoreCopies(t *testing.T) {
 	if !s.Copy(other) || s.Copy(id) {
 		t.Errorf("copy %v, the note %v", s.Copy(other), s.Copy(id))
 	}
-	if _, err := Write(dir, id, "mine, more\n", time.Time{}); err != nil {
+	for _, c := range []struct {
+		md   string
+		want bool
+	}{{"Plan\nmine, more\n", true}, {"Plans\nmine\n", false}, {"Plan\n", true}} {
+		if _, err := Write(dir, id, c.md, time.Time{}); err != nil {
+			t.Fatal(err)
+		}
+		_, _ = s.Scan()
+		if s.Copy(other) != c.want {
+			t.Errorf("the note %q: a copy %v, want %v", c.md, !c.want, c.want)
+		}
+	}
+	if err := os.Remove(s.Path(id)); err != nil {
 		t.Fatal(err)
 	}
-	_, _ = s.Scan()
-	if s.Copy(other) {
-		t.Error("still a copy, the note changed")
+	if _, _ = s.Scan(); s.Copy(other) {
+		t.Error("still a copy, the note gone")
 	}
 	// The copy was changed: the text kept again goes beside it.
-	if _, err := Write(dir, other, "theirs, more\n", time.Time{}); err != nil {
+	if _, err := Write(dir, other, "Plan\ntheirs, more\n", time.Time{}); err != nil {
 		t.Fatal(err)
 	}
-	if again, err := WriteCopy(dir, id, []byte("theirs\n"), mod); err != nil || again == other {
+	if again, err := WriteCopy(dir, id, []byte("Plan\ntheirs\n"), mod); err != nil || again == other {
 		t.Errorf("kept over a copy changed: %q, %v", again, err)
 	}
 }

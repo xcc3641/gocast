@@ -2,8 +2,8 @@ package app
 
 // The notes window's word that the sync stopped and only the user can make
 // it go on (design.md 11.14, copy.md 25.3): a banner under the top bar,
-// once per stop, then a small icon at the left of the top bar for as long
-// as it is stopped.
+// once per stop, then a small icon in the top bar for as long as it is
+// stopped.
 
 import (
 	"github.com/egoist/mygo/plugins/sfsymbols"
@@ -112,10 +112,10 @@ func (n *notesWindow) syncBanner(k tokens) {
 	})
 }
 
-// stopIcon draws the icon at the left of the top bar, which opens Settings
-// › Notes.
+// stopIcon draws the icon in the top bar, right of the close button, which
+// opens Settings › Notes.
 func (n *notesWindow) stopIcon(k tokens) {
-	ui.Box().Style(s.Position(s.Absolute), s.Left(10), s.Top((notesBarHeight-noteButtonSize)/2), s.Width(noteButtonSize), s.Height(noteButtonSize), s.Radius(noteButtonSize/2),
+	ui.Box().Style(s.Position(s.Absolute), s.Left(noteCloseLeft+noteButtonSize), s.Top((notesBarHeight-noteButtonSize)/2), s.Width(noteButtonSize), s.Height(noteButtonSize), s.Radius(noteButtonSize/2),
 		s.Align(s.Center), s.Justify(s.Center), s.Pressed(s.Background(k.selection))).
 		Role(ui.RoleButton).Label(locales.SyncStoppedTip).Tooltip(locales.SyncStoppedTip).OnClick(n.seeWhy).
 		Children(func() { sfsymbols.Symbol("exclamationmark.icloud").Size(stopIconCloud).Color(k.warning) })

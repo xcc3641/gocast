@@ -50,7 +50,7 @@ func (n *notesWindow) view() {
 			return k.glassTint
 		}
 	}))
-	panelOutline(root, ui.Untrack(kit)).Style(s.BorderColor(func() s.Color { return kit().panelBorder }))
+	panelOutline(root, ui.Untrack(kit)).Style(s.BorderColor(s.Transparent)) // drawn last, over the page
 	root.OnPointerMove(n.pointerMoved)
 	root.Children(func() {
 		n.kitted(n.topBar)
@@ -100,6 +100,10 @@ func (n *notesWindow) view() {
 		n.backdrop(notesBarHeight, n.of(func() bool { return n.browse.open || n.menu.open || n.held }), n.closeCardsBack)
 		ui.Show(n.of(func() bool { return n.browse.open }), func() { n.kitted(n.browseCard) })
 		ui.Show(n.of(func() bool { return n.menu.open }), func() { n.kitted(n.menuCard) })
+		// The window's outline, over the page too: on a display of one pixel
+		// a DIP, the page takes the outline's own pixels beside it.
+		panelOutline(ui.Box(), ui.Untrack(kit)).Style(s.Position(s.Absolute), s.Top(-panelBorderWidth), s.Left(-panelBorderWidth), s.Right(-panelBorderWidth), s.Bottom(-panelBorderWidth),
+			s.BorderColor(func() s.Color { return kit().panelBorder })).PassThrough(true).AccessHidden(true)
 	})
 	// Last, what it does being of the state as it shows.
 	ui.Watch(func() notesState { return notesState{n.signal().Get(), size.Get().Width} }, func(st, _ notesState) { n.settle(st.width) })
@@ -240,7 +244,8 @@ func (n *notesWindow) title() string {
 }
 
 // topBar draws the top bar (design.md 11.3): the title in the middle of
-// the window, Browse, New and Actions at the right; a handle that moves
+// the window, the close button at the left (closeDot), Browse, New and
+// Actions at the right; a handle that moves
 // the window, with a hairline at its bottom while the text is scrolled;
 // with a card open, a press on it, but on the buttons, only closes the
 // card (11.6). The text stops at the bar's bottom (the page starts
@@ -285,6 +290,7 @@ func (n *notesWindow) topBar(k tokens) {
 			noteButton(k, "ellipsis", locales.NotesActionsTip, acting).Label(locales.FooterActions).
 				HasPopup(ui.PopupMenu).Expanded(acting).OnClick(func() { n.command(ui.KeyK, ui.Cmd) })
 		})
+		n.closeDot()
 		ui.Show(n.of(func() bool { return n.stop.stopped && n.stop.closed }), func() { n.stopIcon(k) })
 		ui.Show(n.of(func() bool { return n.scrolled }), func() {
 			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(0), s.Height(1), s.Background(k.hairline)).AccessHidden(true).PassThrough(true)

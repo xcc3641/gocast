@@ -228,7 +228,7 @@ func TestNotesKeptBothTip(t *testing.T) {
 
 func TestNotesBrowseOtherCopy(t *testing.T) {
 	// Browse Notes marks the other copy, to tell two notes of one title
-	// apart, until it is edited (design.md 11.6).
+	// apart, edited or not, until their titles do (design.md 11.6).
 	nt := notesTester(t, "Plan\nhere\n", "Plan\nthere\n")
 	if err := nt.store.SetCopy(noteID(1), noteID(0)); err != nil {
 		t.Fatal(err)
@@ -244,10 +244,15 @@ func TestNotesBrowseOtherCopy(t *testing.T) {
 	}
 	nt.showNote(noteID(1))
 	nt.frame()
-	nt.typ("more")
+	nt.edit("Plan\nthere, more\n", true)
+	nt.fire()
+	if !marked() {
+		t.Error("not marked any more, edited")
+	}
+	nt.edit("The plan\nthere, more\n", true)
 	nt.fire()
 	if marked() {
-		t.Error("marked still, edited")
+		t.Error("marked still, with a title of its own")
 	}
 }
 
