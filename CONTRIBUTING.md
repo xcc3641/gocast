@@ -128,6 +128,31 @@ basics" in [docs/dev-notes.md](docs/dev-notes.md) before changing a view.
   `mygo generate` (it rewrites `locales/catalog_gen.go`) and
   `mygo i18n check`.
 
+## Adding a setting or a shortcut
+
+An ordinary setting, one value that the user's Macs have in common, is in
+three places:
+
+1. `internal/settings/settings.go`: a field of `Settings`, `omitempty` and
+   with its zero value the default, and a row at the end of `Table`, with its
+   key in the sync. One that each Mac has for itself goes in `OnlyHere`
+   instead; a test fails for a field that is in neither.
+2. Its line on its page of Settings: `p.toggle(k, &p.g.settings.Field, true,
+   label)` for a switch, which shows, saves and follows the setting. Another
+   widget shows the signal of `p.live`.
+3. Its texts (below).
+
+If something has to happen as it changes, here or on another Mac, that is a
+line in `followSettings` (`internal/app/setlocal.go`). Names in settings.json
+and keys of the sync stay as released: older versions read them too. The
+files in `testdata` are what 0.6.1 wrote and are not to be made again.
+
+One of Gocast's own shortcuts is a field of `Settings` with a row in
+`Shortcuts` beside `Table`, its key beginning with `shortcut/`; a field of
+`ownKeys` with a row in `ownShortcuts` (`internal/app/ownshortcuts.go`), in
+the same order, with what it does; and its texts. Its tile, its row in the
+list, the clashes and the sync come from those.
+
 ## Commits and pull requests
 
 - Keep a pull request to one change, with tests where the logic allows
