@@ -9,8 +9,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [UA, XCDE, NM, HZ, rime]
+        what: [U, H, Z, rime]
         os: [macos-15, macos-26]
+        include:
+          - {what: AN, os: macos-26}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     env:
