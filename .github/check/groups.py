@@ -288,17 +288,17 @@ def F():
     install("to")
     settings()
     start()
-    name, password, link = "checkadmin", "check-Pw-4291", "/usr/local/bin/gocast"
-    run("sudo", "sysadminctl", "-addUser", name, "-password", password, "-admin")
+    admin, password, link = "checkadmin", "check-Pw-4291", "/usr/local/bin/gocast"
+    run("sudo", "sysadminctl", "-addUser", admin, "-password", password, "-admin")
     run("sudo", "mkdir", "-p", "/usr/local/bin")
     run("sudo", "chown", "root:wheel", "/usr/local/bin")
 
-    def answer():
+    def answer(name):
         dialog = 'tell application "System Events" to tell (first process whose name is "SecurityAgent") to '
         until("macOS asks for the password", lambda: script(dialog + "count windows") == "1")
         time.sleep(1)
-        shot("dialog")
-        script(dialog + 'set value of text field 1 of window 1 to "%s"' % name)
+        shot("dialog-" + name)
+        script(dialog + 'set value of text field 1 of window 1 to "%s"' % admin)
         script(dialog + 'set value of text field 2 of window 1 to "%s"' % password)
         key("key code 36")
 
@@ -309,14 +309,14 @@ def F():
     press(label("pageGeneral"))
     ui("scroll", "700", "400", "-60")
     press(label("cliInstall"))
-    answer()
+    answer("install")
     until("the command is installed", lambda: os.path.lexists(link))
     r = zsh("gocast note from-zsh")
     check("it works in a new zsh", count("from-zsh") == 1, r)
     shows(label("cliRemove"))
     shot("installed")
     press(label("cliRemove"))
-    answer()
+    answer("remove")
     until("the command is removed", lambda: not os.path.lexists(link))
     shows(label("cliInstall"))
 

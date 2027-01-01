@@ -193,11 +193,11 @@ themselves).
 | U | Every page of Settings, in both languages and looks; the sync of settings between two data folders | 1.2 |
 | N | The sync of notes, and a note changed on two Macs at once | 1.3 |
 | S | The notes' scroll bar, the system set to always show them | 0.2 |
-| Z | With a `back`: the update to it, and this version in its place again | TBD |
-| A | The `gocast` command while Gocast is closed | TBD |
-| F | The command installed and removed in Settings, with a password | TBD |
+| Z | With a `back`: the update to it, and this version in its place again | 1.2 |
+| A | The `gocast` command while Gocast is closed | 0.3 |
+| F | The command installed and removed in Settings, with a password | 0.3 |
 | I | What Settings says when iCloud Drive may not be read | 0.2 |
-| P | After publishing: Homebrew, the install script and the update from github.com | TBD |
+| P | After publishing: Homebrew, the install script and the update from github.com | 2.1 |
 
 H, O, U, N and S run for every release, H first, as an update by itself waits for
 a Mac left alone. The others run when what they check changed.
