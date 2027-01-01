@@ -136,7 +136,7 @@ type hotkeyPage struct {
 	none   bool
 	query  *ui.Signal[string]
 	filter *ui.Signal[int]
-	// chosen is the line chosen, sel its key (lineKey), the list's.
+	// chosen is the line chosen, -1 for none, sel its key (lineKey), the list's.
 	chosen int
 	sel    *ui.Signal[string]
 	list   *ui.ListElement[hkLine, string]
@@ -151,6 +151,9 @@ type hotkeyPage struct {
 	held                bool
 	// boxes are the lines of the list made, by their keys: where they are.
 	boxes map[string]ui.Element
+	// resized counts the times a row's height changed, for the list to be
+	// measured again (hotkeyList).
+	resized *ui.Signal[int]
 	// flash is the row pointed out (revealRow), glow how much of its fill
 	// shows; reveal the one to point out once the page is laid out.
 	flash, reveal string
@@ -168,13 +171,13 @@ type hotkeyPage struct {
 
 // newHotkeyPage is the page's state, empty.
 func newHotkeyPage() hotkeyPage {
-	return hotkeyPage{boxes: map[string]ui.Element{}, query: ui.NewSignal(""), filter: ui.NewSignal(hkFilterAll), sel: ui.NewSignal("")}
+	return hotkeyPage{boxes: map[string]ui.Element{}, query: ui.NewSignal(""), filter: ui.NewSignal(hkFilterAll), sel: ui.NewSignal(""), resized: ui.NewSignal(0)}
 }
 
 // hkRecording is the recorder of a row, as it records.
 type hkRecording struct {
 	id   string // the row recording, "" for none
-	tile bool   // its tile was clicked, not its row in the list: what is wrong shows under the tiles
+	tile bool   // its tile was clicked, not its row in the list: it alone records, and what is wrong shows under the tiles
 	// mods are the modifiers held, shown before the key comes; pressed
 	// the shortcut pressed last, refused with problem; movable when
 	// another app's or preset's, from, has it, which Use Here moves.
@@ -184,6 +187,10 @@ type hkRecording struct {
 	movable bool
 	from    settings.Hotkey
 }
+
+// at reports whether the row with the ID records at its tile, or in the
+// list.
+func (rec *hkRecording) at(id string, tile bool) bool { return rec.id == id && rec.tile == tile }
 
 func (p *prefsWindow) isRecording() bool { return p.hk.rec.id != "" }
 
@@ -337,15 +344,17 @@ func (p *prefsWindow) syncHotkeyRows() {
 }
 
 // enterShortcuts starts the page afresh (design.md 4.4): All, the search
-// field empty and focused, the first row chosen, at the top.
+// field empty and focused, no row chosen till Down chooses the first, at
+// the top.
 func (p *prefsWindow) enterShortcuts() {
 	p.stopRecording(false)
 	p.hk.held, p.hk.flash, p.hk.reveal = false, "", ""
 	p.hk.query.Set("")
 	p.hk.filter.Set(hkFilterAll)
+	p.hk.chosen = -1
+	p.hk.sel.Set("")
 	p.hk.made = ""
 	p.syncHotkeyRows()
-	p.filterHotkeys(true)
 	p.scrollOf(pageShortcuts).ScrollTo(0, 0)
 	p.hk.search.Focus()
 }
@@ -661,9 +670,9 @@ func (p *prefsWindow) startRecording(i int) {
 }
 
 // record records the shortcut of a row, its tile clicked or not, unless it
-// records it already or has no recorder.
+// records there already or has no recorder.
 func (p *prefsWindow) record(r *hkRow, tile bool) bool {
-	if r.noKeys || p.hk.rec.id == r.id {
+	if r.noKeys || p.hk.rec.at(r.id, tile) {
 		return false
 	}
 	p.stopRecording(false)
@@ -1084,13 +1093,21 @@ func (p *prefsWindow) hotkeyList(k tokens) {
 				i = len(h.lines) - 1
 			}
 			p.chooseLine(i)
-			if r := p.hkRowAt(h.chosen); r == nil || r.id != h.rec.id {
+			if r := p.hkRowAt(h.chosen); r == nil || !h.rec.at(r.id, false) {
 				p.stopRecording(false)
 			}
 		})
+		// As high as its rows as one grows or shrinks too, never scrolling
+		// in itself: the list places a row's new height without its own
+		// being measured again. A height changing does that, its least,
+		// which is under a line's whatever it is.
+		h.list.Style(style.MinHeight(func() float32 { return float32(h.resized.Get() % hkRowHeight) }))
 		h.list.FocusRing(false) // the line chosen has it (lineFill)
 		h.list.OnFocus(func(in bool) {
 			if in && h.list.FocusVisible() { // by Tab: where the choice is, not the list's top
+				if h.chosen < 0 { // which shows the focus
+					p.chooseLine(0)
+				}
 				p.soon(func() bool { return true }, p.showChoice)
 			}
 		})
@@ -1232,9 +1249,9 @@ func (p *prefsWindow) hotkeyRow(k tokens, ln hkLine, lr ui.ListRow, accent func(
 	r := &h.rows[ln.row]
 	hovered := ui.NewSignal(false)
 	hot := func() bool { return hovered.Get() || lr.Selected() }
-	desc := p.of(func() hkDesc { return p.rowDesc(r, p.rowAccel(r), h.rec.id == r.id) })
+	desc := p.of(func() hkDesc { return p.rowDesc(r, p.rowAccel(r), h.rec.at(r.id, false)) })
 	note := p.of(func() hkNote {
-		if h.rec.id == r.id && !h.rec.tile {
+		if h.rec.at(r.id, false) {
 			return hkNote{}
 		}
 		return p.rowNote(r)
@@ -1247,6 +1264,7 @@ func (p *prefsWindow) hotkeyRow(k tokens, ln hkLine, lr ui.ListRow, accent func(
 		return hkRowHeight
 	}
 	height := ui.AnimateTo(p.of(func() float32 { return p.rowHeight(r) }), ui.Animation{Duration: hkExpandFor})
+	ui.Watch(height.Get, func(float32, float32) { h.resized.Set(h.resized.Peek() + 1) })
 	box := ui.Column().Style(style.NoShrink(true), style.Padding(0, hkRowPad), style.Radius(hkRowRadius), style.Overflow(style.Clip), style.Height(height.Get), p.lineFill(k, lr, r.id)).OnHover(hovered.Set)
 	h.boxes[r.id] = box
 	switch {
@@ -1322,7 +1340,7 @@ func (p *prefsWindow) hotkeyRow(k tokens, ln hkLine, lr ui.ListRow, accent func(
 // wrong with the shortcut pressed; else what stands wrong with its own,
 // as one the system refused; no text for none.
 func (p *prefsWindow) rowDesc(r *hkRow, accel string, recording bool) hkDesc {
-	if recording && !p.hk.rec.tile {
+	if recording {
 		if rec := p.hk.rec; rec.problem != "" {
 			return hkDesc{rec.problem, true, rec.movable}
 		}
@@ -1355,10 +1373,10 @@ func (p *prefsWindow) descHeight(desc string, movable bool) float32 {
 
 // rowHeight is how high a row is, or gets to be.
 func (p *prefsWindow) rowHeight(r *hkRow) float32 {
-	if d := p.rowDesc(r, p.rowAccel(r), p.hk.rec.id == r.id); d.text != "" {
+	if d := p.rowDesc(r, p.rowAccel(r), p.hk.rec.at(r.id, false)); d.text != "" {
 		return p.descHeight(d.text, d.movable)
 	}
-	if p.rowNote(r).text != "" && (p.hk.rec.id != r.id || p.hk.rec.tile) {
+	if p.rowNote(r).text != "" && !p.hk.rec.at(r.id, false) {
 		return rowListTwo
 	}
 	return hkRowHeight
@@ -1458,9 +1476,11 @@ type recorderLook struct {
 	faint     bool // the shortcut does not work here
 }
 
-func (p *prefsWindow) recorderLook(r *hkRow) recorderLook {
+// recorderLook is what the recorder of a row shows, its tile's or the
+// list's: the one clicked alone records (settings-design.md 4.1).
+func (p *prefsWindow) recorderLook(r *hkRow, tile bool) recorderLook {
 	rec := &p.hk.rec
-	l := recorderLook{accel: p.rowAccel(r), recording: rec.id == r.id, faint: p.rowNote(r).warn}
+	l := recorderLook{accel: p.rowAccel(r), recording: rec.at(r.id, tile), faint: p.rowNote(r).warn}
 	if l.recording {
 		l.problem, l.pressed, l.mods = rec.problem, rec.pressed, rec.mods
 	}
@@ -1523,7 +1543,7 @@ func (p *prefsWindow) recorder(k tokens, lr ui.ListRow, r *hkRow, hot func() boo
 		return
 	}
 	const button = 16
-	look := p.of(func() recorderLook { return p.recorderLook(r) })
+	look := p.of(func() recorderLook { return p.recorderLook(r, false) })
 	b := ui.Row().Style(style.Width(hkRecWidth), style.Height(hkRecHeight), style.NoShrink(true), style.Radius(hkRecRadius), style.Padding(0, 7, 0, hkRecPad), style.Gap(4), style.Align(style.Center),
 		style.When(func() bool { return !look().recording }, style.Hover(style.Background(k.setFill))),
 		style.Dynamic(func() style.Attr { return look().ring(k, 2, accent()) }))
@@ -1619,23 +1639,30 @@ func (p *prefsWindow) hotkeyRowLabel(i int) string {
 		return s + sep + locales.GroupExpanded()
 	}
 	if r := p.hkRowAt(i); r != nil {
+		if p.hk.rec.at(r.id, false) {
+			return p.recordingLabel(r)
+		}
 		return p.rowLabel(r)
 	}
 	return locales.HotkeysNoneSet()
 }
 
-// rowLabel is hotkeyRowLabel of a row, in the list or not.
+// recordingLabel is hotkeyRowLabel of the row recording, in the list or
+// at its tile.
+func (p *prefsWindow) recordingLabel(r *hkRow) string {
+	sep, rec := listSep(), &p.hk.rec
+	switch {
+	case rec.movable:
+		return r.name + sep + locales.HotkeysUsedForSpoken(p.g.hotkeyLabel(rec.from))
+	case rec.problem != "":
+		return r.name + sep + rec.problem
+	}
+	return r.name + sep + locales.HotkeysRecordingSpoken()
+}
+
+// rowLabel is hotkeyRowLabel of a row not recording.
 func (p *prefsWindow) rowLabel(r *hkRow) string {
 	sep := listSep()
-	if rec := p.hk.rec; rec.id == r.id {
-		switch {
-		case rec.movable:
-			return r.name + sep + locales.HotkeysUsedForSpoken(p.g.hotkeyLabel(rec.from))
-		case rec.problem != "":
-			return r.name + sep + rec.problem
-		}
-		return r.name + sep + locales.HotkeysRecordingSpoken()
-	}
 	accel, note := p.rowAccel(r), p.rowNote(r)
 	s := r.name
 	if !note.warn { // copy.md 28.6

@@ -125,12 +125,12 @@ func (p *prefsWindow) keyTile(k tokens, row int) {
 	h := &p.hk
 	id, name := ownRowID(row), shortcutLabel(row)
 	r := &hkRow{id: id, own: row, name: name, kind: hkGocast}
-	look := p.of(func() recorderLook { return p.recorderLook(r) })
+	look := p.of(func() recorderLook { return p.recorderLook(r, true) })
 	recording := func() bool { return look().recording }
 	line := p.of(func() hkNote { return p.tileLine(row) })
 	label := p.of(func() string {
-		if h.rec.id == id {
-			return p.rowLabel(r)
+		if h.rec.at(id, true) {
+			return p.recordingLabel(r)
 		}
 		s, accel := name, p.rowAccel(r)
 		if accel == "" {
@@ -219,14 +219,18 @@ func (p *prefsWindow) keyTile(k tokens, row int) {
 // recording may be scrolled out of, or not be in the list.
 func (p *prefsWindow) keyTaker() {
 	h := &p.hk
-	dyn(&p.model, func() string { return h.rec.id }, func(id string) {
-		if id == "" {
+	type place struct {
+		id   string
+		tile bool
+	}
+	dyn(&p.model, func() place { return place{h.rec.id, h.rec.tile} }, func(at place) {
+		if at.id == "" {
 			return
 		}
 		ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Width(1), style.Height(1)).
 			Role(ui.RoleGroup).Label(p.of(func() string {
-			if r := p.hkRowByID(id); r != nil {
-				return p.rowLabel(r)
+			if r := p.hkRowByID(at.id); r != nil {
+				return p.recordingLabel(r)
 			}
 			return ""
 		})).
@@ -234,7 +238,7 @@ func (p *prefsWindow) keyTaker() {
 			OnKey(func(ev ui.KeyEvent) bool { return p.recordKey(keyInput(ui.InputKeyDown, ev)) }).
 			OnKeyUp(func(ev ui.KeyEvent) bool { return p.recordKey(keyInput(ui.InputKeyUp, ev)) }).
 			OnFocus(func(in bool) {
-				if !in && h.rec.id == id {
+				if !in && h.rec.at(at.id, at.tile) {
 					p.stopRecording(false)
 				}
 			})

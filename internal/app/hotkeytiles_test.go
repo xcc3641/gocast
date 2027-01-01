@@ -129,6 +129,112 @@ func TestHotkeyTilesRecording(t *testing.T) {
 	}
 }
 
+// The place clicked alone records, the tile or the row in the list: the
+// other shows the shortcut as it is, and a click there records there.
+func TestHotkeyTilesRecordOnePlace(t *testing.T) {
+	p, tt, _ := hotkeyPrefs(t, "en")
+	r := p.hkRowByID("own:2")
+	recording := r.name + listSep() + locales.HotkeysRecordingSpoken()
+	list := func() string { return p.hotkeyRowLabel(rowIndex(t, p, "own:2")) }
+	tile := func() ui.AccessInfo {
+		t.Helper()
+		for _, a := range tt.AccessAll() {
+			if a.Role == ui.RoleButton && strings.HasPrefix(a.Name, r.name) {
+				return a
+			}
+		}
+		t.Fatal("no tile")
+		return ui.AccessInfo{}
+	}
+	rest := list()
+
+	tt.ClickAt(tile().Bounds.Center())
+	tt.Advance(time.Second)
+	if n := countText(tt, locales.ShortcutRecording()); n != 1 || tile().Name != recording || list() != rest {
+		t.Fatalf("the tile clicked: %d record, the tile %q, the row %q", n, tile().Name, list())
+	}
+
+	// Its recorder in the list.
+	b := p.hk.boxes["own:2"].Bounds()
+	tt.ClickAt(ui.Point{X: b.X + b.W - hkRowPad - hkSwitchW - hkSwitchGap - hkRecWidth/2, Y: b.Y + hkRowHeight/2})
+	tt.Advance(time.Second)
+	if n := countText(tt, locales.ShortcutRecording()); n != 1 || !p.g.suspended || tile().Name == recording || list() != recording {
+		t.Fatalf("the row clicked: %d record, the tile %q, the row %q", n, tile().Name, list())
+	}
+	tt.Key(ui.Ctrl|ui.Alt, ui.KeyJ)
+	tt.Advance(time.Second)
+	if p.isRecording() || p.g.terminalKey != "Ctrl+Alt+J" || !strings.HasSuffix(tile().Name, hotkeySpoken("Ctrl+Alt+J")) || !strings.HasSuffix(list(), hotkeySpoken("Ctrl+Alt+J")) {
+		t.Errorf("recorded %q: the tile %q, the row %q", p.g.terminalKey, tile().Name, list())
+	}
+}
+
+// The list is as high as its rows as one grows to record, and as it is
+// done: it does not scroll in itself, with a bar over the switches.
+func TestHotkeysListHeight(t *testing.T) {
+	for _, still := range []bool{false, true} {
+		p, tt, _ := hotkeyPrefs(t, "en")
+		tt.SetPreferences(ui.Preferences{ReduceMotion: still})
+		tt.Advance(time.Second)
+		fits := func(what string) {
+			t.Helper()
+			for range 12 {
+				tt.Advance(16 * time.Millisecond)
+				if list, rows := p.hk.list.Bounds().H, p.hk.list.ContentHeight(); max(list-rows, rows-list) > 0.1 {
+					t.Fatalf("%s, less motion %v: the list is %v high, its rows %v", what, still, list, rows)
+				}
+			}
+		}
+		fits("at rest")
+		p.startRecording(rowIndex(t, p, "own:3"))
+		fits("recording")
+		p.startRecording(rowIndex(t, p, "own:2"))
+		fits("recording another")
+		tt.Key(0, ui.KeyEscape)
+		fits("canceled")
+	}
+}
+
+// As the page opens, no row is chosen, and Return does nothing; Down
+// chooses the first, as typing does the first found, and Tab to the list,
+// where the focus shows.
+func TestHotkeysNoneChosen(t *testing.T) {
+	p, tt, _ := hotkeyPrefs(t, "en")
+	chosen := func(what string, want int) {
+		t.Helper()
+		tt.Frame()
+		key := ""
+		if want >= 0 {
+			key = p.lineKey(want)
+		}
+		if p.hk.chosen != want || p.hk.sel.Peek() != key {
+			t.Errorf("%s: line %d, %q", what, p.hk.chosen, p.hk.sel.Peek())
+		}
+	}
+	again := func() {
+		p.goTo(pageAbout)
+		tt.Frame()
+		p.goTo(pageShortcuts)
+		tt.Advance(time.Second)
+	}
+	chosen("opened", -1)
+	tt.Key(0, ui.KeyEnter)
+	if chosen("Return", -1); p.isRecording() {
+		t.Error("Return records")
+	}
+	tt.Key(0, ui.KeyDown)
+	chosen("Down", 0)
+	tt.Key(0, ui.KeyDown)
+	chosen("Down again", 1)
+	again()
+	chosen("opened again", -1)
+	tt.Type("Safari")
+	chosen("typing", 0)
+	again()
+	tt.Key(0, ui.KeyTab) // the filter
+	tt.Key(0, ui.KeyTab)
+	chosen("Tab to the list", 0)
+}
+
 func countText(tt *ui.Tester, s string) int {
 	n := 0
 	for _, x := range tt.Texts() {
