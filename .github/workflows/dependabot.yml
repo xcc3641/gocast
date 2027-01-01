@@ -1,13 +1,15 @@
-# A new version of a module may bring other licenses: this writes
-# THIRD_PARTY_NOTICES.md anew on the branch of GitHub's pull request.
-name: Notices of an update
+# For the pull requests of GitHub's own updates: a new version of a module may
+# bring other licenses, so this writes THIRD_PARTY_NOTICES.md anew on the
+# branch, and then starts CI on it. (GitHub starts nothing by itself for a
+# commit that a workflow pushed.)
+name: GitHub's updates
 
 on:
   pull_request:
-    paths: [go.mod]
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   notices:
@@ -29,5 +31,11 @@ jobs:
           git diff --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Third-party notices for the update"
+          git commit -am "Third-party notices for the update" -m "[skip ci]"
           git push
+
+      - name: Start CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}
+        run: gh workflow run ci.yml --ref "$BRANCH"

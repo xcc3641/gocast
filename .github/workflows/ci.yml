@@ -1,8 +1,13 @@
 name: CI
 
+# Not on tags, whose commit main has tried, nor twice for GitHub's updates:
+# at most 5 Macs run at once, and the release check waits for them too.
 on:
   push:
+    branches: ["**", "!dependabot/**"]
   pull_request:
+  # dependabot.yml starts it for GitHub's updates, on their last commit.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,6 +19,7 @@ concurrency:
 
 jobs:
   test:
+    if: github.event_name != 'pull_request' || github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: macos-15 # Apple silicon
     steps:
       - uses: actions/checkout@v7
@@ -45,21 +51,18 @@ jobs:
       - name: mygo vet
         run: mygo vet
 
-      # Every random scene of the syncs for a release, when a sync changed, or
-      # when that can't be told; else a tenth of them.
+      # Every random scene of the syncs when a sync changed, or when that can't
+      # be told; else a tenth of them.
       - name: go test
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]] ||
-            ! git fetch -q --depth=1 origin "$BASE" ||
+          if ! git fetch -q --depth=1 origin "$BASE" ||
             ! git diff --quiet "$BASE" HEAD -- internal/notesync internal/setsync; then
             export GOCAST_SYNC_ALL=1
           fi
           echo "GOCAST_SYNC_ALL=$GOCAST_SYNC_ALL"
           go test ./...
 
-      # On the pull requests of GitHub's own updates, dependabot.yml writes it.
       - name: THIRD_PARTY_NOTICES.md is up to date
-        if: github.actor != 'dependabot[bot]'
         run: go run scripts/gen-third-party-notices.go -check
