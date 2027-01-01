@@ -1,0 +1,15 @@
+# GitHub looks for a new MyGo every morning and opens a pull request for it,
+# which CI tries. Where THIRD_PARTY_NOTICES.md is then out of date, run
+# scripts/gen-third-party-notices.go on its branch.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: daily
+      time: "10:00"
+      timezone: Asia/Tokyo
+    allow:
+      - dependency-name: github.com/egoist/mygo
+    commit-message:
+      prefix: MyGo
