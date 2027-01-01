@@ -8,7 +8,7 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
-## [0.6.0] - 2027-01-02
+## [0.6.0] - 2027-01-01
 
 - 设置窗口换了新样子。常用的三个快捷键放在最上面，点一下就能改；终端的出现位置和外观可以直接看图选。「关于」移到了左下角。原来的设置都还在。
 - 快捷键、设置和终端预设也能用 iCloud 同步了，还在试用，默认关着，也还没在两台 Mac 之间实际试过。想用的话，在每台 Mac 的设置 › 同步里打开「快捷键和设置」。原来的「笔记」页并到了这里，已经打开的笔记同步不受影响。
