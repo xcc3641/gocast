@@ -452,6 +452,13 @@ def U():
             r = ui("press", "Gocast", page); check("U %s: the page %d opens" % (tag, i), r[:1].isdigit(), r); time.sleep(1.5); shot("U-%s-%d" % (tag, i)); ui("scroll", "600", "400", "-30"); time.sleep(1); shot("U-%s-%d-end" % (tag, i)); ui("scroll", "600", "400", "60")
         r = ui("press", "Gocast", "Gocast"); time.sleep(1.5); shot("U-%s-about" % tag); off(a); crashes("U " + tag)
     run("defaults", "delete", "com.hugo.gocast", "AppleLanguages"); script('tell application "System Events" to tell appearance preferences to set dark mode to false')
+def O():
+    """Each window opened once and used: search and the terminal (works), the clipboard's history, a note."""
+    quit_() if procs() else None; stop(); shutil.rmtree(DATA, ignore_errors=True); settings(dict(BASE, clipboardShortcut="Ctrl+Alt+V")); run("open", APP, "--args", "--relaunched"); K.works("O", "0.6.0"); textedit()
+    for t in ("first copied words", "second copied words"): subprocess.run(["pbcopy"], input=t, text=True); time.sleep(2.5)
+    key("key code 9 using {control down, option down}"); time.sleep(2); t = ui("tree", "Gocast"); shot("O-clipboard"); check("O the clipboard's history has both", "first copied words" in t and "second copied words" in t, t[:1500])
+    key('keystroke "first"'); time.sleep(1.5); t = ui("tree", "Gocast"); check("O and finds one", "first copied words" in t, t[:600]); key("key code 53"); key("key code 53"); time.sleep(1)
+    i = ident(cmd("note", "O a note")); cmd("note", "open", i); time.sleep(3); key('keystroke "typed here "'); time.sleep(2); shot("O-note"); check("O the note takes what is typed", count("typed here") == 1, notes()); key('keystroke "w" using command down'); time.sleep(1); check("O its window closes", not K.visible(), K.windows()); crashes("O")
 def light():
     """A light desktop, for the windows' shadows to be seen."""
     import zlib, struct
@@ -465,6 +472,6 @@ if __name__ == "__main__":
         try:
             if p not in "GHRSTYP": final(p)
             globals()[p]()
-            if p in "XCDBEIYNMU": check("%s ran on it to its end" % p, cdhash() == FINAL[0] or p == "Y", (ver(), cdhash()))
+            if p in "XCDBEIYNMUO": check("%s ran on it to its end" % p, cdhash() == FINAL[0] or p == "Y", (ver(), cdhash()))
         except Exception: shot("error-" + p); check(p + " ran to the end", False, traceback.format_exc())
     say("FAILED: %s" % fails if fails else "ALL OK"); sys.exit(bool(fails))
