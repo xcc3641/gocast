@@ -18,6 +18,7 @@ import { tickAt } from './commands.ts'
 import { headings, current, jump, type Head } from './toc.ts'
 import { codeCopy, copyLabels } from './codecopy.ts'
 import { replaceText, placeIn } from './replace.ts'
+import { followBars } from './bars.ts'
 import { aboveFoot, clear, look, setFoot } from './foot.ts'
 
 // --- What Gocast says ---
@@ -212,6 +213,7 @@ function reportSoon() {
 copier = codeCopy(view, text => void call('Copy', text))
 
 view.scrollDOM.addEventListener('scroll', reportSoon, { passive: true })
+followBars()
 
 let refindWait = 0
 function refindSoon() {

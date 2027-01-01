@@ -451,9 +451,9 @@ func (n *notesWindow) restyle() {
 	}
 	d := n.design
 	k := d.k
-	link, quote, copyFill := style.Hex("#0068DA"), style.RGBA(0, 0, 0, 0.15), style.RGBA(255, 255, 255, 0.85)
+	link, quote, copyFill, bar := style.Hex("#0068DA"), style.RGBA(0, 0, 0, 0.15), style.RGBA(255, 255, 255, 0.85), style.RGBA(0, 0, 0, 0.32)
 	if d.dark {
-		link, quote, copyFill = style.Hex("#419CFF"), style.RGBA(255, 255, 255, 0.22), style.RGBA(255, 255, 255, 0.10)
+		link, quote, copyFill, bar = style.Hex("#419CFF"), style.RGBA(255, 255, 255, 0.22), style.RGBA(255, 255, 255, 0.10), style.RGBA(255, 255, 255, 0.35)
 	}
 	s := pageStyle{
 		Dark: d.dark,
@@ -471,6 +471,7 @@ func (n *notesWindow) restyle() {
 			"accent-select": cssColor(d.accent.Alpha(0.28)),
 			"accent-flash":  cssColor(d.accent.Alpha(0.18)),
 			"copy":          cssColor(copyFill),
+			"bar":           cssColor(bar),
 			"glass":         cssColor(d.glass),
 		},
 		Placeholder: locales.NotesPlaceholder(),

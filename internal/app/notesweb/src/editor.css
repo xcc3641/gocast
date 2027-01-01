@@ -15,6 +15,7 @@
   --accent-select: rgba(0, 122, 255, 0.28);
   --accent-flash: rgba(0, 122, 255, 0.18);
   --copy: rgba(255, 255, 255, 0.85);
+  --bar: rgba(0, 0, 0, 0.32);
   color-scheme: light;
 }
 
@@ -60,6 +61,25 @@ html {
   overflow-y: auto;
   /* 24 from the panel's edge, its 0.5 border in it. */
   padding: 0 23.5px;
+}
+
+/* The bar where they always show (bars.ts), as wide as the system's, on
+   the window's glass: macOS 15's, whose WebKit has no scrollbar-color;
+   a newer one's stays the system's. */
+@supports not (scrollbar-color: auto) {
+  .bars .cm-scroller::-webkit-scrollbar {
+    width: 15px;
+  }
+
+  .bars .cm-scroller::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .bars .cm-scroller::-webkit-scrollbar-thumb {
+    border: 4px solid transparent;
+    border-radius: 7.5px;
+    background: var(--bar) padding-box;
+  }
 }
 
 .cm-editor .cm-content {
