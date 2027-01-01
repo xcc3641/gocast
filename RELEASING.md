@@ -141,6 +141,19 @@ anywhere, or keep them in the repository.
 Installed apps update only from builds that had `updates` in mygo.config.ts:
 builds made before it never update themselves.
 
+## Checks on GitHub's Macs
+
+The branch `release-check` runs the disk image of the draft on GitHub's Macs
+(`.github/check`), so nothing is tried on a Mac in use. How much runs depends
+on what changed:
+
+- Only looks, texts and small fixes: macOS 26 only, once, then release.
+- The framework, updating or syncing changed: macOS 15 and 26, once, with the
+  update from the last version and the way back.
+
+A group that fails is run again alone, not all of them. A check that is broken
+itself is mended once; if that is not enough, check the same by a simpler way.
+
 ## Signing
 
 Releases are signed with a Developer ID certificate and notarized by
