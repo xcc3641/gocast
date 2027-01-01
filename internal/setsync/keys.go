@@ -3,6 +3,7 @@ package setsync
 import (
 	"encoding/json"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -276,12 +277,27 @@ type All struct {
 	Here     Here
 }
 
+// given are the names of p's variables that have a value, sorted. A line of
+// the editor that is no variable is none: of a value over several lines, as a
+// key's, each line but the first would be a name, and be synced.
+func given(p presets.Preset) []string {
+	var names []string
+	for n, v := range p.Env {
+		if strings.Trim(v, "=") != "" && envName.MatchString(n) {
+			names = append(names, n)
+		}
+	}
+	return sorted(names)
+}
+
+var envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
 // envNames are the names of p's variables to sync.
 func (h Here) envNames(p presets.Preset) []string {
-	keys := slices.Collect(maps.Keys(p.Env))
+	keys := given(p)
 	was, ok := h[p.ID]
 	if !ok {
-		return sorted(keys)
+		return keys
 	}
 	var names []string
 	for _, n := range was.Names {
@@ -468,7 +484,7 @@ func (a All) With(d Doc, renamed map[string]string) (b All, gone []presets.Prese
 
 // with is h as the preset p has the variables names.
 func (h HerePreset) with(names []string, p presets.Preset) HerePreset {
-	keys := sorted(slices.Collect(maps.Keys(p.Env)))
+	keys := given(p)
 	var missing []string
 	for _, n := range names {
 		if !slices.Contains(keys, n) && (!slices.Contains(h.Names, n) || slices.Contains(h.Missing, n)) {
@@ -486,6 +502,74 @@ func (a All) Settled() Here {
 		h[p.ID] = a.Here[p.ID].with(a.Here.envNames(p), p)
 	}
 	return h
+}
+
+// giveBack gives the presets that are new here, and were here before, what
+// this Mac alone had of them: the values of their variables and their
+// folder, which were never synced. kept are those kept, the last first, and
+// was and renamed what With made a of.
+func (a All) giveBack(kept []Kept, was All, renamed map[string]string) {
+	for i := range a.Presets {
+		p := &a.Presets[i]
+		if presets.Find(was.Presets, p.ID) >= 0 || slices.Contains(slices.Collect(maps.Values(renamed)), p.ID) {
+			continue
+		}
+		if k := slices.IndexFunc(kept, func(k Kept) bool { return k.Preset.ID == p.ID }); k >= 0 {
+			p.Env = maps.Clone(kept[k].Preset.Env)
+			a.Here[p.ID] = HerePreset{Dir: kept[k].Here.Dir}.with(a.Here[p.ID].Names, *p)
+		}
+	}
+}
+
+// KeyOf is the key of the shortcut of h, or, with row 1 to 3, of Gocast's
+// own: the search panel's, the floating terminal's, the clipboard history's.
+func KeyOf(row int, h settings.Hotkey) string {
+	switch {
+	case row > 0 && row <= len(ownKeys):
+		return ownKeys[row-1]
+	case h.App != "":
+		return underApp + h.App
+	case h.Preset != "":
+		return underPreset + h.Preset
+	case h.Action != "":
+		return underAction + h.Action
+	case h.Note != "":
+		return underNote + h.Note
+	case h.Own != "":
+		return underOwn + h.Own
+	case h.Awake != "":
+		return underAwake + h.Awake
+	}
+	return ""
+}
+
+var ownKeys = []string{keyLauncher, keyTerminal, keyClipboard}
+
+// ShortcutOf is what the shortcut of key opens, as KeyOf takes it; ok is
+// false for a key that is no shortcut's.
+func ShortcutOf(key string) (row int, h settings.Hotkey, ok bool) {
+	if i := slices.Index(ownKeys, key); i >= 0 {
+		return i + 1, h, true
+	}
+	kind := kindOf(key)
+	id := strings.TrimPrefix(key, kind)
+	switch kind {
+	case underApp:
+		h.App = id
+	case underPreset:
+		h.Preset = id
+	case underAction:
+		h.Action = id
+	case underNote:
+		h.Note = id
+	case underOwn:
+		h.Own = id
+	case underAwake:
+		h.Awake = id
+	default:
+		return 0, h, false
+	}
+	return 0, h, true
 }
 
 // under are the values below u, spelled as in was where they are the same;

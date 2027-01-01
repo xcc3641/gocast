@@ -91,7 +91,7 @@ type Options struct {
 // News is what the sync did that the user is to know.
 type News struct {
 	// Replaced is how many of this Mac's settings gave way to iCloud's as it
-	// began to sync, since Gocast opened; Backup is the folder with what
+	// began to sync, since Gocast opened, until ReplacedSeen; Backup is the folder with what
 	// there was, "" for none.
 	Replaced int
 	Backup   string
@@ -105,6 +105,8 @@ type Taken struct {
 	Key   string `json:"key"`
 	Accel string `json:"accel"`
 	By    string `json:"by"`
+	// Said is that the user was told (Said).
+	Said bool `json:"said,omitempty"`
 }
 
 // state is what a Mac knows between runs.
@@ -147,6 +149,7 @@ type Sync struct {
 	status  notesync.Status
 	news    News
 	dismiss []string
+	said    []Taken
 	wake    chan struct{}
 	ended   chan struct{}
 
@@ -243,6 +246,34 @@ func (s *Sync) Dismiss(key string) {
 	s.news.Taken = without(s.news.Taken, key)
 	s.mu.Unlock()
 	s.Look()
+}
+
+// Said notes that the user was told of the shortcuts taken, which stay in
+// the News.
+func (s *Sync) Said(taken []Taken) {
+	s.mu.Lock()
+	s.said = append(s.said, taken...)
+	s.news.Taken = said(s.news.Taken, taken)
+	s.mu.Unlock()
+	s.Look()
+}
+
+// said is l, those of told said.
+func said(l, told []Taken) []Taken {
+	l = slices.Clone(l)
+	for i := range l {
+		l[i].Said = l[i].Said || slices.ContainsFunc(told, func(t Taken) bool {
+			return t.Key == l[i].Key && t.Accel == l[i].Accel && t.By == l[i].By
+		})
+	}
+	return l
+}
+
+// ReplacedSeen forgets how many settings gave way: the user saw it.
+func (s *Sync) ReplacedSeen() {
+	s.mu.Lock()
+	s.news.Replaced, s.news.Backup = 0, ""
+	s.mu.Unlock()
 }
 
 func without(l []Taken, key string) []Taken {
@@ -764,6 +795,7 @@ func (s *Sync) change(cur, want Doc, renamed map[string]string, now time.Time) (
 			return a, errChanged
 		}
 		b, gone := a.With(want, renamed)
+		b.giveBack(KeptIn(s.o.Dir, now), a, renamed)
 		for _, p := range gone {
 			k := Kept{Preset: p, Here: a.Here[p.ID], At: now, Deleted: !want.has(underOne + p.ID)}
 			if err := Keep(s.o.Dir, k); err != nil {
@@ -801,11 +833,19 @@ func (s *Sync) taken(l []Taken) {
 
 func (s *Sync) takeDismissed() {
 	s.mu.Lock()
-	keys := s.dismiss
-	s.dismiss = nil
+	keys, told := s.dismiss, s.said
+	s.dismiss, s.said = nil, nil
 	s.mu.Unlock()
+	if len(told) > 0 {
+		s.taken(said(s.st.Taken, told))
+	}
 	for _, key := range keys {
 		s.taken(without(s.st.Taken, key))
+	}
+	if len(told)+len(keys) > 0 {
+		if err := s.save(); err != nil {
+			log.Printf("settings sync: %v", err)
+		}
 	}
 }
 
