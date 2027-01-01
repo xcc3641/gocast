@@ -100,10 +100,10 @@ func (p *termPanel) fillIn(s *session) {
 	if p.runAgain(s) {
 		return
 	}
-	s.filling = true
 	p.hide()
 	p.g.openSettings(pagePresets)
 	p.g.prefs.edit(s.presetID)
+	s.filling = p.g.prefs.editID == s.presetID // not with another's changes unsaved
 }
 
 // runWithout is Run Without Them: the shell may have them.

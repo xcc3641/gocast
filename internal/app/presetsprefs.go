@@ -20,30 +20,22 @@ import (
 	"gocast/internal/presets"
 	"gocast/internal/rex"
 	"gocast/internal/settings"
+	"gocast/internal/termfonts"
 	"gocast/locales"
 )
 
-// terminalGroup is the floating terminal's own settings, over the
-// presets on their page, with the note on resizing under it (design.md
-// 4.4).
-func (p *prefsWindow) terminalGroup(k tokens) {
-	// From the least the terminal is wide on its display: the width set
-	// shown no less, though kept until changed, whichever of them changes.
-	lo := p.of(func() int { return settings.MinTermWidth(p.g.term.workAreaWidth()) })
-	ui.Watch(func() [2]float64 { return [2]float64{p.termWidth.Get(), float64(lo())} }, func(w, _ [2]float64) {
-		if w[0] < w[1] {
-			p.termWidth.Set(w[1])
-		}
-	})
-	newGroupNoted(k, locales.GeneralTerminalGroupHint(), func(g *group) {
-		p.backendRow(k)
-		p.defaultFolderRow(k, g)
-		p.lookRow(k, g)
+// terminalGroups are the floating terminal's own settings, over the
+// presets on their page: where it shows, its size, its look, and the rest
+// (settings-design.md 4.2).
+func (p *prefsWindow) terminalGroups(k tokens) {
+	p.positionTiles(k)
+	p.sizeGroup(k)
+	p.lookTiles(k)
+	newGroup(k, func(g *group) {
 		g.row(k, locales.GeneralFontSize(), "", func() {
-			ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
-				ui.Text(func() string { return strconv.FormatFloat(p.fontSize.Get(), 'f', -1, 32) }).
-					Style(style.FontSize(13), style.Font("monospace"), style.TextColor(k.text))
-				ui.Stepper(p.fontSize, settings.MinFontSize, settings.MaxFontSize, 1).Label(locales.GeneralFontSize()).OnChange(func() {
+			ui.Row().Style(style.Gap(12), style.Align(style.Center)).Children(func() {
+				valueText(k, func() string { return strconv.FormatFloat(p.fontSize.Get(), 'f', -1, 32) })
+				setStepper(k, p.fontSize, settings.MinFontSize, settings.MaxFontSize, func() {
 					// Kept, 13 too: chosen here, it is Gocast's from now on,
 					// whatever Ghostty's config says (settings.Settings.FontSize).
 					size := math.Round(p.fontSize.Peek()) // a step from Ghostty's 16.5
@@ -51,27 +43,11 @@ func (p *prefsWindow) terminalGroup(k tokens) {
 					p.g.settings.FontSize = int(size)
 					p.g.saveSettings()
 					p.g.term.fontChanged()
-				})
+				}).Label(locales.GeneralFontSize())
 			})
 		})
-		p.positionRow(k, g)
-		sizeHint := locales.GeneralSizeHint()
-		g.row(k, locales.GeneralWidth(), sizeHint, func() {
-			dyn(&p.model, lo, func(lo int) {
-				p.percentSlider(k, locales.GeneralWidth(), p.termWidth, lo, settings.MaxTerminalWidth, func(v int) {
-					p.g.settings.TerminalWidth = v
-					p.g.saveSettings()
-					p.g.term.sizeChanged()
-				})
-			})
-		})
-		g.row(k, locales.GeneralHeight(), sizeHint, func() {
-			p.percentSlider(k, locales.GeneralHeight(), p.termHeight, settings.MinTerminalHeight, settings.MaxTerminalHeight, func(v int) {
-				p.g.settings.TerminalHeight = v
-				p.g.saveSettings()
-				p.g.term.sizeChanged()
-			})
-		})
+		p.backendRow(k)
+		p.defaultFolderRow(k, g)
 		g.row(k, locales.GeneralHideOnBlur(), locales.GeneralHideOnBlurHint(), func() {
 			setSwitch(k, p.hideBlur, locales.GeneralHideOnBlur()).OnChange(func() {
 				p.g.settings.KeepTerminalOnBlur = !p.hideBlur.Peek()
@@ -81,25 +57,111 @@ func (p *prefsWindow) terminalGroup(k tokens) {
 	})
 }
 
-// lookRow chooses what the floating terminal looks like (design.md 3.3b,
-// 4.4): Ghostty or Gocast, the note under it saying what the one chosen
-// is, Ghostty's whether the user's Ghostty config changed it (copy.md
-// 20). Saved, and every tab of the terminal changed, at once; the font
-// size shown the look's, till the user chose one.
-func (p *prefsWindow) lookRow(k tokens, g *group) {
-	hint := p.of(func() rowNote {
-		if i := p.termLook.Get(); i >= 0 && settings.TerminalLooks[i] == settings.LookGocast {
-			return rowNote{text: locales.GeneralTermLookGocastHint()}
+// sizeGroup sets how wide and high the terminal is, with the note on
+// resizing it under them.
+func (p *prefsWindow) sizeGroup(k tokens) {
+	// From the least the terminal is wide on its display: the width set
+	// shown no less, though kept until changed, whichever of them changes.
+	lo := p.of(func() int { return settings.MinTermWidth(p.g.term.workAreaWidth()) })
+	ui.Watch(func() [2]float64 { return [2]float64{p.termWidth.Get(), float64(lo())} }, func(w, _ [2]float64) {
+		if w[0] < w[1] {
+			p.termWidth.Set(w[1])
 		}
-		return rowNote{text: p.g.term.confHint()}
 	})
-	g.rowWith(k, locales.GeneralTermLook(), hint, nil, func() {
-		setSegmented(k, p.termLook, locales.GeneralTermLookGhostty(), locales.GeneralTermLookGocast()).Label(locales.GeneralTermLook()).OnChange(func() {
-			p.g.settings.SetTermLook(settings.TerminalLooks[p.termLook.Peek()])
-			p.g.saveSettings()
-			p.g.term.lookChanged()
-			p.fontSize.Set(float64(p.g.term.fontSize()))
-			p.changed()
+	newGroupNoted(k, locales.GeneralSizeHint(), func(g *group) {
+		g.row(k, locales.GeneralWidth(), "", func() {
+			dyn(&p.model, lo, func(lo int) {
+				p.percentSlider(k, locales.GeneralWidth(), p.termWidth, lo, settings.MaxTerminalWidth, func(v int) {
+					p.g.settings.TerminalWidth = v
+					p.g.saveSettings()
+					p.g.term.sizeChanged()
+				})
+			})
+		})
+		g.row(k, locales.GeneralHeight(), "", func() {
+			p.percentSlider(k, locales.GeneralHeight(), p.termHeight, settings.MinTerminalHeight, settings.MaxTerminalHeight, func(v int) {
+				p.g.settings.TerminalHeight = v
+				p.g.saveSettings()
+				p.g.term.sizeChanged()
+			})
+		})
+	})
+}
+
+// lookTiles choose what the floating terminal looks like (design.md 3.3b):
+// Ghostty or Gocast, each a picture of it, the note under them saying what
+// the one chosen is, Ghostty's whether the user's Ghostty config changed
+// it (copy.md 20). Saved, and every tab of the terminal changed, at once;
+// the font size shown the look's, till the user chose one.
+func (p *prefsWindow) lookTiles(k tokens) {
+	groupTitle(k, locales.GeneralTermLook(), "")
+	hint := p.of(func() string {
+		if i := p.termLook.Get(); i >= 0 && settings.TerminalLooks[i] == settings.LookGocast {
+			return locales.GeneralTermLookGocastHint()
+		}
+		return p.g.term.confHint()
+	})
+	ui.RadioGroup(func() {
+		for i, look := range settings.TerminalLooks {
+			name := locales.GeneralTermLookGhostty()
+			if look == settings.LookGocast {
+				name = locales.GeneralTermLookGocast()
+			}
+			setTile(k, p.termLook, i, i, len(settings.TerminalLooks), name, lookTileHeight, func() {
+				p.g.settings.SetTermLook(look)
+				p.g.saveSettings()
+				p.g.term.lookChanged()
+				p.fontSize.Set(float64(p.g.term.fontSize()))
+				p.changed()
+			}, func(ui.Element) { lookPicture(k, look) })
+		}
+	}).Style(style.Direction(style.Horizontal), style.Gap(12)).Label(locales.GeneralTermLook()).Description(hint)
+	setNote(k, hint).Style(style.Margin(noteTop, cardPadX, groupGap, cardPadX))
+}
+
+// The measures of a look's tile, and of the terminal it draws, which goes
+// on past the tile's bottom.
+const (
+	lookTileHeight      = 118
+	lookInset, lookTop  = 26, 20
+	lookRadius          = 11
+	lookFont, lookLineH = 10, 15
+)
+
+// lookPicture draws a piece of the floating terminal in look, out of the
+// box: Ghostty's always dark, Gocast's light or dark as the system is.
+func lookPicture(k tokens, look string) {
+	ground, text, chip, edge := termBg, termText, style.Hex("#42464D"), style.Transparent
+	path, sign := style.Hex(ghosttyPalette[2]), style.Hex(ghosttyPalette[4])
+	font := ghosttyFamily
+	if look == settings.LookGocast {
+		ground, text, chip, edge = k.glassTint, k.text, style.LightDark(style.RGBA(0, 0, 0, 0.08), style.RGBA(255, 255, 255, 0.12)), style.LightDark(k.setRing, style.Transparent)
+		path, sign = style.LightDark(style.Hex(lightPalette[2]), style.Hex(darkPalette[2])), style.LightDark(style.Hex(lightPalette[4]), style.Hex(darkPalette[4]))
+		font = "monospace"
+	} else if err := termfonts.Register(); err != nil {
+		log.Print(err)
+	}
+	// Clipped by the tile, whose shadow isn't.
+	ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Right(0), style.Bottom(0), style.Radius(setRadius), style.Overflow(style.Clip)).
+		AccessHidden(true).PassThrough(true).Children(func() {
+		ui.Column().Style(style.Position(style.Absolute), style.Left(lookInset), style.Right(lookInset), style.Top(lookTop), style.Height(lookTileHeight), style.Radius(lookRadius), style.Background(ground),
+			style.Shadow(style.BoxShadow{Spread: 0.5, Color: edge}, style.BoxShadow{Y: 4, Blur: 14, Color: style.RGBA(0, 0, 0, 0.16)})).Children(func() {
+			ui.Box().Style(style.Height(15), style.Margin(4.5, 0, 0, 9), style.Padding(0, 7), style.Radius(5), style.Background(chip), style.AlignSelf(style.Start), style.Justify(style.Center)).Children(func() {
+				ui.Text("my-app").Style(style.FontSize(9.5), style.FontWeight(500), style.TextColor(text), style.SingleLine(true))
+			})
+			type word struct {
+				s string
+				c style.Color
+			}
+			ui.Column().Style(style.Margin(8, 0, 0, 11)).Children(func() {
+				for _, line := range [][]word{{{"~/my-app", path}, {"$", sign}, {"git status", text}}, {{"On branch", text}, {"main", path}}, {{"nothing to commit", text}}} {
+					ui.Row().Style(style.Gap(lookFont * 0.6)).Children(func() { // a character apart
+						for _, w := range line {
+							ui.Text(w.s).Style(style.Font(font), style.FontSize(lookFont), style.FixedLineHeight(lookLineH), style.TextColor(w.c), style.SingleLine(true))
+						}
+					})
+				}
+			})
 		})
 	})
 }
@@ -122,29 +184,30 @@ func positionLabel(pos string) string {
 	return locales.GeneralPositionTop()
 }
 
-// positionRow chooses where the floating terminal shows (design.md 3.7):
-// its name and note over a row of the six positions' pictures, a radio
-// group, each named under its picture. A picture clicked, or its name, or
-// the arrows, choose it: saved at once, and the terminal showing moved
-// there at once. The note says how At Pointer places it, while chosen.
-func (p *prefsWindow) positionRow(k tokens, g *group) {
-	if g.rows > 0 {
-		groupDivider(k)
-	}
-	g.rows++
-	// The note of the position chosen, as the pictures show it; as high
-	// as the higher of the two, wrapped, for the pictures under it not to
-	// move as it changes (design.md 3.7).
+// positionTiles choose where the floating terminal shows (design.md 3.7):
+// a tile for each position, a picture of it, saved as it is chosen, and
+// the terminal showing moved there at once. The one chosen plays, and one
+// the pointer rests on. The note under them says how At Pointer places the
+// terminal, while chosen.
+func (p *prefsWindow) positionTiles(k tokens) {
+	groupTitle(k, locales.GeneralPosition(), "")
+	positions := settings.TerminalPositions
 	hint := func() string { return positionHint(p.termPos.Get()) }
-	lines := max(textLines(locales.GeneralPositionHint(), 12, positionRowWidth), textLines(locales.GeneralPositionPointerHint(), 12, positionRowWidth))
-	hintHeight := float32(lines) * 12 * 1.4
-	ui.Column().Style(style.Padding(cardPadY, cardPadX), style.Gap(12)).Children(func() {
-		ui.Column().Style(style.Gap(3)).Children(func() {
-			ui.Text(locales.GeneralPosition()).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(k.text))
-			ui.Text(hint).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.textSecondary), style.MinHeight(hintHeight))
-		})
-		p.positionPictures(k, hint)
-	})
+	p.pictures = p.pictures[:0]
+	ui.RadioGroup(func() {
+		for i, pos := range positions {
+			setTile(k, p.termPos, pos, i, len(positions), positionLabel(pos), 68, func() {
+				p.g.settings.SetTermPosition(pos)
+				p.g.saveSettings()
+				p.g.term.positionChanged()
+				p.choosePicture(pos)
+			}, func(tile ui.Element) { p.positionPicture(tile, pos) })
+		}
+	}).Style(style.Direction(style.Horizontal), style.Gap(8)).Label(locales.GeneralPosition()).Description(hint)
+	// As high as the higher of the two notes, wrapped, for what is under it
+	// not to move as it changes (design.md 3.7).
+	lines := max(textLines(locales.GeneralPositionHint(), 12, pageWidth-2*cardPadX), textLines(locales.GeneralPositionPointerHint(), 12, pageWidth-2*cardPadX))
+	setNote(k, hint).Style(style.Margin(noteTop, cardPadX, groupGap, cardPadX), style.MinHeight(float32(lines)*noteLine))
 }
 
 // positionHint is the note under 出现位置 while pos is chosen: how At
@@ -156,122 +219,74 @@ func positionHint(pos string) string {
 	return locales.GeneralPositionHint()
 }
 
-// positionRowWidth is the width of the row of pictures: the page's content's,
-// less the row's padding; about 90 for each of six (design.md 4.3).
-const positionRowWidth = pageWidth - 2*cardPadX
-
-// positionsPerRow is how many pictures a row of them holds: all of them,
-// or half where a cell would be under pictureCell wide, from the row's
-// width, which is fixed.
-func positionsPerRow(n int) int {
-	if positionRowWidth/float32(n) < pictureCell {
-		return (n + 1) / 2
-	}
-	return n
-}
-
-// positionPictures is the radio group of the positions' pictures, across
-// the row in cells of equal width, in two rows of three where a cell
-// would be under pictureCell wide. The arrows choose the next or the one
-// before, stopping at the ends. The picture chosen plays, and one the
-// pointer rests on (design.md 3.7).
-func (p *prefsWindow) positionPictures(k tokens, hint func() string) {
-	positions := settings.TerminalPositions
-	perRow := positionsPerRow(len(positions))
-	p.pictures = p.pictures[:0]
-	cell := func(i int, pos string) {
-		name := positionLabel(pos)
-		chosen := func() bool { return p.termPos.Get() == pos }
-		item := ui.RadioBase(p.termPos, pos).Style(style.Direction(style.Vertical), style.Grow(1), style.Basis(0), style.Align(style.Center), style.Gap(nameGap), style.Cursor(style.CursorDefault)).
-			FocusRing(false).Label(name)
-		item.OnChange(func() {
-			p.g.settings.SetTermPosition(pos)
-			p.g.saveSettings()
-			p.g.term.positionChanged()
-			p.choosePicture(pos)
-		})
-		// The group goes round from the last to the first: not here.
-		item.OnKey(func(ev ui.KeyEvent) bool {
-			if ev.Mods != 0 {
-				return false
-			}
-			switch ev.Key {
-			case ui.KeyLeft, ui.KeyUp:
-				return i == 0
-			case ui.KeyRight, ui.KeyDown:
-				return i == len(positions)-1
-			}
-			return false
-		})
-		item.Children(func() {
-			p.positionPicture(item, pos, chosen)
-			ui.Text(name).Style(style.FontSize(12), style.FixedLineHeight(nameLine), style.SingleLine(true), style.TextColor(k.textSecondary),
-				style.When(chosen, style.FontWeight(500), style.TextColor(k.text))).AccessHidden(true)
-		})
-	}
-	ui.RadioGroup(func() {
-		for start := 0; start < len(positions); start += perRow {
-			ui.Row().Children(func() {
-				for i := start; i < min(start+perRow, len(positions)); i++ {
-					cell(i, positions[i])
-				}
-			})
-		}
-	}).Style(style.Gap(pictureRowGap)).Label(locales.GeneralPosition()).Description(hint)
-}
-
 func (p *prefsWindow) presetsPage(k tokens) {
-	p.terminalGroup(k)
-	groupTitle(k, locales.PresetsGroup(), locales.PresetsIntro())
+	p.terminalGroups(k)
+	groupTitle(k, locales.PresetsGroup(), "")
 	lines := p.of(func() []presetLine {
 		out := make([]presetLine, len(p.g.presets))
 		for i, pr := range p.g.presets {
 			out[i] = presetLine{id: pr.ID, title: presetTitle(pr), subtitle: p.g.presetSubtitle(pr), def: pr.Default}
+			if note := p.g.presetNote(pr); note != "" {
+				out[i].subtitle, out[i].warn = note, true
+			}
 		}
 		return out
 	})
-	ui.Show(func() bool { return len(lines()) == 0 }, func() {
-		card(k).Style(style.Height(160), style.Justify(style.Center), style.Align(style.Center), style.Gap(6)).Children(func() {
-			sfsymbols.Symbol("apple.terminal").Size(28).Color(k.textSecondary)
-			ui.Text(locales.PresetsEmptyTitle()).Style(style.FontSize(15), style.FontWeight(600), style.TextColor(k.text))
-			ui.Text(locales.PresetsEmptyExample()).Style(style.FontSize(13), style.TextColor(k.textSecondary))
-			setPrimaryButton(locales.PresetsAdd()).Style(style.Margin(6, 0, 0, 0)).OnClick(func() { p.edit("") })
-		})
-	}, func() {
-		card(k).Children(func() {
-			ui.For(lines, func(l presetLine) string { return l.id }, func(l presetLine) {
-				ui.Show(func() bool { return len(lines()) > 0 && lines()[0].id != l.id }, func() { groupDivider(k) })
-				ui.Row().Style(style.Height(52), style.Padding(0, cardPadX), style.Gap(8), style.Align(style.Center)).Role(ui.RoleButton).
-					Label(l.title + "，" + l.subtitle).OnClick(func() { p.edit(l.id) }).Children(func() {
-					ui.Column().Style(style.Grow(1), style.Shrink(1), style.Gap(2)).Children(func() {
-						ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
-							ui.Text(l.title).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1))
-							if l.def {
-								ui.Box().Style(style.Height(18), style.Padding(0, 6), style.Radius(9), style.Background(k.keycap), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
-									ui.Text(locales.PresetDefaultBadge()).Style(style.FontSize(11), style.TextColor(k.textSecondary))
-								})
-							}
-						})
-						ui.Text(l.subtitle).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.SingleLine(true)).TruncateMiddle()
-					})
-					sfsymbols.Symbol("chevron.right").Size(12).Color(k.textSecondary)
-				})
+	none := func() bool { return len(lines()) == 0 }
+	card(k).Children(func() {
+		ui.Show(none, func() {
+			ui.Column().Style(style.Height(160), style.Justify(style.Center), style.Align(style.Center), style.Gap(6)).Children(func() {
+				sfsymbols.Symbol("apple.terminal").Size(28).Color(k.setText2)
+				ui.Text(locales.PresetsEmptyTitle()).Style(style.FontSize(15), style.FontWeight(600), style.TextColor(k.text))
+				ui.Text(locales.PresetsEmptyExample()).Style(style.FontSize(13), style.TextColor(k.setText2))
+				setPrimaryButton(locales.PresetsAdd()).Style(style.Margin(6, 0, 0, 0)).OnClick(func() { p.edit("") })
 			})
 		})
-		ui.Row().Style(style.Margin(12, 0, 0, 0)).Children(func() {
-			setButton(k, "+ "+locales.PresetsAdd()).OnClick(func() { p.edit("") })
+		ui.For(lines, func(l presetLine) string { return l.id }, func(l presetLine) {
+			ui.Show(func() bool { return len(lines()) > 0 && lines()[0].id != l.id }, func() { groupDivider(k) })
+			setRow(rowMin, cardPadY).Style(style.Radius(setRadius)).Role(ui.RoleButton).
+				Label(l.title + "，" + l.subtitle).OnClick(func() { p.edit(l.id) }).Children(func() {
+				ui.Column().Style(style.Grow(1), style.Shrink(1), style.Gap(2)).Children(func() {
+					ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+						ui.Text(l.title).Style(style.FontSize(13), style.FixedLineHeight(18), style.FontWeight(500), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1))
+						if l.def {
+							ui.Box().Style(style.Height(16), style.Padding(0, 6), style.Radius(5), style.Background(k.setFill2), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).Children(func() {
+								ui.Text(locales.PresetDefaultBadge()).Style(style.FontSize(11), style.TextColor(k.setText2), style.SingleLine(true))
+							})
+						}
+					})
+					sub := noteText(k, l.subtitle).Style(style.SingleLine(true)).TruncateMiddle()
+					if l.warn {
+						sub.Style(style.TextColor(k.setWarn))
+					}
+				})
+				sfsymbols.Symbol("chevron.right").Size(11).Color(k.setText2)
+			})
 		})
 	})
+	setNote(k, locales.PresetsIntro())
+	ui.Show(func() bool { return !none() }, func() {
+		ui.Row().Style(style.Margin(12, cardPadX, 0, cardPadX)).Children(func() {
+			setButton(k, locales.PresetsAdd()).OnClick(func() { p.edit("") })
+		})
+	})
+	p.deletedPresetsCard(k)
 }
 
 // presetLine is a row of the presets' card.
 type presetLine struct {
 	id, title, subtitle string
 	def                 bool
+	warn                bool // subtitle says what it needs here (presetNote)
 }
 
 // edit opens the editor of the preset with the ID, or of a new one.
+// One being edited, and changed, stays: its changes are the user's to save
+// or cancel first.
 func (p *prefsWindow) edit(id string) {
+	if p.draftChanged() {
+		return
+	}
 	p.editID, p.draft = "", presets.Preset{}
 	if i := presets.Find(p.g.presets, id); i >= 0 {
 		p.editID, p.draft = id, p.g.presets[i]
@@ -279,82 +294,213 @@ func (p *prefsWindow) edit(id string) {
 	p.draftName.Set(p.draft.Name)
 	p.draftCommand.Set(p.draft.Command)
 	p.beginDraft()
+	_, blank := firstBlank(p.envText.Peek())
+	p.envOpen.Set(blank) // else closed (settings-design.md 5)
 	p.makeDefault.Set(p.draft.Default)
 	p.nameProblem = ""
 	p.confirmDelete = false
+	p.draftWas, p.drafting = p.draftNow(), true
+	p.opened++
 	p.editing.Set(true)
 	p.changed()
 }
 
-// editor is the dialog editing a preset, over Settings.
+// draftFields are what the preset editor edits, as its fields have it.
+type draftFields struct {
+	name, dir, command, env string
+	def                     bool
+}
+
+func (p *prefsWindow) draftNow() draftFields {
+	return draftFields{p.draftName.Peek(), p.draft.Dir, p.draftCommand.Peek(), p.envText.Peek(), p.makeDefault.Peek()}
+}
+
+// draftChanged reports whether the preset editor has changes neither saved
+// nor canceled.
+func (p *prefsWindow) draftChanged() bool { return p.drafting && p.draftNow() != p.draftWas }
+
+// endEdit closes the preset editor, what it changed saved, or canceled by
+// the user.
+func (p *prefsWindow) endEdit() {
+	p.drafting = false
+	p.editing.Set(false)
+}
+
+// firstBlank is where the value of the first variable without one goes in
+// the environment's text, in runes, and whether there is one.
+func firstBlank(env string) (at int, ok bool) {
+	for line := range strings.SplitAfterSeq(env, "\n") {
+		line, _ = strings.CutSuffix(line, "\n")
+		n, v, eq := strings.Cut(line, "=")
+		if n = strings.TrimSpace(n); eq && n != "" && !strings.HasPrefix(n, "#") && strings.TrimSpace(v) == "" {
+			return at + len([]rune(line)), true
+		}
+		at += len([]rune(line)) + 1
+	}
+	return 0, false
+}
+
+// The measures of the preset editor (settings-design.md 5).
+const (
+	editorWidth, editorPad      = 480, 22
+	editorLabel, editorLabelGap = 72, 12
+	editorField                 = editorWidth - 2*editorPad - editorLabel - editorLabelGap
+	editorClear                 = 24 // from the window's edges
+)
+
+// editor is the dialog editing a preset, over Settings. A press outside it
+// doesn't close it while it has changes, and Escape goes to Cancel then,
+// which the next one presses: no change is lost unasked.
 func (p *prefsWindow) editor(k tokens) {
-	// Escape on the question: back to the editor.
 	ui.Watch(p.editing.Get, func(on, _ bool) {
-		if !on && p.confirmDelete {
+		switch {
+		case on:
+		case p.confirmDelete: // Escape on the question: back to the editor
 			p.confirmDelete = false
 			p.editing.Set(true)
 			p.changed()
+		case p.draftChanged():
+			p.editing.Set(true)
 		}
 	})
-	ui.Dialog(p.editing, func(panel ui.Element) {
-		modalLook(panel)
-		dyn(&p.model, func() bool { return p.confirmDelete }, func(confirm bool) {
-			if confirm {
+	size := ui.Current().Size()
+	ui.DialogBase(p.editing, func(back, panel ui.Element) {
+		back.Style(style.Background(style.RGBA(0, 0, 0, 0.18)))
+		panel.Style(style.Background(k.setGround), style.Radius(18), style.MaxHeight(func() float32 { return size.Get().Height - 2*editorClear }),
+			style.Shadow(style.BoxShadow{Y: 18, Blur: 50, Color: style.RGBA(0, 0, 0, 0.28)}))
+		panel.OnKey(func(ev ui.KeyEvent) bool {
+			if ev.Key != ui.KeyEscape || ev.Mods != 0 || p.confirmDelete || !p.draftChanged() {
+				return false
+			}
+			if p.cancelButton.Focused() {
+				p.endEdit()
+			} else {
+				p.cancelButton.Focus(ui.FocusOptions{FocusVisible: true})
+			}
+			return true
+		})
+		type shown struct {
+			opened  int
+			confirm bool
+		}
+		dyn(&p.model, func() shown { return shown{p.opened, p.confirmDelete} }, func(s shown) {
+			if s.confirm {
 				p.deleteConfirmation(k)
 				return
 			}
-			p.editorForm(k)
+			p.editorForm(k, panel)
 		})
 	})
 }
 
-// editorForm is the editor's fields, over its buttons.
-func (p *prefsWindow) editorForm(k tokens) {
-	ui.Column().Style(style.Width(460), style.Padding(20), style.Gap(16)).Children(func() {
-		ui.Form(func() {
-			ui.Field(locales.PresetName(), func() {
-				// Enter in a single-line field saves.
-				ui.TextInput(p.draftName).Placeholder(locales.PresetNamePlaceholder()).OnSubmit(p.save).Ref(&p.nameInput).AutoFocus().Style(style.CaretColor(style.Palette.Accent))
-			}).Error(p.of(func() string { return p.nameProblem }))
-			ui.Field(locales.PresetFolder(), func() {
-				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
-					ui.Box().Style(style.Height(28), style.Grow(1), style.Shrink(1), style.Padding(0, 8), style.Radius(6), style.Background(k.cardFill), style.BorderWidth(1), style.BorderColor(k.hairline),
-						style.Justify(style.Center)).Children(func() {
-						dyn(&p.model, func() string { return p.draft.Dir }, func(dir string) {
-							if strings.TrimSpace(dir) != "" {
-								ui.Text(presets.ShortPath(dir)).Style(style.FontSize(12), style.Font("monospace"), style.TextColor(k.text), style.SingleLine(true)).TruncateMiddle()
-							} else { // the default folder, which it starts in
-								ui.Text(locales.PresetFolderDefault(presets.ShortPath(p.g.settings.TerminalDir))).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.SingleLine(true)).TruncateMiddle()
-							}
-						})
-					})
-					setButton(k, locales.PresetChoose()).OnClick(p.chooseFolder)
-				})
-			})
-			ui.Field(locales.PresetCommand(), func() {
-				ui.TextInput(p.draftCommand).Placeholder(locales.PresetCommandPlaceholder()).OnSubmit(p.save).Style(style.Font("monospace"), style.FontSize(13), style.CaretColor(style.Palette.Accent))
-			})
-			ui.Field("", func() {
-				ui.Collapsible(locales.PresetEnv(), p.envOpen, func() {
-					ui.TextArea(p.envText).Lines(4, 4).Placeholder(locales.PresetEnvHint()).Label(locales.PresetEnv()).Style(style.Font("monospace"), style.FontSize(12), style.CaretColor(style.Palette.Accent))
-				})
-			})
-			ui.Field("", func() {
-				ui.Checkbox(p.makeDefault, locales.PresetMakeDefault())
-			}).Description(locales.PresetDefaultHint())
+// editorForm is the editor's title, over its fields, which scroll where
+// the window has no room for them, over its buttons.
+func (p *prefsWindow) editorForm(k tokens, panel ui.Element) {
+	title := locales.PresetsAdd()
+	if p.editID != "" {
+		title = presetTitle(p.draft)
+	}
+	panel.Label(title)
+	ui.Column().Style(style.Width(editorWidth), style.Shrink(1)).Children(func() {
+		ui.Text(title).Style(style.FontSize(17), style.FixedLineHeight(22), style.FontWeight(700), style.TextColor(k.text), style.SingleLine(true), style.Margin(editorPad, editorPad, 14, editorPad), style.NoShrink(true)).Role(ui.RoleHeading)
+		ui.ScrollView().Style(style.Shrink(1)).Children(func() {
+			// 4 clear over and under them, for the ring of the focus.
+			ui.Column().Style(style.Padding(4, editorPad), style.Gap(12)).Children(func() { p.editorFields(k) })
 		})
-		ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Gap(8), style.Align(style.Center), style.Padding(14, editorPad, editorPad, editorPad), style.NoShrink(true)).Children(func() {
 			if p.editID != "" {
-				ui.Text(locales.PresetDelete()).Style(style.FontSize(13), style.TextColor(k.danger)).Role(ui.RoleButton).
-					Label(locales.PresetDelete()).OnClick(func() {
+				setDangerButton(k, locales.PresetDelete()).OnClick(func() {
 					p.confirmDelete = true
 					p.changed()
 				})
 			}
 			ui.Spacer()
-			setButton(k, locales.Cancel()).OnClick(func() { p.editing.Set(false) })
+			setButton(k, locales.Cancel()).Ref(&p.cancelButton).OnClick(p.endEdit)
 			setPrimaryButton(locales.Save()).KeyShortcuts(0, ui.KeyEnter).OnClick(p.save)
 		})
+	})
+}
+
+// editorRow is a field of the editor: its label at the left, "" for none,
+// level with its control, and what goes under that.
+func editorRow(k tokens, label string, field func()) {
+	ui.Row().Style(style.Gap(editorLabelGap), style.Align(style.Start), style.NoShrink(true)).Children(func() {
+		// The control is labeled with it.
+		ui.Text(label).Style(style.Width(editorLabel), style.FontSize(13), style.FixedLineHeight(30), style.TextAlign(style.End), style.TextColor(k.setText2), style.SingleLine(true), style.NoShrink(true)).AccessHidden(true)
+		ui.Column().Style(style.Width(editorField), style.NoShrink(true)).Children(field)
+	})
+}
+
+// editorNote is a text under a field of the editor.
+func editorNote[V ui.StringValue](k tokens, text V) ui.Element {
+	return noteText(k, text).Style(style.Margin(6, 0, 0, 0))
+}
+
+func (p *prefsWindow) editorFields(k tokens) {
+	mono := style.Of(style.Font("monospace"), style.FontSize(12.5))
+	at, blank := firstBlank(p.envText.Peek())
+	editorRow(k, locales.PresetName(), func() {
+		problem := p.of(func() string { return p.nameProblem })
+		// Enter in a single-line field saves.
+		f := setField(k, p.draftName)
+		f.Placeholder(locales.PresetNamePlaceholder()).OnSubmit(p.save)
+		f.Label(locales.PresetName()).Ref(&p.nameInput).Invalid(func() bool { return problem() != "" })
+		if !blank {
+			f.AutoFocus()
+		}
+		f.ErrorMessage(editorNote(k, problem).Style(style.TextColor(k.setDanger)).Hidden(func() bool { return problem() == "" }))
+	})
+	editorRow(k, locales.PresetFolder(), func() {
+		ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+			ui.Box().Style(fieldLook(k), style.Grow(1), style.Basis(0), style.Shrink(1), style.Justify(style.Center)).Children(func() {
+				dyn(&p.model, func() string { return p.draft.Dir }, func(dir string) {
+					if strings.TrimSpace(dir) != "" {
+						ui.Text(presets.ShortPath(dir)).Style(mono, style.TextColor(k.text), style.SingleLine(true)).TruncateMiddle()
+					} else { // the default folder, which it starts in
+						ui.Text(locales.PresetFolderDefault(presets.ShortPath(p.g.settings.TerminalDir))).Style(style.FontSize(13), style.TextColor(k.setText2), style.SingleLine(true)).TruncateMiddle()
+					}
+				})
+			})
+			setButton(k, locales.PresetChoose()).Style(style.NoShrink(true)).OnClick(p.chooseFolder)
+		})
+		note := p.of(p.draftFolderNote)
+		ui.Show(func() bool { return note() != "" }, func() { editorNote(k, note) })
+	})
+	editorRow(k, locales.PresetCommand(), func() {
+		f := setField(k, p.draftCommand)
+		f.Placeholder(locales.PresetCommandPlaceholder()).OnSubmit(p.save)
+		f.Label(locales.PresetCommand()).Style(mono)
+	})
+	editorRow(k, "", func() {
+		env := ui.CollapsibleBase(p.envOpen)
+		env.Trigger.Style(style.Direction(style.Horizontal), style.AlignSelf(style.Start), style.Height(22), style.Gap(6), style.Align(style.Center), style.Radius(5), style.NoShrink(true)).
+			Label(locales.PresetEnv()).Children(func() {
+			ui.DynamicOn(p.envOpen.Get, func(open bool) {
+				arrow := "chevron.right"
+				if open {
+					arrow = "chevron.down"
+				}
+				ui.Box().Style(style.Width(12), style.Align(style.Center)).Children(func() { sfsymbols.Symbol(arrow).Size(10).Color(k.setText2) })
+			})
+			ui.Text(locales.PresetEnv()).Style(style.FontSize(13), style.TextColor(k.setText2), style.SingleLine(true))
+		})
+		env.Panel(func(panel ui.Element) {
+			area := ui.TextAreaBase(p.envText).Lines(3, 6)
+			area.Style(fieldLook(k), mono, style.Height(style.Auto), style.Padding(6, 10), style.Margin(6, 0, 0, 0), style.FixedLineHeight(18), style.CaretColor(style.Palette.Accent)).
+				Label(locales.PresetEnv())
+			if blank { // the first value to fill in
+				area.AutoFocus()
+				area.SetTextSelection(at, at)
+			}
+			area.DescribedBy(editorNote(k, locales.PresetEnvHint()))
+			if p.envNote() != "" {
+				area.DescribedBy(editorNote(k, p.envNote()))
+			}
+		})
+	})
+	editorRow(k, "", func() {
+		box := ui.Checkbox(p.makeDefault, locales.PresetMakeDefault()).Style(style.FontSize(13), style.TextColor(k.text), style.AlignSelf(style.Start))
+		box.DescribedBy(noteText(k, locales.PresetDefaultHint()).Style(style.Margin(2, 0, 0, 24)))
 	})
 }
 
@@ -363,10 +509,10 @@ func (p *prefsWindow) editorForm(k tokens) {
 // as for any destructive choice on the Mac.
 func (p *prefsWindow) deleteConfirmation(k tokens) {
 	title := locales.PresetDeleteTitle(presetTitle(p.draft))
-	ui.Column().Style(style.Width(300), style.Padding(20), style.Gap(8)).Role(ui.RoleAlertDialog).Label(title).Children(func() {
-		ui.Text(title).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text)).Role(ui.RoleHeading)
-		ui.Text(locales.PresetDeleteMessage()).Style(style.FontSize(12), style.TextColor(k.textSecondary))
-		ui.Row().Style(style.Margin(12, 0, 0, 0), style.Gap(8)).Children(func() {
+	ui.Column().Style(style.Width(340), style.Padding(editorPad), style.Gap(8)).Role(ui.RoleAlertDialog).Label(title).Children(func() {
+		ui.Text(title).Style(style.FontSize(14), style.FontWeight(600), style.TextColor(k.text)).Role(ui.RoleHeading)
+		noteText(k, p.deleteMessage())
+		ui.Row().Style(style.Margin(10, 0, 0, 0), style.Gap(8)).Children(func() {
 			ui.Spacer()
 			setButton(k, locales.Cancel()).AutoFocus().OnClick(func() {
 				p.confirmDelete = false
@@ -441,7 +587,7 @@ func (p *prefsWindow) save() {
 		log.Printf("presets: %v", err)
 		return
 	}
-	p.editing.Set(false)
+	p.endEdit()
 	p.draftSaved(d.ID)
 }
 
@@ -456,7 +602,7 @@ func (p *prefsWindow) delete() {
 		log.Printf("presets: %v", err)
 		return
 	}
-	p.editing.Set(false)
+	p.endEdit()
 }
 
 // terminalSizeChanged shows the size the floating terminal was dragged to.
@@ -470,7 +616,7 @@ func (p *prefsWindow) terminalSizeChanged() {
 // ui.Select's look, as it can't show icons: each option has its app's
 // (backendIcon), 16 DIPs, 6 from its name, or, if one can't be had, none
 // has (design.md 4.4).
-func (p *prefsWindow) backendSelect() ui.Element {
+func (p *prefsWindow) backendSelect(k tokens) ui.Element {
 	// option shows an option: its icon and its name.
 	option := func(label string, icon func()) {
 		ui.Row().Style(style.Gap(backendIconGap), style.Align(style.Center), style.Shrink(1)).Children(func() {
@@ -489,10 +635,9 @@ func (p *prefsWindow) backendSelect() ui.Element {
 	}
 	sel := ui.SelectBase(p.termBackend)
 	hovered := ui.NewSignal(false) // the options open, it is as at rest
-	sel.Trigger.Style(style.Padding(6, 14), style.Gap(6), style.Radius(6), style.BorderWidth(1), style.BorderColor(style.Palette.Border),
-		style.TextColor(style.Palette.Text), style.Background(style.Palette.Surface),
-		style.When(func() bool { return hovered.Get() && !sel.Open() }, style.Background(style.Palette.SurfaceHover)),
-		style.Pressed(style.Background(style.Palette.SurfacePressed)), style.Justify(style.SpaceBetween), style.Align(style.Center), style.Width(160)).
+	sel.Trigger.Style(style.Height(buttonHeight), style.Padding(0, 8, 0, buttonPad), style.Gap(8), style.Radius(buttonHeight/2), style.TextColor(k.text), raised(k),
+		style.When(func() bool { return hovered.Get() && !sel.Open() }, style.Background(k.setRaiseHover)),
+		style.Pressed(style.Background(k.setRaisePress)), pressedIn(), style.Justify(style.SpaceBetween), style.Align(style.Center), style.NoShrink(true), style.FontSize(buttonFont), style.FontWeight(500)).
 		OnHover(hovered.Set).Label(locales.GeneralTermBackend()).Value(p.termBackend).Children(func() {
 		type shown struct {
 			backend string
@@ -509,11 +654,7 @@ func (p *prefsWindow) backendSelect() ui.Element {
 			}
 			option(backendLabel(s.backend), icon)
 		})
-		ui.Box().Style(style.Width(10), style.Height(10), style.NoShrink(true)).Draw(func(pt *ui.Painter, r ui.Rect) {
-			var path ui.Path
-			path.MoveTo(r.X+r.W*0.1, r.Y+r.H*0.3).LineTo(r.X+r.W*0.5, r.Y+r.H*0.7).LineTo(r.X+r.W*0.9, r.Y+r.H*0.3)
-			pt.StrokePath(&path, 1.5, style.Palette.TextMuted)
-		})
+		sfsymbols.Symbol("chevron.up.chevron.down").Size(9).Color(k.setText2)
 	})
 	sel.Popup(func(panel ui.Element) { // 4 under the button, as MyGo places it
 		panel.Style(style.Padding(4), style.Radius(8), style.Background(style.Palette.Background), style.BorderWidth(1), style.BorderColor(style.Palette.Border),
@@ -600,8 +741,8 @@ type folderLook struct {
 	home, gone bool
 }
 
-// defaultFolderRow is the first row of the terminal's group (design.md
-// 4.4): the folder new terminals start in, and Choose….
+// defaultFolderRow is a row of the terminal's group (design.md 4.4): the
+// folder new terminals start in, and Choose….
 func (p *prefsWindow) defaultFolderRow(k tokens, g *group) {
 	look := p.of(func() folderLook {
 		dir := p.g.settings.TerminalDir
@@ -615,24 +756,15 @@ func (p *prefsWindow) defaultFolderRow(k tokens, g *group) {
 		return rowNote{text: locales.GeneralDefaultFolderHint()}
 	}
 	g.rowWith(k, locales.GeneralDefaultFolder(), hint, nil, func() {
-		ui.Row().Style(style.Gap(8), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-			// A small box on the card, not a card (design.md 4.3).
-			ui.DynamicOn(look, func(f folderLook) {
-				box := ui.Box().Style(style.Width(240), style.Height(28), style.Padding(0, 8), style.Radius(6), style.Background(k.cardFill), style.BorderWidth(1), style.BorderColor(k.hairline), style.Justify(style.Center)).
-					OnClick(p.chooseDefaultFolder)
-				if f.home {
-					box.Children(func() {
-						ui.Text(locales.GeneralDefaultFolderHome()).Style(style.FontSize(12), style.TextColor(k.text), style.SingleLine(true))
-					})
-					return
-				}
-				box.Tooltip(presets.ExpandHome(f.dir)).Children(func() {
-					t := ui.Text(presets.ShortPath(f.dir)).Style(style.FontSize(12), style.Font("monospace"), style.SingleLine(true), style.TextColor(k.text)).TruncateMiddle()
-					if f.gone {
-						t.Style(style.TextColor(k.textSecondary), style.Strikethrough(true))
-					}
-				})
-			})
+		ui.DynamicOn(look, func(f folderLook) {
+			value := func(s string) ui.Element {
+				return ui.Text(s).Style(style.FontSize(13), style.TextColor(k.setText2), style.SingleLine(true), style.MaxWidth(200))
+			}
+			if f.home {
+				value(locales.GeneralDefaultFolderHome())
+				return
+			}
+			value(presets.ShortPath(f.dir)).Style(style.Strikethrough(f.gone)).TruncateMiddle().Tooltip(presets.ExpandHome(f.dir))
 		})
 		setButton(k, locales.PresetChoose()).Label(locales.GeneralDefaultFolder()).OnClick(p.chooseDefaultFolder)
 	})
@@ -842,10 +974,10 @@ func (p *prefsWindow) backendRow(k tokens) {
 				ui.Text(locales.GeneralTermBackendHerdrLimits()).Style(style.FontSize(12), style.LineHeight(1.4), style.TextColor(k.textSecondary))
 			})
 		}
-		(&group{}).rowBelow(k, locales.GeneralTermBackend(), func() rowNote { return look().note }, testing, func() {
-			p.backendSelect().OnChange(func() { p.backendChosen(c) })
-		}, limits)
 		groupDivider(k)
+		(&group{}).rowBelow(k, locales.GeneralTermBackend(), func() rowNote { return look().note }, testing, func() {
+			p.backendSelect(k).OnChange(func() { p.backendChosen(c) })
+		}, limits)
 	})
 }
 

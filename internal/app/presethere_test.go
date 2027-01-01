@@ -83,7 +83,7 @@ func TestDraftFolder(t *testing.T) {
 	// Closed without saving.
 	p.edit("q")
 	p.setDraftFolder("/here")
-	p.editing.Set(false)
+	p.endEdit()
 	if m.presets[1].Dir != "/new" {
 		t.Error("changed without saving")
 	}

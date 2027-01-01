@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/egoist/mygo/plugins/sfsymbols"
 	"github.com/egoist/mygo/style"
@@ -105,7 +104,6 @@ func (g *gocast) savePresetsHere(ps []presets.Preset, id string, h setsync.HereP
 type presetDraft struct {
 	here   setsync.HerePreset
 	synced string
-	caret  int // in the variables' text, after the first without its value; -1 for none
 }
 
 // beginDraft fills in what the editor shows of p.draft, just set: its
@@ -113,7 +111,7 @@ type presetDraft struct {
 // its line, NAME=.
 func (p *prefsWindow) beginDraft() {
 	h := p.g.presetsHere[p.editID]
-	p.draftMore = presetDraft{here: h, synced: p.draft.Dir, caret: -1}
+	p.draftMore = presetDraft{here: h, synced: p.draft.Dir}
 	env := maps.Clone(p.draft.Env)
 	missing := p.g.missingValues(p.draft)
 	p.draft = p.g.presetHere(p.draft)
@@ -123,31 +121,8 @@ func (p *prefsWindow) beginDraft() {
 		}
 		env[n] = ""
 	}
-	text := presets.FormatEnv(env)
-	at := 0
-	for line := range strings.SplitAfterSeq(text, "\n") {
-		if n, v, ok := strings.Cut(strings.TrimRight(line, "\n"), "="); ok && v == "" && slices.Contains(missing, n) {
-			p.draftMore.caret = at + utf8.RuneCountInString(n) + 1
-			break
-		}
-		at += utf8.RuneCountInString(line)
-	}
-	p.envText.Set(text)
-	p.envOpen.Set(text != "")
+	p.envText.Set(presets.FormatEnv(env))
 }
-
-// envField is the field of the variables in the editor, area: the keyboard
-// in it where a value is to be given.
-func (p *prefsWindow) envField(area *ui.TextAreaElement) {
-	if at := p.draftMore.caret; at >= 0 {
-		area.AutoFocus()
-		area.SetTextSelection(at, at)
-	}
-}
-
-// asksValues reports whether the editor opens for values to be given: its
-// name field leaves the keyboard to envField's.
-func (p *prefsWindow) asksValues() bool { return p.draftMore.caret >= 0 }
 
 // setDraftFolder is a folder chosen in the editor.
 func (p *prefsWindow) setDraftFolder(dir string) {

@@ -122,21 +122,19 @@ func (r *cliRow) note() rowNote {
 	return rowNote{text: locales.CliHint()}
 }
 
-// cliGroup is the row, in a group of its own.
-func (p *prefsWindow) cliGroup(k tokens) {
-	newGroup(k, func(g *group) {
-		g.rowWith(k, locales.CliTitle(), p.of(p.cli.note), nil, func() {
-			dyn(&p.model, func() cliState { return p.cli.status.state }, func(st cliState) {
-				label := locales.CliInstall()
-				switch st {
-				case cliHomebrew:
-					return
-				case cliOurs:
-					label = locales.CliRemove()
-				}
-				setButton(k, label).Style(style.Height(24), style.FontSize(12), style.NoShrink(true)).
-					Disabled(p.of(func() bool { return p.cli.busy })).OnClick(p.clickCLI)
-			})
+// commandRow is the row, in g.
+func (p *prefsWindow) commandRow(k tokens, g *group) {
+	g.rowWith(k, locales.CliTitle(), p.of(p.cli.note), nil, func() {
+		dyn(&p.model, func() cliState { return p.cli.status.state }, func(st cliState) {
+			label := locales.CliInstall()
+			switch st {
+			case cliHomebrew:
+				return
+			case cliOurs:
+				label = locales.CliRemove()
+			}
+			setButton(k, label).Style(style.NoShrink(true)).
+				Disabled(p.of(func() bool { return p.cli.busy })).OnClick(p.clickCLI)
 		})
 	})
 }

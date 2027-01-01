@@ -178,11 +178,11 @@ func TestPresetValuesMissing(t *testing.T) {
 	if m.term.shown || p.page != pagePresets || p.editID != "p" || !p.editing.Peek() || !p.envOpen.Peek() {
 		t.Fatal("the editor is not open on it")
 	}
-	if got := p.envText.Peek(); got != "API_KEY=\nTOKEN=" || p.draftMore.caret != len("API_KEY=") {
-		t.Errorf("the variables are %q, the caret at %d", got, p.draftMore.caret)
+	if got := p.envText.Peek(); got != "API_KEY=\nTOKEN=" {
+		t.Errorf("the variables are %q", got)
 	}
 	// Closed without saving: it stays.
-	p.editing.Set(false)
+	p.endEdit()
 	m.frames()
 	if s.waits != waitValues || len(m.ran) != 0 || m.presetsHere["p"].Missing == nil {
 		t.Fatal("closed without saving: it does not wait any more")

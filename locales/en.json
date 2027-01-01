@@ -436,6 +436,10 @@
   "@presetEnvHint": {
     "description": "Preset editor: env format."
   },
+  "presetEnvSync": "Values aren’t synced, so fill them in on each Mac. Put keys and passwords here, not in the command. Commands are synced.",
+  "@presetEnvSync": {
+    "description": "Preset editor, under presetEnvHint, while the settings sync (copy.md 28.4)."
+  },
   "presetMakeDefault": "Make Default",
   "@presetMakeDefault": {
     "description": "Preset editor check box."
@@ -626,13 +630,9 @@
   "@generalHeight": {
     "description": "General: slider, the floating terminal's height."
   },
-  "generalSizeHint": "Percent of the current screen.",
+  "generalSizeHint": "Percent of the current screen. You can also drag the terminal’s edges. These values update as you do.",
   "@generalSizeHint": {
-    "description": "General: under the width and height sliders."
-  },
-  "generalTerminalGroupHint": "You can also drag the terminal's edges. These values update as you do.",
-  "@generalTerminalGroupHint": {
-    "description": "General: under the floating terminal group title, over the group."
+    "description": "Floating Terminal: under the card of the width and height sliders."
   },
   "generalPercent": "{n}%",
   "@generalPercent": {
@@ -652,13 +652,9 @@
   "@generalHideOnBlurHint": {
     "description": "General: under the switch."
   },
-  "generalAppearance": "Appearance",
-  "@generalAppearance": {
-    "description": "General: row label."
-  },
   "generalAppearanceHint": "Gocast follows your Mac’s light or dark appearance.",
   "@generalAppearanceHint": {
-    "description": "General: appearance note."
+    "description": "General: the note under the last card (copy.md 28.5)."
   },
   "aboutTagline": "One key. Apps and terminal, right there.",
   "@aboutTagline": {
@@ -4409,10 +4405,6 @@
   "presetNeedsValues": "Environment variables need values on this Mac",
   "@presetNeedsValues": {
     "description": "Settings: under a preset in the list, in place of its folder and command (copy.md 28.4)."
-  },
-  "presetEnvSync": "Values aren’t synced, so fill them in on each Mac. Put keys and passwords here, not in the command. Commands are synced.",
-  "@presetEnvSync": {
-    "description": "Editing a preset: under the variables’ hint, while the settings sync (copy.md 28.4)."
   },
   "presetDeleteSynced": "It will also be deleted from your other syncing Macs.",
   "@presetDeleteSynced": {
