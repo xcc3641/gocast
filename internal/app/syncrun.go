@@ -19,6 +19,7 @@ import (
 	"gocast/internal/cliinstall"
 	"gocast/internal/fswatch"
 	"gocast/internal/notesync"
+	"gocast/internal/setsync"
 	"gocast/internal/sysfmt"
 	"gocast/locales"
 )
@@ -53,12 +54,7 @@ func (g *gocast) setUpNotes(dir string) {
 	if !syncShips {
 		return
 	}
-	cloud, cloudDir := notesync.ICloud(), notesync.Folder()
-	// GOCAST_ICLOUD is a plain folder in place of iCloud Drive's: for the
-	// tests with the app itself.
-	if dir := os.Getenv("GOCAST_ICLOUD"); dir != "" {
-		cloud, cloudDir = notesync.Pretend(dir), dir
-	}
+	cloud, cloudDir := iCloudFolder()
 	s := notesync.New(notesync.Options{
 		Local: notesLocal{n},
 		Cloud: cloud,
@@ -76,6 +72,38 @@ func (g *gocast) setUpNotes(dir string) {
 	g.noteSync = s
 	n.deleted = s.Deleted
 	s.SetOn(g.settings.SyncNotes)
+	g.setUpSettingsSync(dir, s)
+}
+
+// setUpSettingsSync starts the sync of the settings, if Settings has it on,
+// in the folder of the notes', of which notes is the sync.
+func (g *gocast) setUpSettingsSync(dir string, notes noteSync) {
+	cloud, cloudDir := iCloudFolder()
+	s := setsync.New(setsync.Options{
+		Local: settingsLocal{g: g, post: mygo.RunOnMain},
+		Cloud: cloud,
+		File:  filepath.Join(dir, setSyncStateName),
+		Dir:   g.dir,
+		Files: []string{g.settingsPath(), g.presetsPath(), g.presetsHerePath()},
+		Watch: func(changed func()) (func(), error) {
+			return fswatch.Watch([]string{cloudDir}, notesSettle, changed)
+		},
+		// The folder gone, the notes' sync asks what became of it.
+		MayMake: func() bool { return notes.Status().State != notesync.Missing },
+		Changed: func() { mygo.RunOnMain(g.syncChanged) },
+	})
+	g.settingsSync = s
+	s.SetOn(g.settings.SyncSettings)
+}
+
+// iCloudFolder is Gocast's folder in iCloud Drive, and its path, for a sync
+// of its own. GOCAST_ICLOUD is a plain folder in its place: for the tests
+// with the app itself.
+func iCloudFolder() (notesync.Cloud, string) {
+	if dir := os.Getenv("GOCAST_ICLOUD"); dir != "" {
+		return notesync.Pretend(dir), dir
+	}
+	return notesync.ICloud(), notesync.Folder()
 }
 
 // folderSum tells whether a folder's files changed since it last looked:

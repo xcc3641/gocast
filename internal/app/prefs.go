@@ -220,6 +220,7 @@ func (p *prefsWindow) show(page string) {
 	p.checkRex()
 	p.checkHerdr()
 	p.enterGeneral()
+	p.loadClipboard()
 	if !p.win.IsVisible() {
 		p.win.Center()
 	}
@@ -241,7 +242,7 @@ func (p *prefsWindow) showSet() {
 	p.showLook()
 	p.termPos.Set(p.g.settings.TermPosition())
 	p.hideBlur.Set(!p.g.settings.KeepTerminalOnBlur)
-	p.loadClipboard()
+	p.clipPaste.Set(p.g.settings.PasteOnReturn())
 }
 
 // showLook shows the floating terminal's look as Settings has it, and the
