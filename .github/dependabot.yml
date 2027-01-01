@@ -1,15 +1,31 @@
-# GitHub looks for a new MyGo every morning and opens a pull request for it,
-# which CI tries. Where THIRD_PARTY_NOTICES.md is then out of date, run
-# scripts/gen-third-party-notices.go on its branch.
+# GitHub looks for new versions every morning and opens pull requests for
+# them, which CI tries: one for MyGo as soon as it is out, and one for all
+# else of go.mod, once it is a week old. (GitHub's "daily" leaves out the
+# weekends, and without `cooldown` it waits 3 days for anything.)
+# dependabot.yml in workflows/ writes THIRD_PARTY_NOTICES.md for them.
+# The notes page's npm packages are not here: its dist is built by hand.
 version: 2
 updates:
   - package-ecosystem: gomod
     directory: /
     schedule:
-      interval: daily
-      time: "10:00"
+      interval: cron
+      cronjob: "0 9 * * *"
       timezone: Asia/Tokyo
-    allow:
-      - dependency-name: github.com/egoist/mygo
-    commit-message:
-      prefix: MyGo
+    cooldown:
+      default-days: 7
+      exclude:
+        - github.com/egoist/mygo
+    groups:
+      others:
+        patterns: ["*"]
+        exclude-patterns:
+          - github.com/egoist/mygo
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      timezone: Asia/Tokyo
+    groups:
+      actions:
+        patterns: ["*"]

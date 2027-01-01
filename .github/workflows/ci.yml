@@ -59,5 +59,7 @@ jobs:
           echo "GOCAST_SYNC_ALL=$GOCAST_SYNC_ALL"
           go test ./...
 
+      # On the pull requests of GitHub's own updates, dependabot.yml writes it.
       - name: THIRD_PARTY_NOTICES.md is up to date
+        if: github.actor != 'dependabot[bot]'
         run: go run scripts/gen-third-party-notices.go -check

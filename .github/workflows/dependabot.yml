@@ -1,0 +1,33 @@
+# A new version of a module may bring other licenses: this writes
+# THIRD_PARTY_NOTICES.md anew on the branch of GitHub's pull request.
+name: Notices of an update
+
+on:
+  pull_request:
+    paths: [go.mod]
+
+permissions:
+  contents: write
+
+jobs:
+  notices:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - run: go run scripts/gen-third-party-notices.go
+
+      - name: Commit it
+        run: |
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Third-party notices for the update"
+          git push
