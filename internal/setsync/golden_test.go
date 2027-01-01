@@ -153,6 +153,11 @@ func TestGoldenSync(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			for _, k := range kinds() {
+				if !slices.Contains(goldenKinds, k) { // a setting since
+					state = bytes.ReplaceAll(state, []byte(`"`+k+`",`), nil)
+				}
+			}
 			state = kindsIn.ReplaceAll(state, nil) // TestGoldenKinds
 			var lines bytes.Buffer
 			if err := json.Indent(&lines, state, "", " "); err != nil {
@@ -176,14 +181,16 @@ func TestGoldenSync(t *testing.T) {
 
 var kindsIn = regexp.MustCompile(`"kinds":\[[^]]*\],`)
 
+// goldenKinds are the keys 0.6.1 syncs, in its order.
+var goldenKinds = strings.Fields(`shortcut/launcher shortcut/terminal shortcut/clipboard search/fieldOnly search/calculatorOff
+	terminal/fontSize terminal/look terminal/position terminal/keepOnBlur clipboard/copyOnly notes/zoom awake/screenOff
+	presets/order presets/default hotkey/app/ hotkey/preset/ hotkey/action/ hotkey/note/ hotkey/own/ hotkey/awake/ appname/
+	hidden/item/ hidden/group/ hidden/shown/ clipboard/ignored/ preset/`)
+
 // The keys 0.6.1 syncs are all there, in its order; there may be more.
 func TestGoldenKinds(t *testing.T) {
-	old := strings.Split("shortcut/launcher shortcut/terminal shortcut/clipboard search/fieldOnly search/calculatorOff terminal/fontSize "+
-		"terminal/look terminal/position terminal/keepOnBlur clipboard/copyOnly notes/zoom awake/screenOff presets/order presets/default "+
-		"hotkey/app/ hotkey/preset/ hotkey/action/ hotkey/note/ hotkey/own/ hotkey/awake/ appname/ hidden/item/ hidden/group/ hidden/shown/ "+
-		"clipboard/ignored/ preset/", " ")
-	now := slices.DeleteFunc(slices.Clone(kinds()), func(k string) bool { return !slices.Contains(old, k) })
-	if !slices.Equal(now, old) {
+	now := slices.DeleteFunc(kinds(), func(k string) bool { return !slices.Contains(goldenKinds, k) })
+	if !slices.Equal(now, goldenKinds) {
 		t.Errorf("the keys are %q", now)
 	}
 }
