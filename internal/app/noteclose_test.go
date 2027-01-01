@@ -30,7 +30,7 @@ func TestNotesCloseButton(t *testing.T) {
 		{"Browse Notes open", func(nt *notesTest) { nt.key(ui.Cmd, ui.KeyP) }},
 		{"the actions open", func(nt *notesTest) { nt.key(ui.Cmd, ui.KeyK) }},
 		{"the find bar open", func(nt *notesTest) { nt.key(ui.Cmd, ui.KeyF) }},
-		{"another window's keyboard", func(nt *notesTest) { nt.tt.SetWindowActive(false) }},
+		{"another window's keyboard", func(nt *notesTest) { nt.blurred(false) }},
 		{"the smallest window", func(nt *notesTest) { nt.tt.Resize(notesMinWidth, notesMinHeight) }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -81,11 +81,11 @@ func TestNotesCloseButtonLooks(t *testing.T) {
 			}
 			closeShot(t, nt, when, dark)
 		}
-		nt.tt.SetWindowActive(true)
+		nt.hasKeys.Set(true)
 		check("front", red, false)
 		nt.tt.MoveTo(closeAt)
 		check("over", red, true)
-		nt.tt.SetWindowActive(false)
+		nt.blurred(false)
 		check("over, behind", red, true)
 		nt.tt.MoveTo(ui.Point{X: 200, Y: 200})
 		check("behind", gray, false)

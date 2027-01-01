@@ -33,16 +33,16 @@ var (
 // closeLook is how the button is drawn: in red, with its × and pressed.
 type closeLook struct{ red, cross, down bool }
 
-// closeLookOf is the look with the window active or not, the pointer over
-// the button or not, and the button down or not.
-func closeLookOf(active, over, down bool) closeLook {
-	return closeLook{red: active || over || down, cross: over || down, down: down}
+// closeLookOf is the look with the keyboard going to the window or not, the
+// pointer over the button or not, and the button down or not.
+func closeLookOf(keys, over, down bool) closeLook {
+	return closeLook{red: keys || over || down, cross: over || down, down: down}
 }
 
 // closeDot draws the button, which does what ⌘W does.
 func (n *notesWindow) closeDot() {
 	c := ui.Current()
-	active, over, down := c.WindowActive(), ui.NewSignal(false), ui.NewSignal(false)
+	over, down := ui.NewSignal(false), ui.NewSignal(false)
 	ui.Box().Style(s.Position(s.Absolute), s.Left(noteCloseLeft), s.Top((notesBarHeight-noteButtonSize)/2), s.Width(noteButtonSize), s.Height(noteButtonSize),
 		s.Align(s.Center), s.Justify(s.Center)).
 		Role(ui.RoleButton).Label(locales.NotesFindClose).OnHover(over.Set).OnPress(down.Set).
@@ -51,7 +51,7 @@ func (n *notesWindow) closeDot() {
 			n.command(ui.KeyW, ui.Cmd)
 		}).
 		Children(func() {
-			look := func() closeLook { return closeLookOf(active.Get(), over.Get(), down.Get()) }
+			look := func() closeLook { return closeLookOf(n.hasKeys.Get(), over.Get(), down.Get()) }
 			ui.Box().Style(s.Width(noteCloseDot), s.Height(noteCloseDot), s.Radius(noteCloseDot/2), s.BorderWidth(0.5),
 				s.Background(func() s.Color {
 					switch {
