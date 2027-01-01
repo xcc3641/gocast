@@ -5,6 +5,7 @@ package app
 
 import (
 	"errors"
+	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
@@ -106,6 +107,7 @@ type gocast struct {
 	presets      []presets.Preset
 	presetsStamp time.Time
 	presetsErr   error        // presets.json could not be read: no presets for now
+	presetsLost  bool         // it was then written over or taken away, which the sync is to know
 	presetsHere  setsync.Here // what the presets have on this Mac alone
 	usage        *usage.Store
 }
@@ -133,6 +135,9 @@ func (g *gocast) loadPresets() bool {
 	if err != nil && g.presets != nil && g.presetsErr == nil {
 		return false // never there, or taken away: the next change writes it
 	}
+	if g.presetsErr != nil && errors.Is(err, fs.ErrNotExist) {
+		g.presetsLost = true
+	}
 	ps, err := presets.Load(path)
 	if err != nil {
 		log.Printf("presets: %v", err)
@@ -152,6 +157,7 @@ func (g *gocast) savePresets(ps []presets.Preset) error {
 	if err := g.writePresets(ps); err != nil {
 		return err
 	}
+	g.presetsLost = g.presetsLost || g.presetsErr != nil
 	g.presets, g.presetsErr = ps, nil
 	g.presetsChanged()
 	return nil
@@ -234,11 +240,14 @@ func (g *gocast) registerShortcuts() {
 			// ⌘Space), not Spotlight's, which the check below is for.
 			log.Printf("shortcut %s: %v", accel, err)
 			fb, ok := fallbackShortcuts[accel]
-			if !ok {
-				return ""
+			if ok {
+				if err = globalShortcuts.Register(fb, fn); err != nil {
+					log.Printf("shortcut %s: %v", fb, err)
+				}
 			}
-			if err := globalShortcuts.Register(fb, fn); err != nil {
-				log.Printf("shortcut %s: %v", fb, err)
+			if !ok || err != nil { // one another Mac set, say
+				g.prefs.problem[row] = locales.HotkeyInUse()
+				g.prefsChanged()
 				return ""
 			}
 			g.prefs.problem[row] = locales.ShortcutTaken()

@@ -29,6 +29,8 @@ const (
 	// watchLatency how long the system gathers them.
 	settle       = 200 * time.Millisecond
 	watchLatency = 300 * time.Millisecond
+	// goneWait is how long FolderGone waits.
+	goneWait = 2 * time.Second
 	// deletedExt ends the name of the file of the notes deleted in Gocast
 	// and not taken yet, which stands by the state's.
 	deletedExt = ".deleted"
@@ -70,6 +72,9 @@ type Sync struct {
 	started bool
 	over    bool // quit, in tests
 	wake    chan struct{}
+	// gone is closed once it is noted that the folder is gone (FolderGone);
+	// nil with nothing to note.
+	gone chan struct{}
 
 	// Of the goroutine that makes the passes alone.
 	st       *state
@@ -160,6 +165,46 @@ func (s *Sync) Check() { s.ask(nothing) }
 // moves them to the Trash here.
 func (s *Sync) PutBack()  { s.ask(putBack) }
 func (s *Sync) TrashToo() { s.ask(trashToo) }
+
+// FolderGone says that the folder in iCloud Drive is gone, and about to be
+// made again by another than this sync: the notes that were in it are to be
+// asked about all the same, when this sync next looks, and not taken for
+// deleted. It waits a moment, not for the main thread; false is not noted
+// yet: the folder is not to be made then.
+func (s *Sync) FolderGone() bool {
+	s.mu.Lock()
+	if s.gone == nil {
+		s.gone = make(chan struct{})
+	}
+	gone := s.gone
+	s.mu.Unlock()
+	s.poke()
+	select {
+	case <-gone:
+		return true
+	case <-time.After(goneWait):
+		return false
+	}
+}
+
+// noteGone does what FolderGone says.
+func (s *Sync) noteGone() {
+	s.mu.Lock()
+	gone := s.gone
+	s.mu.Unlock()
+	if gone == nil {
+		return
+	}
+	if s.known(); s.st != nil && !s.fresh && len(s.st.Notes) > 0 {
+		if s.st.Paused = true; !s.save() {
+			return
+		}
+	}
+	s.mu.Lock()
+	s.gone = nil
+	s.mu.Unlock()
+	close(gone)
+}
 
 func (s *Sync) ask(t todo) {
 	s.mu.Lock()
@@ -281,6 +326,7 @@ func (s *Sync) loop() {
 			return
 		}
 		s.purge()
+		s.noteGone()
 		if !on {
 			s.trashDeleted()
 			timer.Reset(purgeEvery)

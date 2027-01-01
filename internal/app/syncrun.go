@@ -77,7 +77,7 @@ func (g *gocast) setUpNotes(dir string) {
 
 // setUpSettingsSync starts the sync of the settings, if Settings has it on,
 // in the folder of the notes', of which notes is the sync.
-func (g *gocast) setUpSettingsSync(dir string, notes noteSync) {
+func (g *gocast) setUpSettingsSync(dir string, notes *notesync.Sync) {
 	cloud, cloudDir := iCloudFolder()
 	s := setsync.New(setsync.Options{
 		Local: settingsLocal{g: g, post: mygo.RunOnMain},
@@ -88,8 +88,9 @@ func (g *gocast) setUpSettingsSync(dir string, notes noteSync) {
 		Watch: func(changed func()) (func(), error) {
 			return fswatch.Watch([]string{cloudDir}, notesSettle, changed)
 		},
-		// The folder gone, the notes' sync asks what became of it.
-		MayMake: func() bool { return notes.Status().State != notesync.Missing },
+		// The folder gone, the notes' sync asks what became of it: now, or
+		// once it is on.
+		MayMake: func() bool { return notes.Status().State != notesync.Missing && notes.FolderGone() },
 		Changed: func() { mygo.RunOnMain(g.syncChanged) },
 	})
 	g.settingsSync = s
