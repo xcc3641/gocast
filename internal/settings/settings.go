@@ -186,6 +186,9 @@ type Settings struct {
 	// SyncNotes syncs the notes with iCloud Drive (design.md 4.4), on this
 	// Mac.
 	SyncNotes bool `json:"syncNotes,omitempty"`
+	// SyncSettings syncs the shortcuts, the settings and the presets, on
+	// this Mac.
+	SyncSettings bool `json:"syncSettings,omitempty"`
 	// SyncStopClosed is why the sync was stopped as the user closed the
 	// notes window's banner that says so, for the same stop not to show it
 	// again (design.md 11.14); "" once it goes on.

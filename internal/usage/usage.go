@@ -183,3 +183,25 @@ func (s *Store) Choice(query string, now time.Time) string {
 func NormalizeQuery(q string) string {
 	return strings.ToLower(strings.Join(strings.Fields(q), " "))
 }
+
+// Rename has what was noted of the item from be to's, which may have some of
+// its own.
+func (s *Store) Rename(from, to string) {
+	if it, ok := s.Items[from]; ok {
+		delete(s.Items, from)
+		if was, ok := s.Items[to]; ok {
+			at := it.At
+			if was.At.After(at) {
+				at = was.At
+			}
+			it = Item{Score: decay(it.Score, at.Sub(it.At)) + decay(was.Score, at.Sub(was.At)), At: at}
+		}
+		s.Items[to] = it
+	}
+	for q, c := range s.Queries {
+		if c.ID == from {
+			c.ID = to
+			s.Queries[q] = c
+		}
+	}
+}

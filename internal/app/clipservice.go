@@ -244,6 +244,11 @@ func (s *clipService) ignoredApps() []string {
 func (s *clipService) setIgnoredApps(ids []string) {
 	s.g.settings.SetIgnoredApps(ids, clipboard.DefaultIgnoredApps)
 	s.g.saveSettings()
+	s.ignoredChanged()
+}
+
+// ignoredChanged follows the apps whose copies are not kept.
+func (s *clipService) ignoredChanged() {
 	if s.watcher != nil {
 		s.watcher.SetIgnoredApps(s.ignoredApps())
 	}

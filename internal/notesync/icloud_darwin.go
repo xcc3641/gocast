@@ -499,10 +499,8 @@ func (c *icloud) Write(name string, data []byte, mod time.Time, was []byte) erro
 		if err := c.still(path, was); err != nil {
 			return err
 		}
-		if dir := filepath.Dir(path); dir != c.root {
-			if err := os.Mkdir(dir, 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
-				return c.problem(err)
-			}
+		if err := c.makeFolders(filepath.Dir(name)); err != nil {
+			return c.problem(err)
 		}
 		if err := os.MkdirAll(c.tmp, 0o700); err != nil {
 			return err
@@ -537,6 +535,21 @@ func (c *icloud) Write(name string, data []byte, mod time.Time, was []byte) erro
 			return c.problem(err)
 		})
 	})
+}
+
+// makeFolders makes the folder sub in the folder, and those it is in: never
+// the folder itself, which is gone when it is not there.
+func (c *icloud) makeFolders(sub string) error {
+	if sub == "." {
+		return nil
+	}
+	if err := c.makeFolders(filepath.Dir(sub)); err != nil {
+		return err
+	}
+	if err := os.Mkdir(filepath.Join(c.root, sub), 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
+		return err
+	}
+	return nil
 }
 
 // move renames from to to; for a file that is new, never over another.
