@@ -8,6 +8,12 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
+## [0.6.1] - 2027-01-02
+
+- 设置窗口改了几处小地方：在列表里录快捷键时，滚动条不再压住开关；录快捷键时，只有你点的那一处会变；刚打开时，第一行不再像已经选中；深色时，编辑预设的框能看清边了。
+
+- Small fixes in Settings. A scroll bar no longer covers the switches while you record a shortcut in the list, and only the place you clicked changes while recording. The first row no longer looks selected when you open the window. In dark mode, the preset editor now has a visible edge.
+
 ## [0.6.0] - 2027-01-01
 
 - 设置窗口换了新样子。常用的三个快捷键放在最上面，点一下就能改；终端的出现位置和外观可以直接看图选。「关于」移到了左下角。原来的设置都还在。
