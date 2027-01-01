@@ -67,8 +67,9 @@ def shot(name):
 
 # The packages: to is the one checked, from the one before it, back one with a higher number.
 
+@functools.cache
 def fetch(which, *names):
-    """Downloads these files of a release, and checks their sums."""
+    """Downloads these files of a release, once, and checks their sums."""
     ask = [x for n in (*names, "SHA256SUMS") for x in ("-p", n)]
     r = run("gh", "release", "download", os.environ[which.upper()], "-R", REPO, "-D", which, "--skip-existing", *ask)
     assert r.returncode == 0, r.stderr
@@ -144,6 +145,13 @@ def quit_():
         if not until("it quits", lambda: not pids()):
             [os.kill(p, signal.SIGKILL) for p in pids()]
     [os.kill(p, signal.SIGTERM) for p in hosts()]
+
+
+def gocast_log():
+    try:
+        return open(os.path.expanduser("~/Library/Logs/Gocast/gocast.log"), errors="replace").read()
+    except FileNotFoundError:
+        return ""
 
 
 def crashes():

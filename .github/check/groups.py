@@ -124,6 +124,7 @@ def U():
         shot("about-%s-%s" % (locale, look))
         close(CMD_W)
         quit_()
+    never_stopped()
 
 
 def updated(old, want, secs):
@@ -170,6 +171,7 @@ def H():
     crashes()
     old, intact = update("from", "to", autoRelaunch=False)
     panel()
+    shows("is ready")
     shot("ready")
     press("*Relaunch")
     updated(old, version("to"), 30)
@@ -240,26 +242,29 @@ def N():
         key("key code 53")
         close(CMD_W)
         until("the folder has what is here", lambda: notes(CLOUD) == notes() and len(notes()) == 26, 40, lambda: len(notes(CLOUD)))
-        open_settings()
-        press(label("pageSync"))
-        time.sleep(1)
-        shot("sync-%s-%s" % (locale, look))
+        sync_page("sync-%s-%s" % (locale, look), "syncSynced")
         quit_()
+    never_stopped()
 
     shutil.rmtree(DATA)
     settings(syncNotes=True)
     start()
     i = note("No iCloud here")
     check("without iCloud, notes work", count("No iCloud here") == 1)
-    sync_page("no-icloud")
+    sync_page("no-icloud", "syncNoDrive")
 
 
-def sync_page(name):
+def never_stopped():
+    lines = [l for l in gocast_log().splitlines() if "sync: stopped:" in l]
+    check("no sync stopped, in Gocast's log", not lines, lines)
+
+
+def sync_page(name, says):
+    """Settings' page of the sync, and what it says there."""
     open_settings()
     press(label("pageSync"))
-    time.sleep(3)
+    shows(label(says), 40)
     shot(name)
-    say(ui("tree"))
 
 
 def A():
@@ -325,9 +330,9 @@ def S():
         start(GOCAST_APPEARANCE=look)
         open_note(note("A long note\n" + "\n".join("Line %d, with some words in it." % k for k in range(1, 101))))
         shot("scrollbar-" + look)
-        ui("scroll", "600", "400", "-20")
+        ui("scroll", "600", "400", "60")
         time.sleep(.5)
-        shot("scrollbar-%s-lower" % look)
+        shot("scrollbar-%s-middle" % look)
         close(CMD_W)
         quit_()
 
@@ -339,8 +344,7 @@ def I():
     os.makedirs(CLOUD)
     os.chmod(CLOUD, 0)
     start(GOCAST_ICLOUD=CLOUD)
-    sync_page("no-permission")
-    shows(label("syncNoPermission"))
+    sync_page("no-permission", "syncNoPermission")
 
 
 def P():
@@ -365,7 +369,6 @@ def P():
 if __name__ == "__main__":
     group = sys.argv[1]
     say("group %s: %s" % (group, globals()[group].__doc__))
-    say("the display:", ui("retina"))
     try:
         globals()[group]()
         crashes()
@@ -373,5 +376,7 @@ if __name__ == "__main__":
         check("it ran to its end", False, traceback.format_exc())
     if fails:
         shot("failed")
+    say("Gocast's log:")
+    print(gocast_log())
     say("FAILED: %s" % fails if fails else "ALL OK")
     sys.exit(bool(fails))

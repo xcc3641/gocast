@@ -143,16 +143,57 @@ builds made before it never update themselves.
 
 ## Checks on GitHub's Macs
 
-The branch `release-check` runs the disk image of the draft on GitHub's Macs
-(`.github/check`), so nothing is tried on a Mac in use. How much runs depends
-on what changed:
+The finished package is run on GitHub's fresh Macs before it is published
+([release-check.yml](.github/workflows/release-check.yml), `.github/check`), so
+nothing is tried on a Mac in use. From the draft to "checked" takes 10 minutes
+at most.
 
-- Only looks, texts and small fixes: macOS 26 only, once, then release.
-- The framework, updating or syncing changed: macOS 15 and 26, once, with the
-  update from the last version and the way back.
+CI must be green on the pushed branch before the package is built: a test that
+fails later costs a new build, a new notarization and new checks.
+
+```sh
+gh workflow run release-check.yml -f to=v0.6.1                   # the draft, updated from the latest release
+gh workflow run release-check.yml -f to=v0.6.1 -f groups=H       # one group again
+gh workflow run release-check.yml -f to=v0.6.1 -f systems="macos-26 macos-15"
+gh workflow run release-check.yml -f to=v0.6.1 -f from=v0.5.1    # updated from another version
+gh workflow run release-check.yml -f to=v0.6.1 -f back=next-test # and Z, back being a draft with a higher number
+gh run list -w release-check.yml -L 1                            # its number, for the next two
+gh run watch <number>
+gh run download <number> -D /tmp/shots                           # look at the pictures
+```
+
+Every group is a job of its own, and all run at once (GitHub gives five Macs at
+a time). `gh run rerun <number> --failed` runs again those that failed.
+
+| Group | What it checks | Minutes |
+| --- | --- | --- |
+| O | Notarization; each window opened once and used; `install.sh --uninstall` | TBD |
+| U | Every page of Settings, in both languages and looks; the sync of settings between two data folders | TBD |
+| H | The update from the version before, by itself and by its Relaunch button; settings and notes kept | TBD |
+| N | The sync of notes, and a note changed on two Macs at once | TBD |
+| Z | With a `back`: the update to it, and this version in its place again | TBD |
+| A | The `gocast` command while Gocast is closed | TBD |
+| F | The command installed and removed in Settings, with a password | TBD |
+| S | The notes' scroll bar, the system set to always show them | TBD |
+| I | What Settings says when iCloud Drive may not be read | TBD |
+| P | After publishing: Homebrew, the install script and the update from github.com | TBD |
+
+O, U, H and N run for every release, the others when what they check changed.
+How many systems depends on that too:
+
+- Only looks, texts and small fixes: macOS 26.
+- The framework, updating or syncing changed: macOS 15 and 26, and Z.
 
 A group that fails is run again alone, not all of them. A check that is broken
 itself is mended once; if that is not enough, check the same by a simpler way.
+
+An update by itself waits until the Mac was left alone for 2 minutes. The check
+starts Gocast with `GOCAST_UPDATE_IDLE=5s`, which versions up to 0.6.0 don't
+know: from those it takes up to 2 minutes more.
+
+Typing Chinese with Squirrel (Rime) in the terminal needs a person at a
+keyboard: GitHub's Macs can't select Squirrel, in TextEdit either. Try it by hand
+when the terminal's input or MyGo changed.
 
 ## Signing
 

@@ -7,7 +7,6 @@ import Cocoa
 //   ui tree                   every element of them: role, texts, frame
 //   ui press <label>          clicks the one so labeled; "*text": its label ends so
 //   ui scroll <x> <y> <dy>    turns the wheel there
-//   ui retina                 sets the display to twice the pixels
 //   ui quit                   quits Gocast as its Quit does
 
 let args = CommandLine.arguments
@@ -84,13 +83,6 @@ case "scroll":
     CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(args[4])!, wheel2: 0, wheel3: 0)?
       .post(tap: .cghidEventTap)
     usleep(10_000)
-  }
-case "retina":
-  let all = [kCGDisplayShowDuplicateLowResolutionModes: true] as CFDictionary
-  let modes = (CGDisplayCopyAllDisplayModes(CGMainDisplayID(), all) as! [CGDisplayMode])
-    .filter { $0.pixelWidth == 2 * $0.width && $0.width >= 900 }.sorted { $0.width < $1.width }
-  if let m = modes.first(where: { $0.width >= 1200 }) ?? modes.last {
-    print(m.width, m.height, CGDisplaySetDisplayMode(CGMainDisplayID(), m, nil).rawValue)
   }
 case "quit":
   for app in NSRunningApplication.runningApplications(withBundleIdentifier: bundleID) { app.terminate() }

@@ -22,6 +22,10 @@ permissions:
 
 run-name: Release check of ${{ inputs.to }} ${{ inputs.groups }}
 
+concurrency: # started again with the same inputs, it replaces the one before
+  group: release-check ${{ inputs.to }} ${{ inputs.from }} ${{ inputs.back }} ${{ inputs.groups }} ${{ inputs.systems }}
+  cancel-in-progress: true
+
 env:
   GH_TOKEN: ${{ github.token }}
 
@@ -67,7 +71,7 @@ jobs:
           TO: ${{ inputs.to }}
           FROM: ${{ needs.plan.outputs.from }}
           BACK: ${{ inputs.back }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: shots-${{ matrix.system }}-${{ matrix.group }}
