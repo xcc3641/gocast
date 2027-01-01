@@ -243,3 +243,15 @@ func (p *prefsWindow) sayStatus() {
 		first, last = false, s
 	})
 }
+
+// leftPage is done with the page that shows, as another does, or Settings
+// hides: what it says for one visit, and, hidden, that Recently Deleted was
+// opened.
+func (p *prefsWindow) leftPage(hides bool) {
+	if p.page == pageSync {
+		p.g.leftSyncPage()
+	}
+	if hides {
+		p.g.kept.opened().Set(false)
+	}
+}

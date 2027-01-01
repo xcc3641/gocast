@@ -99,6 +99,12 @@ func prefsOn(t *testing.T, page string) (*prefsWindow, *ui.Tester, *fakeSync) {
 	return p, tt, f
 }
 
+// notesOn has the sync of the notes on.
+func notesOn(p *prefsWindow) {
+	p.g.settings.SyncNotes = true
+	p.syncNotes.Set(true)
+}
+
 // click clicks the element labeled s, and draws what it did.
 func click(t *testing.T, tt *ui.Tester, s string) {
 	t.Helper()
@@ -113,7 +119,7 @@ func TestSyncSwitch(t *testing.T) {
 	// The switch turns the sync on and off at once and is kept; Syncing
 	// shows from the click on, and no status once it is off (design.md 4.4).
 	p, tt, f := prefsOn(t, pageSync)
-	click(t, tt, locales.SyncSwitch())
+	click(t, tt, locales.SyncNotesLabel())
 	if got := f.took(); !slices.Equal(got, []string{"on"}) || !savedSettings(t, p.g).SyncNotes {
 		t.Fatalf("on: asked %q, saved %v", got, savedSettings(t, p.g).SyncNotes)
 	}
@@ -126,7 +132,7 @@ func TestSyncSwitch(t *testing.T) {
 	if !tt.HasText(locales.SyncSynced()) {
 		t.Errorf("not synced: %q", tt.Texts())
 	}
-	click(t, tt, locales.SyncSwitch())
+	click(t, tt, locales.SyncNotesLabel())
 	f.say(notesync.Off, 0)
 	tt.Advance(time.Second)
 	if got := f.took(); !slices.Equal(got, []string{"off"}) || savedSettings(t, p.g).SyncNotes {
@@ -145,7 +151,7 @@ func TestSyncStatusButtons(t *testing.T) {
 	old := sysOpenURL
 	sysOpenURL = func(url string) error { opened = append(opened, url); return nil }
 	t.Cleanup(func() { sysOpenURL = old })
-	p.syncNotes.Set(true)
+	notesOn(p)
 	for _, c := range []struct {
 		state  notesync.State
 		button string
@@ -182,7 +188,7 @@ func TestSyncTrashed(t *testing.T) {
 	// Move to Trash Too says how many notes it moved for 4 s, then how the
 	// sync stands again (copy.md 25.2).
 	p, tt, f := prefsOn(t, pageSync)
-	p.syncNotes.Set(true)
+	notesOn(p)
 	f.say(notesync.Missing, 12)
 	tt.Frame()
 	click(t, tt, locales.SyncTrashToo())
@@ -204,7 +210,7 @@ func TestSyncStatusSaid(t *testing.T) {
 	// turns, as notes are saved (copy.md 25.6); one that changed while
 	// Settings was hidden, as it shows again.
 	p, tt, f := prefsOn(t, pageSync)
-	p.syncNotes.Set(true)
+	notesOn(p)
 	f.say(notesync.Synced, 0)
 	tt.Frame()
 	tt.UseScreenReader()

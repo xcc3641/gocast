@@ -1,151 +1,146 @@
 package app
 
-// syncprefs.go is Settings › Sync (design.md 4.4, copy.md 25): the sync
-// with iCloud, its switch and, while it is on, how it stands.
+// syncprefs.go is Settings › Sync (settings-design.md 4.4, copy.md 28): the
+// two things synced with iCloud, each a tile with its switch; how both stand
+// together, while either is on (syncstate.go); and what goes where.
 
 import (
+	"time"
+
 	"github.com/egoist/mygo/plugins/sfsymbols"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"gocast/internal/notesync"
 	"gocast/locales"
 )
 
-// The status row's measures (design.md 4.4), in DIPs.
+// The measures of the page (settings-design.md 4.4), in DIPs.
 const (
-	syncRowHeight, syncRowPadY   = 40, 8
-	syncIconCell, syncIconGap    = 15, 6
-	syncLineHeight, syncIconSize = 17, 12
-	syncButtonGap                = 8
+	syncTileGap, syncTileRadius = 12, 16
+	syncArtHeight               = 122 // the drawing, over the tile's name
+	syncTileTextGap             = 6
+	syncTileBottom              = 14
+	syncTileFor                 = 180 * time.Millisecond // as it turns on or off
+	syncOffOpacity              = 0.55
+
+	syncStatusTop, syncNoteTop = 12, 14
+	syncStatusPadY             = 9
+	syncIconCell, syncIconGap  = 15, 7
+	syncIconSize               = 12
+	syncButtonGap              = 8
+
+	paperW, paperH, paperRadius = 72, 84, 9
+	paperOverlap                = 12
 )
 
-// syncButtons are the buttons at the right of the status row.
-type syncButtons int
-
-const (
-	syncNoButtons   syncButtons = iota
-	syncFilesPane               // Open System Settings, at Files & Folders
-	syncAccountPane             // the same, at Apple Account
-	syncMissingPair             // Put Back in iCloud, Move to Trash Too
-	syncRetry                   // Try Again
-)
-
-// syncLine is what the status row shows. settled is Syncing and Synced,
-// between which a change is not read out.
-type syncLine struct {
-	icon    string // spinnerIcon for a spinner
-	text    string
-	warn    bool
-	settled bool
-	buttons syncButtons
-}
-
-// syncLineOf is what the status row shows of the sync, on (design.md 4.4's
-// table).
-func syncLineOf(s *syncShow) syncLine {
-	if s.trashed > 0 {
-		return syncLine{icon: "trash", text: locales.SyncTrashed(s.trashed)}
-	}
-	const warning = "exclamationmark.triangle"
-	switch s.shown.State {
-	case notesync.Asking:
-		return syncLine{icon: "info.circle", text: locales.SyncAsking()}
-	case notesync.Synced:
-		return syncLine{icon: "checkmark.circle", text: locales.SyncSynced(), settled: true}
-	case notesync.Offline:
-		return syncLine{icon: "wifi.slash", text: locales.SyncOffline()}
-	case notesync.NoPermission:
-		return syncLine{icon: warning, text: locales.SyncNoPermission(), warn: true, buttons: syncFilesPane}
-	case notesync.NoDrive:
-		return syncLine{icon: warning, text: locales.SyncNoDrive(), warn: true, buttons: syncAccountPane}
-	case notesync.Full:
-		return syncLine{icon: warning, text: locales.SyncFull(), warn: true, buttons: syncAccountPane}
-	case notesync.Missing:
-		return syncLine{icon: warning, text: locales.SyncMissing(s.shown.Notes), warn: true, buttons: syncMissingPair}
-	case notesync.Failed:
-		return syncLine{icon: warning, text: locales.SyncFailed(), warn: true, buttons: syncRetry}
-	}
-	// Syncing, or just turned on, the sync not started yet.
-	return syncLine{icon: spinnerIcon, text: locales.SyncSyncing(), settled: true}
-}
+// syncCap are the keycaps of the second tile's drawing.
+var syncCap = capSize{height: 52, radius: 12, edge: 2, gap: 8, glyph: 20, pad: 10, word: 15, wordPad: 30}
 
 func (p *prefsWindow) syncPage(k tokens) {
-	p.sayNotesStatus()
-	newGroup(k, func(g *group) {
-		g.row(k, locales.SyncSwitch(), locales.SyncHint(), func() {
-			setSwitch(k, p.syncNotes, locales.SyncSwitch()).OnChange(func() { p.g.setSync(p.syncNotes.Peek()) })
-		})
-		ui.Show(p.syncNotes.Get, func() {
-			groupDivider(k)
-			dyn(&p.model, func() syncLine { return syncLineOf(&p.g.sync) }, func(l syncLine) { p.syncStatusRow(k, l) })
+	p.sayStatus()
+	groupTitle(k, locales.SyncGroup(), "")
+	ui.Row().Style(style.Gap(syncTileGap), style.Align(style.Stretch)).Children(func() {
+		p.syncTile(k, p.syncNotes, locales.SyncNotesName(), locales.SyncNotesHint(), locales.SyncNotesLabel(), p.g.setSync, func() { syncPapers(k) })
+		p.syncTile(k, p.syncSet, locales.SyncSettingsName(), locales.SyncSettingsHint(), locales.SyncSettingsLabel(), p.g.setSyncSettings, func() {
+			setCaps(k, syncCap, []string{"⌘", "Space"}, k.text)
 		})
 	})
+	rows := p.of(p.statusRows)
+	ui.Show(func() bool { return len(rows()) > 0 }, func() {
+		card(k).Style(style.Margin(syncStatusTop, 0, 0, 0)).Children(func() {
+			ui.For(rows, func(r statusRow) statusRow { return r }, func(r statusRow) { p.statusRow(k, r) })
+		})
+	})
+	setNote(k, locales.SyncAbout(), locales.SyncAboutTried(), locales.SyncAboutStays()).Style(style.Margin(syncNoteTop, cardPadX, 0, cardPadX))
 }
 
-// sayNotesStatus reads the status row out as it changes, but not between
-// Syncing and Synced (copy.md 25.6); what changed while Settings was out
-// of sight, once it shows again.
-func (p *prefsWindow) sayNotesStatus() {
+// syncTile is a tile of the page: its drawing, its name with the switch,
+// named label, and what it takes in. Raised while on. Only the switch turns
+// it: what it does to what is in iCloud is not to come of a click beside it.
+func (p *prefsWindow) syncTile(k tokens, on *ui.Signal[bool], name, hint, label string, set func(bool), art func()) {
 	c := ui.Current()
-	type seen struct {
-		line   syncLine // none while the sync is off
-		hidden bool
-	}
-	hidden := c.WindowHidden()
-	first, last := true, syncLine{}
-	ui.Watch(p.of(func() seen {
-		s := seen{hidden: hidden.Get()}
-		if p.syncNotes.Get() {
-			s.line = syncLineOf(&p.g.sync)
-		}
-		return s
-	}), func(s, _ seen) {
-		if s.hidden {
-			return
-		}
-		if !first && s.line.text != "" && s.line.text != last.text && !(s.line.settled && last.settled) {
-			c.Announce(s.line.text)
-		}
-		first, last = false, s.line
+	moves := style.When(func() bool { return !c.Preferences().ReduceMotion },
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: syncTileFor}, Colors: true, Shadow: true, Opacity: true}))
+	off := func() bool { return !on.Get() }
+	ui.Column().Style(style.Grow(1), style.Shrink(1), style.Basis(0), style.Radius(syncTileRadius), style.Padding(0, cardPadX, syncTileBottom, cardPadX),
+		style.When(on.Get, lifted(k)), style.When(off, flat(k)), moves).Children(func() {
+		ui.Box().Style(style.Height(syncArtHeight), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center),
+			style.When(off, style.Opacity(syncOffOpacity)), moves).AccessHidden(true).Children(art)
+		ui.Row().Style(style.Gap(12), style.Align(style.Center)).Children(func() {
+			ui.Text(name).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(k.text), style.Grow(1), style.Shrink(1))
+			setSwitch(k, on, label).OnChange(func() { set(on.Peek()) })
+		})
+		noteText(k, hint).Style(style.Margin(syncTileTextGap, 0, 0, 0))
 	})
 }
 
-// syncStatusRow is the status row: its icon in the middle of the text's
-// first line, the text, which wraps, and its buttons, always whole.
-func (p *prefsWindow) syncStatusRow(k tokens, l syncLine) {
-	color := k.textSecondary
-	if l.warn {
-		color = k.warning
+// syncPapers is the first tile's drawing: two notes, the second over the
+// edge of the first.
+func syncPapers(k tokens) {
+	ink := style.LightDark(style.RGBA(0, 0, 0, 0.16), style.RGBA(255, 255, 255, 0.30))
+	paper := func(turn, left float32) {
+		ui.Box().Style(style.Width(paperW), style.Height(paperH), style.NoShrink(true), style.Margin(0, 0, 0, left), style.Radius(paperRadius), style.Rotate(turn), style.Background(k.setCap),
+			style.Shadow(style.BoxShadow{Spread: 0.5, Color: k.setRing}, style.BoxShadow{Y: 1, Blur: 2, Color: k.setShade2}, style.BoxShadow{Y: 5, Blur: 14, Color: k.setShade3})).
+			Draw(func(pt *ui.Painter, r ui.Rect) {
+				color := pt.Theme().Resolve(ink)
+				pt.Fill(ui.Rect{X: r.X + 10, Y: r.Y + 11, W: 31, H: 6}, color, 3)
+				for i, w := range []float32{52, 46, 52, 26} {
+					pt.Fill(ui.Rect{X: r.X + 10, Y: r.Y + 26 + 9.3*float32(i), W: w, H: 3.5}, color, 1.75)
+				}
+			})
 	}
-	ui.Row().Style(style.MinHeight(syncRowHeight), style.Padding(syncRowPadY, cardPadX), style.Gap(16), style.Align(style.Center)).Children(func() {
+	ui.Row().Children(func() {
+		paper(-7, 0)
+		paper(5, -paperOverlap)
+	})
+}
+
+// statusRow is a row of the status card: its line, and whether it is the
+// first.
+type statusRow struct {
+	statusLine
+	first bool
+}
+
+func (p *prefsWindow) statusRows() []statusRow {
+	p.syncNotes.Get()
+	p.syncSet.Get()
+	var rows []statusRow
+	for i, l := range p.g.statusLines() {
+		rows = append(rows, statusRow{l, i == 0})
+	}
+	return rows
+}
+
+// statusRow is a row of the status card: its icon in the middle of the
+// text's first line, the text, which wraps, and its buttons, always whole.
+func (p *prefsWindow) statusRow(k tokens, l statusRow) {
+	color := k.setText2
+	if l.warn {
+		color = k.setWarn
+	}
+	if !l.first {
+		groupDivider(k)
+	}
+	setRow(rowStatus, syncStatusPadY).Children(func() {
 		ui.Row().Style(style.Grow(1), style.Shrink(1), style.Gap(syncIconGap), style.Align(style.Start)).Children(func() {
-			ui.Box().Style(style.Width(syncIconCell), style.Height(syncLineHeight), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center)).AccessHidden(true).Children(func() {
+			ui.Box().Style(style.Width(syncIconCell), style.Height(noteLine), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center)).AccessHidden(true).Children(func() {
 				if l.icon == spinnerIcon {
 					ui.Spinner().Style(style.Width(syncIconSize), style.Height(syncIconSize), style.TextColor(color))
 				} else {
 					sfsymbols.Symbol(l.icon).Size(syncIconSize).Color(color)
 				}
 			})
-			ui.Text(l.text).Style(style.FontSize(12), style.FixedLineHeight(syncLineHeight), style.TextColor(color), style.Shrink(1))
+			noteText(k, l.text).Style(style.TextColor(color), style.Shrink(1))
 		})
-		button := func(label string, act func()) {
-			setButton(k, label).Style(style.NoShrink(true)).OnClick(act)
-		}
-		if l.buttons == syncNoButtons {
+		if l.buttons[0] == noStatusButton {
 			return
 		}
 		ui.Row().Style(style.Gap(syncButtonGap), style.NoShrink(true)).Children(func() {
-			switch l.buttons {
-			case syncFilesPane:
-				button(locales.ClipOpenSettings(), func() { openSystemSettings(filesSettingsURL) })
-			case syncAccountPane:
-				button(locales.ClipOpenSettings(), func() { openSystemSettings(accountSettingsURL) })
-			case syncMissingPair:
-				button(locales.SyncPutBack(), p.g.putBackSync)
-				button(locales.SyncTrashToo(), p.g.trashSync)
-			case syncRetry:
-				button(locales.NotesTryAgain(), p.g.retrySync)
+			for _, b := range l.buttons {
+				if b != noStatusButton {
+					setButton(k, b.label()).Style(style.NoShrink(true)).OnClick(func() { p.g.pressStatus(b) })
+				}
 			}
 		})
 	})

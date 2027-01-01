@@ -3220,13 +3220,45 @@
   "@pageSync": {
     "description": "Settings: the sidebar item of the Sync page (copy.md 28.1)."
   },
-  "syncSwitch": "Sync notes with iCloud (Beta)",
-  "@syncSwitch": {
-    "description": "Settings › Sync: the switch, off by default (copy.md 25.1)."
+  "syncGroup": "Sync with iCloud (Beta)",
+  "@syncGroup": {
+    "description": "Settings › Sync: the title over the two switches; only here is it called a beta (copy.md 28.1)."
   },
-  "syncHint": "Your notes go in the “Gocast” folder in your iCloud Drive. Turn this on for each Mac you want to sync. Only notes are synced. If you turn it off, your notes stay both on this Mac and in iCloud.\nNot yet tested between two real Macs. The first time you turn this on, Gocast saves a copy of your notes first.",
-  "@syncHint": {
-    "description": "Settings › Sync: the text under syncSwitch, there whether it is on or off (copy.md 25.1)."
+  "syncNotesName": "Notes",
+  "@syncNotesName": {
+    "description": "Settings › Sync: the first switch (copy.md 28.1)."
+  },
+  "syncNotesHint": "You can also see them in Files on your iPhone.",
+  "@syncNotesHint": {
+    "description": "Settings › Sync: under syncNotesName (copy.md 28.1)."
+  },
+  "syncNotesLabel": "Sync notes with iCloud",
+  "@syncNotesLabel": {
+    "description": "Settings › Sync: the first switch as assistive technology reads it (copy.md 28.6)."
+  },
+  "syncSettingsName": "Shortcuts and settings",
+  "@syncSettingsName": {
+    "description": "Settings › Sync: the second switch (copy.md 28.1)."
+  },
+  "syncSettingsHint": "Includes terminal presets, with their folders and commands. The first time you turn this on, anything that differs uses what’s in iCloud.",
+  "@syncSettingsHint": {
+    "description": "Settings › Sync: under syncSettingsName (copy.md 28.1)."
+  },
+  "syncSettingsLabel": "Sync shortcuts and settings with iCloud",
+  "@syncSettingsLabel": {
+    "description": "Settings › Sync: the second switch as assistive technology reads it (copy.md 28.6)."
+  },
+  "syncAbout": "What you turn on goes in the “Gocast” folder in your iCloud Drive. Turn it on for each Mac you want to sync. If you turn it off, everything stays both on this Mac and in iCloud.",
+  "@syncAbout": {
+    "description": "Settings › Sync: the first paragraph under the switches, there whether they are on or off (copy.md 28.1)."
+  },
+  "syncAboutTried": "Not yet tested between two real Macs. The first time you turn something on, Gocast saves a copy of what’s on this Mac first.",
+  "@syncAboutTried": {
+    "description": "Settings › Sync: the second paragraph (copy.md 28.1)."
+  },
+  "syncAboutStays": "These stay on each Mac: clipboard history and how long it’s kept, environment variable values, the terminal’s default folder, size and where it runs, and automatic updates.",
+  "@syncAboutStays": {
+    "description": "Settings › Sync: the third paragraph (copy.md 28.1)."
   },
   "syncAsking": "Allow Gocast to access iCloud Drive in the window that appears.",
   "@syncAsking": {

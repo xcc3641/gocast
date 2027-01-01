@@ -93,8 +93,8 @@ type prefsWindow struct {
 	nameInput     ui.Element
 	confirmDelete bool // the editor asks before deleting
 
-	// Notes: 用 iCloud 同步笔记 (syncprefs.go).
-	syncNotes *ui.Signal[bool]
+	// Sync: the notes, and the shortcuts and settings (syncprefs.go).
+	syncNotes, syncSet *ui.Signal[bool]
 
 	// General.
 	login      *ui.Signal[bool]
@@ -156,8 +156,8 @@ func makePrefs(g *gocast) *prefsWindow {
 		g: g, page: pageShortcuts,
 		editing: ui.NewSignal(false), draftName: ui.NewSignal(""), draftCommand: ui.NewSignal(""),
 		envText: ui.NewSignal(""), envOpen: ui.NewSignal(false), makeDefault: ui.NewSignal(false),
-		syncNotes: ui.NewSignal(false),
-		login:     ui.NewSignal(false), autoUpdate: ui.NewSignal(false), autoRelaunch: ui.NewSignal(false), searchOnly: ui.NewSignal(false),
+		syncNotes: ui.NewSignal(false), syncSet: ui.NewSignal(false),
+		login: ui.NewSignal(false), autoUpdate: ui.NewSignal(false), autoRelaunch: ui.NewSignal(false), searchOnly: ui.NewSignal(false),
 		calculator: ui.NewSignal(false), screenOff: ui.NewSignal(false), termLook: ui.NewSignal(0),
 		fontSize: ui.NewSignal(0.0), termPos: ui.NewSignal(""), termWidth: ui.NewSignal(0.0),
 		termHeight: ui.NewSignal(0.0), hideBlur: ui.NewSignal(false), termBackend: ui.NewSignal(""),
@@ -200,7 +200,8 @@ func newPrefsWindow(g *gocast) *prefsWindow {
 // show shows Settings on page ("" for the one it showed last), centered,
 // with Gocast the active app.
 func (p *prefsWindow) show(page string) {
-	if page != "" {
+	if page != "" && page != p.page {
+		p.leftPage(false)
 		p.page = page
 	}
 	if p.g.loadPresets() { // edited by hand meanwhile
@@ -214,6 +215,7 @@ func (p *prefsWindow) show(page string) {
 		p.enterShortcuts()
 	}
 	p.syncNotes.Set(p.g.settings.SyncNotes)
+	p.syncSet.Set(p.g.settings.SyncSettings)
 	p.login.Set(mygo.App.OpenAtLogin())
 	p.autoUpdate.Set(p.g.settings.AutoUpdates())
 	p.autoRelaunch.Set(p.g.settings.AutoRelaunches())
@@ -268,6 +270,7 @@ func (p *prefsWindow) showLook() {
 func (p *prefsWindow) hide() {
 	p.stopRecording(false)
 	p.endBackendNote()
+	p.leftPage(true)
 	p.win.Hide()
 	mygo.App.Hide()
 }
@@ -454,6 +457,7 @@ func (p *prefsWindow) goTo(page string) {
 	p.stopRecording(false)
 	if page != p.page {
 		p.endBackendNote()
+		p.leftPage(false)
 	}
 	p.page = page
 	if page == pageShortcuts {

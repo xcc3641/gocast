@@ -11840,38 +11840,172 @@ func (msgs Messages) PageSync() string {
 	return Catalog.Format(msgs.locale, "pageSync", nil)
 }
 
-// SyncSwitch says "Sync notes with iCloud (Beta)"
+// SyncGroup says "Sync with iCloud (Beta)"
 // in the language the app shows.
 //
-// Settings › Sync: the switch, off by default (copy.md 25.1).
-func SyncSwitch() string {
-	return Catalog.Say("syncSwitch", nil)
+// Settings › Sync: the title over the two switches; only here is it
+// called a beta (copy.md 28.1).
+func SyncGroup() string {
+	return Catalog.Say("syncGroup", nil)
 }
 
-// SyncSwitch says "Sync notes with iCloud (Beta)"
+// SyncGroup says "Sync with iCloud (Beta)"
 // in the language of msgs.
 //
-// Settings › Sync: the switch, off by default (copy.md 25.1).
-func (msgs Messages) SyncSwitch() string {
-	return Catalog.Format(msgs.locale, "syncSwitch", nil)
+// Settings › Sync: the title over the two switches; only here is it
+// called a beta (copy.md 28.1).
+func (msgs Messages) SyncGroup() string {
+	return Catalog.Format(msgs.locale, "syncGroup", nil)
 }
 
-// SyncHint says "Your notes go in the “Gocast” folder in your iCloud Drive. Turn this on for each Mac you want to sync. Only notes…"
+// SyncNotesName says "Notes"
 // in the language the app shows.
 //
-// Settings › Sync: the text under syncSwitch, there whether it is on or
-// off (copy.md 25.1).
-func SyncHint() string {
-	return Catalog.Say("syncHint", nil)
+// Settings › Sync: the first switch (copy.md 28.1).
+func SyncNotesName() string {
+	return Catalog.Say("syncNotesName", nil)
 }
 
-// SyncHint says "Your notes go in the “Gocast” folder in your iCloud Drive. Turn this on for each Mac you want to sync. Only notes…"
+// SyncNotesName says "Notes"
 // in the language of msgs.
 //
-// Settings › Sync: the text under syncSwitch, there whether it is on or
-// off (copy.md 25.1).
-func (msgs Messages) SyncHint() string {
-	return Catalog.Format(msgs.locale, "syncHint", nil)
+// Settings › Sync: the first switch (copy.md 28.1).
+func (msgs Messages) SyncNotesName() string {
+	return Catalog.Format(msgs.locale, "syncNotesName", nil)
+}
+
+// SyncNotesHint says "You can also see them in Files on your iPhone."
+// in the language the app shows.
+//
+// Settings › Sync: under syncNotesName (copy.md 28.1).
+func SyncNotesHint() string {
+	return Catalog.Say("syncNotesHint", nil)
+}
+
+// SyncNotesHint says "You can also see them in Files on your iPhone."
+// in the language of msgs.
+//
+// Settings › Sync: under syncNotesName (copy.md 28.1).
+func (msgs Messages) SyncNotesHint() string {
+	return Catalog.Format(msgs.locale, "syncNotesHint", nil)
+}
+
+// SyncNotesLabel says "Sync notes with iCloud"
+// in the language the app shows.
+//
+// Settings › Sync: the first switch as assistive technology reads it
+// (copy.md 28.6).
+func SyncNotesLabel() string {
+	return Catalog.Say("syncNotesLabel", nil)
+}
+
+// SyncNotesLabel says "Sync notes with iCloud"
+// in the language of msgs.
+//
+// Settings › Sync: the first switch as assistive technology reads it
+// (copy.md 28.6).
+func (msgs Messages) SyncNotesLabel() string {
+	return Catalog.Format(msgs.locale, "syncNotesLabel", nil)
+}
+
+// SyncSettingsName says "Shortcuts and settings"
+// in the language the app shows.
+//
+// Settings › Sync: the second switch (copy.md 28.1).
+func SyncSettingsName() string {
+	return Catalog.Say("syncSettingsName", nil)
+}
+
+// SyncSettingsName says "Shortcuts and settings"
+// in the language of msgs.
+//
+// Settings › Sync: the second switch (copy.md 28.1).
+func (msgs Messages) SyncSettingsName() string {
+	return Catalog.Format(msgs.locale, "syncSettingsName", nil)
+}
+
+// SyncSettingsHint says "Includes terminal presets, with their folders and commands. The first time you turn this on, anything that differs us…"
+// in the language the app shows.
+//
+// Settings › Sync: under syncSettingsName (copy.md 28.1).
+func SyncSettingsHint() string {
+	return Catalog.Say("syncSettingsHint", nil)
+}
+
+// SyncSettingsHint says "Includes terminal presets, with their folders and commands. The first time you turn this on, anything that differs us…"
+// in the language of msgs.
+//
+// Settings › Sync: under syncSettingsName (copy.md 28.1).
+func (msgs Messages) SyncSettingsHint() string {
+	return Catalog.Format(msgs.locale, "syncSettingsHint", nil)
+}
+
+// SyncSettingsLabel says "Sync shortcuts and settings with iCloud"
+// in the language the app shows.
+//
+// Settings › Sync: the second switch as assistive technology reads it
+// (copy.md 28.6).
+func SyncSettingsLabel() string {
+	return Catalog.Say("syncSettingsLabel", nil)
+}
+
+// SyncSettingsLabel says "Sync shortcuts and settings with iCloud"
+// in the language of msgs.
+//
+// Settings › Sync: the second switch as assistive technology reads it
+// (copy.md 28.6).
+func (msgs Messages) SyncSettingsLabel() string {
+	return Catalog.Format(msgs.locale, "syncSettingsLabel", nil)
+}
+
+// SyncAbout says "What you turn on goes in the “Gocast” folder in your iCloud Drive. Turn it on for each Mac you want to sync. If y…"
+// in the language the app shows.
+//
+// Settings › Sync: the first paragraph under the switches, there whether
+// they are on or off (copy.md 28.1).
+func SyncAbout() string {
+	return Catalog.Say("syncAbout", nil)
+}
+
+// SyncAbout says "What you turn on goes in the “Gocast” folder in your iCloud Drive. Turn it on for each Mac you want to sync. If y…"
+// in the language of msgs.
+//
+// Settings › Sync: the first paragraph under the switches, there whether
+// they are on or off (copy.md 28.1).
+func (msgs Messages) SyncAbout() string {
+	return Catalog.Format(msgs.locale, "syncAbout", nil)
+}
+
+// SyncAboutTried says "Not yet tested between two real Macs. The first time you turn something on, Gocast saves a copy of what’s on this M…"
+// in the language the app shows.
+//
+// Settings › Sync: the second paragraph (copy.md 28.1).
+func SyncAboutTried() string {
+	return Catalog.Say("syncAboutTried", nil)
+}
+
+// SyncAboutTried says "Not yet tested between two real Macs. The first time you turn something on, Gocast saves a copy of what’s on this M…"
+// in the language of msgs.
+//
+// Settings › Sync: the second paragraph (copy.md 28.1).
+func (msgs Messages) SyncAboutTried() string {
+	return Catalog.Format(msgs.locale, "syncAboutTried", nil)
+}
+
+// SyncAboutStays says "These stay on each Mac: clipboard history and how long it’s kept, environment variable values, the terminal’s def…"
+// in the language the app shows.
+//
+// Settings › Sync: the third paragraph (copy.md 28.1).
+func SyncAboutStays() string {
+	return Catalog.Say("syncAboutStays", nil)
+}
+
+// SyncAboutStays says "These stay on each Mac: clipboard history and how long it’s kept, environment variable values, the terminal’s def…"
+// in the language of msgs.
+//
+// Settings › Sync: the third paragraph (copy.md 28.1).
+func (msgs Messages) SyncAboutStays() string {
+	return Catalog.Format(msgs.locale, "syncAboutStays", nil)
 }
 
 // SyncAsking says "Allow Gocast to access iCloud Drive in the window that appears."
