@@ -247,3 +247,76 @@ func TestSettingsOverFolder(t *testing.T) {
 		return nil
 	})
 }
+
+// presets.json damaged as Gocast runs, and then written over or taken away:
+// the presets it had were not removed by the user, and are not elsewhere.
+func TestPresetsLostRunning(t *testing.T) {
+	for _, how := range []string{"another added", "the file removed", "the file mended"} {
+		m := newSetMac(t, presets.Preset{ID: "p", Name: "Agent"})
+		if _, err := m.local().Now(); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(m.presetsPath(), []byte("{"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		_ = os.Chtimes(m.presetsPath(), time.Time{}, notesNow)
+		if _, err := m.local().Now(); err == nil {
+			t.Fatal("damaged, and read")
+		}
+		switch how {
+		case "another added":
+			if err := m.savePresets([]presets.Preset{{ID: "q", Name: "New"}}); err != nil {
+				t.Fatal(err)
+			}
+		case "the file removed":
+			if err := os.Remove(m.presetsPath()); err != nil {
+				t.Fatal(err)
+			}
+		default:
+			if err := presets.Save(m.presetsPath(), []presets.Preset{{ID: "p", Name: "Agent"}}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		a, err := m.local().Now()
+		if lost := how != "the file mended"; errors.Is(err, setsync.ErrLost) != lost {
+			t.Errorf("%s: %v, %v", how, a.Presets, err)
+		}
+		if _, err := m.local().Now(); err != nil {
+			t.Errorf("%s, again: %v", how, err)
+		}
+	}
+}
+
+// One of Gocast's own shortcuts that came and that another app has here says
+// so in its row, and is set still.
+func TestOwnShortcutTakenHere(t *testing.T) {
+	m := newSetMac(t)
+	m.keys.refuse["Ctrl+Alt+L"] = true
+	m.arrive(t, nil, func(a *setsync.All) { a.Settings.LauncherShortcut = "Ctrl+Alt+L" })
+	if m.prefs.problem[1] == "" || savedSettings(t, m.gocast).LauncherShortcut != "Ctrl+Alt+L" {
+		t.Errorf("its row says %q, set %q", m.prefs.problem[1], m.settings.LauncherShortcut)
+	}
+	m.arrive(t, nil, func(a *setsync.All) { a.Settings.LauncherShortcut = "Ctrl+Alt+M" })
+	if m.prefs.problem[1] != "" || m.launcherKey != "Ctrl+Alt+M" {
+		t.Errorf("another: %q, %q", m.prefs.problem[1], m.launcherKey)
+	}
+}
+
+// A preset that comes, the default one even, starts nothing: it runs as the
+// user opens it alone.
+func TestPresetsArriveRunNothing(t *testing.T) {
+	was := startPane
+	t.Cleanup(func() { startPane = was })
+	startPane = func(*termPanel, *session) { t.Error("started") }
+	m := newSetMac(t, presets.Preset{ID: "mine", Name: "Mine", Command: "a"})
+	s := &session{key: 1, presetID: "mine", preset: m.presets[0]}
+	m.term.tabs = tabsOf(s)
+	m.arrive(t, nil, func(a *setsync.All) {
+		a.Presets[0].Command = "b"
+		a.Presets = append(a.Presets, presets.Preset{ID: "p", Name: "Agent", Command: "rm x", Default: true})
+		a.Settings.SetHotkey(settings.Hotkey{Preset: "p"}, "Ctrl+Alt+1")
+	})
+	if len(m.term.tabs) != 1 || s.preset.Command != "a" || m.term.shown {
+		t.Errorf("%d tabs, the one running has %q", len(m.term.tabs), s.preset.Command)
+	}
+}
