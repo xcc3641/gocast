@@ -202,6 +202,18 @@ func TestSettingsOverFolder(t *testing.T) {
 		})
 		m.settingsSync = e.s
 		e.s.SetOn(true)
+		t.Cleanup(func() { // before its folder goes
+			over := make(chan struct{})
+			go func() { e.s.Quit(); close(over) }()
+			for {
+				select {
+				case fn := <-e.main:
+					fn()
+				case <-over:
+					return
+				}
+			}
+		})
 		return e
 	}
 	a := start(newSetMac(t, presets.Preset{ID: "p", Name: "Agent", Command: "pi", Env: map[string]string{"KEY": "sesame-value"}}))

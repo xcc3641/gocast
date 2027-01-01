@@ -808,7 +808,7 @@ func TestLoop(t *testing.T) {
 	a.s.o.Changed = func() { changed <- struct{}{} }
 	a.a.Settings.FontSize = 15
 	a.s.SetOn(true)
-	defer a.s.quit()
+	defer a.s.Quit()
 	end := time.After(5 * time.Second)
 	for a.s.Status().State != notesync.Syncing || len(a.s.News().Backup) == 0 {
 		select {

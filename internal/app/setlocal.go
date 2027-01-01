@@ -40,6 +40,8 @@ type settingsSync interface {
 	Status() notesync.Status
 	News() setsync.News
 	Dismiss(key string)
+	Said(taken []setsync.Taken)
+	ReplacedSeen()
 }
 
 // loadPresetsHere reads presets-here.json; an error if it is not what
@@ -102,6 +104,8 @@ func (g *gocast) beginSettingsAnew(dir string, settingsErr error) {
 		log.Printf("presets: %v", err)
 	}
 	state := filepath.Join(dir, setSyncStateName)
+	_, stErr := os.Stat(state)
+	g.setSynced = stErr == nil
 	if !g.settingsLost(state, settingsErr, err) {
 		return
 	}

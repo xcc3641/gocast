@@ -536,6 +536,9 @@ func (g *gocast) refreshAppHotkeys(all bool) {
 	if g.suspended {
 		return
 	}
+	if all {
+		g.retryOwnShortcuts()
+	}
 	for h, st := range g.hotkeyStates {
 		switch {
 		case st == hotkeyMissing && sysAppPath(h.App) != "",

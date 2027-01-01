@@ -86,6 +86,7 @@ type prefsWindow struct {
 	draftName     *ui.Signal[string]
 	draftCommand  *ui.Signal[string]
 	envText       *ui.Signal[string]
+	draftMore     presetDraft // what this Mac alone has of it (presethere.go)
 	envOpen       *ui.Signal[bool]
 	makeDefault   *ui.Signal[bool]
 	nameProblem   string

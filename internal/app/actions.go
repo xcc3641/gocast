@@ -482,7 +482,11 @@ type actionNotice struct {
 	warning  bool
 	text     string
 	settings string // the URL of the pane, "" for no button
-	long     bool   // shows for hiddenNoticeFor, not noticeFor
+	// button, with press, is another button, which closes the capsule too;
+	// its text goes on over more lines.
+	button string
+	press  func()
+	long   bool // shows for hiddenNoticeFor, not noticeFor
 }
 
 // actionNotice says n in the panel, run from it, which shows it again
@@ -597,6 +601,20 @@ func (l *launcher) actionNoticeOf(k tokens, a actionNotice) notice {
 	n := notice{icon: a.icon, iconColor: k.textOnGlass, color: k.text, text: a.text}
 	if a.warning {
 		n.iconColor = k.warning
+	}
+	if a.button != "" {
+		n.wraps = true
+		n.extra = func() {
+			capsuleButton(k, a.button, func() {
+				l.notice, l.noticeAct = "", nil
+				l.redraw()
+				a.press()
+			})
+			dismissButton(k, locales.Dismiss(), func() {
+				l.notice, l.noticeAct = "", nil
+				l.redraw()
+			})
+		}
 	}
 	if a.settings != "" {
 		url := a.settings

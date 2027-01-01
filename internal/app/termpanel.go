@@ -88,12 +88,15 @@ type session struct {
 	rect     ui.Rect    // the pane, as the last frame drew it
 	grid     paneGrid   // the terminal's cells then
 
-	pending    bool   // to start in the next frame, which sizes it
-	missingDir string // the folder of the preset, gone: opened in the home folder
-	failure    string // the terminal could not start
-	fontSize   float32
-	announced  bool // the banner was read out
-	done       bool // its command ended: a plain terminal now (design.md 3.6)
+	pending   bool       // to start in the next frame, which sizes it
+	waits     presetWait // for what its preset is to run with here, not run till then (termpreset.go)
+	saidWait  presetWait // the last of them read out
+	filling   bool       // the editor was opened from it (fillIn)
+	without   bool       // run without the values of its variables, as the user said
+	failure   string     // the terminal could not start
+	fontSize  float32
+	announced bool // the banner was read out
+	done      bool // its command ended: a plain terminal now (design.md 3.6)
 
 	// splitFrom is the pane it was split from, under it with splitDown:
 	// where Rex places its block (newPlace).
@@ -358,16 +361,19 @@ func (p *termPanel) wakeAt(when func() time.Time) {
 type termArea int
 
 const (
-	areaNone  termArea = iota // no tab
-	areaPanes                 // the tab's terminals
-	areaRex                   // that Rex can't be reached
-	areaHerdr                 // that herdr can't be reached
+	areaNone   termArea = iota // no tab
+	areaPanes                  // the tab's terminals
+	areaRex                    // that Rex can't be reached
+	areaHerdr                  // that herdr can't be reached
+	areaPreset                 // what its preset waits for
 )
 
 // areaOf is what shows under the tab bar at now: Rex, or herdr, out of
 // reach, its tab says so in place of its terminals (design.md 4.4).
 func (p *termPanel) areaOf(now time.Time) termArea {
 	switch t := p.currentTab(); {
+	case t != nil && t.focus != nil && t.focus.waits != waitNone:
+		return areaPreset
 	case p.herdrCovers(t, now):
 		return areaHerdr
 	case p.rexCovers(t, now):
@@ -385,7 +391,7 @@ func (p *termPanel) view() {
 	hidden, size, vibrancy := c.WindowHidden(), c.Size(), c.Vibrancy()
 	k := p.of(func() tokens { return p.look.tokens(p.sysDark, c.Preferences().HighContrast) })
 	area := ui.NewMemo(p.of(func() termArea { return p.areaOf(c.Now()) }))
-	covered := func() bool { a := area.Get(); return a == areaRex || a == areaHerdr }
+	covered := func() bool { a := area.Get(); return a == areaRex || a == areaHerdr || a == areaPreset }
 	p.shortcuts()
 	hints := p.followHints()
 	p.followReach(area.Get)
@@ -410,7 +416,7 @@ func (p *termPanel) view() {
 			switch a {
 			case areaPanes:
 				p.paneArea(k)
-			case areaRex, areaHerdr:
+			case areaRex, areaHerdr, areaPreset:
 				// What says so is centered in the whole room under the tab
 				// bar: no capsules show, and the terminal's padding is
 				// not its own.
@@ -419,9 +425,12 @@ func (p *termPanel) view() {
 					return style.Padding(0, p.look.padRight, 0, p.look.padLeft)
 				})).Children(func() {
 					ui.DynamicOn(k, func(k tokens) {
-						if a == areaHerdr {
+						switch a {
+						case areaHerdr:
 							p.herdrEmpty(k)
-						} else {
+						case areaPreset:
+							p.presetEmpty(k)
+						default:
 							p.rexEmpty(k)
 						}
 					})
@@ -1368,7 +1377,7 @@ func lastDir(path string) string {
 // hasCapsules reports whether capsules float over the bottom of the
 // session's terminal.
 func (p *termPanel) hasCapsules(s *session) bool {
-	return s.failure != "" || s.missingDir != "" || p.plainTip(s)
+	return s.failure != "" || p.plainTip(s)
 }
 
 // plainTip reports whether the tip over a plain terminal shows: while
@@ -1401,26 +1410,13 @@ func pillNotice(k tokens, text string) notice {
 
 // paneNotice is the capsule over the bottom of the terminal of the pane
 // s, the one with the keyboard, as the search panel's (design.md 3.6): why
-// the terminal could not start, that the preset's folder is gone, or the
-// plain terminal's tip. A preset's command that ended says so in the
+// the terminal could not start, or the plain terminal's tip. A preset's command that ended says so in the
 // terminal itself (presets.After). Beside the hint card, or the badge, the
 // capsule takes the room it leaves (view).
 func (p *termPanel) paneNotice(k tokens, s *session) notice {
 	switch {
 	case s.failure != "":
 		return notice{icon: "exclamationmark.triangle", iconColor: k.danger, color: k.danger, text: s.failure}
-	case s.missingDir != "":
-		n := notice{icon: "exclamationmark.triangle", iconColor: k.warning, color: k.text, text: locales.TermFolderMissing(s.missingDir)}
-		n.extra = func() {
-			dismissButton(k, locales.Dismiss(), func() {
-				// The pane's it now shows for, which may say the same.
-				if s := p.current(); s != nil {
-					s.missingDir = ""
-					p.changed()
-				}
-			})
-		}
-		return n
 	case p.plainTip(s):
 		n := notice{icon: "info.circle", iconColor: k.textOnGlass, color: k.text, text: locales.TermPlainTip()}
 		n.extra = func() {
@@ -1541,7 +1537,7 @@ func (p *termPanel) syncVisible() {
 func (p *termPanel) split(dir splitDir) {
 	p.commitRename(false)
 	t := p.currentTab()
-	if t == nil || t.focus == nil {
+	if t == nil || t.focus == nil || t.focus.waits != waitNone {
 		return
 	}
 	p.keys++
@@ -1756,21 +1752,20 @@ var startPane = (*termPanel).start
 
 // start runs the session's preset (or the user's shell) in a new
 // terminal: a preset's command through the user's shell as a login and
-// interactive shell ($SHELL -lic), in its folder, or the default folder
-// (Settings) when that is gone; a plain one, and a preset without a
-// folder, in the default folder, quietly the home folder when that is
-// gone.
+// interactive shell ($SHELL -lic), in its folder; not at all where that is
+// not there, or its variables have no value (presetWait). A plain one, and
+// a preset without a folder, in the default folder, quietly the home
+// folder when that is gone.
 func (p *termPanel) start(s *session) {
 	pr := s.preset
 	if s.plain() {
 		pr = presets.Preset{}
 	}
-	s.missingDir, s.failure, s.announced = "", "", false
-	dir := p.g.workDir(pr)
-	if !isDir(dir) && pr.HasDir() {
-		s.missingDir = pr.ShortDir() // said, in the default folder
-		dir = p.g.workDir(presets.Preset{})
+	s.failure, s.announced = "", false
+	if s.waits = p.g.presetWaits(pr, s.without); s.waits != waitNone {
+		return
 	}
+	dir := p.g.workDir(pr)
 	if !isDir(dir) {
 		dir = presets.ExpandHome("~")
 	}
@@ -2213,6 +2208,7 @@ func (p *termPanel) presetsChanged() {
 			p.saveMeta(s)
 		}
 	}
+	p.closeWaiting()
 	p.changed()
 }
 
@@ -2822,11 +2818,12 @@ func commandName(command string) string {
 	return ""
 }
 
-// workDir is the folder the preset pr starts in: its own, else the
-// default folder of Settings (the home folder unset).
+// workDir is the folder the preset pr starts in: its own, or the one
+// chosen for it on this Mac, else the default folder of Settings (the home
+// folder unset).
 func (g *gocast) workDir(pr presets.Preset) string {
 	if pr.HasDir() {
-		return pr.WorkDir()
+		return g.presetHere(pr).WorkDir()
 	}
 	return presets.Preset{Dir: g.settings.TerminalDir}.WorkDir()
 }
@@ -2834,7 +2831,7 @@ func (g *gocast) workDir(pr presets.Preset) string {
 // shortDir is workDir as the user reads it (~/Work).
 func (g *gocast) shortDir(pr presets.Preset) string {
 	if pr.HasDir() {
-		return pr.ShortDir()
+		return g.presetHere(pr).ShortDir()
 	}
 	return presets.ShortPath(g.settings.TerminalDir)
 }

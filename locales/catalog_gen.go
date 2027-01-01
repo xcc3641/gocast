@@ -802,22 +802,6 @@ func (msgs Messages) TermCommandMissing(command string) string {
 	return Catalog.Format(msgs.locale, "termCommandMissing", map[string]any{"command": command})
 }
 
-// TermFolderMissing says "Can’t find the folder {folder}. Opened in your default folder instead."
-// in the language the app shows.
-//
-// Notice above the terminal when the preset's folder is missing.
-func TermFolderMissing(folder string) string {
-	return Catalog.Say("termFolderMissing", map[string]any{"folder": folder})
-}
-
-// TermFolderMissing says "Can’t find the folder {folder}. Opened in your default folder instead."
-// in the language of msgs.
-//
-// Notice above the terminal when the preset's folder is missing.
-func (msgs Messages) TermFolderMissing(folder string) string {
-	return Catalog.Format(msgs.locale, "termFolderMissing", map[string]any{"folder": folder})
-}
-
 // TermPlainTip says "This is a plain terminal. To run a command in a folder with one key, add a preset in Settings."
 // in the language the app shows.
 //
@@ -1898,7 +1882,7 @@ func (msgs Messages) GeneralDefaultFolderHome() string {
 	return Catalog.Format(msgs.locale, "generalDefaultFolderHome", nil)
 }
 
-// GeneralDefaultFolderHint says "New terminals start here. Presets still use their own folder; if that one is gone, they start here instead."
+// GeneralDefaultFolderHint says "New terminals start here. Presets still use their own folder."
 // in the language the app shows.
 //
 // Description under Default folder.
@@ -1906,7 +1890,7 @@ func GeneralDefaultFolderHint() string {
 	return Catalog.Say("generalDefaultFolderHint", nil)
 }
 
-// GeneralDefaultFolderHint says "New terminals start here. Presets still use their own folder; if that one is gone, they start here instead."
+// GeneralDefaultFolderHint says "New terminals start here. Presets still use their own folder."
 // in the language of msgs.
 //
 // Description under Default folder.
@@ -2394,7 +2378,7 @@ func (msgs Messages) GeneralAppearance() string {
 	return Catalog.Format(msgs.locale, "generalAppearance", nil)
 }
 
-// GeneralAppearanceHint says "Light or dark follows your Mac."
+// GeneralAppearanceHint says "Gocast follows your Mac’s light or dark appearance."
 // in the language the app shows.
 //
 // General: appearance note.
@@ -2402,7 +2386,7 @@ func GeneralAppearanceHint() string {
 	return Catalog.Say("generalAppearanceHint", nil)
 }
 
-// GeneralAppearanceHint says "Light or dark follows your Mac."
+// GeneralAppearanceHint says "Gocast follows your Mac’s light or dark appearance."
 // in the language of msgs.
 //
 // General: appearance note.
@@ -11960,7 +11944,7 @@ func (msgs Messages) SyncOffline() string {
 	return Catalog.Format(msgs.locale, "syncOffline", nil)
 }
 
-// SyncNoPermission says "Gocast can’t access iCloud Drive, so notes aren’t syncing. Allow it in System Settings › Privacy & Security …"
+// SyncNoPermission says "Gocast can’t access iCloud Drive, so nothing is syncing. Allow it in System Settings › Privacy & Security › Fil…"
 // in the language the app shows.
 //
 // Settings › Sync: the status once the user said no to the system, with
@@ -11969,7 +11953,7 @@ func SyncNoPermission() string {
 	return Catalog.Say("syncNoPermission", nil)
 }
 
-// SyncNoPermission says "Gocast can’t access iCloud Drive, so notes aren’t syncing. Allow it in System Settings › Privacy & Security …"
+// SyncNoPermission says "Gocast can’t access iCloud Drive, so nothing is syncing. Allow it in System Settings › Privacy & Security › Fil…"
 // in the language of msgs.
 //
 // Settings › Sync: the status once the user said no to the system, with
@@ -12014,7 +11998,7 @@ func (msgs Messages) SyncFull() string {
 	return Catalog.Format(msgs.locale, "syncFull", nil)
 }
 
-// SyncMissing says "{n, plural, one {# note is missing from iCloud, so syncing is paused. It’s still on this Mac.} other {# notes are m…"
+// SyncMissing says "{n, plural, one {# note is missing from iCloud, so note syncing is paused. It’s still on this Mac.} other {# notes …"
 // in the language the app shows.
 //
 // Settings › Sync: the status while many notes, or the folder, are gone
@@ -12024,7 +12008,7 @@ func SyncMissing(n int) string {
 	return Catalog.Say("syncMissing", map[string]any{"n": n})
 }
 
-// SyncMissing says "{n, plural, one {# note is missing from iCloud, so syncing is paused. It’s still on this Mac.} other {# notes are m…"
+// SyncMissing says "{n, plural, one {# note is missing from iCloud, so note syncing is paused. It’s still on this Mac.} other {# notes …"
 // in the language of msgs.
 //
 // Settings › Sync: the status while many notes, or the folder, are gone
@@ -12088,7 +12072,7 @@ func (msgs Messages) SyncTrashed(n int) string {
 	return Catalog.Format(msgs.locale, "syncTrashed", map[string]any{"n": n})
 }
 
-// SyncFailed says "Couldn’t sync. Gocast will try again later. The notes on this Mac are safe."
+// SyncFailed says "Couldn’t sync notes. Gocast will try again later. The notes on this Mac are safe."
 // in the language the app shows.
 //
 // Settings › Sync: the status when syncing failed for any other reason,
@@ -12097,7 +12081,7 @@ func SyncFailed() string {
 	return Catalog.Say("syncFailed", nil)
 }
 
-// SyncFailed says "Couldn’t sync. Gocast will try again later. The notes on this Mac are safe."
+// SyncFailed says "Couldn’t sync notes. Gocast will try again later. The notes on this Mac are safe."
 // in the language of msgs.
 //
 // Settings › Sync: the status when syncing failed for any other reason,
@@ -14414,4 +14398,544 @@ func CliUpdated() string {
 // The gocast command, an error, after "gocast: " (copy.md 26.3).
 func (msgs Messages) CliUpdated() string {
 	return Catalog.Format(msgs.locale, "cliUpdated", nil)
+}
+
+// SyncSettingsFailed says "Couldn’t sync shortcuts and settings. Gocast will try again later. Nothing on this Mac has changed."
+// in the language the app shows.
+//
+// Settings › Sync: the shortcuts and settings failed to sync, with
+// notesTryAgain as its button (copy.md 28.2).
+func SyncSettingsFailed() string {
+	return Catalog.Say("syncSettingsFailed", nil)
+}
+
+// SyncSettingsFailed says "Couldn’t sync shortcuts and settings. Gocast will try again later. Nothing on this Mac has changed."
+// in the language of msgs.
+//
+// Settings › Sync: the shortcuts and settings failed to sync, with
+// notesTryAgain as its button (copy.md 28.2).
+func (msgs Messages) SyncSettingsFailed() string {
+	return Catalog.Format(msgs.locale, "syncSettingsFailed", nil)
+}
+
+// SyncReplaced says "{n, plural, one {1 setting now matches iCloud. What this Mac had before is saved for 30 days.} other {# settings now …"
+// in the language the app shows.
+//
+// Settings › Sync, after the first sync of the settings, with
+// actionShowInFinder as its button (copy.md 28.1).
+func SyncReplaced(n int) string {
+	return Catalog.Say("syncReplaced", map[string]any{"n": n})
+}
+
+// SyncReplaced says "{n, plural, one {1 setting now matches iCloud. What this Mac had before is saved for 30 days.} other {# settings now …"
+// in the language of msgs.
+//
+// Settings › Sync, after the first sync of the settings, with
+// actionShowInFinder as its button (copy.md 28.1).
+func (msgs Messages) SyncReplaced(n int) string {
+	return Catalog.Format(msgs.locale, "syncReplaced", map[string]any{"n": n})
+}
+
+// HotkeyTakenHere says "Taken on this Mac, so it won’t work here."
+// in the language the app shows.
+//
+// Settings › Search & Shortcuts: under a shortcut the system or another
+// app has on this Mac (copy.md 28.3).
+func HotkeyTakenHere() string {
+	return Catalog.Say("hotkeyTakenHere", nil)
+}
+
+// HotkeyTakenHere says "Taken on this Mac, so it won’t work here."
+// in the language of msgs.
+//
+// Settings › Search & Shortcuts: under a shortcut the system or another
+// app has on this Mac (copy.md 28.3).
+func (msgs Messages) HotkeyTakenHere() string {
+	return Catalog.Format(msgs.locale, "hotkeyTakenHere", nil)
+}
+
+// HotkeyTakenHereTip says "If you change it here, it changes on your other Macs too."
+// in the language the app shows.
+//
+// The tooltip of such a row (copy.md 28.3).
+func HotkeyTakenHereTip() string {
+	return Catalog.Say("hotkeyTakenHereTip", nil)
+}
+
+// HotkeyTakenHereTip says "If you change it here, it changes on your other Macs too."
+// in the language of msgs.
+//
+// The tooltip of such a row (copy.md 28.3).
+func (msgs Messages) HotkeyTakenHereTip() string {
+	return Catalog.Format(msgs.locale, "hotkeyTakenHereTip", nil)
+}
+
+// HotkeyTakenHereSpoken says "taken on this Mac, won’t work here"
+// in the language the app shows.
+//
+// Assistive technology, after the name and the shortcut of such a row
+// (copy.md 28.6).
+func HotkeyTakenHereSpoken() string {
+	return Catalog.Say("hotkeyTakenHereSpoken", nil)
+}
+
+// HotkeyTakenHereSpoken says "taken on this Mac, won’t work here"
+// in the language of msgs.
+//
+// Assistive technology, after the name and the shortcut of such a row
+// (copy.md 28.6).
+func (msgs Messages) HotkeyTakenHereSpoken() string {
+	return Catalog.Format(msgs.locale, "hotkeyTakenHereSpoken", nil)
+}
+
+// HotkeyGiven says "{shortcut} is now used for “{other}”."
+// in the language the app shows.
+//
+// Settings › Search & Shortcuts: under a row whose shortcut another one
+// took as the Macs were synced (copy.md 28.3).
+func HotkeyGiven(shortcut string, other string) string {
+	return Catalog.Say("hotkeyGiven", map[string]any{"shortcut": shortcut, "other": other})
+}
+
+// HotkeyGiven says "{shortcut} is now used for “{other}”."
+// in the language of msgs.
+//
+// Settings › Search & Shortcuts: under a row whose shortcut another one
+// took as the Macs were synced (copy.md 28.3).
+func (msgs Messages) HotkeyGiven(shortcut string, other string) string {
+	return Catalog.Format(msgs.locale, "hotkeyGiven", map[string]any{"shortcut": shortcut, "other": other})
+}
+
+// HotkeyGivenDismiss says "Dismiss"
+// in the language the app shows.
+//
+// Assistive technology: the × of such a row (copy.md 28.3).
+func HotkeyGivenDismiss() string {
+	return Catalog.Say("hotkeyGivenDismiss", nil)
+}
+
+// HotkeyGivenDismiss says "Dismiss"
+// in the language of msgs.
+//
+// Assistive technology: the × of such a row (copy.md 28.3).
+func (msgs Messages) HotkeyGivenDismiss() string {
+	return Catalog.Format(msgs.locale, "hotkeyGivenDismiss", nil)
+}
+
+// HotkeyGivenSaid says "After syncing, {shortcut} is used for “{other}”. “{item}” no longer has a shortcut."
+// in the language the app shows.
+//
+// The search panel’s capsule, once, after that (copy.md 28.3).
+func HotkeyGivenSaid(shortcut string, other string, item string) string {
+	return Catalog.Say("hotkeyGivenSaid", map[string]any{"shortcut": shortcut, "other": other, "item": item})
+}
+
+// HotkeyGivenSaid says "After syncing, {shortcut} is used for “{other}”. “{item}” no longer has a shortcut."
+// in the language of msgs.
+//
+// The search panel’s capsule, once, after that (copy.md 28.3).
+func (msgs Messages) HotkeyGivenSaid(shortcut string, other string, item string) string {
+	return Catalog.Format(msgs.locale, "hotkeyGivenSaid", map[string]any{"shortcut": shortcut, "other": other, "item": item})
+}
+
+// HotkeyGivenSet says "Set Shortcut"
+// in the language the app shows.
+//
+// Its button (copy.md 28.3).
+func HotkeyGivenSet() string {
+	return Catalog.Say("hotkeyGivenSet", nil)
+}
+
+// HotkeyGivenSet says "Set Shortcut"
+// in the language of msgs.
+//
+// Its button (copy.md 28.3).
+func (msgs Messages) HotkeyGivenSet() string {
+	return Catalog.Format(msgs.locale, "hotkeyGivenSet", nil)
+}
+
+// HotkeyGivenSeveral says "{n, plural, one {After syncing, # shortcut was removed because it was already in use.} other {After syncing, # shortc…"
+// in the language the app shows.
+//
+// The same capsule for several (copy.md 28.3).
+func HotkeyGivenSeveral(n int) string {
+	return Catalog.Say("hotkeyGivenSeveral", map[string]any{"n": n})
+}
+
+// HotkeyGivenSeveral says "{n, plural, one {After syncing, # shortcut was removed because it was already in use.} other {After syncing, # shortc…"
+// in the language of msgs.
+//
+// The same capsule for several (copy.md 28.3).
+func (msgs Messages) HotkeyGivenSeveral(n int) string {
+	return Catalog.Format(msgs.locale, "hotkeyGivenSeveral", map[string]any{"n": n})
+}
+
+// HotkeyGivenShow says "Show"
+// in the language the app shows.
+//
+// Its button (copy.md 28.3).
+func HotkeyGivenShow() string {
+	return Catalog.Say("hotkeyGivenShow", nil)
+}
+
+// HotkeyGivenShow says "Show"
+// in the language of msgs.
+//
+// Its button (copy.md 28.3).
+func (msgs Messages) HotkeyGivenShow() string {
+	return Catalog.Format(msgs.locale, "hotkeyGivenShow", nil)
+}
+
+// PresetNoFolderTitle says "This Folder Isn’t on This Mac"
+// in the language the app shows.
+//
+// The floating terminal, in place of a preset’s terminal: its folder is
+// not there (copy.md 28.4).
+func PresetNoFolderTitle() string {
+	return Catalog.Say("presetNoFolderTitle", nil)
+}
+
+// PresetNoFolderTitle says "This Folder Isn’t on This Mac"
+// in the language of msgs.
+//
+// The floating terminal, in place of a preset’s terminal: its folder is
+// not there (copy.md 28.4).
+func (msgs Messages) PresetNoFolderTitle() string {
+	return Catalog.Format(msgs.locale, "presetNoFolderTitle", nil)
+}
+
+// PresetNoFolderCommand says "“{preset}” uses {folder}, so its command hasn’t run. Choose a folder to use on this Mac from now on."
+// in the language the app shows.
+//
+// Under presetNoFolderTitle, for a preset with a command (copy.md 28.4).
+func PresetNoFolderCommand(preset string, folder string) string {
+	return Catalog.Say("presetNoFolderCommand", map[string]any{"preset": preset, "folder": folder})
+}
+
+// PresetNoFolderCommand says "“{preset}” uses {folder}, so its command hasn’t run. Choose a folder to use on this Mac from now on."
+// in the language of msgs.
+//
+// Under presetNoFolderTitle, for a preset with a command (copy.md 28.4).
+func (msgs Messages) PresetNoFolderCommand(preset string, folder string) string {
+	return Catalog.Format(msgs.locale, "presetNoFolderCommand", map[string]any{"preset": preset, "folder": folder})
+}
+
+// PresetNoFolder says "“{preset}” uses {folder}. Choose a folder to use on this Mac from now on."
+// in the language the app shows.
+//
+// Under presetNoFolderTitle, for a preset without a command (copy.md 28.4).
+func PresetNoFolder(preset string, folder string) string {
+	return Catalog.Say("presetNoFolder", map[string]any{"preset": preset, "folder": folder})
+}
+
+// PresetNoFolder says "“{preset}” uses {folder}. Choose a folder to use on this Mac from now on."
+// in the language of msgs.
+//
+// Under presetNoFolderTitle, for a preset without a command (copy.md 28.4).
+func (msgs Messages) PresetNoFolder(preset string, folder string) string {
+	return Catalog.Format(msgs.locale, "presetNoFolder", map[string]any{"preset": preset, "folder": folder})
+}
+
+// PresetChooseFolder says "Choose Folder…"
+// in the language the app shows.
+//
+// The button under it; the other one is notesTryAgain (copy.md 28.4).
+func PresetChooseFolder() string {
+	return Catalog.Say("presetChooseFolder", nil)
+}
+
+// PresetChooseFolder says "Choose Folder…"
+// in the language of msgs.
+//
+// The button under it; the other one is notesTryAgain (copy.md 28.4).
+func (msgs Messages) PresetChooseFolder() string {
+	return Catalog.Format(msgs.locale, "presetChooseFolder", nil)
+}
+
+// PresetFolderHere says "Used only on this Mac. Your other Macs use {folder}."
+// in the language the app shows.
+//
+// Editing a preset: under its folder, chosen on this Mac alone (copy.md
+// 28.4).
+func PresetFolderHere(folder string) string {
+	return Catalog.Say("presetFolderHere", map[string]any{"folder": folder})
+}
+
+// PresetFolderHere says "Used only on this Mac. Your other Macs use {folder}."
+// in the language of msgs.
+//
+// Editing a preset: under its folder, chosen on this Mac alone (copy.md
+// 28.4).
+func (msgs Messages) PresetFolderHere(folder string) string {
+	return Catalog.Format(msgs.locale, "presetFolderHere", map[string]any{"folder": folder})
+}
+
+// PresetNoValuesTitle says "Fill In Environment Variables"
+// in the language the app shows.
+//
+// The floating terminal, in place of a preset’s terminal: variables
+// without a value on this Mac (copy.md 28.4).
+func PresetNoValuesTitle() string {
+	return Catalog.Say("presetNoValuesTitle", nil)
+}
+
+// PresetNoValuesTitle says "Fill In Environment Variables"
+// in the language of msgs.
+//
+// The floating terminal, in place of a preset’s terminal: variables
+// without a value on this Mac (copy.md 28.4).
+func (msgs Messages) PresetNoValuesTitle() string {
+	return Catalog.Format(msgs.locale, "presetNoValuesTitle", nil)
+}
+
+// PresetNoValues says "{n, plural, one {“{preset}” uses {names}. Values aren’t synced from your other Macs, so its command hasn’t ru…"
+// in the language the app shows.
+//
+// Under presetNoValuesTitle; n is how many variables names has (copy.md
+// 28.4).
+func PresetNoValues(n int, preset string, names string) string {
+	return Catalog.Say("presetNoValues", map[string]any{"n": n, "preset": preset, "names": names})
+}
+
+// PresetNoValues says "{n, plural, one {“{preset}” uses {names}. Values aren’t synced from your other Macs, so its command hasn’t ru…"
+// in the language of msgs.
+//
+// Under presetNoValuesTitle; n is how many variables names has (copy.md
+// 28.4).
+func (msgs Messages) PresetNoValues(n int, preset string, names string) string {
+	return Catalog.Format(msgs.locale, "presetNoValues", map[string]any{"n": n, "preset": preset, "names": names})
+}
+
+// PresetNoValuesShell says "{n, plural, one {“{preset}” uses {names}. Values aren’t synced from your other Macs.} other {“{preset}” use…"
+// in the language the app shows.
+//
+// The same for a preset without a command.
+func PresetNoValuesShell(n int, preset string, names string) string {
+	return Catalog.Say("presetNoValuesShell", map[string]any{"n": n, "preset": preset, "names": names})
+}
+
+// PresetNoValuesShell says "{n, plural, one {“{preset}” uses {names}. Values aren’t synced from your other Macs.} other {“{preset}” use…"
+// in the language of msgs.
+//
+// The same for a preset without a command.
+func (msgs Messages) PresetNoValuesShell(n int, preset string, names string) string {
+	return Catalog.Format(msgs.locale, "presetNoValuesShell", map[string]any{"n": n, "preset": preset, "names": names})
+}
+
+// PresetNamesTwo says "{first} and {second}"
+// in the language the app shows.
+//
+// Two variables, in presetNoValues (copy.md 28.4).
+func PresetNamesTwo(first string, second string) string {
+	return Catalog.Say("presetNamesTwo", map[string]any{"first": first, "second": second})
+}
+
+// PresetNamesTwo says "{first} and {second}"
+// in the language of msgs.
+//
+// Two variables, in presetNoValues (copy.md 28.4).
+func (msgs Messages) PresetNamesTwo(first string, second string) string {
+	return Catalog.Format(msgs.locale, "presetNamesTwo", map[string]any{"first": first, "second": second})
+}
+
+// PresetNamesThree says "{first}, {second}, and {third}"
+// in the language the app shows.
+//
+// Three variables, in presetNoValues (copy.md 28.4).
+func PresetNamesThree(first string, second string, third string) string {
+	return Catalog.Say("presetNamesThree", map[string]any{"first": first, "second": second, "third": third})
+}
+
+// PresetNamesThree says "{first}, {second}, and {third}"
+// in the language of msgs.
+//
+// Three variables, in presetNoValues (copy.md 28.4).
+func (msgs Messages) PresetNamesThree(first string, second string, third string) string {
+	return Catalog.Format(msgs.locale, "presetNamesThree", map[string]any{"first": first, "second": second, "third": third})
+}
+
+// PresetNamesMore says "{n, plural, offset:1 one {{first} and # other} other {{first} and # others}}"
+// in the language the app shows.
+//
+// More variables, n of them with the first, in presetNoValues (copy.md
+// 28.4).
+func PresetNamesMore(n int, first string) string {
+	return Catalog.Say("presetNamesMore", map[string]any{"n": n, "first": first})
+}
+
+// PresetNamesMore says "{n, plural, offset:1 one {{first} and # other} other {{first} and # others}}"
+// in the language of msgs.
+//
+// More variables, n of them with the first, in presetNoValues (copy.md
+// 28.4).
+func (msgs Messages) PresetNamesMore(n int, first string) string {
+	return Catalog.Format(msgs.locale, "presetNamesMore", map[string]any{"n": n, "first": first})
+}
+
+// PresetFillIn says "Fill In"
+// in the language the app shows.
+//
+// The button under presetNoValuesTitle: edits the preset (copy.md 28.4).
+func PresetFillIn() string {
+	return Catalog.Say("presetFillIn", nil)
+}
+
+// PresetFillIn says "Fill In"
+// in the language of msgs.
+//
+// The button under presetNoValuesTitle: edits the preset (copy.md 28.4).
+func (msgs Messages) PresetFillIn() string {
+	return Catalog.Format(msgs.locale, "presetFillIn", nil)
+}
+
+// PresetRunWithout says "Run Without Them"
+// in the language the app shows.
+//
+// The other button: runs it this time without the values (copy.md 28.4).
+func PresetRunWithout() string {
+	return Catalog.Say("presetRunWithout", nil)
+}
+
+// PresetRunWithout says "Run Without Them"
+// in the language of msgs.
+//
+// The other button: runs it this time without the values (copy.md 28.4).
+func (msgs Messages) PresetRunWithout() string {
+	return Catalog.Format(msgs.locale, "presetRunWithout", nil)
+}
+
+// PresetNeedsValues says "Environment variables need values on this Mac"
+// in the language the app shows.
+//
+// Settings: under a preset in the list, in place of its folder and command
+// (copy.md 28.4).
+func PresetNeedsValues() string {
+	return Catalog.Say("presetNeedsValues", nil)
+}
+
+// PresetNeedsValues says "Environment variables need values on this Mac"
+// in the language of msgs.
+//
+// Settings: under a preset in the list, in place of its folder and command
+// (copy.md 28.4).
+func (msgs Messages) PresetNeedsValues() string {
+	return Catalog.Format(msgs.locale, "presetNeedsValues", nil)
+}
+
+// PresetEnvSync says "Values aren’t synced, so fill them in on each Mac. Put keys and passwords here, not in the command. Commands are sy…"
+// in the language the app shows.
+//
+// Editing a preset: under the variables’ hint, while the settings sync
+// (copy.md 28.4).
+func PresetEnvSync() string {
+	return Catalog.Say("presetEnvSync", nil)
+}
+
+// PresetEnvSync says "Values aren’t synced, so fill them in on each Mac. Put keys and passwords here, not in the command. Commands are sy…"
+// in the language of msgs.
+//
+// Editing a preset: under the variables’ hint, while the settings sync
+// (copy.md 28.4).
+func (msgs Messages) PresetEnvSync() string {
+	return Catalog.Format(msgs.locale, "presetEnvSync", nil)
+}
+
+// PresetDeleteSynced says "It will also be deleted from your other syncing Macs."
+// in the language the app shows.
+//
+// After presetDeleteMessage, while the settings sync (copy.md 28.4).
+func PresetDeleteSynced() string {
+	return Catalog.Say("presetDeleteSynced", nil)
+}
+
+// PresetDeleteSynced says "It will also be deleted from your other syncing Macs."
+// in the language of msgs.
+//
+// After presetDeleteMessage, while the settings sync (copy.md 28.4).
+func (msgs Messages) PresetDeleteSynced() string {
+	return Catalog.Format(msgs.locale, "presetDeleteSynced", nil)
+}
+
+// PresetsDeleted says "Recently Deleted"
+// in the language the app shows.
+//
+// Settings: the row with the presets deleted, and their number on opening
+// it (copy.md 28.4).
+func PresetsDeleted() string {
+	return Catalog.Say("presetsDeleted", nil)
+}
+
+// PresetsDeleted says "Recently Deleted"
+// in the language of msgs.
+//
+// Settings: the row with the presets deleted, and their number on opening
+// it (copy.md 28.4).
+func (msgs Messages) PresetsDeleted() string {
+	return Catalog.Format(msgs.locale, "presetsDeleted", nil)
+}
+
+// PresetsDeletedHint says "Kept on this Mac for 30 days."
+// in the language the app shows.
+//
+// Under them (copy.md 28.4).
+func PresetsDeletedHint() string {
+	return Catalog.Say("presetsDeletedHint", nil)
+}
+
+// PresetsDeletedHint says "Kept on this Mac for 30 days."
+// in the language of msgs.
+//
+// Under them (copy.md 28.4).
+func (msgs Messages) PresetsDeletedHint() string {
+	return Catalog.Format(msgs.locale, "presetsDeletedHint", nil)
+}
+
+// PresetsDeletedDays says "{n, plural, one {1 day left} other {# days left}}"
+// in the language the app shows.
+//
+// Under a preset deleted (copy.md 28.4).
+func PresetsDeletedDays(n int) string {
+	return Catalog.Say("presetsDeletedDays", map[string]any{"n": n})
+}
+
+// PresetsDeletedDays says "{n, plural, one {1 day left} other {# days left}}"
+// in the language of msgs.
+//
+// Under a preset deleted (copy.md 28.4).
+func (msgs Messages) PresetsDeletedDays(n int) string {
+	return Catalog.Format(msgs.locale, "presetsDeletedDays", map[string]any{"n": n})
+}
+
+// PresetPutBack says "Put Back"
+// in the language the app shows.
+//
+// The button beside it (copy.md 28.4).
+func PresetPutBack() string {
+	return Catalog.Say("presetPutBack", nil)
+}
+
+// PresetPutBack says "Put Back"
+// in the language of msgs.
+//
+// The button beside it (copy.md 28.4).
+func (msgs Messages) PresetPutBack() string {
+	return Catalog.Format(msgs.locale, "presetPutBack", nil)
+}
+
+// PresetPutBackAs says "Put back as “{name}”; the current one stays"
+// in the language the app shows.
+//
+// Once it is back, another preset having its name: name is the one it got
+// (copy.md 28.4).
+func PresetPutBackAs(name string) string {
+	return Catalog.Say("presetPutBackAs", map[string]any{"name": name})
+}
+
+// PresetPutBackAs says "Put back as “{name}”; the current one stays"
+// in the language of msgs.
+//
+// Once it is back, another preset having its name: name is the one it got
+// (copy.md 28.4).
+func (msgs Messages) PresetPutBackAs(name string) string {
+	return Catalog.Format(msgs.locale, "presetPutBackAs", map[string]any{"name": name})
 }

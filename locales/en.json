@@ -252,16 +252,6 @@
       }
     }
   },
-  "termFolderMissing": "Can’t find the folder {folder}. Opened in your default folder instead.",
-  "@termFolderMissing": {
-    "description": "Notice above the terminal when the preset's folder is missing.",
-    "placeholders": {
-      "folder": {
-        "type": "String",
-        "example": "~/Projects/my-app"
-      }
-    }
-  },
   "termPlainTip": "This is a plain terminal. To run a command in a folder with one key, add a preset in Settings.",
   "@termPlainTip": {
     "description": "Tip over the first plain terminal when there is no preset."
@@ -548,7 +538,7 @@
   "@generalDefaultFolderHome": {
     "description": "Value of Default folder when it is the home folder."
   },
-  "generalDefaultFolderHint": "New terminals start here. Presets still use their own folder; if that one is gone, they start here instead.",
+  "generalDefaultFolderHint": "New terminals start here. Presets still use their own folder.",
   "@generalDefaultFolderHint": {
     "description": "Description under Default folder."
   },
@@ -666,7 +656,7 @@
   "@generalAppearance": {
     "description": "General: row label."
   },
-  "generalAppearanceHint": "Light or dark follows your Mac.",
+  "generalAppearanceHint": "Gocast follows your Mac’s light or dark appearance.",
   "@generalAppearanceHint": {
     "description": "General: appearance note."
   },
@@ -3254,7 +3244,7 @@
   "@syncOffline": {
     "description": "Settings › Sync: the status with no network (copy.md 25.2)."
   },
-  "syncNoPermission": "Gocast can’t access iCloud Drive, so notes aren’t syncing. Allow it in System Settings › Privacy & Security › Files & Folders.",
+  "syncNoPermission": "Gocast can’t access iCloud Drive, so nothing is syncing. Allow it in System Settings › Privacy & Security › Files & Folders.",
   "@syncNoPermission": {
     "description": "Settings › Sync: the status once the user said no to the system, with clipOpenSettings as its button (copy.md 25.2)."
   },
@@ -3266,7 +3256,7 @@
   "@syncFull": {
     "description": "Settings › Sync: the status with no room left in iCloud, with clipOpenSettings as its button (copy.md 25.2)."
   },
-  "syncMissing": "{n, plural, one {# note is missing from iCloud, so syncing is paused. It’s still on this Mac.} other {# notes are missing from iCloud, so syncing is paused. They’re still on this Mac.}}",
+  "syncMissing": "{n, plural, one {# note is missing from iCloud, so note syncing is paused. It’s still on this Mac.} other {# notes are missing from iCloud, so note syncing is paused. They’re still on this Mac.}}",
   "@syncMissing": {
     "description": "Settings › Sync: the status while many notes, or the folder, are gone from iCloud, with syncPutBack and syncTrashToo as its buttons (copy.md 25.2).",
     "placeholders": {
@@ -3294,7 +3284,7 @@
       }
     }
   },
-  "syncFailed": "Couldn’t sync. Gocast will try again later. The notes on this Mac are safe.",
+  "syncFailed": "Couldn’t sync notes. Gocast will try again later. The notes on this Mac are safe.",
   "@syncFailed": {
     "description": "Settings › Sync: the status when syncing failed for any other reason, with notesTryAgain as its button (copy.md 25.2)."
   },
@@ -4163,5 +4153,269 @@
   "cliUpdated": "Gocast was updated. Relaunch it, then try again.",
   "@cliUpdated": {
     "description": "The gocast command, an error, after \"gocast: \" (copy.md 26.3)."
+  },
+  "syncSettingsFailed": "Couldn’t sync shortcuts and settings. Gocast will try again later. Nothing on this Mac has changed.",
+  "@syncSettingsFailed": {
+    "description": "Settings › Sync: the shortcuts and settings failed to sync, with notesTryAgain as its button (copy.md 28.2)."
+  },
+  "syncReplaced": "{n, plural, one {1 setting now matches iCloud. What this Mac had before is saved for 30 days.} other {# settings now match iCloud. What this Mac had before is saved for 30 days.}}",
+  "@syncReplaced": {
+    "description": "Settings › Sync, after the first sync of the settings, with actionShowInFinder as its button (copy.md 28.1).",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "hotkeyTakenHere": "Taken on this Mac, so it won’t work here.",
+  "@hotkeyTakenHere": {
+    "description": "Settings › Search & Shortcuts: under a shortcut the system or another app has on this Mac (copy.md 28.3)."
+  },
+  "hotkeyTakenHereTip": "If you change it here, it changes on your other Macs too.",
+  "@hotkeyTakenHereTip": {
+    "description": "The tooltip of such a row (copy.md 28.3)."
+  },
+  "hotkeyTakenHereSpoken": "taken on this Mac, won’t work here",
+  "@hotkeyTakenHereSpoken": {
+    "description": "Assistive technology, after the name and the shortcut of such a row (copy.md 28.6)."
+  },
+  "hotkeyGiven": "{shortcut} is now used for “{other}”.",
+  "@hotkeyGiven": {
+    "description": "Settings › Search & Shortcuts: under a row whose shortcut another one took as the Macs were synced (copy.md 28.3).",
+    "placeholders": {
+      "shortcut": {
+        "type": "String",
+        "example": "⌥⌘S"
+      },
+      "other": {
+        "type": "String",
+        "example": "Safari"
+      }
+    }
+  },
+  "hotkeyGivenDismiss": "Dismiss",
+  "@hotkeyGivenDismiss": {
+    "description": "Assistive technology: the × of such a row (copy.md 28.3)."
+  },
+  "hotkeyGivenSaid": "After syncing, {shortcut} is used for “{other}”. “{item}” no longer has a shortcut.",
+  "@hotkeyGivenSaid": {
+    "description": "The search panel’s capsule, once, after that (copy.md 28.3).",
+    "placeholders": {
+      "shortcut": {
+        "type": "String",
+        "example": "⌥⌘S"
+      },
+      "other": {
+        "type": "String",
+        "example": "Safari"
+      },
+      "item": {
+        "type": "String",
+        "example": "Notes"
+      }
+    }
+  },
+  "hotkeyGivenSet": "Set Shortcut",
+  "@hotkeyGivenSet": {
+    "description": "Its button (copy.md 28.3)."
+  },
+  "hotkeyGivenSeveral": "{n, plural, one {After syncing, # shortcut was removed because it was already in use.} other {After syncing, # shortcuts were removed because they were already in use.}}",
+  "@hotkeyGivenSeveral": {
+    "description": "The same capsule for several (copy.md 28.3).",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "hotkeyGivenShow": "Show",
+  "@hotkeyGivenShow": {
+    "description": "Its button (copy.md 28.3)."
+  },
+  "presetNoFolderTitle": "This Folder Isn’t on This Mac",
+  "@presetNoFolderTitle": {
+    "description": "The floating terminal, in place of a preset’s terminal: its folder is not there (copy.md 28.4)."
+  },
+  "presetNoFolderCommand": "“{preset}” uses {folder}, so its command hasn’t run. Choose a folder to use on this Mac from now on.",
+  "@presetNoFolderCommand": {
+    "description": "Under presetNoFolderTitle, for a preset with a command (copy.md 28.4).",
+    "placeholders": {
+      "preset": {
+        "type": "String",
+        "example": "Dev Server"
+      },
+      "folder": {
+        "type": "String",
+        "example": "~/Projects/shop"
+      }
+    }
+  },
+  "presetNoFolder": "“{preset}” uses {folder}. Choose a folder to use on this Mac from now on.",
+  "@presetNoFolder": {
+    "description": "Under presetNoFolderTitle, for a preset without a command (copy.md 28.4).",
+    "placeholders": {
+      "preset": {
+        "type": "String",
+        "example": "Dev Server"
+      },
+      "folder": {
+        "type": "String",
+        "example": "~/Projects/shop"
+      }
+    }
+  },
+  "presetChooseFolder": "Choose Folder…",
+  "@presetChooseFolder": {
+    "description": "The button under it; the other one is notesTryAgain (copy.md 28.4)."
+  },
+  "presetFolderHere": "Used only on this Mac. Your other Macs use {folder}.",
+  "@presetFolderHere": {
+    "description": "Editing a preset: under its folder, chosen on this Mac alone (copy.md 28.4).",
+    "placeholders": {
+      "folder": {
+        "type": "String",
+        "example": "~/Projects/shop"
+      }
+    }
+  },
+  "presetNoValuesTitle": "Fill In Environment Variables",
+  "@presetNoValuesTitle": {
+    "description": "The floating terminal, in place of a preset’s terminal: variables without a value on this Mac (copy.md 28.4)."
+  },
+  "presetNoValues": "{n, plural, one {“{preset}” uses {names}. Values aren’t synced from your other Macs, so its command hasn’t run.} other {“{preset}” uses {names}. Values aren’t synced from your other Macs, so its command hasn’t run.}}",
+  "@presetNoValues": {
+    "description": "Under presetNoValuesTitle; n is how many variables names has (copy.md 28.4).",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "3"
+      },
+      "preset": {
+        "type": "String",
+        "example": "Dev Server"
+      },
+      "names": {
+        "type": "String",
+        "example": "API_KEY and DATABASE_URL"
+      }
+    }
+  },
+  "presetNoValuesShell": "{n, plural, one {“{preset}” uses {names}. Values aren’t synced from your other Macs.} other {“{preset}” uses {names}. Values aren’t synced from your other Macs.}}",
+  "@presetNoValuesShell": {
+    "description": "The same for a preset without a command.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "3"
+      },
+      "preset": {
+        "type": "String",
+        "example": "Dev Server"
+      },
+      "names": {
+        "type": "String",
+        "example": "API_KEY and DATABASE_URL"
+      }
+    }
+  },
+  "presetNamesTwo": "{first} and {second}",
+  "@presetNamesTwo": {
+    "description": "Two variables, in presetNoValues (copy.md 28.4).",
+    "placeholders": {
+      "first": {
+        "type": "String",
+        "example": "API_KEY"
+      },
+      "second": {
+        "type": "String",
+        "example": "DATABASE_URL"
+      }
+    }
+  },
+  "presetNamesThree": "{first}, {second}, and {third}",
+  "@presetNamesThree": {
+    "description": "Three variables, in presetNoValues (copy.md 28.4).",
+    "placeholders": {
+      "first": {
+        "type": "String",
+        "example": "API_KEY"
+      },
+      "second": {
+        "type": "String",
+        "example": "DATABASE_URL"
+      },
+      "third": {
+        "type": "String",
+        "example": "TOKEN"
+      }
+    }
+  },
+  "presetNamesMore": "{n, plural, offset:1 one {{first} and # other} other {{first} and # others}}",
+  "@presetNamesMore": {
+    "description": "More variables, n of them with the first, in presetNoValues (copy.md 28.4).",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "3"
+      },
+      "first": {
+        "type": "String",
+        "example": "API_KEY"
+      }
+    }
+  },
+  "presetFillIn": "Fill In",
+  "@presetFillIn": {
+    "description": "The button under presetNoValuesTitle: edits the preset (copy.md 28.4)."
+  },
+  "presetRunWithout": "Run Without Them",
+  "@presetRunWithout": {
+    "description": "The other button: runs it this time without the values (copy.md 28.4)."
+  },
+  "presetNeedsValues": "Environment variables need values on this Mac",
+  "@presetNeedsValues": {
+    "description": "Settings: under a preset in the list, in place of its folder and command (copy.md 28.4)."
+  },
+  "presetEnvSync": "Values aren’t synced, so fill them in on each Mac. Put keys and passwords here, not in the command. Commands are synced.",
+  "@presetEnvSync": {
+    "description": "Editing a preset: under the variables’ hint, while the settings sync (copy.md 28.4)."
+  },
+  "presetDeleteSynced": "It will also be deleted from your other syncing Macs.",
+  "@presetDeleteSynced": {
+    "description": "After presetDeleteMessage, while the settings sync (copy.md 28.4)."
+  },
+  "presetsDeleted": "Recently Deleted",
+  "@presetsDeleted": {
+    "description": "Settings: the row with the presets deleted, and their number on opening it (copy.md 28.4)."
+  },
+  "presetsDeletedHint": "Kept on this Mac for 30 days.",
+  "@presetsDeletedHint": {
+    "description": "Under them (copy.md 28.4)."
+  },
+  "presetsDeletedDays": "{n, plural, one {1 day left} other {# days left}}",
+  "@presetsDeletedDays": {
+    "description": "Under a preset deleted (copy.md 28.4).",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "presetPutBack": "Put Back",
+  "@presetPutBack": {
+    "description": "The button beside it (copy.md 28.4)."
+  },
+  "presetPutBackAs": "Put back as “{name}”; the current one stays",
+  "@presetPutBackAs": {
+    "description": "Once it is back, another preset having its name: name is the one it got (copy.md 28.4).",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Dev Server 2"
+      }
+    }
   }
 }

@@ -58,6 +58,9 @@ type gocast struct {
 	noteSync     noteSync     // the notes in iCloud Drive (notesync.go)
 	sync         syncShow     // what is shown of it (syncshow.go)
 	settingsSync settingsSync // the settings in iCloud Drive (setlocal.go)
+	settingsShow syncShow     // what is shown of it (syncstate.go)
+	kept         keptPresets  // the presets deleted (presethere.go)
+	setSynced    bool         // the settings synced once, if not now (presetsShared)
 	cliInstall   cliInstaller // the gocast command; nil in tests (cliinstall.go)
 	tray         *mygo.Tray
 	clip         *clipService
@@ -147,8 +150,12 @@ func (g *gocast) loadPresets() bool {
 	return true
 }
 
-// savePresets writes the presets and tells the panels.
+// savePresets writes the presets and tells the panels. Those no more among
+// them are kept first, for Recently Deleted (deletedPresets).
 func (g *gocast) savePresets(ps []presets.Preset) error {
+	if err := g.keepDeleted(ps); err != nil {
+		return err
+	}
 	if err := g.writePresets(ps); err != nil {
 		return err
 	}
@@ -179,6 +186,7 @@ func (g *gocast) presetsChanged() {
 
 // tellPresets has the panels show the presets as they are.
 func (g *gocast) tellPresets() {
+	g.forgetKept()
 	g.launcher.rebuild()
 	g.term.presetsChanged()
 	g.launcher.redraw()
@@ -284,10 +292,17 @@ func (g *gocast) spotlightChanged() bool {
 	}
 	g.spotlight = false
 	g.suspendShortcuts()
+	set := g.settings.LauncherShortcut
 	if err := g.setShortcut(1, settings.DefaultLauncherShortcut); err != nil {
 		g.prefs.problem[1] = locales.ShortcutTaken() // another app has it: ⌥⇧Space stays
 		g.prefsChanged()
 		return false
+	}
+	if set != g.settings.LauncherShortcut {
+		// Chosen, on another Mac maybe: that it works here now changes
+		// nothing of what is set, which is synced.
+		g.settings.LauncherShortcut = set
+		g.saveSettings()
 	}
 	return true
 }

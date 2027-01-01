@@ -280,8 +280,8 @@ func without(l []Taken, key string) []Taken {
 	return slices.DeleteFunc(slices.Clone(l), func(t Taken) bool { return t.Key == key })
 }
 
-// quit ends the goroutine, for the tests.
-func (s *Sync) quit() {
+// Quit ends the goroutine, for the tests: it writes nothing from then on.
+func (s *Sync) Quit() {
 	s.mu.Lock()
 	s.on, s.over = false, true
 	s.mu.Unlock()

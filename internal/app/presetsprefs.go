@@ -278,8 +278,7 @@ func (p *prefsWindow) edit(id string) {
 	}
 	p.draftName.Set(p.draft.Name)
 	p.draftCommand.Set(p.draft.Command)
-	p.envText.Set(presets.FormatEnv(p.draft.Env))
-	p.envOpen.Set(p.envText.Peek() != "")
+	p.beginDraft()
 	p.makeDefault.Set(p.draft.Default)
 	p.nameProblem = ""
 	p.confirmDelete = false
@@ -379,8 +378,8 @@ func (p *prefsWindow) deleteConfirmation(k tokens) {
 }
 
 func (p *prefsWindow) chooseFolder() {
-	if dir, ok := p.pickFolder(p.g.workDir(p.draft)); ok {
-		p.draft.Dir = dir
+	if dir, ok := p.pickFolder(p.draftDir()); ok {
+		p.setDraftFolder(dir)
 		p.changed()
 	}
 }
@@ -425,7 +424,7 @@ func (p *prefsWindow) save() {
 	if d.ID == "" {
 		d.ID = presets.NewID()
 	}
-	d.Env = presets.ParseEnv(p.envText.Peek())
+	here := p.endDraft(&d)
 	d.Default = p.makeDefault.Peek()
 	ps := slices.Clone(p.g.presets)
 	if d.Default {
@@ -438,11 +437,12 @@ func (p *prefsWindow) save() {
 	} else {
 		ps = append(ps, d)
 	}
-	if err := p.g.savePresets(ps); err != nil {
+	if err := p.g.savePresetsHere(ps, d.ID, here); err != nil {
 		log.Printf("presets: %v", err)
 		return
 	}
 	p.editing.Set(false)
+	p.draftSaved(d.ID)
 }
 
 func (p *prefsWindow) delete() {

@@ -42,31 +42,41 @@ type syncShow struct {
 	trashedStop func()
 }
 
-// syncChanged follows the sync, on the main thread: Settings › Sync, and
-// the notes window's banner.
+// syncChanged follows both syncs, on the main thread: Settings › Sync
+// (statusLines), and the notes window's banner.
 func (g *gocast) syncChanged() {
-	s, now := &g.sync, sysSyncNow()
+	g.sync.follow(g.syncStatus(), g.syncChanged)
+	g.settingsShow.follow(g.settingsStatus(), g.syncChanged)
+	g.prefsChanged()
+	g.notes.syncStands(g.sync.shown.State)
+}
+
+// follow has s show its sync, which stands at status; look looks again once
+// more of it is to show.
+func (s *syncShow) follow(status notesync.Status, look func()) {
+	now := sysSyncNow()
 	if s.wait != nil {
 		s.wait()
 		s.wait = nil
 	}
-	s.pace.feed(g.syncStatus(), now)
+	s.pace.feed(status, now)
 	st, again := s.pace.at(now)
 	s.shown = st
 	if !again.IsZero() {
 		s.wait = sysSyncAfter(again.Sub(now), func() {
 			s.wait = nil
-			g.syncChanged()
+			look()
 		})
 	}
-	g.prefsChanged()
-	g.notes.syncStands(st.State)
 }
 
-// checkSync has the sync look again now: Settings came to the front.
+// checkSync has both syncs look again now: Settings came to the front.
 func (g *gocast) checkSync() {
 	if g.noteSync != nil {
 		g.noteSync.Check()
+	}
+	if g.settingsSync != nil {
+		g.settingsSync.Check()
 	}
 	g.syncChanged()
 }

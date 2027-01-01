@@ -1237,7 +1237,7 @@ func (l *launcher) sayAction(n actionNotice) {
 	switch {
 	case n.long:
 		l.fadeNoticeAfter(hiddenNoticeFor)
-	case n.settings == "":
+	case n.settings == "" && n.button == "":
 		l.fadeNotice()
 	}
 	l.redraw()
@@ -1362,7 +1362,10 @@ func (l *launcher) rebuild() {
 // The search bar alone keeps the rows it had, which the panel shrinks
 // with.
 func (l *launcher) filter() {
-	defer l.sayUpdated() // once the footer shows, 已更新到 (design.md 4.5)
+	defer func() { // once the footer shows
+		l.sayGiven()   // the shortcuts that went to others (copy.md 28.3)
+		l.sayUpdated() // 已更新到 (design.md 4.5)
+	}()
 	if !l.empty() {
 		l.expanded = false // cleared again, the search bar alone
 	}
