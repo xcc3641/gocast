@@ -1,7 +1,7 @@
 """Chinese in the floating terminal with Squirrel: left Shift, and the first word after the focus is back."""
 import glob, os, shutil, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
-from check import windows, say, check, run, procs, wait, shot, stop, install, settings, crashes, visible, fails, DATA, BASE, mac
+from check import hosts, windows, say, check, run, procs, wait, shot, stop, install, settings, crashes, visible, fails, DATA, BASE, mac
 GOT, RIME = "/tmp/got", os.path.expanduser("~/Library/Rime"); SQ = "/Library/Input Methods/Squirrel.app/Contents/MacOS/Squirrel"
 def keys(*a): r = run("./keys", *a); r.stderr and say("   keys:", r.stderr.strip()); return r.stdout.strip()
 def ui(*a): return run("./ui", *a).stdout.strip()
@@ -77,6 +77,20 @@ def C(name, where): # the source kept for the terminal: ABC as Gocast starts
     check(name + ": Chinese once the input source is switched in the terminal", zh(a) or source() != RIMEID, a)
     chosen(RIMEID); there("Squirrel chosen"); typed(name + ": Chinese once Squirrel is chosen", zh); term(); edit(); chosen(ABC); term(); s = source(); there("back, ABC in TextEdit"); g = word(); say("   typed:", repr(g)); check(name + ": what it types is its source's", zh(g) == (s == RIMEID), (s, g))
     term(); edit(); chosen(RIMEID); term(); s = source(); g = word(); check(name + ": back, Squirrel in TextEdit: as its source", zh(g) == (s == RIMEID), (s, g)); say("   the source then:", s)
+LINKS = r'''import os,tty,time
+c,l=os.get_terminal_size(); tty.setraw(0); o=lambda x: os.write(1,x.encode())
+b="\x1b[%d;1H"%(l//2+1)+"".join("\x1b[48;2;28;%d;%dmx"%(232+((218+i)>>8),(218+i)&255) for i in range(103))+"\x1b[0m\x1b[1;1H\x1b[1;38;2;28;233;65m\x1b]8;id=a;https://example.com/\x1b\\\x1b[%d;1H\x1b]8;;\x1b\\"%l
+for r in range(0,1200,4): o("\x1b[0m\x1b[2J\x1b[3J\x1b[%d;1H"%l+"\n"*r+b); time.sleep(.005)
+for i in range(4000): o("\x1b[38;2;%d;%d;%dm\x1b]8;id=%d;https://example.com/%d\x1b\\link %d \x1b]8;;\x1b\\"%(i%256,i*7%256,i*13%256,i%50,i,i)+("\r\n" if i%5==0 else ""))
+o("\x1b[0m\r\nalive\r\n"); open("/tmp/alive","w").write("%dx%d"%(c,l))
+while True:
+ b=os.read(0,999)
+ if not b: break
+ open("/tmp/got","ab").write(b); os.write(1,b)
+'''
+def L(name, where): # many colors and links: the crash of before MyGo beta.20
+    tap = open("/tmp/tap.py").read(); open("/tmp/tap.py", "w").write(LINKS); run("rm", "-f", "/tmp/alive"); start(where, ABC); chosen(ABC); opened(); h = hosts(); say("   hosts", h); wait(lambda: os.path.exists("/tmp/alive"), 40); time.sleep(2)
+    a = os.path.exists("/tmp/alive") and open("/tmp/alive").read(); check(name + ": its programs live through many colors with links", bool(a) and hosts() == h, (a, hosts())); got(); typed(name + ": and take what is typed", en); shot(name + "-L"); open("/tmp/tap.py", "w").write(tap)
 for f in (".zshrc", ".bash_profile", ".bashrc"):
     open(os.path.expanduser("~/" + f), "a").write('\ncase $- in *i*) exec /usr/bin/python3 /tmp/tap.py;; esac\n')
 open("/tmp/tap.py", "w").write("import os,tty\ntty.setraw(0)\nprint('ready',end='\\r\\n',flush=True)\nwhile True:\n b=os.read(0,999)\n if not b: break\n open('/tmp/got','ab').write(b); os.write(1,b)\n")
@@ -84,7 +98,7 @@ say("macOS", mac, "pkg", run("sudo", "installer", "-pkg", "Squirrel.pkg", "-targ
 enable(); conf(True); control()
 V = [("0.5.0", "new/*.dmg"), ("0.5.2", "b20/*.dmg")]
 for name, d in V:
-    for fn, a in {"A": [(A, ())], "B": [(B, (RIMEID, "Squirrel"))], "P": [(B, (PINYIN, "Pinyin"))], "C": [(C, ())]}[sys.argv[1]]:
+    for fn, a in {"A": [(A, ())], "B": [(B, (RIMEID, "Squirrel"))], "P": [(B, (PINYIN, "Pinyin"))], "C": [(C, ())], "L": [(L, ())]}[sys.argv[1]]:
         try: fn(name, glob.glob(d)[0], *a)
         except Exception as e: import traceback; traceback.print_exc(); check("%s %s ran" % (name, fn.__name__), False, repr(e))
         shot("%s-%s-end" % (name, fn.__name__)); crashes(name); stop()
