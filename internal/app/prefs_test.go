@@ -22,8 +22,10 @@ func TestPrefsSidebar(t *testing.T) {
 	}
 	p.goTo(pageShortcuts)
 	tt.Frame()
-	tt.Key(ui.Shift, ui.KeyTab) // from the search field
-	tt.Frame()
+	for range 1 + hkTiles { // from the search field, by the tiles over it
+		tt.Key(ui.Shift, ui.KeyTab)
+		tt.Frame()
+	}
 	if !tt.Focused(locales.SettingsTitle()) {
 		t.Fatal("the pages are not the stop before the page's first")
 	}
