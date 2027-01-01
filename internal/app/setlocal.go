@@ -245,14 +245,29 @@ func (g *gocast) setChanged(was settings.Settings, renamed map[string]string) {
 	if !sameShortcuts(was, now) {
 		g.takeShortcuts()
 	}
-	if g.calc != nil && was.CalculatorOff != now.CalculatorOff {
-		g.calc.turned()
-	}
 	if g.clip != nil {
 		g.clip.ignoredChanged()
 		if now.ClipboardCopyOnly {
 			g.clip.asked = false
 		}
+	}
+	g.followSettings(was)
+	g.tellPresets()
+	g.searchChanged()
+	g.updateTray()
+	if g.prefs != nil {
+		g.prefs.showSet()
+		g.prefsChanged()
+	}
+}
+
+// followSettings has in effect, at once, the settings that are others than
+// they were: a setting that something is to follow as it changes has a line
+// here, whoever changed it.
+func (g *gocast) followSettings(was settings.Settings) {
+	now := g.settings
+	if g.calc != nil && was.CalculatorOff != now.CalculatorOff {
+		g.calc.turned()
 	}
 	if g.awake != nil && was.AwakeScreenOff != now.AwakeScreenOff {
 		if err := g.awake.SetAllowDisplaySleep(now.AwakeScreenOff); err != nil {
@@ -267,13 +282,6 @@ func (g *gocast) setChanged(was settings.Settings, renamed map[string]string) {
 	}
 	if g.notes != nil && was.Zoom() != now.Zoom() {
 		g.notes.redraw()
-	}
-	g.tellPresets()
-	g.searchChanged()
-	g.updateTray()
-	if g.prefs != nil {
-		g.prefs.showSet()
-		g.prefsChanged()
 	}
 }
 

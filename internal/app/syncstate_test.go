@@ -293,8 +293,8 @@ func TestNewsPictures(t *testing.T) {
 		p.g.term = &termPanel{g: p.g, active: -1}
 		p.g.settingsSync = &fakeSetSync{st: notesync.Synced}
 		p.g.settings.SyncNotes, p.g.settings.SyncSettings = true, true
-		p.syncNotes.Set(true)
-		p.syncSet.Set(true)
+		p.on(&p.g.settings.SyncNotes, true).Set(true)
+		p.on(&p.g.settings.SyncSettings, true).Set(true)
 		f.say(notesync.Synced, 0)
 		p.goTo(page)
 		tt.SetScale(2)

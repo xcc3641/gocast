@@ -68,15 +68,8 @@ func (s *calcService) start() {
 // on reports whether the search panel calculates.
 func (s *calcService) on() bool { return s.g.settings.Calculator() }
 
-// setOn turns the calculator on or off, and saves it: off, no card and
-// no fetching (a fetch under way stops); the rates kept stay.
-func (s *calcService) setOn(on bool) {
-	s.g.settings.CalculatorOff = !on
-	s.g.saveSettings()
-	s.turned()
-}
-
-// turned follows the setting, on or off now.
+// turned follows the setting, on or off now: off, no card and no fetching
+// (a fetch under way stops); the rates kept stay.
 func (s *calcService) turned() {
 	on := s.on()
 	s.store.SetEnabled(on)

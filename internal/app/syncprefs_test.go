@@ -102,7 +102,7 @@ func prefsOn(t *testing.T, page string) (*prefsWindow, *ui.Tester, *fakeSync) {
 // notesOn has the sync of the notes on.
 func notesOn(p *prefsWindow) {
 	p.g.settings.SyncNotes = true
-	p.syncNotes.Set(true)
+	p.on(&p.g.settings.SyncNotes, true).Set(true)
 }
 
 // click clicks the element labeled s, and draws what it did.

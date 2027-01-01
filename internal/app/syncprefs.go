@@ -40,8 +40,8 @@ func (p *prefsWindow) syncPage(k tokens) {
 	p.sayStatus()
 	groupTitle(k, locales.SyncGroup(), "")
 	ui.Row().Style(style.Gap(syncTileGap), style.Align(style.Stretch)).Children(func() {
-		p.syncTile(k, p.syncNotes, locales.SyncNotesName(), locales.SyncNotesHint(), locales.SyncNotesLabel(), p.g.setSync, func() { syncPapers(k) })
-		p.syncTile(k, p.syncSet, locales.SyncSettingsName(), locales.SyncSettingsHint(), locales.SyncSettingsLabel(), p.g.setSyncSettings, func() {
+		p.syncTile(k, p.on(&p.g.settings.SyncNotes, true), locales.SyncNotesName(), locales.SyncNotesHint(), locales.SyncNotesLabel(), p.g.setSync, func() { syncPapers(k) })
+		p.syncTile(k, p.on(&p.g.settings.SyncSettings, true), locales.SyncSettingsName(), locales.SyncSettingsHint(), locales.SyncSettingsLabel(), p.g.setSyncSettings, func() {
 			setCaps(k, syncCap, []string{"⌘", "Space"}, k.text)
 		})
 	})
@@ -103,8 +103,8 @@ type statusRow struct {
 }
 
 func (p *prefsWindow) statusRows() []statusRow {
-	p.syncNotes.Get()
-	p.syncSet.Get()
+	p.on(&p.g.settings.SyncNotes, true).Get()
+	p.on(&p.g.settings.SyncSettings, true).Get()
 	var rows []statusRow
 	for i, l := range p.g.statusLines() {
 		rows = append(rows, statusRow{l, i == 0})

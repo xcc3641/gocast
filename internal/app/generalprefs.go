@@ -53,25 +53,21 @@ func (p *prefsWindow) generalPage(k tokens) {
 		// Taken as the panel next shows (design.md 4.4).
 		hint := p.of(func() rowNote { return rowNote{text: searchOnlyHint(p.g.launcherKey, p.g.settings.Launcher())} })
 		g.rowWith(k, locales.GeneralSearchOnly(), hint, nil, func() {
-			setSwitch(k, p.searchOnly, locales.GeneralSearchOnly()).OnChange(func() {
-				p.g.settings.SearchOnly = p.searchOnly.Peek()
-				p.g.saveSettings()
-			})
+			p.toggle(k, &p.g.settings.SearchOnly, true, locales.GeneralSearchOnly())
 		})
 		// Off: no card, no fetching; the rates kept stay (design.md 4.4).
 		g.row(k, locales.GeneralCalculator(), locales.GeneralCalculatorHint(), func() {
-			setSwitch(k, p.calculator, locales.GeneralCalculator()).OnChange(func() {
-				p.g.calc.setOn(p.calculator.Peek())
-			})
+			p.toggle(k, &p.g.settings.CalculatorOff, false, locales.GeneralCalculator())
 		})
 	})
 	newGroupNoted(k, locales.GeneralAppearanceHint(), func(g *group) {
 		// Keep Awake's one switch: at once, to a session running too,
 		// saying nothing (design.md 2.10).
 		g.row(k, locales.AwakeScreenOff(), locales.AwakeScreenOffNote(), func() {
-			setSwitch(k, p.screenOff, locales.AwakeScreenOff()).OnChange(func() {
-				if !p.g.setAwakeScreenOff(p.screenOff.Peek()) {
-					p.screenOff.Set(p.g.settings.AwakeScreenOff)
+			on := p.on(&p.g.settings.AwakeScreenOff, true)
+			setSwitch(k, on, locales.AwakeScreenOff()).OnChange(func() {
+				if !p.g.setAwakeScreenOff(on.Peek()) {
+					on.Set(p.g.settings.AwakeScreenOff)
 				}
 			})
 		})

@@ -31,7 +31,6 @@ func presetPrefs(t *testing.T, locale string) (*prefsWindow, *ui.Tester, *fakeUp
 	p.termPos.Set(p.g.settings.TermPosition())
 	p.termLook.Set(0)
 	p.fontSize.Set(13)
-	p.hideBlur.Set(true)
 	p.page = pagePresets
 	p.changed()
 	tt.Frame()
@@ -109,7 +108,6 @@ func TestLookPages(t *testing.T) {
 		p.login.Set(true)
 		p.autoUpdate.Set(true)
 		p.autoRelaunch.Set(true)
-		p.calculator.Set(true)
 		p.changed()
 		shot("general")
 		p.page = pageAbout

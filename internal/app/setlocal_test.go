@@ -52,6 +52,10 @@ func (m *setMac) arrive(t *testing.T, renamed map[string]string, set func(*setsy
 func TestSettingsArrive(t *testing.T) {
 	m := newSetMac(t, presets.Preset{ID: "p", Name: "Agent", Command: "pi"})
 	preset := settings.Hotkey{Preset: "p"}
+	searchOnly, hideBlur := m.prefs.on(&m.settings.SearchOnly, true), m.prefs.on(&m.settings.KeepTerminalOnBlur, false)
+	if searchOnly.Peek() || !hideBlur.Peek() {
+		t.Error("the switches are not as the settings")
+	}
 	m.arrive(t, nil, func(a *setsync.All) {
 		a.Settings.LauncherShortcut = "Ctrl+Alt+L"
 		a.Settings.SetHotkey(preset, "Ctrl+Alt+1")
@@ -64,7 +68,7 @@ func TestSettingsArrive(t *testing.T) {
 	if m.keys.on[settings.DefaultLauncherShortcut] || m.keys.on[settings.FallbackLauncherShortcut] {
 		t.Errorf("the old shortcut is registered still: %v", m.keys.on)
 	}
-	if !m.prefs.searchOnly.Peek() || m.prefs.hideBlur.Peek() {
+	if !searchOnly.Peek() || hideBlur.Peek() {
 		t.Error("Settings shows what was set before")
 	}
 	if s := savedSettings(t, m.gocast); s.LauncherShortcut != "Ctrl+Alt+L" || !s.SearchOnly {

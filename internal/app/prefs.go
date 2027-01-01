@@ -97,8 +97,8 @@ type prefsWindow struct {
 	opened        int         // how many times it opened, for its form to be made anew
 	confirmDelete bool        // the editor asks before deleting
 
-	// Sync: the notes, and the shortcuts and settings (syncprefs.go).
-	syncNotes, syncSet *ui.Signal[bool]
+	// What the widgets show of the settings (live), by the setting.
+	lives map[any]liveSetting
 
 	// General.
 	login      *ui.Signal[bool]
@@ -106,17 +106,13 @@ type prefsWindow struct {
 	// autoRelaunch: 自动重新打开以更新, which counts only with autoUpdate
 	// (design.md 4.4).
 	autoRelaunch *ui.Signal[bool]
-	searchOnly   *ui.Signal[bool] // the search panel opens with its search field alone
-	calculator   *ui.Signal[bool] // the search panel calculates (design.md 2.3a)
-	cli          cliRow           // the gocast command (cliinstall.go)
-	screenOff    *ui.Signal[bool] // Keep Awake lets the screen turn off (design.md 2.10)
-	termLook     *ui.Signal[int]  // the floating terminal's look chosen: its index in settings.TerminalLooks
+	cli          cliRow          // the gocast command (cliinstall.go)
+	termLook     *ui.Signal[int] // the floating terminal's look chosen: its index in settings.TerminalLooks
 	fontSize     *ui.Signal[float64]
 	folderGone   bool                // the default folder is not there, as of the last look
 	termPos      *ui.Signal[string]  // the floating terminal's position chosen (settings.TerminalPositions)
 	termWidth    *ui.Signal[float64] // percent of the work area
 	termHeight   *ui.Signal[float64]
-	hideBlur     *ui.Signal[bool]
 	// 终端运行在 (design.md 4.4): the option chosen, its label; whether
 	// Rex is installed, and reachable, as of the last look; herdr too;
 	// the note after a switch, for backendNoteFor.
@@ -133,10 +129,10 @@ type prefsWindow struct {
 	backendGen     int // counts the notes: the timer of the last ends it
 
 	// Clipboard.
-	clipKeep, clipPaste *ui.Signal[bool]
-	clipRetention       *ui.Signal[string]    // the label chosen
-	clipTiles           map[string]ui.Element // the ignored apps' tiles, by bundle ID
-	clipConfirm         *ui.Signal[bool]      // asking before clearing the history
+	clipKeep      *ui.Signal[bool]
+	clipRetention *ui.Signal[string]    // the label chosen
+	clipTiles     map[string]ui.Element // the ignored apps' tiles, by bundle ID
+	clipConfirm   *ui.Signal[bool]      // asking before clearing the history
 
 	// About: the status line read out last (design.md 6).
 	updateSaid string
@@ -160,15 +156,14 @@ func makePrefs(g *gocast) *prefsWindow {
 		g: g, page: pageShortcuts,
 		editing: ui.NewSignal(false), draftName: ui.NewSignal(""), draftCommand: ui.NewSignal(""),
 		envText: ui.NewSignal(""), envOpen: ui.NewSignal(false), makeDefault: ui.NewSignal(false),
-		syncNotes: ui.NewSignal(false), syncSet: ui.NewSignal(false),
-		login: ui.NewSignal(false), autoUpdate: ui.NewSignal(false), autoRelaunch: ui.NewSignal(false), searchOnly: ui.NewSignal(false),
-		calculator: ui.NewSignal(false), screenOff: ui.NewSignal(false), termLook: ui.NewSignal(0),
-		fontSize: ui.NewSignal(0.0), termPos: ui.NewSignal(""), termWidth: ui.NewSignal(0.0),
-		termHeight: ui.NewSignal(0.0), hideBlur: ui.NewSignal(false), termBackend: ui.NewSignal(""),
-		clipKeep: ui.NewSignal(false), clipPaste: ui.NewSignal(false), clipRetention: ui.NewSignal(""), clipTiles: map[string]ui.Element{},
+		login: ui.NewSignal(false), autoUpdate: ui.NewSignal(false), autoRelaunch: ui.NewSignal(false),
+		termLook: ui.NewSignal(0), fontSize: ui.NewSignal(0.0), termWidth: ui.NewSignal(0.0),
+		termHeight: ui.NewSignal(0.0), termBackend: ui.NewSignal(""),
+		clipKeep: ui.NewSignal(false), clipRetention: ui.NewSignal(""), clipTiles: map[string]ui.Element{},
 		clipConfirm: ui.NewSignal(false),
-		hk:          newHotkeyPage(),
+		hk:          newHotkeyPage(), lives: map[any]liveSetting{},
 	}
+	p.termPos = p.live(&g.settings.TerminalPosition, func() string { return g.settings.TermPosition() })
 	p.wireKeyNotes()
 	return p
 }
@@ -220,8 +215,6 @@ func (p *prefsWindow) show(page string) {
 	if p.page == pageShortcuts {
 		p.enterShortcuts()
 	}
-	p.syncNotes.Set(p.g.settings.SyncNotes)
-	p.syncSet.Set(p.g.settings.SyncSettings)
 	p.login.Set(mygo.App.OpenAtLogin())
 	p.autoUpdate.Set(p.g.settings.AutoUpdates())
 	p.autoRelaunch.Set(p.g.settings.AutoRelaunches())
@@ -250,15 +243,49 @@ func (p *prefsWindow) show(page string) {
 	}
 }
 
-// showSet shows what another Mac may have set, as Settings has it.
+// showSet has the widgets show the settings as they are, which another Mac may
+// have set.
 func (p *prefsWindow) showSet() {
-	p.searchOnly.Set(p.g.settings.SearchOnly)
-	p.calculator.Set(p.g.settings.Calculator())
-	p.screenOff.Set(p.g.settings.AwakeScreenOff)
+	for _, l := range p.lives {
+		l.show()
+	}
 	p.showLook()
-	p.termPos.Set(p.g.settings.TermPosition())
-	p.hideBlur.Set(!p.g.settings.KeepTerminalOnBlur)
-	p.clipPaste.Set(p.g.settings.PasteOnReturn())
+}
+
+// liveSetting is a setting a widget shows: its signal, and setting that again.
+type liveSetting struct {
+	signal any
+	show   func()
+}
+
+// live is the signal of what read makes of the setting at, a field of
+// gocast.settings, for a widget to show: showSet keeps it so.
+func (p *prefsWindow) live[T comparable](at any, read func() T) *ui.Signal[T] {
+	l, ok := p.lives[at]
+	if !ok {
+		s := ui.NewSignal(read())
+		l = liveSetting{s, func() { s.Set(read()) }}
+		p.lives[at] = l
+	}
+	return l.signal.(*ui.Signal[T])
+}
+
+// on is the signal of the switch of the setting at, which is on while the
+// setting is when.
+func (p *prefsWindow) on(at *bool, when bool) *ui.Signal[bool] {
+	return p.live(at, func() bool { return *at == when })
+}
+
+// toggle is the switch of the setting at, on while that is when. Turned, the
+// setting is saved, and in effect (followSettings).
+func (p *prefsWindow) toggle(k tokens, at *bool, when bool, label string) ui.Element {
+	on := p.on(at, when)
+	return setSwitch(k, on, label).OnChange(func() {
+		was := p.g.settings
+		*at = on.Peek() == when
+		p.g.saveSettings()
+		p.g.followSettings(was)
+	})
 }
 
 // showLook shows the floating terminal's look as Settings has it, and the

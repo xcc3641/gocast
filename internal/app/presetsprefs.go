@@ -49,10 +49,7 @@ func (p *prefsWindow) terminalGroups(k tokens) {
 		p.backendRow(k)
 		p.defaultFolderRow(k, g)
 		g.row(k, locales.GeneralHideOnBlur(), locales.GeneralHideOnBlurHint(), func() {
-			setSwitch(k, p.hideBlur, locales.GeneralHideOnBlur()).OnChange(func() {
-				p.g.settings.KeepTerminalOnBlur = !p.hideBlur.Peek()
-				p.g.saveSettings()
-			})
+			p.toggle(k, &p.g.settings.KeepTerminalOnBlur, false, locales.GeneralHideOnBlur())
 		})
 	})
 }
