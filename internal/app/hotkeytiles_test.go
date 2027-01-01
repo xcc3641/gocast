@@ -2,6 +2,8 @@ package app
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -42,6 +44,12 @@ func TestHotkeyTilesRows(t *testing.T) {
 // A click on a tile records, as its row in the list does; what is wrong
 // shows under the tiles alone.
 func TestHotkeyTilesRecording(t *testing.T) {
+	// ⌘Space is free, whatever the Mac this runs on has it for.
+	entry := filepath.Join(t.TempDir(), "spotlight.json")
+	if err := os.WriteFile(entry, []byte(`{"enabled":false}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GOCAST_SPOTLIGHT_ENTRY", entry)
 	p, tt, f := hotkeyPrefs(t, "en")
 	tile := func(row int) ui.AccessInfo {
 		t.Helper()
