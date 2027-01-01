@@ -292,7 +292,13 @@ func (p *prefsWindow) view() {
 			ui.Column().Style(style.Grow(1), style.Shrink(1)).Children(func() {
 				dyn(&p.model, func() string { return p.page }, func(page string) { p.pageOf(k, page) })
 				p.pageFade(k)
-				ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Right(0), style.Height(prefsBarHeight), style.ZIndex(2)).DragWindow().AccessHidden(true)
+				bar := p.of(func() float32 {
+					if p.page == pageShortcuts { // its search field stays from there
+						return hkStuck
+					}
+					return prefsBarHeight
+				})
+				ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Right(0), style.Height(bar), style.ZIndex(2)).DragWindow().AccessHidden(true)
 			})
 		})
 		p.editor(k)
@@ -305,13 +311,18 @@ func (p *prefsWindow) view() {
 // content, pageWidth wide, which scrolls.
 func (p *prefsWindow) pageOf(k tokens, page string) {
 	padding := style.Padding(pageTop, pageRight, pageBottom, pageLeft)
-	if page == pageShortcuts { // its list scrolls, not the page
-		ui.Column().Style(style.Grow(1), style.Shrink(1), padding).Children(func() { p.shortcutsPage(k) })
-		return
+	if page == pageShortcuts {
+		p.keyTaker()
 	}
-	ui.ScrollView().Style(style.Grow(1)).TrackScroll(p.scrollOf(page)).ScrollbarInsets(style.Pad(prefsBarHeight, 0, 0, 0)).Children(func() {
-		ui.Column().Style(padding).Children(func() {
+	view := ui.ScrollView().Style(style.Grow(1)).TrackScroll(p.scrollOf(page)).ScrollbarInsets(style.Pad(prefsBarHeight, 0, 0, 0)).Children(func() {
+		content := ui.Column().Style(padding)
+		if page == pageShortcuts {
+			p.hk.content = content
+		}
+		content.Children(func() {
 			switch page {
+			case pageShortcuts:
+				p.shortcutsPage(k)
 			case pagePresets:
 				p.presetsPage(k)
 			case pageClipboard:
@@ -325,6 +336,10 @@ func (p *prefsWindow) pageOf(k tokens, page string) {
 			}
 		})
 	})
+	if page == pageShortcuts {
+		p.hk.view = view
+		p.searchCover(k)
+	}
 }
 
 // scrollOf is where the page with the ID is scrolled to.

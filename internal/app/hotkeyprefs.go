@@ -1,10 +1,13 @@
 package app
 
-// Settings › Search & Shortcuts (design.md 4.4, copy.md 19, 11.3): one
-// list of all the search panel finds, and the rest that can have a
-// shortcut, in fixed groups (Gocast, System & Window, Presets, System
-// Apps, Other Apps), searched and filtered; each row records its own
-// shortcut inline, and its switch says whether the search shows it.
+// Settings › Search & Shortcuts (settings-design.md 4.1, design.md 4.4,
+// copy.md 19, 11.3): a tile for each of Gocast's own shortcuts, which a
+// click records (hotkeytiles.go), over one list of all the search panel
+// finds, and the rest that can have a shortcut, in fixed groups (Gocast,
+// System & Window, Presets, System Apps, Other Apps), searched and
+// filtered; each row records its own shortcut inline, and its switch says
+// whether the search shows it. The page scrolls as a whole, its search
+// field staying at the top.
 
 import (
 	"errors"
@@ -28,22 +31,32 @@ import (
 	"gocast/locales"
 )
 
-// The measures of the list (design.md 4.4).
+// The measures of the list (settings-design.md 4.1).
 const (
-	hkRowHeight   = 36
-	hkTitleHeight = 40 // a group's title
+	hkRowHeight   = rowList
+	hkTitleHeight = rowListTitle // a group's title
+	hkRowRadius   = 10
 	hkRowPad      = 10 // a row's padding, left and right
 	hkListPad     = 4  // the list's block, around the list
 	hkIcon        = 20
+	hkIconRadius  = 6
 	hkRecGap      = 12 // between the name and the recorder
 	hkRecWidth    = 150
-	hkRecHeight   = 24
+	hkRecHeight   = 30
+	hkRecRadius   = 9
+	hkRecPad      = 8  // in the recorder, at its left
 	hkSwitchGap   = 16 // between the recorder and the switch
 	hkSwitchW     = 32 // the small switch
 	hkSwitchH     = 18
 	hkDescLeft    = hkIcon + 10 // the line under a row, from the row's padding: under the name
 	hkNoteHeight  = 52          // the line under Gocast's own in With Shortcut, none set
 	hkExpandFor   = 120 * time.Millisecond
+	hkTurnFor     = 160 * time.Millisecond // a group's arrow
+
+	hkSearchHeight = 32
+	hkSearchGap    = 10                                     // between the search field and the filter, and under them
+	hkStuck        = 42                                     // where they stay as the page scrolls, from the window's top
+	hkListTop      = hkStuck + hkSearchHeight + hkSearchGap // what shows of the list begins here then
 )
 
 // hkListWidth is a row's width: the page's content's, less
@@ -130,6 +143,24 @@ type hotkeyPage struct {
 	search ui.Element
 	field  *ui.TextInputElement
 	rec    hkRecording
+	// view is what the page scrolls in, content what scrolls there, card the
+	// list's block. held: the
+	// search field was at the window's top as the list changed, and the page
+	// stays as high as keeps it there.
+	view, content, card ui.Element
+	held                bool
+	// boxes are the lines of the list made, by their keys: where they are.
+	boxes map[string]ui.Element
+	// flash is the row pointed out (revealRow), glow how much of its fill
+	// shows; reveal the one to point out once the page is laid out.
+	flash, reveal string
+	glow          *ui.Animated
+	c             *ui.Context // the page's
+	flashes       int
+	// notes is what a row says under its name of a shortcut that does not
+	// work as set, dismiss its ×; nil for nothing.
+	notes   func(r *hkRow) hkNote
+	dismiss func(r *hkRow)
 	// say is read out, as sayN counts it.
 	say  string
 	sayN int
@@ -137,12 +168,13 @@ type hotkeyPage struct {
 
 // newHotkeyPage is the page's state, empty.
 func newHotkeyPage() hotkeyPage {
-	return hotkeyPage{query: ui.NewSignal(""), filter: ui.NewSignal(hkFilterAll), sel: ui.NewSignal("")}
+	return hotkeyPage{boxes: map[string]ui.Element{}, query: ui.NewSignal(""), filter: ui.NewSignal(hkFilterAll), sel: ui.NewSignal("")}
 }
 
 // hkRecording is the recorder of a row, as it records.
 type hkRecording struct {
-	id string // the row recording, "" for none
+	id   string // the row recording, "" for none
+	tile bool   // its tile was clicked, not its row in the list: what is wrong shows under the tiles
 	// mods are the modifiers held, shown before the key comes; pressed
 	// the shortcut pressed last, refused with problem; movable when
 	// another app's or preset's, from, has it, which Use Here moves.
@@ -308,11 +340,13 @@ func (p *prefsWindow) syncHotkeyRows() {
 // field empty and focused, the first row chosen, at the top.
 func (p *prefsWindow) enterShortcuts() {
 	p.stopRecording(false)
+	p.hk.held, p.hk.flash, p.hk.reveal = false, "", ""
 	p.hk.query.Set("")
 	p.hk.filter.Set(hkFilterAll)
 	p.hk.made = ""
 	p.syncHotkeyRows()
 	p.filterHotkeys(true)
+	p.scrollOf(pageShortcuts).ScrollTo(0, 0)
 	p.hk.search.Focus()
 }
 
@@ -323,6 +357,8 @@ func (p *prefsWindow) rowHidden(r *hkRow) bool {
 
 // filterHotkeys finds the rows the query and the filter leave, in their
 // order, and lays them out; with top, the first line chosen, at the top.
+// The search panel's own shortcut, which has a tile and no switch, is
+// among them only as it is searched for.
 // A row whose hotkey was cleared under With Shortcut, or shown again
 // under Hidden, stays until this runs again (design.md 4.4: it does not
 // go from under the pointer).
@@ -334,6 +370,9 @@ func (p *prefsWindow) filterHotkeys(top bool) {
 	anySet := false
 	for i := range h.rows {
 		r := &h.rows[i]
+		if r.own == 1 && q == "" {
+			continue
+		}
 		accel := p.rowAccel(r)
 		if r.own == 0 && accel != "" {
 			anySet = true
@@ -359,9 +398,7 @@ func (p *prefsWindow) filterHotkeys(top bool) {
 	p.layoutHotkeys()
 	if top {
 		p.chooseLine(0)
-		if h.list != nil && h.list.Valid() {
-			h.list.ScrollTo(0, style.Start)
-		}
+		p.listToTop()
 	}
 }
 
@@ -423,17 +460,14 @@ func (p *prefsWindow) chooseLine(i int) {
 	if i >= len(h.lines) {
 		i = len(h.lines) - 1
 	}
-	h.chosen = max(i, 0)
+	h.chosen, h.flash = max(i, 0), ""
 	h.sel.Set(p.lineKey(h.chosen))
 	p.changed()
 }
 
-// showChoice scrolls the list as little as shows the line chosen.
-func (p *prefsWindow) showChoice() {
-	if h := &p.hk; h.list != nil && h.list.Valid() && h.chosen >= 0 && h.chosen < len(h.lines) {
-		h.list.ScrollTo(h.chosen, 0)
-	}
-}
+// showChoice scrolls the page as little as shows the line chosen, under
+// the search field.
+func (p *prefsWindow) showChoice() { p.showLine(p.hk.chosen, false) }
 
 // groupCounts are how many rows of the group the list has, and how many
 // of them the search leaves out (design.md 4.4).
@@ -620,19 +654,26 @@ func (p *prefsWindow) hkRowByID(id string) *hkRow {
 // every global shortcut off meanwhile, so that pressing one reaches the
 // recorder (design.md 4.4). One row records at a time.
 func (p *prefsWindow) startRecording(i int) {
-	r := p.hkRowAt(i)
-	if r == nil || r.noKeys || p.hk.rec.id == r.id {
-		return
+	if r := p.hkRowAt(i); r != nil && p.record(r, false) {
+		p.chooseLine(i)
+		p.showChoice()
+	}
+}
+
+// record records the shortcut of a row, its tile clicked or not, unless it
+// records it already or has no recorder.
+func (p *prefsWindow) record(r *hkRow, tile bool) bool {
+	if r.noKeys || p.hk.rec.id == r.id {
+		return false
 	}
 	p.stopRecording(false)
 	p.g.suspendShortcuts()
-	p.hk.rec = hkRecording{id: r.id}
+	p.hk.rec = hkRecording{id: r.id, tile: tile}
 	if r.own > 0 {
 		p.problem[r.own] = ""
 	}
-	p.chooseLine(i)
-	p.showChoice()
 	p.changed()
+	return true
 }
 
 // stopRecording ends the recording, the shortcuts on again; with back,
@@ -828,18 +869,34 @@ func (p *prefsWindow) shortcutsPage(k tokens) {
 			}
 		})
 	})
+	h.c = c
+	h.glow = ui.NewAnimated(0, ui.Animation{Duration: flashFade})
 	p.spotlightNotice(k)
-	ui.Text(locales.HotkeysIntro()).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.MaxLines(2), style.Margin(0, 0, 14, 0), style.NoShrink(true))
-	ui.Row().Style(style.Height(32), style.NoShrink(true), style.Gap(10), style.Align(style.Center), style.Margin(0, 0, 10, 0)).Children(func() {
+	p.keyTiles(k)
+	// As the page scrolls past it, the search field stays, the rows going
+	// under it and the ground around it (searchCover has what is over it).
+	// It begins 1 over the field, for the field's edge.
+	const side = pageLeft
+	ui.Row().Style(style.Position(style.Sticky), style.Top(hkStuck), style.ZIndex(1), style.NoShrink(true), style.Background(k.setGround),
+		style.Margin(-1, -side, 0, -side), style.Padding(1, side, hkSearchGap, side), style.Gap(hkSearchGap), style.Align(style.Center)).Children(func() {
 		p.hotkeySearch(k)
 		setSegmented(k, h.filter, locales.HotkeysFilterAll(), locales.HotkeysFilterSet(), locales.HotkeysFilterHidden()).Label(locales.HotkeysFilter()).OnChange(func() {
 			p.stopRecording(false)
 			p.filterHotkeys(true)
 		})
 	})
-	card(k).Style(style.Grow(1), style.Shrink(1), style.Padding(hkListPad)).Children(func() {
-		ui.Show(p.of(func() bool { return len(h.lines) == 0 }), func() { p.hotkeysEmpty(k) }, func() { p.hotkeyList(k) })
+	ui.Column().Style(style.NoShrink(true), style.MinHeight(p.of(func() float32 {
+		if h.held {
+			return h.view.Bounds().H - hkListTop - pageBottom
+		}
+		return 0
+	}))).Children(func() {
+		card(k).Ref(&h.card).Style(style.NoShrink(true), style.Padding(hkListPad)).Children(func() {
+			ui.Show(p.of(func() bool { return len(h.lines) == 0 }), func() { p.hotkeysEmpty(k) }, func() { p.hotkeyList(k) })
+		})
+		setNote(k, locales.HotkeysIntro()).Style(style.NoShrink(true))
 	})
+	p.revealSoon()
 	// What the recorder says, a problem, assistive technology reads.
 	ui.Watch(p.of(func() int { return h.sayN }), func(int, int) {
 		if h.say != "" {
@@ -849,14 +906,14 @@ func (p *prefsWindow) shortcutsPage(k tokens) {
 	})
 }
 
-// hotkeySearch is the search field over the list (design.md 4.4): 28
-// high, 7 round, a magnifying glass at its left, a button clearing it
+// hotkeySearch is the search field over the list, a capsule (settings-
+// design.md 4.1): a magnifying glass at its left, a button clearing it
 // while it holds any.
 func (p *prefsWindow) hotkeySearch(k tokens) {
 	h := &p.hk
-	ui.Row().Style(style.Grow(1), style.Shrink(1), style.Height(28), style.Radius(7), style.Background(k.cardFill), style.BorderWidth(1), style.BorderColor(k.hairline),
-		style.Padding(0, 6, 0, 8), style.Gap(6), style.Align(style.Center)).Children(func() {
-		sfsymbols.Symbol("magnifyingglass").Size(12).Color(k.textSecondary)
+	ui.Row().Style(style.Grow(1), style.Shrink(1), style.Height(hkSearchHeight), style.Radius(hkSearchHeight/2), style.Background(k.setCard), style.Shadow(style.BoxShadow{Spread: 0.5, Color: k.setRing}),
+		style.Padding(0, 10, 0, 12), style.Gap(7), style.Align(style.Center)).Children(func() {
+		sfsymbols.Symbol("magnifyingglass").Size(13).Color(k.setText2)
 		field := ui.TextInputBase(h.query).Placeholder(locales.HotkeysSearch()).OnTextKey(p.searchKey).OnChange(func() {
 			p.stopRecording(false)
 			p.filterHotkeys(true)
@@ -945,6 +1002,9 @@ func (p *prefsWindow) foldKey(fold bool) {
 	p.changed()
 }
 
+// hkPage is how many lines Page Up and Page Down go.
+const hkPage = 10
+
 func (p *prefsWindow) moveChoice(d int) {
 	h := &p.hk
 	if len(h.lines) == 0 {
@@ -962,7 +1022,7 @@ func (p *prefsWindow) hotkeysEmpty(k tokens) {
 		}
 		return locales.HotkeysNoMatch()
 	})
-	ui.Column().Style(style.Grow(1), style.Justify(style.Center), style.Align(style.Center), style.Padding(0, 20)).Children(func() {
+	ui.Column().Style(style.Height(2*rowListTwo), style.NoShrink(true), style.Justify(style.Center), style.Align(style.Center), style.Padding(0, 20)).Children(func() {
 		ui.Text(text).Style(style.FontSize(13), style.TextColor(k.textSecondary), style.TextAlign(style.Center), style.MaxWidth(hkNoteWidth)).Role(ui.RoleStatus)
 	})
 }
@@ -1007,14 +1067,16 @@ func (p *prefsWindow) hotkeyList(k tokens) {
 		}
 		return h.lines
 	})
-	// The rows draw their own choice, 6 round (design.md 4.4). Up, Down
+	// The rows draw their own choice (design.md 4.4). Up, Down
 	// and Return move it from the search field too, which has the focus:
 	// the chosen row stays in Gocast's selection, never MyGo's gray.
-	ui.Themed(searchListTheme(k)).Style(style.Background(style.Transparent), style.Grow(1)).Children(func() {
+	ui.Themed(searchListTheme(k)).Style(style.Background(style.Transparent), style.NoShrink(true)).Children(func() {
 		h.list = ui.List(lines, p.keyOf, func(ln hkLine, lr ui.ListRow) { p.hotkeyRow(k, ln, lr, accent) }).
 			Select(h.sel).KeepAccent().RowLabel(p.lineLabel).
 			OnActivate(func(ln hkLine) { p.submitLine(p.lineIndex(p.keyOf(ln))) }).
-			Style(style.Grow(1))
+			// As high as its rows, in the page that scrolls; those out of
+			// what shows of it are not made.
+			MadeWhileShown(func(hkLine) bool { return true }).EstimatedRowHeight(hkRowHeight)
 		h.list.OnChange(func() {
 			// A click chose a line; not the line under the rows.
 			i := p.lineIndex(h.sel.Peek())
@@ -1026,8 +1088,15 @@ func (p *prefsWindow) hotkeyList(k tokens) {
 				p.stopRecording(false)
 			}
 		})
+		h.list.FocusRing(false) // the line chosen has it (lineFill)
+		h.list.OnFocus(func(in bool) {
+			if in && h.list.FocusVisible() { // by Tab: where the choice is, not the list's top
+				p.soon(func() bool { return true }, p.showChoice)
+			}
+		})
 		// The list's keys (design.md 4.4): Space turns the switch of the
-		// line chosen; Left and Right collapse and expand.
+		// line chosen; Left and Right collapse and expand. Those that
+		// choose are the page's: it scrolls, not the list.
 		h.list.OnKey(func(ev ui.KeyEvent) bool {
 			if ev.Mods != 0 || p.isRecording() {
 				return false
@@ -1039,13 +1108,43 @@ func (p *prefsWindow) hotkeyList(k tokens) {
 				p.foldKey(true)
 			case ui.KeyRight:
 				p.foldKey(false)
+			case ui.KeyUp:
+				p.moveChoice(-1)
+			case ui.KeyDown:
+				p.moveChoice(1)
+			case ui.KeyPageUp:
+				p.moveChoice(-hkPage)
+			case ui.KeyPageDown:
+				p.moveChoice(hkPage)
+			case ui.KeyHome:
+				p.moveChoice(-len(h.lines))
+			case ui.KeyEnd:
+				p.moveChoice(len(h.lines))
 			default:
 				return false
 			}
 			return true
 		})
-		p.showChoice()
 	})
+}
+
+// lineFill is the fill of a line of the list: chosen, under the pointer,
+// or pointed out (revealRow).
+func (p *prefsWindow) lineFill(k tokens, lr ui.ListRow, key string) style.Attr {
+	return style.Of(
+		style.Background(p.of(func() style.Color {
+			if p.hk.flash == key {
+				return alpha(k.setFill2, p.hk.glow.Get())
+			}
+			return chosenFill(k, lr.Selected())
+		})),
+		style.When(func() bool { return !lr.Selected() }, style.Hover(style.Background(k.setFill))),
+		style.Dynamic(func() style.Attr {
+			if lr.Selected() && p.hk.list.FocusVisible() {
+				return style.Shadow(style.BoxShadow{Spread: 2.5, Color: p.hk.theme().Focus})
+			}
+			return style.Of()
+		}))
 }
 
 // groupTitle draws a group's title (design.md 4.4): a line over it but
@@ -1057,21 +1156,22 @@ func (p *prefsWindow) groupTitle(k tokens, lr ui.ListRow, group string) {
 		n, hidden := p.groupCounts(group)
 		return [2]int{n, hidden}
 	})
-	ui.Column().Style(style.NoShrink(true)).Children(func() {
+	turn := ui.AnimateTo(p.of(func() float32 {
+		if p.collapsed(group) {
+			return 0
+		}
+		return 90
+	}), ui.Animation{Duration: hkTurnFor})
+	col := ui.Column().Style(style.NoShrink(true))
+	p.hk.boxes["group:"+group] = col
+	col.Children(func() {
 		ui.Show(func() bool { return lr.Index() > 0 }, func() {
-			ui.Box().Style(style.Height(1), style.NoShrink(true), style.Margin(0, 2), style.Background(k.hairline)).AccessHidden(true)
+			ui.Box().Style(style.Height(1), style.NoShrink(true), style.Margin(0, hkRowPad), style.Background(k.setLine)).AccessHidden(true)
 		})
-		ui.Row().Style(style.Height(hkTitleHeight), style.NoShrink(true), style.Padding(0, hkRowPad), style.Radius(6), style.Align(style.Center),
-			style.Background(func() style.Color { return chosenFill(k, lr.Selected()) })).
+		ui.Row().Style(style.Height(hkTitleHeight), style.NoShrink(true), style.Padding(0, hkRowPad), style.Radius(hkRowRadius), style.Align(style.Center), p.lineFill(k, lr, "group:"+group)).
 			OnClick(func() { p.toggleGroup(group) }).Children(func() {
-			ui.Box().Style(style.Width(16), style.Height(16), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center)).AccessHidden(true).Children(func() {
-				dyn(&p.model, func() bool { return p.collapsed(group) }, func(folded bool) {
-					arrow := "chevron.down"
-					if folded {
-						arrow = "chevron.right"
-					}
-					sfsymbols.Symbol(arrow).Size(10).Weight(sfsymbols.Semibold).Color(k.textSecondary)
-				})
+			ui.Box().Style(style.Width(16), style.Height(16), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center), style.Rotate(turn.Get)).AccessHidden(true).Children(func() {
+				sfsymbols.Symbol("chevron.right").Size(10).Weight(sfsymbols.Semibold).Color(k.setText2)
 			})
 			ui.Text(groupName(group)).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1), style.Margin(0, 6, 0, 4)).AccessHidden(true)
 			ui.Text(func() string {
@@ -1133,34 +1233,55 @@ func (p *prefsWindow) hotkeyRow(k tokens, ln hkLine, lr ui.ListRow, accent func(
 	hovered := ui.NewSignal(false)
 	hot := func() bool { return hovered.Get() || lr.Selected() }
 	desc := p.of(func() hkDesc { return p.rowDesc(r, p.rowAccel(r), h.rec.id == r.id) })
-	height := ui.AnimateTo(func() float32 {
-		if d := desc(); d.text != "" {
-			return p.descHeight(d.text, d.movable)
+	note := p.of(func() hkNote {
+		if h.rec.id == r.id && !h.rec.tile {
+			return hkNote{}
+		}
+		return p.rowNote(r)
+	})
+	// The height of what is beside the recorder.
+	line := func() float32 {
+		if note().text != "" && desc().text == "" {
+			return rowListTwo
 		}
 		return hkRowHeight
-	}, ui.Animation{Duration: hkExpandFor})
-	box := ui.Column().Style(style.NoShrink(true), style.Padding(0, hkRowPad), style.Radius(6), style.Overflow(style.Clip), style.Height(height.Get),
-		style.Background(func() style.Color { return chosenFill(k, lr.Selected()) })).OnHover(hovered.Set)
-	if r.missing {
+	}
+	height := ui.AnimateTo(p.of(func() float32 { return p.rowHeight(r) }), ui.Animation{Duration: hkExpandFor})
+	box := ui.Column().Style(style.NoShrink(true), style.Padding(0, hkRowPad), style.Radius(hkRowRadius), style.Overflow(style.Clip), style.Height(height.Get), p.lineFill(k, lr, r.id)).OnHover(hovered.Set)
+	h.boxes[r.id] = box
+	switch {
+	case r.missing:
 		box.Tooltip(locales.HotkeysAppMissingTip())
+	default:
+		box.Tooltip(func() string { return note().tip })
 	}
 	box.Children(func() {
-		ui.Row().Style(style.Height(hkRowHeight), style.NoShrink(true), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Height(line), style.NoShrink(true), style.Align(style.Center)).Children(func() {
 			p.rowIcon(k, r)
-			ui.Row().Style(style.Grow(1), style.Shrink(1), style.Margin(0, hkRecGap, 0, 10), style.Gap(8), style.Align(style.Center)).Children(func() {
-				name := ui.Text(r.name).Style(style.FontSize(13), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1)).AccessHidden(true)
-				note := func(s string) {
-					ui.Text(s).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.SingleLine(true), style.NoShrink(true)).AccessHidden(true)
-				}
-				switch {
-				case r.missing:
-					name.Style(style.TextColor(k.textSecondary))
-					note(locales.HotkeysAppMissing())
-				case r.own == 1:
-					ui.Show(p.of(func() bool { return p.g.spotlight }), func() { note(locales.ShortcutSpotlightBusy()) })
-				}
+			ui.Column().Style(style.Grow(1), style.Shrink(1), style.Margin(0, hkRecGap, 0, 10), style.Gap(1)).Children(func() {
+				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+					name := ui.Text(r.name).Style(style.FontSize(13), style.FixedLineHeight(18), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1)).AccessHidden(true)
+					beside := func(s string) {
+						ui.Text(s).Style(style.FontSize(12), style.TextColor(k.setText2), style.SingleLine(true), style.NoShrink(true)).AccessHidden(true)
+					}
+					switch {
+					case r.missing:
+						name.Style(style.TextColor(k.setText2))
+						beside(locales.HotkeysAppMissing())
+					case r.own == 1:
+						ui.Show(p.of(func() bool { return p.g.spotlight }), func() { beside(locales.ShortcutSpotlightBusy()) })
+					}
+				})
+				ui.DynamicOn(note, func(n hkNote) {
+					if n.text != "" {
+						noteText(k, n.text).Style(style.SingleLine(true), style.TextColor(n.color(k))).AccessHidden(true)
+					}
+				})
 			})
-			p.recorder(k, lr, r, hot, accent, desc)
+			ui.Show(func() bool { return note().dismiss }, func() {
+				p.iconButton(k, 20, "xmark", 10, dismissLabel(), false, func() { p.dismissNote(r) }).Style(style.Margin(0, 6, 0, 6-hkRecGap))
+			})
+			p.recorder(k, lr, r, hot, accent)
 			// The switch, or its room (design.md 4.4: the search panel's
 			// own shortcut has none).
 			cell := ui.Box().Style(style.Width(hkSwitchW), style.Height(hkSwitchH), style.NoShrink(true), style.Margin(0, 0, 0, hkSwitchGap))
@@ -1175,16 +1296,21 @@ func (p *prefsWindow) hotkeyRow(k tokens, ln hkLine, lr ui.ListRow, accent func(
 			if d.text == "" {
 				return
 			}
-			color := k.textSecondary
+			color := k.setText2
 			if d.danger {
-				color = k.danger
+				color = k.setDanger
 			}
-			ui.Row().Style(style.NoShrink(true), style.Padding(0, 0, 0, hkDescLeft), style.Gap(8), style.Align(style.Center)).Children(func() {
+			up := float32(-2)
+			if d.movable { // the button's edge clear of the row's
+				up = -4
+			}
+			ui.Row().Style(style.NoShrink(true), style.Margin(up, 0, 0, hkDescLeft), style.Gap(8), style.Align(style.Center)).Children(func() {
 				ui.Text(d.text).Style(style.FontSize(12), style.TextColor(color), style.MaxLines(2), style.Shrink(1)).AccessHidden(true)
 				if d.movable {
-					ui.Box().Style(style.Height(20), style.Padding(0, 8), style.Radius(5), style.Background(k.keycap), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).
-						Role(ui.RoleButton).Label(locales.HotkeysUseHere()).OnClick(p.useHere).Children(func() {
-						ui.Text(locales.HotkeysUseHere()).Style(style.FontSize(12), style.TextColor(k.text), style.SingleLine(true))
+					ui.ButtonBase().Style(style.Height(20), style.Padding(0, 8), style.Radius(10), raised(k), style.TextColor(k.text), style.NoShrink(true),
+						style.Hover(style.Background(k.setRaiseHover)), style.Pressed(style.Background(k.setRaisePress))).
+						Label(locales.HotkeysUseHere()).KeepFocus().OnClick(p.useHere).Children(func() {
+						ui.Text(locales.HotkeysUseHere()).Style(style.FontSize(12), style.SingleLine(true))
 					})
 				}
 			})
@@ -1196,17 +1322,17 @@ func (p *prefsWindow) hotkeyRow(k tokens, ln hkLine, lr ui.ListRow, accent func(
 // wrong with the shortcut pressed; else what stands wrong with its own,
 // as one the system refused; no text for none.
 func (p *prefsWindow) rowDesc(r *hkRow, accel string, recording bool) hkDesc {
-	if recording {
+	if recording && !p.hk.rec.tile {
 		if rec := p.hk.rec; rec.problem != "" {
 			return hkDesc{rec.problem, true, rec.movable}
 		}
 		return hkDesc{text: locales.ShortcutRecordingHint()}
 	}
 	if r.own > 0 {
-		if s := p.problem[r.own]; s != "" {
-			return hkDesc{text: s, danger: true}
-		}
-		return hkDesc{}
+		return hkDesc{text: p.standing(r.own), danger: true}
+	}
+	if p.rowNote(r).text != "" {
+		return hkDesc{} // it says so
 	}
 	if st, ok := p.g.hotkeyStatus(r.item); ok && st == hotkeyTaken && accel != "" {
 		return hkDesc{text: locales.HotkeyInUse(), danger: true}
@@ -1224,7 +1350,18 @@ func (p *prefsWindow) descHeight(desc string, movable bool) float32 {
 	if textLines(desc, 12, width) > 1 {
 		return 72
 	}
-	return 56
+	return rowListTwo
+}
+
+// rowHeight is how high a row is, or gets to be.
+func (p *prefsWindow) rowHeight(r *hkRow) float32 {
+	if d := p.rowDesc(r, p.rowAccel(r), p.hk.rec.id == r.id); d.text != "" {
+		return p.descHeight(d.text, d.movable)
+	}
+	if p.rowNote(r).text != "" && (p.hk.rec.id != r.id || p.hk.rec.tile) {
+		return rowListTwo
+	}
+	return hkRowHeight
 }
 
 // rowIcon is a row's icon, 20: the app's, else the system's generic
@@ -1233,7 +1370,7 @@ func (p *prefsWindow) descHeight(desc string, movable bool) float32 {
 // to 20 (design.md 4.4).
 func (p *prefsWindow) rowIcon(k tokens, r *hkRow) {
 	square := func(symbol string, size float32) {
-		ui.Box().Style(style.Width(hkIcon), style.Height(hkIcon), style.Radius(5), style.Background(k.keycap), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).AccessHidden(true).
+		ui.Box().Style(style.Width(hkIcon), style.Height(hkIcon), style.Radius(hkIconRadius), style.Background(k.setFill2), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).AccessHidden(true).
 			Children(func() { sfsymbols.Symbol(symbol).Size(size).Color(k.text) })
 	}
 	switch {
@@ -1247,7 +1384,7 @@ func (p *prefsWindow) rowIcon(k tokens, r *hkRow) {
 		square("apple.terminal.fill", 11)
 		return
 	case r.kind == hkSystem || r.kind == hkWindow:
-		actionSquare(k, r.item.Action, hkIcon, 5, 11, k.textSecondary)
+		actionSquare(k, r.item.Action, hkIcon, hkIconRadius, 11, k.textSecondary)
 		return
 	}
 	icon := p.of(func() *ui.Bitmap {
@@ -1277,86 +1414,136 @@ func missingOpacity(r *hkRow) float32 {
 	return 1
 }
 
-// recorderLook is what a row's recorder shows.
+// hkNote is what a row says under its name of a shortcut that does not
+// work as it is set (settings-design.md 6, copy.md 28.3): in the warning's
+// color when warn, the keys dimmed then; with a × when dismiss. tip is its
+// tooltip, spoken what assistive technology reads after the row's name and
+// shortcut. No text for nothing to say.
+type hkNote struct {
+	text, tip, spoken string
+	warn, dismiss     bool
+}
+
+func (n hkNote) color(k tokens) style.Color {
+	if n.warn {
+		return k.setWarn
+	}
+	return k.setText2
+}
+
+func (p *prefsWindow) rowNote(r *hkRow) hkNote {
+	if p.hk.notes == nil || r.noKeys {
+		return hkNote{}
+	}
+	return p.hk.notes(r)
+}
+
+// dismissLabel is what assistive technology calls its ×.
+func dismissLabel() string { return locales.Dismiss() }
+
+func (p *prefsWindow) dismissNote(r *hkRow) {
+	if p.hk.dismiss != nil {
+		p.hk.dismiss(r)
+	}
+	p.changed()
+}
+
+// recorderLook is what a recorder shows, a row's or a tile's.
 type recorderLook struct {
 	accel     string
 	recording bool
 	problem   string
 	pressed   string
 	mods      ui.Modifiers
-	wrong     bool // the line under the row says a problem
+	faint     bool // the shortcut does not work here
 }
 
-// recorder is a row's recorder, 150 by 24 (design.md 4.4): the keys of
-// its shortcut, "Set Shortcut" without one (on a box only as the row is
-// pointed at or chosen), the keys held while it records; at its right,
-// clear (an app's or preset's) or Reset to Default (Gocast's own). While
-// it records, it takes every key, the list's too (design.md 4.4: only
-// Escape cancels; Return is Use Here, or a key alone); the focus going
-// elsewhere cancels.
-func (p *prefsWindow) recorder(k tokens, lr ui.ListRow, r *hkRow, hot func() bool, accent func() style.Color, desc func() hkDesc) {
+func (p *prefsWindow) recorderLook(r *hkRow) recorderLook {
+	rec := &p.hk.rec
+	l := recorderLook{accel: p.rowAccel(r), recording: rec.id == r.id, faint: p.rowNote(r).warn}
+	if l.recording {
+		l.problem, l.pressed, l.mods = rec.problem, rec.pressed, rec.mods
+	}
+	return l
+}
+
+// caps are the keys it shows, and their color; none as it says something.
+func (l recorderLook) caps(k tokens) ([]string, style.Color) {
+	switch {
+	case l.recording && l.problem != "":
+		return shortcut.Caps(l.pressed), k.text
+	case l.recording && l.mods != 0:
+		return shortcut.ModifierCaps(l.mods), k.text
+	case l.recording || l.accel == "":
+		return nil, k.text
+	case l.faint:
+		return shortcut.Caps(l.accel), alpha(k.setText2, 0.75)
+	}
+	return shortcut.Caps(l.accel), k.text
+}
+
+// ring is the ring around a recorder as it records, width wide, on
+// setRaise: in the danger color once what was pressed is refused.
+func (l recorderLook) ring(k tokens, width float32, accent style.Color) style.Attr {
+	if !l.recording {
+		return style.Of()
+	}
+	if l.problem != "" {
+		accent = k.setDanger
+	}
+	return style.Of(style.Background(k.setRaise), style.Shadow(style.BoxShadow{Spread: width, Color: accent}))
+}
+
+// fitCaps is the size of keycaps, smaller where caps would be wider than
+// room.
+func fitCaps(size capSize, caps []string, room float32) capSize {
+	width := size.gap * float32(len(caps)-1)
+	for _, c := range caps {
+		glyph, pad := size.glyph, size.pad
+		if len([]rune(c)) > 1 {
+			glyph, pad = size.word, size.wordPad
+		}
+		width += max(size.height, textWidth(c, glyph)+2*pad)
+	}
+	f := room / width
+	if f >= 1 {
+		return size
+	}
+	return capSize{height: f * size.height, radius: f * size.radius, edge: size.edge, gap: f * size.gap,
+		glyph: f * size.glyph, pad: f * size.pad, word: f * size.word, wordPad: f * size.wordPad}
+}
+
+// recorder is a row's recorder, 150 by 30 (settings-design.md 4.1): the
+// keys of its shortcut, "Set Shortcut" without one, the keys held while it
+// records; at its right, clear (an app's or preset's) or Reset to Default
+// (Gocast's own). The keys are keyTaker's as it records.
+func (p *prefsWindow) recorder(k tokens, lr ui.ListRow, r *hkRow, hot func() bool, accent func() style.Color) {
 	if r.noKeys { // its room alone (design.md 4.4: Quit Gocast)
 		ui.Box().Style(style.Width(hkRecWidth), style.Height(hkRecHeight), style.NoShrink(true))
 		return
 	}
-	h := &p.hk
-	look := p.of(func() recorderLook {
-		l := recorderLook{accel: p.rowAccel(r), recording: h.rec.id == r.id, wrong: desc().danger}
-		if l.recording {
-			l.problem, l.pressed, l.mods = h.rec.problem, h.rec.pressed, h.rec.mods
-		}
-		return l
-	})
-	frame := func(width float32, color style.Color) style.Attr {
-		return style.Of(style.Background(k.surface), style.BorderWidth(width), style.BorderColor(color))
-	}
-	b := ui.Row().Style(style.Width(hkRecWidth), style.Height(hkRecHeight), style.NoShrink(true), style.Radius(6), style.Padding(0, 4, 0, 6), style.Gap(4), style.Align(style.Center),
-		style.Dynamic(func() style.Attr {
-			l := look()
-			switch {
-			case l.recording && l.problem != "", l.wrong:
-				return frame(1, k.danger)
-			case l.recording:
-				return frame(2, accent())
-			case l.accel != "" || hot():
-				return frame(1, k.hairline)
-			}
-			return style.Of()
-		}))
+	const button = 16
+	look := p.of(func() recorderLook { return p.recorderLook(r) })
+	b := ui.Row().Style(style.Width(hkRecWidth), style.Height(hkRecHeight), style.NoShrink(true), style.Radius(hkRecRadius), style.Padding(0, 7, 0, hkRecPad), style.Gap(4), style.Align(style.Center),
+		style.When(func() bool { return !look().recording }, style.Hover(style.Background(k.setFill))),
+		style.Dynamic(func() style.Attr { return look().ring(k, 2, accent()) }))
 	b.OnClick(func() { p.startRecording(lr.Index()) })
 	b.Children(func() {
-		ui.Show(func() bool { return look().recording }, func() {
-			ui.Box().Style(style.Position(style.Absolute), style.Left(0), style.Top(0), style.Right(0), style.Bottom(0)).
-				Focusable().FocusRing(false).AutoFocus().
-				OnKey(func(ev ui.KeyEvent) bool { return p.recordKey(keyInput(ui.InputKeyDown, ev)) }).
-				OnKeyUp(func(ev ui.KeyEvent) bool { return p.recordKey(keyInput(ui.InputKeyUp, ev)) }).
-				OnFocus(func(in bool) {
-					if !in && h.rec.id == r.id {
-						p.stopRecording(false)
-					}
-				})
-		})
-		ui.Row().Style(style.Grow(1), style.Shrink(1), style.Gap(3), style.Align(style.Center), style.Overflow(style.Clip)).Children(func() {
+		ui.Row().Style(style.Grow(1), style.Shrink(1), style.Align(style.Center)).Children(func() {
 			ui.DynamicOn(look, func(l recorderLook) {
-				capsColor := k.text
-				if r.missing {
-					capsColor = k.textSecondary
+				caps, color := l.caps(k)
+				if len(caps) > 0 {
+					if r.missing && !l.recording {
+						color = k.setText2
+					}
+					setCaps(k, fitCaps(capSmall, caps, hkRecWidth-hkRecPad-7-4-button), caps, color)
+					return
 				}
-				hint := func(s string) {
-					ui.Text(s).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.SingleLine(true)).AccessHidden(true)
+				s := locales.HotkeysSetShortcut()
+				if l.recording {
+					s = locales.ShortcutRecording()
 				}
-				switch {
-				case l.recording && l.problem != "":
-					recorderCaps(k, shortcut.Caps(l.pressed), k.text)
-				case l.recording && l.mods != 0:
-					recorderCaps(k, shortcut.ModifierCaps(l.mods), k.text)
-				case l.recording:
-					hint(locales.ShortcutRecording())
-				case l.accel != "":
-					recorderCaps(k, shortcut.Caps(l.accel), capsColor)
-				default:
-					hint(locales.HotkeysSetShortcut())
-				}
+				ui.Text(s).Style(style.FontSize(12), style.TextColor(k.setText2), style.SingleLine(true)).AccessHidden(true)
 			})
 		})
 		const (
@@ -1364,7 +1551,7 @@ func (p *prefsWindow) recorder(k tokens, lr ui.ListRow, r *hkRow, hot func() boo
 			resetButton
 			clearButton
 		)
-		button := func() int {
+		which := func() int {
 			l := look()
 			switch {
 			case l.recording:
@@ -1375,44 +1562,33 @@ func (p *prefsWindow) recorder(k tokens, lr ui.ListRow, r *hkRow, hot func() boo
 			}
 			return noButton
 		}
-		ui.DynamicOn(button, func(which int) {
+		ui.DynamicOn(which, func(which int) {
 			switch which {
 			case resetButton:
-				p.recorderButton(k, "arrow.counterclockwise", 11, locales.ShortcutReset(), true, func() { p.clearRow(r) })
+				p.iconButton(k, button, "arrow.counterclockwise", 11, locales.ShortcutReset(), true, func() { p.clearRow(r) })
 			case clearButton:
-				p.recorderButton(k, "xmark.circle.fill", 12, locales.HotkeysRemoveFor(r.name), false, func() { p.clearRow(r) })
+				p.iconButton(k, button, "xmark.circle.fill", 12, locales.HotkeysRemoveFor(r.name), false, func() { p.clearRow(r) })
 			}
 		})
 	})
 }
 
-// recorderButton is the 16 by 16 button at a recorder's right.
-func (p *prefsWindow) recorderButton(k tokens, symbol string, size float32, label string, tip bool, act func()) {
-	pressed := ui.NewSignal(false)
-	b := ui.Box().Style(style.Width(16), style.Height(16), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center)).
-		Role(ui.RoleButton).Label(label).OnClick(act).OnPress(pressed.Set)
+// iconButton is a button of a symbol alone, size by size, darker as it is
+// pointed at and pressed.
+func (p *prefsWindow) iconButton(k tokens, size float32, symbol string, symbolSize float32, label string, tip bool, act func()) ui.Element {
+	hovered, pressed := ui.NewSignal(false), ui.NewSignal(false)
+	b := ui.ButtonBase().Style(style.Width(size), style.Height(size), style.Radius(size/2), style.NoShrink(true)).
+		Label(label).OnClick(act).OnHover(hovered.Set).OnPress(pressed.Set)
 	if tip {
 		b.Tooltip(label)
 	}
-	b.Children(func() {
-		liveSymbol(symbol, size, func() style.Color {
-			if pressed.Get() {
+	return b.Children(func() {
+		liveSymbol(symbol, symbolSize, func() style.Color {
+			if hovered.Get() || pressed.Get() {
 				return k.text
 			}
-			return k.textSecondary
+			return k.setText2
 		})
-	})
-}
-
-// recorderCaps are the keys of a shortcut in a recorder (design.md 2.4,
-// 4.4): 18 high, 12, 3 apart.
-func recorderCaps(k tokens, caps []string, color style.Color) {
-	ui.Row().Style(style.Gap(3), style.Align(style.Center), style.NoShrink(true)).AccessHidden(true).Children(func() {
-		for _, cp := range caps {
-			ui.Box().Style(style.Height(18), style.MinWidth(18), style.Padding(0, 4), style.Radius(4), style.Background(k.keycap), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).Children(func() {
-				capLabel(cp, 12, color)
-			})
-		}
 	})
 }
 
@@ -1442,10 +1618,15 @@ func (p *prefsWindow) hotkeyRowLabel(i int) string {
 		}
 		return s + sep + locales.GroupExpanded()
 	}
-	r := p.hkRowAt(i)
-	if r == nil {
-		return locales.HotkeysNoneSet()
+	if r := p.hkRowAt(i); r != nil {
+		return p.rowLabel(r)
 	}
+	return locales.HotkeysNoneSet()
+}
+
+// rowLabel is hotkeyRowLabel of a row, in the list or not.
+func (p *prefsWindow) rowLabel(r *hkRow) string {
+	sep := listSep()
 	if rec := p.hk.rec; rec.id == r.id {
 		switch {
 		case rec.movable:
@@ -1455,8 +1636,11 @@ func (p *prefsWindow) hotkeyRowLabel(i int) string {
 		}
 		return r.name + sep + locales.HotkeysRecordingSpoken()
 	}
-	accel := p.rowAccel(r)
-	s := r.name + sep + typeLabel(r.kind)
+	accel, note := p.rowAccel(r), p.rowNote(r)
+	s := r.name
+	if !note.warn { // copy.md 28.6
+		s += sep + typeLabel(r.kind)
+	}
 	if r.missing {
 		s += sep + locales.HotkeysAppMissingSpoken()
 	}
@@ -1466,6 +1650,9 @@ func (p *prefsWindow) hotkeyRowLabel(i int) string {
 		s += sep + locales.HotkeysNoShortcut()
 	default:
 		s += hotkeySpoken(accel)
+	}
+	if note.spoken != "" {
+		s += sep + note.spoken
 	}
 	if p.rowHidden(r) { // copy.md 19.5
 		s += sep + locales.RowHiddenSpoken()
@@ -1483,7 +1670,7 @@ const (
 // noticeSolvedFor is how long "Now using ⌘Space" shows.
 const noticeSolvedFor = 3 * time.Second
 
-// spotlightNotice is the notice over the shortcuts, on the groups' fill:
+// spotlightNotice is the notice over the tiles, a card:
 // that Spotlight has ⌘Space, with a button to System Settings and one to
 // keep ⌥⇧Space; then, once the user freed ⌘Space, that the search panel
 // has it, for a while (design.md 4.4). It fades as it goes.
@@ -1492,7 +1679,7 @@ func (p *prefsWindow) spotlightNotice(k tokens) {
 		if notice == noticeNone {
 			return
 		}
-		block := card(k).Style(style.Direction(style.Horizontal), style.Padding(14), style.Gap(10), style.Margin(0, 0, 14, 0), style.NoShrink(true), style.Align(style.Start),
+		block := card(k).Style(style.Direction(style.Horizontal), style.Padding(14), style.Gap(10), style.Margin(0, 0, 16, 0), style.NoShrink(true), style.Align(style.Start),
 			style.Exit(style.Opacity(0)), ui.Animate(&ui.Transition{Opacity: true, ExitDuration: 150 * time.Millisecond}))
 		if notice == noticeSolved {
 			block.Style(style.Align(style.Center)).Role(ui.RoleStatus).Children(func() {
@@ -1502,12 +1689,14 @@ func (p *prefsWindow) spotlightNotice(k tokens) {
 			return
 		}
 		block.Role(ui.RoleGroup).Label(locales.ShortcutSpotlightTitle()).Children(func() {
-			sfsymbols.Symbol("exclamationmark.triangle.fill").Size(16).Color(k.warning)
+			ui.Box().Style(style.Height(18), style.NoShrink(true), style.Justify(style.Center)).Children(func() { // the title's line
+				sfsymbols.Symbol("exclamationmark.triangle").Size(14).Color(k.setWarn)
+			})
 			ui.Column().Style(style.Grow(1), style.Shrink(1), style.Gap(2)).Children(func() {
-				ui.Text(locales.ShortcutSpotlightTitle()).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text)).Role(ui.RoleHeading)
-				ui.Text(locales.ShortcutSpotlightBody()).Style(style.FontSize(12), style.TextColor(k.textSecondary))
+				ui.Text(locales.ShortcutSpotlightTitle()).Style(style.FontSize(13), style.FixedLineHeight(18), style.FontWeight(500), style.TextColor(k.text)).Role(ui.RoleHeading)
+				noteText(k, locales.ShortcutSpotlightBody())
 				ui.Row().Style(style.Gap(8), style.Margin(8, 0, 0, 0)).Children(func() { // 10 under the text with the column's gap
-					setPrimaryButton(locales.ShortcutSpotlightOpen()).OnClick(func() {
+					setButton(k, locales.ShortcutSpotlightOpen()).OnClick(func() {
 						if err := mygo.Shell.OpenExternal(shortcut.SpotlightURL); err != nil {
 							log.Printf("system settings: %v", err)
 						}
