@@ -302,7 +302,7 @@ func (g *gocast) presetsRenamed(renamed map[string]string) {
 
 // sameShortcuts reports whether a and b have the same shortcuts.
 func sameShortcuts(a, b settings.Settings) bool {
-	return a.Launcher() == b.Launcher() && a.Terminal() == b.Terminal() && a.Clipboard() == b.Clipboard() &&
+	return a.Launcher() == b.Launcher() && a.Shortcut(2) == b.Shortcut(2) && a.Shortcut(3) == b.Shortcut(3) &&
 		maps.Equal(a.AppHotkeys, b.AppHotkeys) && maps.Equal(a.PresetHotkeys, b.PresetHotkeys) &&
 		maps.Equal(a.ActionHotkeys, b.ActionHotkeys) && maps.Equal(a.NoteHotkeys, b.NoteHotkeys) &&
 		maps.Equal(a.GocastHotkeys, b.GocastHotkeys) && maps.Equal(a.AwakeHotkeys, b.AwakeHotkeys)

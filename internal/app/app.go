@@ -270,8 +270,8 @@ func (g *gocast) registerShortcuts() {
 		launcher = settings.FallbackLauncherShortcut
 	}
 	g.launcherKey = try(1, launcher, g.launcher.toggle)
-	g.terminalKey = try(2, g.settings.Terminal(), g.term.toggle)
-	g.clipKey = try(3, g.settings.Clipboard(), g.launcher.toggleClip)
+	g.terminalKey = try(2, g.settings.Shortcut(2), g.term.toggle)
+	g.clipKey = try(3, g.settings.Shortcut(3), g.launcher.toggleClip)
 	g.registerHotkeys()
 }
 
@@ -374,7 +374,7 @@ func (g *gocast) setShortcut(row int, accel string) error {
 	switch row {
 	case 1:
 		g.settings.LauncherShortcut = accel
-		if accel == g.settings.DefaultLauncher() {
+		if accel == g.settings.DefaultShortcut(1) {
 			g.settings.LauncherShortcut = ""
 		}
 	case 2:

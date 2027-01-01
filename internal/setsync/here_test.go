@@ -2,7 +2,6 @@ package setsync
 
 import (
 	"reflect"
-	"slices"
 	"testing"
 	"time"
 
@@ -115,7 +114,7 @@ func TestKeys(t *testing.T) {
 			t.Errorf("row %d: %d %v", row, r, ok)
 		}
 	}
-	if _, _, ok := ShortcutOf(keyFont); ok || slices.Contains(ownKeys, "") {
+	if _, _, ok := ShortcutOf(keyFont); ok {
 		t.Error("a font size is a shortcut")
 	}
 }

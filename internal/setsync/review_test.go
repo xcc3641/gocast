@@ -190,32 +190,66 @@ func TestLostHere(t *testing.T) {
 	}
 }
 
-// Of all the settings, only those on the list go out: one added later stays
-// here until it is added there too.
-func TestOnlyTheListed(t *testing.T) {
-	synced := []string{
-		"LauncherShortcut", "TerminalShortcut", "ClipboardShortcut", "FontSize", "KeepTerminalOnBlur", "TerminalPosition",
-		"TerminalLook", "SearchOnly", "CalculatorOff", "AwakeScreenOff", "ClipboardCopyOnly", "ClipboardIgnoredApps",
-		"AppHotkeys", "PresetHotkeys", "ActionHotkeys", "AppHotkeyNames", "NoteHotkeys", "GocastHotkeys", "AwakeHotkeys",
-		"HiddenItems", "HiddenGroups", "ShownItems", "NotesZoom",
+// The keys of some settings, as the tests have them.
+const (
+	keyLauncher  = "shortcut/launcher"
+	keyFont      = "terminal/fontSize"
+	keyLook      = "terminal/look"
+	keyNotesZoom = "notes/zoom"
+)
+
+// Every setting is in settings.Table, and goes out and comes in by its key
+// there; or in settings.OnlyHere, and does neither; or is one of those of many
+// items. A new one is in none of them until someone says where it belongs.
+func TestEverySettingHasItsPlace(t *testing.T) {
+	ofMany := []string{
+		"ClipboardIgnoredApps", "AppHotkeys", "PresetHotkeys", "ActionHotkeys", "AppHotkeyNames", "NoteHotkeys",
+		"GocastHotkeys", "AwakeHotkeys", "HiddenItems", "HiddenGroups", "ShownItems",
 	}
 	typ := reflect.TypeFor[settings.Settings]()
 	for i := range typ.NumField() {
 		f := typ.Field(i)
-		if slices.Contains(synced, f.Name) {
-			continue
-		}
 		var s settings.Settings
 		v := reflect.ValueOf(&s).Elem().Field(i)
+		row := slices.IndexFunc(settings.Table, func(r settings.Setting) bool { return r.At(&s) == v.Addr().Interface() })
+		here := slices.Contains(settings.OnlyHere, f.Name)
+		switch {
+		case slices.Contains(ofMany, f.Name) && row < 0 && !here:
+			continue
+		case row < 0 && !here:
+			t.Errorf("%s: say in settings.go whether it is synced: a row in Table, or its name in OnlyHere", f.Name)
+			continue
+		case row >= 0 && here:
+			t.Errorf("%s is both in Table and in OnlyHere", f.Name)
+			continue
+		}
 		fill(v)
+		if row >= 0 && len(settings.Table[row].OneOf) > 0 {
+			v.SetString(settings.Table[row].OneOf[1])
+		}
 		if v.IsZero() {
 			t.Fatalf("%s: not filled", f.Name)
 		}
-		if d := (All{Settings: s}).Doc(); len(d) != 0 {
+		d := (All{Settings: s}).Doc()
+		if here && len(d) != 0 {
 			t.Errorf("%s goes out: %s", f.Name, show(d))
 		}
-		if b, _ := (All{Settings: s}).With(Doc{keyFont: value(15)}, nil); !reflect.DeepEqual(reflect.ValueOf(b.Settings).Field(i).Interface(), v.Interface()) {
+		if b, _ := (All{Settings: s}).With(Doc{"hidden/item/x": yes}, nil); here && !reflect.DeepEqual(reflect.ValueOf(b.Settings).Field(i).Interface(), v.Interface()) {
 			t.Errorf("%s is changed by what comes", f.Name)
+		}
+		if here {
+			continue
+		}
+		if key := settings.Table[row].Sync; len(d) != 1 || !d.has(key) || settingAt(settings.Table, key) != row {
+			t.Errorf("%s goes out as %s, not by its key %s", f.Name, show(d), key)
+		}
+		if b, _ := (All{}).With(d, nil); !reflect.DeepEqual(reflect.ValueOf(b.Settings).Field(i).Interface(), v.Interface()) {
+			t.Errorf("%s does not come in: %+v", f.Name, b.Settings)
+		}
+	}
+	for _, name := range settings.OnlyHere {
+		if _, ok := typ.FieldByName(name); !ok {
+			t.Errorf("no setting %s", name)
 		}
 	}
 }

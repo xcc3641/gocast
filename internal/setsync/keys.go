@@ -13,23 +13,9 @@ import (
 	"gocast/internal/shortcut"
 )
 
-// The keys synced. What is not here stays on its Mac: a new setting is not
-// synced until it is added.
+// The keys synced, beside those of settings.Table. What is in neither stays
+// on its Mac.
 const (
-	keyLauncher  = "shortcut/launcher"
-	keyTerminal  = "shortcut/terminal"
-	keyClipboard = "shortcut/clipboard"
-
-	keySearchOnly = "search/fieldOnly"
-	keyCalcOff    = "search/calculatorOff"
-	keyFont       = "terminal/fontSize"
-	keyLook       = "terminal/look"
-	keyPosition   = "terminal/position"
-	keyKeep       = "terminal/keepOnBlur"
-	keyCopyOnly   = "clipboard/copyOnly"
-	keyNotesZoom  = "notes/zoom"
-	keyScreenOff  = "awake/screenOff"
-
 	keyOrder   = "presets/order"
 	keyDefault = "presets/default"
 
@@ -53,10 +39,12 @@ const (
 // wholeKeys and under are all the keys Gocast knows: one that is not known
 // yet to the Mac's state is taken as at the first sync (Sync.join).
 var (
-	wholeKeys = []string{
-		keyLauncher, keyTerminal, keyClipboard, keySearchOnly, keyCalcOff, keyFont, keyLook,
-		keyPosition, keyKeep, keyCopyOnly, keyNotesZoom, keyScreenOff, keyOrder, keyDefault,
-	}
+	wholeKeys = func() (keys []string) {
+		for _, r := range settings.Table {
+			keys = append(keys, r.Sync)
+		}
+		return append(keys, keyOrder, keyDefault)
+	}()
 	under = []string{
 		underApp, underPreset, underAction, underNote, underOwn, underAwake, underName,
 		underHidden, underGroup, underShown, underIgnored, underOne,
@@ -132,17 +120,50 @@ func accelOf(key string, v json.RawMessage) string {
 	return a
 }
 
+// settingAt is where the setting of key is in rows, -1 for none.
+func settingAt(rows []settings.Setting, key string) int {
+	return slices.IndexFunc(rows, func(r settings.Setting) bool { return r.Sync == key })
+}
+
+// cleanSetting is clean for a row of settings.Table.
+func cleanSetting(r settings.Setting, v json.RawMessage) json.RawMessage {
+	switch r.At(&settings.Settings{}).(type) {
+	case *bool:
+		if is(v) {
+			return yes
+		}
+	case *int:
+		if n := number(v); n > 0 && n < 1000 {
+			return value(n)
+		}
+	case *string:
+		if r.Default != "" {
+			return cleanAccel(v)
+		}
+		if t := text(v); slices.Contains(r.OneOf, t) {
+			return value(t)
+		}
+	}
+	return nil
+}
+
+func cleanAccel(v json.RawMessage) json.RawMessage {
+	if a, _ := shortcut.Normalize(text(v)); shortcut.Valid(a) {
+		return value(a)
+	}
+	return nil
+}
+
 // clean is v as this Gocast writes it, nil for what it can make nothing of
 // (a later one's, or a file edited by hand).
 func clean(key string, v json.RawMessage) json.RawMessage {
-	switch kind := kindOf(key); kind {
-	case "":
-		return nil
-	case keyLauncher, keyTerminal, keyClipboard, underApp, underPreset, underAction, underNote, underOwn, underAwake:
-		if a := accelOf(key, v); a != "" && shortcut.Valid(a) {
-			return value(a)
-		}
-	case keySearchOnly, keyCalcOff, keyKeep, keyCopyOnly, keyScreenOff, underHidden, underGroup:
+	if i := settingAt(settings.Table, key); i >= 0 {
+		return cleanSetting(settings.Table[i], v)
+	}
+	switch kindOf(key) {
+	case underApp, underPreset, underAction, underNote, underOwn, underAwake:
+		return cleanAccel(v)
+	case underHidden, underGroup:
 		if is(v) {
 			return yes
 		}
@@ -154,18 +175,6 @@ func clean(key string, v json.RawMessage) json.RawMessage {
 		var on bool
 		if json.Unmarshal(v, &on) == nil {
 			return value(on)
-		}
-	case keyFont, keyNotesZoom:
-		if n := number(v); n > 0 && n < 1000 {
-			return value(n)
-		}
-	case keyLook:
-		if t := text(v); slices.Contains(settings.TerminalLooks, t) {
-			return value(t)
-		}
-	case keyPosition:
-		if t := text(v); slices.Contains(settings.TerminalPositions, t) {
-			return value(t)
 		}
 	case keyDefault, underName:
 		if t := text(v); t != "" {
@@ -335,18 +344,9 @@ func (a All) Doc() Doc {
 			d[key] = v.(json.RawMessage)
 		}
 	}
-	put(keyLauncher, s.LauncherShortcut)
-	put(keyTerminal, s.TerminalShortcut)
-	put(keyClipboard, s.ClipboardShortcut)
-	put(keySearchOnly, s.SearchOnly)
-	put(keyCalcOff, s.CalculatorOff)
-	put(keyFont, s.FontSize)
-	put(keyLook, s.TerminalLook)
-	put(keyPosition, s.TerminalPosition)
-	put(keyKeep, s.KeepTerminalOnBlur)
-	put(keyCopyOnly, s.ClipboardCopyOnly)
-	put(keyNotesZoom, s.NotesZoom)
-	put(keyScreenOff, s.AwakeScreenOff)
+	for _, r := range settings.Table {
+		put(r.Sync, r.At(&s))
+	}
 	for u, m := range hotkeyMaps(&s) {
 		for id, accel := range *m {
 			put(u+id, accel)
@@ -408,21 +408,20 @@ func (a All) With(d Doc, renamed map[string]string) (b All, gone []presets.Prese
 	d = cleaned(d)
 	b = a
 	s := &b.Settings
-	str := func(p *string, key, unset string) {
-		v := text(d[key])
-		if was, ok := shortcut.Normalize(*p); v != "" && ok && was == v || v == "" && *p == unset {
-			return // as the user spelled it
+	for _, r := range settings.Table {
+		v := d[r.Sync]
+		switch at := r.At(s).(type) {
+		case *bool:
+			*at = is(v)
+		case *int:
+			*at = number(v)
+		case *string:
+			// The same shortcut stays as the user spelled it.
+			if was, ok := shortcut.Normalize(*at); r.Default == "" || !ok || was != text(v) {
+				*at = text(v)
+			}
 		}
-		*p = v
 	}
-	str(&s.LauncherShortcut, keyLauncher, "")
-	str(&s.TerminalShortcut, keyTerminal, "")
-	str(&s.ClipboardShortcut, keyClipboard, "")
-	s.TerminalLook, s.TerminalPosition = text(d[keyLook]), text(d[keyPosition])
-	s.SearchOnly, s.CalculatorOff = is(d[keySearchOnly]), is(d[keyCalcOff])
-	s.KeepTerminalOnBlur, s.ClipboardCopyOnly = is(d[keyKeep]), is(d[keyCopyOnly])
-	s.AwakeScreenOff = is(d[keyScreenOff])
-	s.FontSize, s.NotesZoom = number(d[keyFont]), number(d[keyNotesZoom])
 	for u, m := range hotkeyMaps(s) {
 		*m = d.under(u, *m)
 	}
@@ -537,12 +536,12 @@ func (a All) giveBack(kept []Kept, was All, renamed map[string]string) {
 	}
 }
 
-// KeyOf is the key of the shortcut of h, or, with row 1 to 3, of Gocast's
-// own: the search panel's, the floating terminal's, the clipboard history's.
+// KeyOf is the key of the shortcut of h, or, with a row of
+// settings.Shortcuts, of Gocast's own.
 func KeyOf(row int, h settings.Hotkey) string {
 	switch {
-	case row > 0 && row <= len(ownKeys):
-		return ownKeys[row-1]
+	case row > 0:
+		return settings.Shortcuts[row-1].Sync
 	case h.App != "":
 		return underApp + h.App
 	case h.Preset != "":
@@ -559,12 +558,10 @@ func KeyOf(row int, h settings.Hotkey) string {
 	return ""
 }
 
-var ownKeys = []string{keyLauncher, keyTerminal, keyClipboard}
-
 // ShortcutOf is what the shortcut of key opens, as KeyOf takes it; ok is
 // false for a key that is no shortcut's.
 func ShortcutOf(key string) (row int, h settings.Hotkey, ok bool) {
-	if i := slices.Index(ownKeys, key); i >= 0 {
+	if i := settingAt(settings.Shortcuts, key); i >= 0 {
 		return i + 1, h, true
 	}
 	kind := kindOf(key)

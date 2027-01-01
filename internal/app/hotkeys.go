@@ -242,7 +242,7 @@ func (g *gocast) storeHotkeyName(h settings.Hotkey) {
 // registered and as set, which differ for ⌥⇧Space standing in for ⌘Space
 // or a shortcut the system refused: neither may be another's.
 func (g *gocast) ownShortcuts() [4][]string {
-	set := [4]string{"", g.settings.Launcher(), g.settings.Terminal(), g.settings.Clipboard()}
+	set := [4]string{"", g.settings.Launcher(), g.settings.Shortcut(2), g.settings.Shortcut(3)}
 	var own [4][]string
 	for r, s := range g.shortcutRows() {
 		if r == 0 {

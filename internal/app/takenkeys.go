@@ -67,7 +67,7 @@ func (g *gocast) takenHere(row int, h settings.Hotkey) bool {
 // retryOwnShortcuts tries again those of Gocast's own shortcuts that the
 // system refused: the app that had one may be gone.
 func (g *gocast) retryOwnShortcuts() {
-	set := [4]string{"", g.settings.Launcher(), g.settings.Terminal(), g.settings.Clipboard()}
+	set := [4]string{"", g.settings.Launcher(), g.settings.Shortcut(2), g.settings.Shortcut(3)}
 	for row, r := range g.shortcutRows() {
 		if row == 0 || *r.key != "" || g.registeredOwner(set[row], settings.Hotkey{}) {
 			continue

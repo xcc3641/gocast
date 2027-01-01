@@ -25,7 +25,7 @@ func TestLauncherShortcut(t *testing.T) {
 		if got := c.s.Launcher(); got != c.want {
 			t.Errorf("%s: Launcher = %q, want %q", c.name, got, c.want)
 		}
-		if got := c.s.DefaultLauncher(); got != c.wantDef {
+		if got := c.s.DefaultShortcut(LauncherRow); got != c.wantDef {
 			t.Errorf("%s: DefaultLauncher = %q, want %q", c.name, got, c.wantDef)
 		}
 	}
@@ -56,8 +56,8 @@ func TestShortcutSettingsRoundTrip(t *testing.T) {
 
 func TestClipboardSettings(t *testing.T) {
 	var s Settings
-	if s.Clipboard() != "Ctrl+Cmd+V" || !s.PasteOnReturn() {
-		t.Errorf("defaults: %q, paste %v", s.Clipboard(), s.PasteOnReturn())
+	if s.Shortcut(3) != "Ctrl+Cmd+V" || !s.PasteOnReturn() {
+		t.Errorf("defaults: %q, paste %v", s.Shortcut(3), s.PasteOnReturn())
 	}
 	defaults := []string{"a", "b"}
 	if got := s.IgnoredApps(defaults); !slices.Equal(got, defaults) {

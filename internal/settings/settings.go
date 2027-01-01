@@ -8,6 +8,7 @@
 package settings
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -195,6 +196,96 @@ type Settings struct {
 	SyncStopClosed string `json:"syncStopClosed,omitempty"`
 }
 
+// Setting is a row of Table: a setting that is the same on all the user's Macs
+// that sync. Its name in settings.json is its field's tag, and its zero value
+// the default.
+type Setting struct {
+	Sync string              // its key in the sync
+	At   func(*Settings) any // its field: a *bool, *int or *string
+	// What a text may be, any other not synced: one of OneOf, the first of
+	// them the default, or a shortcut, "" for Default.
+	OneOf   []string
+	Default string
+}
+
+// Table are the settings that are synced, but for those of many items (the
+// hotkeys, what the search leaves out, the apps the clipboard history
+// ignores), which setsync's keys.go takes apart. A setting is there or in
+// OnlyHere; where something is to follow a change, followSettings in package
+// app has it. New ones go last.
+var Table = slices.Concat(Shortcuts, []Setting{
+	{Sync: "search/fieldOnly", At: func(s *Settings) any { return &s.SearchOnly }},
+	{Sync: "search/calculatorOff", At: func(s *Settings) any { return &s.CalculatorOff }},
+	{Sync: "terminal/fontSize", At: func(s *Settings) any { return &s.FontSize }},
+	{Sync: "terminal/look", At: func(s *Settings) any { return &s.TerminalLook }, OneOf: TerminalLooks},
+	{Sync: "terminal/position", At: func(s *Settings) any { return &s.TerminalPosition }, OneOf: TerminalPositions},
+	{Sync: "terminal/keepOnBlur", At: func(s *Settings) any { return &s.KeepTerminalOnBlur }},
+	{Sync: "clipboard/copyOnly", At: func(s *Settings) any { return &s.ClipboardCopyOnly }},
+	{Sync: "notes/zoom", At: func(s *Settings) any { return &s.NotesZoom }},
+	{Sync: "awake/screenOff", At: func(s *Settings) any { return &s.AwakeScreenOff }},
+})
+
+// Shortcuts are Gocast's own shortcuts, the first rows of Table, known by
+// their row: 1 the first, LauncherRow. Package app has the rest of each,
+// ownShortcuts.
+var Shortcuts = []Setting{
+	{Sync: "shortcut/launcher", At: func(s *Settings) any { return &s.LauncherShortcut }, Default: DefaultLauncherShortcut},
+	{Sync: "shortcut/terminal", At: func(s *Settings) any { return &s.TerminalShortcut }, Default: DefaultTerminalShortcut},
+	{Sync: "shortcut/clipboard", At: func(s *Settings) any { return &s.ClipboardShortcut }, Default: DefaultClipboardShortcut},
+}
+
+// LauncherRow is the search panel's row of Shortcuts, whose default
+// Spotlight may have.
+const LauncherRow = 1
+
+// OnlyHere are the fields of Settings that are not synced: each Mac has its
+// own.
+var OnlyHere = []string{
+	"LauncherFallback", "SpotlightChecked", "TerminalWidth", "TerminalHeight", "TerminalBackend", "TerminalDir",
+	"PlainTipDismissed", "Awake", "AutoUpdate", "UpdatesChecked", "AutoRelaunch", "UpdatedTo", "ClipboardOff",
+	"ClipboardRetention", "CollapsedGroups", "NotesFrame", "SyncNotes", "SyncSettings", "SyncStopClosed",
+}
+
+// Shortcut is the shortcut of the row of Shortcuts, as set or its default.
+func (s Settings) Shortcut(row int) string {
+	return cmp.Or(*Shortcuts[row-1].At(&s).(*string), s.DefaultShortcut(row))
+}
+
+// DefaultShortcut is the default of the row of Shortcuts: for the search
+// panel ⌘Space, or ⌥⇧Space once the user chose it over ⌘Space.
+func (s Settings) DefaultShortcut(row int) string {
+	if row == LauncherRow && s.LauncherFallback {
+		return FallbackLauncherShortcut
+	}
+	return Shortcuts[row-1].Default
+}
+
+// SetShortcut makes accel the shortcut of the row of Shortcuts, "" again for
+// its default.
+func (s *Settings) SetShortcut(row int, accel string) {
+	if accel == s.DefaultShortcut(row) {
+		accel = ""
+	}
+	*Shortcuts[row-1].At(s).(*string) = accel
+}
+
+// oneOf is v, or the first of values for any other (unset, settings.json
+// edited by hand, or by a later Gocast).
+func oneOf(v string, values []string) string {
+	if slices.Contains(values, v) {
+		return v
+	}
+	return values[0]
+}
+
+// unlessFirst is v as it is kept: "" for the first of values, the default.
+func unlessFirst(v string, values []string) string {
+	if v == values[0] {
+		return ""
+	}
+	return v
+}
+
 // Frame is a window's place and size, in DIPs of the desktop.
 type Frame struct {
 	X      int `json:"x"`
@@ -273,14 +364,6 @@ func (s *Settings) MigrateUpdater(path string) bool {
 	return true
 }
 
-// Clipboard is the clipboard history's shortcut.
-func (s Settings) Clipboard() string {
-	if s.ClipboardShortcut == "" {
-		return DefaultClipboardShortcut
-	}
-	return s.ClipboardShortcut
-}
-
 // PasteOnReturn reports whether Return pastes the item chosen in the
 // clipboard history, rather than only copying it.
 func (s Settings) PasteOnReturn() bool { return !s.ClipboardCopyOnly }
@@ -306,29 +389,7 @@ func (s *Settings) SetIgnoredApps(ids, defaults []string) {
 }
 
 // Launcher is the search panel's shortcut.
-func (s Settings) Launcher() string {
-	if s.LauncherShortcut == "" {
-		return s.DefaultLauncher()
-	}
-	return s.LauncherShortcut
-}
-
-// DefaultLauncher is the search panel's default shortcut: ⌘Space, or
-// ⌥⇧Space once the user chose it over ⌘Space.
-func (s Settings) DefaultLauncher() string {
-	if s.LauncherFallback {
-		return FallbackLauncherShortcut
-	}
-	return DefaultLauncherShortcut
-}
-
-// Terminal is the floating terminal's shortcut.
-func (s Settings) Terminal() string {
-	if s.TerminalShortcut == "" {
-		return DefaultTerminalShortcut
-	}
-	return s.TerminalShortcut
-}
+func (s Settings) Launcher() string { return s.Shortcut(LauncherRow) }
 
 // Font is the terminal's font size, within its bounds.
 func (s Settings) Font() int {
@@ -380,26 +441,15 @@ const (
 )
 
 // TerminalPositions are the positions of the floating terminal, in the
-// order Settings lists them.
+// order Settings lists them, the default first.
 var TerminalPositions = []string{PositionTop, PositionCenter, PositionBottom, PositionLeft, PositionRight, PositionPointer}
 
-// TermPosition is where the floating terminal shows: one of
-// TerminalPositions, PositionTop while unset or for any other value
-// (settings.json edited by hand, or by a later Gocast).
-func (s Settings) TermPosition() string {
-	if slices.Contains(TerminalPositions, s.TerminalPosition) {
-		return s.TerminalPosition
-	}
-	return PositionTop
-}
+// TermPosition is where the floating terminal shows.
+func (s Settings) TermPosition() string { return oneOf(s.TerminalPosition, TerminalPositions) }
 
-// SetTermPosition makes pos where the floating terminal shows, "" again
-// for the default.
+// SetTermPosition makes pos where the floating terminal shows.
 func (s *Settings) SetTermPosition(pos string) {
-	s.TerminalPosition = pos
-	if pos == PositionTop {
-		s.TerminalPosition = ""
-	}
+	s.TerminalPosition = unlessFirst(pos, TerminalPositions)
 }
 
 // What the floating terminal looks like (design.md 3.3b, copy.md 20): as
@@ -410,27 +460,14 @@ const (
 )
 
 // TerminalLooks are the looks of the floating terminal, in the order
-// Settings lists them.
+// Settings lists them, the default first.
 var TerminalLooks = []string{LookGhostty, LookGocast}
 
-// TermLook is what the floating terminal looks like: one of
-// TerminalLooks, LookGhostty while unset or for any other value
-// (settings.json edited by hand, or by a later Gocast).
-func (s Settings) TermLook() string {
-	if slices.Contains(TerminalLooks, s.TerminalLook) {
-		return s.TerminalLook
-	}
-	return LookGhostty
-}
+// TermLook is what the floating terminal looks like.
+func (s Settings) TermLook() string { return oneOf(s.TerminalLook, TerminalLooks) }
 
-// SetTermLook makes look what the floating terminal looks like, "" again
-// for the default.
-func (s *Settings) SetTermLook(look string) {
-	s.TerminalLook = look
-	if look == LookGhostty {
-		s.TerminalLook = ""
-	}
-}
+// SetTermLook makes look what the floating terminal looks like.
+func (s *Settings) SetTermLook(look string) { s.TerminalLook = unlessFirst(look, TerminalLooks) }
 
 // Where the floating terminal's tabs run (design.md 4.4, copy.md 21 and
 // 23): Gocast's own terminal host, the default; a Rex server, offered on
@@ -443,26 +480,15 @@ const (
 )
 
 // TerminalBackends are the floating terminal's backends, in the order
-// Settings lists them.
+// Settings lists them, the default first.
 var TerminalBackends = []string{BackendGocast, BackendRex, BackendHerdr}
 
-// TermBackend is where new tabs of the floating terminal run: one of
-// TerminalBackends, BackendGocast while unset or for any other value
-// (settings.json edited by hand, or by a later Gocast).
-func (s Settings) TermBackend() string {
-	if slices.Contains(TerminalBackends, s.TerminalBackend) {
-		return s.TerminalBackend
-	}
-	return BackendGocast
-}
+// TermBackend is where new tabs of the floating terminal run.
+func (s Settings) TermBackend() string { return oneOf(s.TerminalBackend, TerminalBackends) }
 
-// SetTermBackend makes backend where new tabs run, "" again for the
-// default.
+// SetTermBackend makes backend where new tabs run.
 func (s *Settings) SetTermBackend(backend string) {
-	s.TerminalBackend = backend
-	if backend == BackendGocast {
-		s.TerminalBackend = ""
-	}
+	s.TerminalBackend = unlessFirst(backend, TerminalBackends)
 }
 
 // TermHeight is the floating terminal's height in percent of the work

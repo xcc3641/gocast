@@ -579,9 +579,9 @@ func (p *prefsWindow) rowAccel(r *hkRow) string {
 	case 1:
 		return p.g.settings.Launcher()
 	case 2:
-		return p.g.settings.Terminal()
+		return p.g.settings.Shortcut(2)
 	}
-	return p.g.settings.Clipboard()
+	return p.g.settings.Shortcut(3)
 }
 
 // ownDefault is the default of one of Gocast's own shortcuts: ⌥⇧Space for
@@ -592,7 +592,7 @@ func (p *prefsWindow) ownDefault(row int) string {
 		if p.g.spotlight {
 			return settings.FallbackLauncherShortcut
 		}
-		return p.g.settings.DefaultLauncher()
+		return p.g.settings.DefaultShortcut(1)
 	case 2:
 		return settings.DefaultTerminalShortcut
 	}
