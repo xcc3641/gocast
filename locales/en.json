@@ -3244,17 +3244,9 @@
   "@syncSettingsLabel": {
     "description": "Settings › Sync: the second switch as assistive technology reads it (copy.md 28.6)."
   },
-  "syncAbout": "What you turn on goes in the “Gocast” folder in your iCloud Drive. Turn it on for each Mac you want to sync. If you turn it off, everything stays both on this Mac and in iCloud.",
+  "syncAbout": "Synced items are kept in the “Gocast” folder in iCloud Drive. Turn on syncing on each Mac. Clipboard history and environment variable values aren’t synced.",
   "@syncAbout": {
-    "description": "Settings › Sync: the first paragraph under the switches, there whether they are on or off (copy.md 28.1)."
-  },
-  "syncAboutTried": "Not yet tested between two real Macs. The first time you turn something on, Gocast saves a copy of what’s on this Mac first.",
-  "@syncAboutTried": {
-    "description": "Settings › Sync: the second paragraph (copy.md 28.1)."
-  },
-  "syncAboutStays": "These stay on each Mac: clipboard history and how long it’s kept, environment variable values, the terminal’s default folder, size and where it runs, and automatic updates.",
-  "@syncAboutStays": {
-    "description": "Settings › Sync: the third paragraph (copy.md 28.1)."
+    "description": "Settings › Sync: the text under the switches, there whether they are on or off (copy.md 28.1)."
   },
   "syncAsking": "Allow Gocast to access iCloud Drive in the window that appears.",
   "@syncAsking": {
@@ -3272,9 +3264,17 @@
   "@syncOffline": {
     "description": "Settings › Sync: the status with no network (copy.md 25.2)."
   },
+  "syncRefused": "Gocast can’t access iCloud Drive, so nothing is syncing.",
+  "@syncRefused": {
+    "description": "Settings › Sync: the status once the user said no to the system, with syncAllow as its button (copy.md 25.2)."
+  },
+  "syncAllow": "Allow Access…",
+  "@syncAllow": {
+    "description": "Settings › Sync: has the system ask the user for iCloud Drive again (copy.md 25.2)."
+  },
   "syncNoPermission": "Gocast can’t access iCloud Drive, so nothing is syncing. Allow it in System Settings › Privacy & Security › Files & Folders.",
   "@syncNoPermission": {
-    "description": "Settings › Sync: the status once the user said no to the system, with clipOpenSettings as its button (copy.md 25.2)."
+    "description": "Settings › Sync: the same as syncRefused where the system does not ask again, with clipOpenSettings as its button (copy.md 25.2)."
   },
   "syncLost": "Gocast can’t read iCloud Drive right now, so nothing is syncing. Everything on this Mac is safe. Relaunching Gocast may help.",
   "@syncLost": {

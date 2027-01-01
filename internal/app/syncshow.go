@@ -47,6 +47,7 @@ type syncShow struct {
 func (g *gocast) syncChanged() {
 	g.sync.follow(g.syncStatus(), g.syncChanged)
 	g.settingsShow.follow(g.settingsStatus(), g.syncChanged)
+	g.followAsk()
 	g.prefsChanged()
 	g.notes.syncStands(g.sync.shown.State)
 }
@@ -86,6 +87,7 @@ func (g *gocast) setSync(on bool) {
 	g.settings.SyncNotes = on
 	g.saveSettings()
 	g.endTrashed()
+	g.cloudAsk.turnedOn = on
 	g.steerSync(on, func(s noteSync) { s.SetOn(on) })
 }
 

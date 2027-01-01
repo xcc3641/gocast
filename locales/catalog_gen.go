@@ -11944,54 +11944,22 @@ func (msgs Messages) SyncSettingsLabel() string {
 	return Catalog.Format(msgs.locale, "syncSettingsLabel", nil)
 }
 
-// SyncAbout says "What you turn on goes in the “Gocast” folder in your iCloud Drive. Turn it on for each Mac you want to sync. If y…"
+// SyncAbout says "Synced items are kept in the “Gocast” folder in iCloud Drive. Turn on syncing on each Mac. Clipboard history and …"
 // in the language the app shows.
 //
-// Settings › Sync: the first paragraph under the switches, there whether
-// they are on or off (copy.md 28.1).
+// Settings › Sync: the text under the switches, there whether they are on
+// or off (copy.md 28.1).
 func SyncAbout() string {
 	return Catalog.Say("syncAbout", nil)
 }
 
-// SyncAbout says "What you turn on goes in the “Gocast” folder in your iCloud Drive. Turn it on for each Mac you want to sync. If y…"
+// SyncAbout says "Synced items are kept in the “Gocast” folder in iCloud Drive. Turn on syncing on each Mac. Clipboard history and …"
 // in the language of msgs.
 //
-// Settings › Sync: the first paragraph under the switches, there whether
-// they are on or off (copy.md 28.1).
+// Settings › Sync: the text under the switches, there whether they are on
+// or off (copy.md 28.1).
 func (msgs Messages) SyncAbout() string {
 	return Catalog.Format(msgs.locale, "syncAbout", nil)
-}
-
-// SyncAboutTried says "Not yet tested between two real Macs. The first time you turn something on, Gocast saves a copy of what’s on this M…"
-// in the language the app shows.
-//
-// Settings › Sync: the second paragraph (copy.md 28.1).
-func SyncAboutTried() string {
-	return Catalog.Say("syncAboutTried", nil)
-}
-
-// SyncAboutTried says "Not yet tested between two real Macs. The first time you turn something on, Gocast saves a copy of what’s on this M…"
-// in the language of msgs.
-//
-// Settings › Sync: the second paragraph (copy.md 28.1).
-func (msgs Messages) SyncAboutTried() string {
-	return Catalog.Format(msgs.locale, "syncAboutTried", nil)
-}
-
-// SyncAboutStays says "These stay on each Mac: clipboard history and how long it’s kept, environment variable values, the terminal’s def…"
-// in the language the app shows.
-//
-// Settings › Sync: the third paragraph (copy.md 28.1).
-func SyncAboutStays() string {
-	return Catalog.Say("syncAboutStays", nil)
-}
-
-// SyncAboutStays says "These stay on each Mac: clipboard history and how long it’s kept, environment variable values, the terminal’s def…"
-// in the language of msgs.
-//
-// Settings › Sync: the third paragraph (copy.md 28.1).
-func (msgs Messages) SyncAboutStays() string {
-	return Catalog.Format(msgs.locale, "syncAboutStays", nil)
 }
 
 // SyncAsking says "Allow Gocast to access iCloud Drive in the window that appears."
@@ -12064,11 +12032,47 @@ func (msgs Messages) SyncOffline() string {
 	return Catalog.Format(msgs.locale, "syncOffline", nil)
 }
 
-// SyncNoPermission says "Gocast can’t access iCloud Drive, so nothing is syncing. Allow it in System Settings › Privacy & Security › Fil…"
+// SyncRefused says "Gocast can’t access iCloud Drive, so nothing is syncing."
 // in the language the app shows.
 //
 // Settings › Sync: the status once the user said no to the system, with
-// clipOpenSettings as its button (copy.md 25.2).
+// syncAllow as its button (copy.md 25.2).
+func SyncRefused() string {
+	return Catalog.Say("syncRefused", nil)
+}
+
+// SyncRefused says "Gocast can’t access iCloud Drive, so nothing is syncing."
+// in the language of msgs.
+//
+// Settings › Sync: the status once the user said no to the system, with
+// syncAllow as its button (copy.md 25.2).
+func (msgs Messages) SyncRefused() string {
+	return Catalog.Format(msgs.locale, "syncRefused", nil)
+}
+
+// SyncAllow says "Allow Access…"
+// in the language the app shows.
+//
+// Settings › Sync: has the system ask the user for iCloud Drive again
+// (copy.md 25.2).
+func SyncAllow() string {
+	return Catalog.Say("syncAllow", nil)
+}
+
+// SyncAllow says "Allow Access…"
+// in the language of msgs.
+//
+// Settings › Sync: has the system ask the user for iCloud Drive again
+// (copy.md 25.2).
+func (msgs Messages) SyncAllow() string {
+	return Catalog.Format(msgs.locale, "syncAllow", nil)
+}
+
+// SyncNoPermission says "Gocast can’t access iCloud Drive, so nothing is syncing. Allow it in System Settings › Privacy & Security › Fil…"
+// in the language the app shows.
+//
+// Settings › Sync: the same as syncRefused where the system does not ask
+// again, with clipOpenSettings as its button (copy.md 25.2).
 func SyncNoPermission() string {
 	return Catalog.Say("syncNoPermission", nil)
 }
@@ -12076,8 +12080,8 @@ func SyncNoPermission() string {
 // SyncNoPermission says "Gocast can’t access iCloud Drive, so nothing is syncing. Allow it in System Settings › Privacy & Security › Fil…"
 // in the language of msgs.
 //
-// Settings › Sync: the status once the user said no to the system, with
-// clipOpenSettings as its button (copy.md 25.2).
+// Settings › Sync: the same as syncRefused where the system does not ask
+// again, with clipOpenSettings as its button (copy.md 25.2).
 func (msgs Messages) SyncNoPermission() string {
 	return Catalog.Format(msgs.locale, "syncNoPermission", nil)
 }

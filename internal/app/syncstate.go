@@ -24,6 +24,7 @@ type statusButton int
 
 const (
 	noStatusButton  statusButton = iota
+	allowICloud                  // Allow Access…, to iCloud Drive
 	openFilesPane                // Open System Settings, at Files & Folders
 	openAccountPane              // the same, at Apple Account
 	putBackNotes                 // Put Back in iCloud
@@ -36,6 +37,8 @@ const (
 
 func (b statusButton) label() string {
 	switch b {
+	case allowICloud:
+		return locales.SyncAllow()
 	case openFilesPane, openAccountPane:
 		return locales.ClipOpenSettings()
 	case putBackNotes:
@@ -57,6 +60,8 @@ var sysReveal = func(path string) { mygo.Shell.ShowItemInFolder(path) }
 
 func (g *gocast) pressStatus(b statusButton) {
 	switch b {
+	case allowICloud:
+		g.askICloud()
 	case openFilesPane:
 		openSystemSettings(filesSettingsURL)
 	case openAccountPane:
@@ -154,12 +159,16 @@ func (g *gocast) statusLines() []statusLine {
 	switch {
 	case any(notesync.NoDrive):
 		return []statusLine{warn(locales.SyncNoDrive(), openAccountPane)}
+	case g.cloudAsk.asking:
+		return []statusLine{{icon: "info.circle", text: locales.SyncAsking()}}
 	case any(notesync.Lost):
 		return []statusLine{warn(locales.SyncLost(), reopenToRead)}
 	case any(notesync.NoPermission) && sysReopenedToRead():
 		return []statusLine{warn(locales.SyncStillLost(), openFilesPane)}
-	case any(notesync.NoPermission):
+	case any(notesync.NoPermission) && g.cloudAsk.failed:
 		return []statusLine{warn(locales.SyncNoPermission(), openFilesPane)}
+	case any(notesync.NoPermission):
+		return []statusLine{warn(locales.SyncRefused(), allowICloud)}
 	case any(notesync.Full):
 		return []statusLine{warn(locales.SyncFull(), openAccountPane)}
 	}
@@ -229,6 +238,7 @@ func (g *gocast) setSyncSettings(on bool) {
 	g.settings.SyncSettings = on
 	g.setSynced = g.setSynced || on
 	g.saveSettings()
+	g.cloudAsk.turnedOn = on
 	g.steerSettingsSync(on, func(s settingsSync) { s.SetOn(on) })
 }
 

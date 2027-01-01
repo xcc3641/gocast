@@ -1,4 +1,6 @@
-# Gocast 界面文案 v1.69（搜索面板 · 悬浮终端 · 笔记 · 设置）
+# Gocast 界面文案 v1.70（搜索面板 · 悬浮终端 · 笔记 · 设置）
+
+v1.70 改动：0.6.3，「同步」页下面三段缩成一段，各处不再写「没在两台 Mac 之间实际试过」，「试用」留着（28.1、29，Hugo 3232、Ato 3233）；「允许访问…」按钮做回来（28.2）；旧的更新说明跟着去掉那句（29 末尾）。
 
 v1.69 改动：0.6.2，原来能同步、后来读不到 iCloud 云盘时的说明和「重新打开 Gocast」按钮（28.2，Ato 3216）。v1.68 的「允许访问…」没有做，已拿掉（Ato 3191）。
 
@@ -1746,7 +1748,7 @@ herdr 没有 App 可开，Gocast 用到时自己在后台把它起起来，所�
 | 开关 | 用 iCloud 同步笔记（试用） | Sync notes with iCloud (Beta) |
 | 说明 | 笔记会放进你 iCloud 云盘的“Gocast”文件夹，每台要同步的 Mac 都要打开这个开关。只同步笔记。关掉后，这台 Mac 和 iCloud 里的笔记都会留着。<br>还没在两台 Mac 之间实际试过。第一次打开时，会先把现有的笔记另存一份。 | Your notes go in the “Gocast” folder in your iCloud Drive. Turn this on for each Mac you want to sync. Only notes are synced. If you turn it off, your notes stay both on this Mac and in iCloud.<br>Not yet tested between two real Macs. The first time you turn this on, Gocast saves a copy of your notes first. |
 
-说明分两段，第二段另起一行。在两台真 Mac 上试过以后，去掉「（试用）」「(Beta)」，第二段只留后一句。官网和隐私页提到这个开关时不带「（试用）」。
+说明分两段，第二段另起一行。0.6.3 起说明换成 28.1 那一段。官网和隐私页提到这个开关时不带「（试用）」。
 
 默认关。放在设置侧边栏单独一页，页名「笔记 / Notes」。0.6.0 起这一页改成「同步 / Sync」，见第 28 节。
 
@@ -2196,15 +2198,13 @@ README 不写「Homebrew 装的自带」：以前用 Homebrew 装的人靠 Gocas
 |---|---|---|
 | 侧边栏、页标题 | 同步 | Sync |
 | 两个开关上面的组标题（「试用」只在这里出现） | 用 iCloud 同步（试用） | Sync with iCloud (Beta) |
-| 共用说明，第一段 | 打开的内容会放进你 iCloud 云盘的“Gocast”文件夹，每台要同步的 Mac 都要打开。关掉后，这台 Mac 和 iCloud 里的都会留着。 | What you turn on goes in the “Gocast” folder in your iCloud Drive. Turn it on for each Mac you want to sync. If you turn it off, everything stays both on this Mac and in iCloud. |
-| 共用说明，第二段（另起，跟上一段多空 6） | 还没在两台 Mac 之间实际试过。第一次打开时，会先把这台 Mac 上现有的另存一份。 | Not yet tested between two real Macs. The first time you turn something on, Gocast saves a copy of what’s on this Mac first. |
+| 两个开关下面的说明，只有这一段（0.6.3） | 内容放在 iCloud 云盘的“Gocast”文件夹里，每台 Mac 都要打开。剪贴板历史和环境变量的值不会同步。 | Synced items are kept in the “Gocast” folder in iCloud Drive. Turn on syncing on each Mac. Clipboard history and environment variable values aren’t synced. |
 | 开关 1 | 笔记 | Notes |
 | 开关 1 说明 | 在 iPhone 的“文件”里也能看到。 | You can also see them in Files on your iPhone. |
 | 开关 2 | 快捷键和设置 | Shortcuts and settings |
-| 开关 2 说明，第一段 | 包括终端预设的文件夹和命令。第一次打开时，两边不一样的用 iCloud 里的。 | Includes terminal presets, with their folders and commands. The first time you turn this on, anything that differs uses what’s in iCloud. |
-| 开关 2 说明，第二段 | 只留在各台 Mac 上的：剪贴板历史和保留多久，环境变量的值，终端的默认文件夹、大小和运行方式，自动更新。 | These stay on each Mac: clipboard history and how long it’s kept, environment variable values, the terminal’s default folder, size and where it runs, and automatic updates. |
+| 开关 2 说明 | 包括终端预设的文件夹和命令。第一次打开时，两边不一样的用 iCloud 里的。 | Includes terminal presets, with their folders and commands. The first time you turn this on, anything that differs uses what’s in iCloud. |
 
-在两台真 Mac 上试过以后，去掉「（试用）」「(Beta)」，共用说明第二段只留后一句。
+「没在两台 Mac 之间实际试过」这类话只在团队里说，不写给用户。在两台真 Mac 上试过以后，去掉「（试用）」「(Beta)」。
 
 第二个开关第一次打开后，如果这台有设置换成了 iCloud 里的，开关下面出一行，离开这页就不再出：
 
@@ -2219,7 +2219,10 @@ README 不写「Homebrew 装的自带」：以前用 Homebrew 装的人靠 Gocas
 | 情况 | 中文 | English |
 |---|---|---|
 | 等系统弹窗、正在同步、已同步、没网、没打开 iCloud 云盘、空间满了 | 照 25.2，字不变 | Same as 25.2 |
-| 从来没读到过（没给权限） | 中文照 25.2 | Gocast can’t access iCloud Drive, so nothing is syncing. Allow it in System Settings › Privacy & Security › Files & Folders. |
+| 从来没读到过（没给权限，0.6.3） | Gocast 不能访问 iCloud 云盘，所以没有同步。<br>按钮：允许访问… | Gocast can’t access iCloud Drive, so nothing is syncing.<br>按钮：Allow Access… |
+| 点了「允许访问…」，等系统弹窗的回答 | 照 25.2 第一行，不带按钮 | Same as 25.2 |
+| 点了，但系统弹窗没出来 | Gocast 不能访问 iCloud 云盘，所以没有同步。请在系统设置 › 隐私与安全性 › 文件与文件夹里允许。<br>按钮：打开系统设置 | Gocast can’t access iCloud Drive, so nothing is syncing. Allow it in System Settings › Privacy & Security › Files & Folders.<br>按钮：Open System Settings |
+| 弹窗里又点了不允许 | 回到「没给权限」那一行，按钮还在 | Same |
 | 原来能同步，后来读不到了（0.6.2） | 暂时读不到 iCloud 云盘，所以没有同步。这台 Mac 上的都还在，重新打开 Gocast 可能就好了。<br>按钮：重新打开 Gocast | Gocast can’t read iCloud Drive right now, so nothing is syncing. Everything on this Mac is safe. Relaunching Gocast may help.<br>按钮：Relaunch Gocast |
 | 点了那个按钮，重新打开后还是读不到（0.6.2） | 重新打开后，还是读不到 iCloud 云盘。请在系统设置 › 隐私与安全性 › 文件与文件夹里，看看有没有允许 Gocast。<br>按钮：打开系统设置 | Gocast still can’t read iCloud Drive after relaunching. In System Settings › Privacy & Security › Files & Folders, check that Gocast is allowed.<br>按钮：Open System Settings |
 
@@ -2332,7 +2335,7 @@ iCloud 里有这个版本看不懂的设置时，不出提示。
 | 三步最后一条 · 小字 | 没有账号，想同步就用你自己的 iCloud（试用） | No account. If you want sync, it uses your own iCloud (beta) |
 | 常见问题「我的数据存在哪？」 | 都存在这台 Mac 上。剪贴板历史不会上传。笔记，还有快捷键、设置和终端预设，只有你打开 iCloud 同步后，才会也放进你自己的 iCloud 云盘。除此之外，Gocast 只在检查更新和每天取一次汇率时联网，两样都能关。<a href="{privacy}">隐私政策 →</a> | It’s all on this Mac. Clipboard history is never uploaded. Notes, and your shortcuts, settings and terminal presets, also go in your own iCloud Drive only if you turn on iCloud sync. Other than that, Gocast only goes online to check for updates and fetch exchange rates once a day; both can be turned off. <a href="{privacy}">Privacy →</a> |
 | 常见问题 · 同步 · 问 | 能同步到另一台 Mac 吗？ | Can I sync with another Mac? |
-| 同上 · 答 | 能，不过还在试用，我们还没在两台 Mac 之间实际试过。能同步的有笔记，还有快捷键、设置和终端预设。两台 Mac 登录同一个 Apple 账户，都在设置 › 同步里打开想同步的那项。同一篇笔记在两边都改过时，两份都会留下；同一项设置在两边都改过时，用后改的。笔记是 iCloud 云盘“Gocast”文件夹里的 Markdown 文件，在 iPhone 的“文件”里也能看到。剪贴板历史和预设里环境变量的值不同步。第一次打开时，Gocast 会先把这台 Mac 上现有的另存一份。<a href="{privacy}">存在哪、留多久 →</a> | Yes, but it’s in beta, and we haven’t tested it between two real Macs yet. You can sync notes, and your shortcuts, settings and terminal presets. Sign in to the same Apple Account on both Macs, then turn on what you want in Settings › Sync on each. If a note was edited on both, both copies are kept. If a setting was changed on both, the later change is used. Notes are Markdown files in the “Gocast” folder in iCloud Drive, so you can see them in Files on your iPhone too. Clipboard history and the values of environment variables in presets aren’t synced. The first time you turn something on, Gocast saves a copy of what’s on this Mac first. <a href="{privacy}">Where it’s kept, and for how long →</a> |
+| 同上 · 答 | 能，不过还在试用。能同步的有笔记，还有快捷键、设置和终端预设。两台 Mac 登录同一个 Apple 账户，都在设置 › 同步里打开想同步的那项。同一篇笔记在两边都改过时，两份都会留下；同一项设置在两边都改过时，用后改的。笔记是 iCloud 云盘“Gocast”文件夹里的 Markdown 文件，在 iPhone 的“文件”里也能看到。剪贴板历史和预设里环境变量的值不同步。第一次打开时，Gocast 会先把这台 Mac 上现有的另存一份。<a href="{privacy}">存在哪、留多久 →</a> | Yes, but it’s still in beta. You can sync notes, and your shortcuts, settings and terminal presets. Sign in to the same Apple Account on both Macs, then turn on what you want in Settings › Sync on each. If a note was edited on both, both copies are kept. If a setting was changed on both, the later change is used. Notes are Markdown files in the “Gocast” folder in iCloud Drive, so you can see them in Files on your iPhone too. Clipboard history and the values of environment variables in presets aren’t synced. The first time you turn something on, Gocast saves a copy of what’s on this Mac first. <a href="{privacy}">Where it’s kept, and for how long →</a> |
 
 ### 29.2 隐私页
 
@@ -2381,3 +2384,12 @@ iCloud 里有这个版本看不懂的设置时，不出提示。
 > Gocast only goes online to check for updates (and download them when there is one) and to fetch exchange rates once a day, and both can be turned off. Your presets, settings, notes, clipboard history, and a record of what you open from search and the words you typed to find it (so your usual picks come first; the words are kept for 17 days) are all in `~/Library/Application Support/com.hugo.gocast/`, and none of it is uploaded by default. If you turn on iCloud sync (beta), what you choose also goes in your own iCloud Drive: notes, or your shortcuts, settings and terminal presets. Clipboard history, the record of what you open, and the values of environment variables are never synced. [Privacy policy →](https://gocast.yichenlab.com/privacy/)
 
 `--zap` 后面那句改成：「iCloud 云盘里的内容不会删。」/ “Anything in iCloud Drive is not deleted.”
+
+### 旧的更新说明（官网的更新日志也会显示），0.6.3 一起改
+
+| 版本 | 原来 | 改成 |
+|---|---|---|
+| 0.6.0 中文 | 还在试用，默认关着，也还没在两台 Mac 之间实际试过。 | 还在试用，默认关着。 |
+| 0.6.0 英文 | This is a beta, it’s off by default, and it hasn’t been tested between two real Macs yet. | This is a beta, and it’s off by default. |
+| 0.5.0 中文 | 同步还没在两台 Mac 之间实际试过。第一次打开时， | 第一次打开同步时， |
+| 0.5.0 英文 | Syncing hasn’t been tested between two real Macs yet. The first time you turn it on, | The first time you turn on syncing, |

@@ -69,7 +69,7 @@ func TestStatusLines(t *testing.T) {
 		{notesync.Synced, notesync.Offline, []string{locales.SyncOffline()}},
 		{notesync.NoDrive, notesync.NoDrive, []string{locales.SyncNoDrive()}},
 		{notesync.NoDrive, notesync.Failed, []string{locales.SyncNoDrive()}},
-		{notesync.Failed, notesync.NoPermission, []string{locales.SyncNoPermission()}},
+		{notesync.Failed, notesync.NoPermission, []string{locales.SyncRefused()}},
 		{notesync.Lost, notesync.Lost, []string{locales.SyncLost()}},
 		{notesync.Synced, notesync.Lost, []string{locales.SyncLost()}},
 		{notesync.Lost, notesync.NoPermission, []string{locales.SyncLost()}},
@@ -180,7 +180,7 @@ func TestReplacedSaid(t *testing.T) {
 		p.g.settings.SyncSettings = true
 		f.say(notesync.Off, 0)
 		tt.Frame()
-		if !tt.HasText(locales.SyncReplaced(5)) || !tt.HasText(locales.SyncSynced()) {
+		if !tt.HasText(locales.SyncReplaced(5)) || !saysSynced(tt) {
 			t.Fatalf("not said: %q", tt.Texts())
 		}
 		shown = nil

@@ -224,7 +224,7 @@
     {
       "id": "faq-sync",
       "q": "Can I sync with another Mac?",
-      "a": "Yes, but it’s in beta, and we haven’t tested it between two real Macs yet. You can sync notes, and your shortcuts, settings and terminal presets. Sign in to the same Apple Account on both Macs, then turn on what you want in Settings › Sync on each. If a note was edited on both, both copies are kept. If a setting was changed on both, the later change is used. Notes are Markdown files in the “Gocast” folder in iCloud Drive, so you can see them in Files on your iPhone too. Clipboard history and the values of environment variables in presets aren’t synced. The first time you turn something on, Gocast saves a copy of what’s on this Mac first. <a href=\"{privacy}\">Where it’s kept, and for how long →</a>"
+      "a": "Yes, but it’s still in beta. You can sync notes, and your shortcuts, settings and terminal presets. Sign in to the same Apple Account on both Macs, then turn on what you want in Settings › Sync on each. If a note was edited on both, both copies are kept. If a setting was changed on both, the later change is used. Notes are Markdown files in the “Gocast” folder in iCloud Drive, so you can see them in Files on your iPhone too. Clipboard history and the values of environment variables in presets aren’t synced. The first time you turn something on, Gocast saves a copy of what’s on this Mac first. <a href=\"{privacy}\">Where it’s kept, and for how long →</a>"
     },
     {
       "id": "faq-app-store",

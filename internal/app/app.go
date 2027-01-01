@@ -60,6 +60,7 @@ type gocast struct {
 	sync         syncShow     // what is shown of it (syncshow.go)
 	settingsSync settingsSync // the settings in iCloud Drive (setlocal.go)
 	settingsShow syncShow     // what is shown of it (syncstate.go)
+	cloudAsk     cloudAsk     // asking for iCloud Drive again
 	kept         keptPresets  // the presets deleted (presethere.go)
 	setSynced    bool         // the settings synced once, if not now (presetsShared)
 	cliInstall   cliInstaller // the gocast command; nil in tests (cliinstall.go)

@@ -8,6 +8,14 @@ The section of each version is the release notes that the update window
 shows (MyGo reads `## [version]`), so write it for users, in Chinese and
 English.
 
+## [0.6.3] - 2027-01-03
+
+- 没允许 Gocast 访问 iCloud 云盘时，可以在设置 › 同步里点「允许访问…」，重新弹出系统的授权窗口。
+- 「同步」页的说明缩短了，只留用得上的。
+
+- If Gocast isn’t allowed to access iCloud Drive, you can now click Allow Access… in Settings › Sync to bring back the system’s permission request.
+- The text on the Sync page is shorter and keeps only what you need.
+
 ## [0.6.2] - 2027-01-02
 
 - iCloud 同步有时会中途停下，设置里却说是没有权限。现在会写明是暂时读不到 iCloud 云盘，旁边可以直接点「重新打开 Gocast」。停下的原因还在查。
@@ -23,13 +31,13 @@ English.
 ## [0.6.0] - 2027-01-01
 
 - 设置窗口换了新样子。常用的三个快捷键放在最上面，点一下就能改；终端的出现位置和外观可以直接看图选。「关于」移到了左下角。原来的设置都还在。
-- 快捷键、设置和终端预设也能用 iCloud 同步了，还在试用，默认关着，也还没在两台 Mac 之间实际试过。想用的话，在每台 Mac 的设置 › 同步里打开「快捷键和设置」。原来的「笔记」页并到了这里，已经打开的笔记同步不受影响。
+- 快捷键、设置和终端预设也能用 iCloud 同步了，还在试用，默认关着。想用的话，在每台 Mac 的设置 › 同步里打开「快捷键和设置」。原来的「笔记」页并到了这里，已经打开的笔记同步不受影响。
 - 预设里环境变量的值不会同步，每台 Mac 各填各的。命令会原样同步，密钥请不要写在命令里。
 - 找不到预设的文件夹时，先不运行命令，让你选一个文件夹。以前会改在默认文件夹里运行。
 - 修好一个终端闪退：程序输出的颜色很多、又带可点的链接时，悬浮终端可能突然停掉，正在跑的命令也跟着断。
 
 - Settings has a new look. The three main shortcuts are at the top, where you can click one to change it, and you choose the terminal’s position and appearance from pictures. About is now in the bottom-left corner. All your settings are kept.
-- Shortcuts, settings and terminal presets can now sync with iCloud too. This is a beta, it’s off by default, and it hasn’t been tested between two real Macs yet. To use it, turn on Shortcuts and settings in Settings › Sync on each Mac. The old Notes page is now part of Sync, and if note syncing is already on, it stays on.
+- Shortcuts, settings and terminal presets can now sync with iCloud too. This is a beta, and it’s off by default. To use it, turn on Shortcuts and settings in Settings › Sync on each Mac. The old Notes page is now part of Sync, and if note syncing is already on, it stays on.
 - Values of environment variables in presets aren’t synced, so fill them in on each Mac. Commands are synced exactly as written, so don’t put keys or passwords in them.
 - If a preset’s folder can’t be found, Gocast now asks you to choose one before running the command. It used to run in your default folder instead.
 - Fixed a terminal crash. Output with many colors and a clickable link could stop the floating terminal, along with any commands running in it.
@@ -45,12 +53,12 @@ English.
 ## [0.5.0] - 2026-12-31
 
 - 笔记可以用 iCloud 同步了，目前是试用，默认关着。想用的话，在每台 Mac 的设置 › 笔记里打开「用 iCloud 同步笔记（试用）」。笔记会放进你 iCloud 云盘的“Gocast”文件夹，在 iPhone 的“文件”里也能看到。
-- 同步还没在两台 Mac 之间实际试过。第一次打开时，Gocast 会先把现有的笔记另存一份，第一次同步全部完成后再留 30 天。
+- 第一次打开同步时，Gocast 会先把现有的笔记另存一份，第一次同步全部完成后再留 30 天。
 - 同一篇笔记在两边都改过时，两份都会留下。同步时被换掉的内容也会在这台 Mac 上留 30 天。
 - 自动检查更新时，Mac 睡眠的时间现在也算进去，不会再因为合着盖子晚很多。
 
 - Notes can now sync with iCloud. This is a beta, and it’s off by default. To use it, turn on Sync notes with iCloud (Beta) in Settings › Notes on each Mac. Your notes go in the “Gocast” folder in your iCloud Drive, so you can see them in Files on your iPhone too.
-- Syncing hasn’t been tested between two real Macs yet. The first time you turn it on, Gocast saves a copy of your notes first, and keeps it until 30 days after that first sync finishes.
+- The first time you turn on syncing, Gocast saves a copy of your notes first, and keeps it until 30 days after that first sync finishes.
 - If a note was edited in two places, both copies are kept. Text replaced during syncing also stays on this Mac for 30 days.
 - The daily check for updates now counts the time your Mac is asleep, so it no longer runs much later than it should.
 

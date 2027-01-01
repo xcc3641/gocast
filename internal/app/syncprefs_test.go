@@ -129,7 +129,7 @@ func TestSyncSwitch(t *testing.T) {
 	f.say(notesync.Synced, 0)
 	f.advance(2 * time.Second)
 	tt.Frame()
-	if !tt.HasText(locales.SyncSynced()) {
+	if !saysSynced(tt) {
 		t.Errorf("not synced: %q", tt.Texts())
 	}
 	click(t, tt, locales.SyncNotesLabel())
@@ -138,7 +138,7 @@ func TestSyncSwitch(t *testing.T) {
 	if got := f.took(); !slices.Equal(got, []string{"off"}) || savedSettings(t, p.g).SyncNotes {
 		t.Errorf("off: asked %q, saved %v", got, savedSettings(t, p.g).SyncNotes)
 	}
-	if tt.HasText(locales.SyncSynced()) || tt.HasText(locales.SyncSyncing()) {
+	if saysSynced(tt) || tt.HasText(locales.SyncSyncing()) {
 		t.Errorf("a status while off: %q", tt.Texts())
 	}
 }
@@ -158,7 +158,6 @@ func TestSyncStatusButtons(t *testing.T) {
 		opens  string
 		asks   string
 	}{
-		{notesync.NoPermission, locales.ClipOpenSettings(), filesSettingsURL, ""},
 		{notesync.NoDrive, locales.ClipOpenSettings(), accountSettingsURL, ""},
 		{notesync.Full, locales.ClipOpenSettings(), accountSettingsURL, ""},
 		{notesync.Missing, locales.SyncPutBack(), "", "put back"},
@@ -200,7 +199,7 @@ func TestSyncTrashed(t *testing.T) {
 	}
 	f.advance(time.Millisecond)
 	tt.Frame()
-	if tt.HasText(locales.SyncTrashed(12)) || !tt.HasText(locales.SyncSynced()) {
+	if tt.HasText(locales.SyncTrashed(12)) || !saysSynced(tt) {
 		t.Errorf("4 s later: %q", tt.Texts())
 	}
 }
@@ -237,4 +236,10 @@ func TestSyncStatusSaid(t *testing.T) {
 	if got := tt.Announcements(); !slices.Equal(got, []string{locales.SyncOffline()}) {
 		t.Errorf("shown again: %q", got)
 	}
+}
+
+// saysSynced reports whether the page has the status Synced: the text under
+// the switches begins with the same word.
+func saysSynced(tt *ui.Tester) bool {
+	return slices.Contains(tt.Texts(), locales.SyncSynced())
 }

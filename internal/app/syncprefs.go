@@ -51,7 +51,7 @@ func (p *prefsWindow) syncPage(k tokens) {
 			ui.For(rows, func(r statusRow) statusRow { return r }, func(r statusRow) { p.statusRow(k, r) })
 		})
 	})
-	setNote(k, locales.SyncAbout(), locales.SyncAboutTried(), locales.SyncAboutStays()).Style(style.Margin(syncNoteTop, cardPadX, 0, cardPadX))
+	setNote(k, locales.SyncAbout()).Style(style.Margin(syncNoteTop, cardPadX, 0, cardPadX))
 }
 
 // syncTile is a tile of the page: its drawing, its name with the switch,
