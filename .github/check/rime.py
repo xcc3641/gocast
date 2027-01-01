@@ -13,11 +13,12 @@ en = lambda s: s.strip() == "nihao"
 SQ_ON = """<dict><key>Bundle ID</key><string>im.rime.inputmethod.Squirrel</string><key>Input Mode</key><string>im.rime.inputmethod.Squirrel.Hans</string><key>InputSourceKind</key><string>Input Mode</string></dict>""", """<dict><key>Bundle ID</key><string>im.rime.inputmethod.Squirrel</string><key>InputSourceKind</key><string>Keyboard Input Method</string></dict>"""
 ABC, RIMEID, PINYIN = "com.apple.keylayout.ABC", "im.rime.inputmethod.Squirrel.Hans", "com.apple.inputmethod.SCIM.ITABC"
 def enable():
+    for d in ("<dict><key>Bundle ID</key><string>com.apple.inputmethod.SCIM</string><key>InputSourceKind</key><string>Keyboard Input Method</string></dict>", "<dict><key>Bundle ID</key><string>com.apple.inputmethod.SCIM</string><key>Input Mode</key><string>com.apple.inputmethod.SCIM.ITABC</string><key>InputSourceKind</key><string>Input Mode</string></dict>"): run("defaults", "write", "com.apple.HIToolbox", "AppleEnabledInputSources", "-array-add", d)
     for d in SQ_ON: run("defaults", "write", "com.apple.inputsources", "AppleEnabledThirdPartyInputSources", "-array-add", d)
     run("defaults", "write", "com.apple.HIToolbox", "AppleGlobalTextInputProperties", "-dict", "TextInputGlobalPropertyPerContextInput", "-int", "1") # as on the user's Mac
     run("defaults", "write", "com.apple.symbolichotkeys", "AppleSymbolicHotKeys", "-dict-add", "60", "<dict><key>enabled</key><true/><key>value</key><dict><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>262144</integer></array><key>type</key><string>standard</string></dict></dict>")
     run("/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings", "-u"); run("killall", "cfprefsd"); run("killall", "TextInputMenuAgent"); run("killall", "ControlCenter"); time.sleep(5)
-    for s in (ABC, PINYIN, RIMEID): say("  ", source(s))
+    for s in (ABC, PINYIN, RIMEID): say("  ", s, "->", source(s))
 def source(s=None):
     r = keys("source", s) if s else keys("source"); time.sleep(1.2 if s else 0); return r.splitlines()[-1].replace("now ", "") if r else "none"
 def chosen(s): # until it is so
@@ -29,7 +30,12 @@ def conf(ascii):
     os.makedirs(RIME, exist_ok=True)
     open(RIME + "/squirrel.custom.yaml", "w").write("patch:\n  app_options/com.hugo.gocast:\n    ascii_mode: %s\n  style/inline_preedit: true\n" % str(ascii).lower())
     open(RIME + "/default.custom.yaml", "w").write("patch:\n  ascii_composer/good_old_caps_lock: true\n  ascii_composer/switch_key/Shift_L: commit_code\n  ascii_composer/switch_key/Shift_R: noop\n  schema_list:\n    - schema: luna_pinyin_simp\n")
-    chosen(ABC); r = run(SQ, "--build", cwd=RIME); run("killall", "Squirrel"); time.sleep(2); say("   Squirrel built", r.returncode, r.stderr[-300:]); chosen(RIMEID); time.sleep(3)
+    import re # Squirrel's own "Deploy" reads squirrel.custom.yaml; --build leaves it out
+    chosen(ABC); r = run(SQ, "--build", cwd=RIME); run("rm", "-f", RIME + "/build/squirrel.yaml"); run("killall", "Squirrel"); time.sleep(2); chosen(RIMEID); time.sleep(2); run(SQ, "--reload")
+    def is_(): 
+        try: m = re.search(r"com\.hugo\.gocast\W*ascii_mode: (\w+)", open(RIME + "/build/squirrel.yaml").read()); return m and m[1] == str(ascii).lower()
+        except OSError: return False
+    check("Squirrel has ascii_mode %s for Gocast" % ascii, bool(wait(is_, 30))); time.sleep(4); chosen(RIMEID)
 def edit():
     run("open", "-a", "TextEdit", "/tmp/a.txt"); wait(lambda: ui("front") == "TextEdit", 15); time.sleep(1.5)
 def text(): # all TextEdit holds, then none of it
@@ -56,6 +62,7 @@ def A(name, where): # the user's: English by default in Gocast
     for how in ("ctrl", "cmd"): # Shift right after a chord
         term(); term(); keys("tap", "8", how); got(); a = word(); keys("shift"); b = word(); check(l + "Shift after a key with " + how, en(a) != en(b), (a, b))
 def B(name, where, s, sname): # the first word, in Chinese
+    if not chosen(s): raise Exception(sname + " cannot be chosen")
     start(where, s); conf(False) if s == RIMEID else None; edit(); chosen(s); opened(); chosen(s); got(); there("opened"); l = "%s, %s: " % (name, sname); typed(l + "Chinese", zh); typed(l + "and on", zh); shot(name + "-B-" + sname)
     for i in range(3): term(); edit(); term(); typed(l + "the first word, back from another app %d" % i, zh)
     for i in range(3):
