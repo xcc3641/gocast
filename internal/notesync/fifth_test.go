@@ -118,6 +118,7 @@ func TestFifthFirstTextOfACopyAndAnOlderFile(t *testing.T) {
 // the note had so many others (thin): kept anew, it is still said to be in what
 // waits for the Trash.
 func TestFifthLostAgainOnceForgotten(t *testing.T) {
+	t.Parallel()
 	w, b := shopping(t)
 	w.typed(b, "Shopping\ncall Anna\nmilk")
 	w.becomes(b, "Shopping\ncall Anna")
@@ -154,12 +155,8 @@ func TestFifthLostAgainOnceForgotten(t *testing.T) {
 // taken out elsewhere before, is in a note or in the Trash once the note is
 // deleted for good. GOCAST_SYNC_FIFTH are the seeds.
 func TestFifthComesBack(t *testing.T) {
-	first, seeds := 0, 200
-	if v := os.Getenv("GOCAST_SYNC_FIFTH"); v != "" {
-		if n, _ := fmt.Sscanf(v, "%d-%d", &first, &seeds); n != 2 {
-			t.Fatal(v)
-		}
-	}
+	t.Parallel()
+	first, seeds := someSeeds(t, "GOCAST_SYNC_FIFTH", 200)
 	for seed := first; seed < seeds; seed++ {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
 			t.Parallel()

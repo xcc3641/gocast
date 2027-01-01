@@ -51,12 +51,13 @@ func TestThirdLongNote(t *testing.T) {
 // Three thousand notes of 40 lines each, from iCloud: the state, written with
 // each note sent, and a quiet pass.
 func TestThirdThreeThousand(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip()
 	}
 	w := newWorld(t, 1, 1)
 	b := oddly(w.macs[0])
-	for i := range 3000 {
+	for i := range few(3000, 300) {
 		w.now = w.now.Add(time.Second)
 		var text strings.Builder
 		for j := range 40 {

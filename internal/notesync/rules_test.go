@@ -66,7 +66,9 @@ func (w *simWorld) some(n int) []string {
 // One change at a time, seen everywhere before the next, never makes a
 // note of its own.
 func TestOneAtATime(t *testing.T) {
-	for seed := range int64(20) {
+	t.Parallel()
+	first, seeds := someSeeds(t, "GOCAST_SYNC_ONE", 20)
+	for seed := int64(first); seed < int64(seeds); seed++ {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
 			t.Parallel()
 			w := newWorld(t, seed, 2)

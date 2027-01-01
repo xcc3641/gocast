@@ -11,6 +11,7 @@ import (
 // Wherever Gocast quits in a pass, and again in the next, what was under way
 // ends as it would have.
 func TestQuitAnywhere(t *testing.T) {
+	t.Parallel()
 	const id = "2026-01-01-000000"
 	name := id + ".md"
 	for _, c := range []struct {
@@ -62,6 +63,7 @@ func TestQuitAnywhere(t *testing.T) {
 		{"in capitals", func(w *simWorld, a, b *odd) { b.write("Shopping", "new") }, []string{"new", "one", "two", "three"}},
 	} {
 		t.Run(c.what, func(t *testing.T) {
+			t.Parallel()
 			for n := 1; n < 60; n++ {
 				for _, again := range []int{0, 3} {
 					w := newWorld(t, 1, 2)

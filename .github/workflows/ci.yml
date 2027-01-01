@@ -40,8 +40,19 @@ jobs:
       - name: mygo vet
         run: mygo vet
 
+      # Every random scene of the syncs for a release, when a sync changed, or
+      # when that can't be told; else a tenth of them.
       - name: go test
-        run: go test ./...
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]] ||
+            ! git fetch -q --depth=1 origin "$BASE" ||
+            ! git diff --quiet "$BASE" HEAD -- internal/notesync internal/setsync; then
+            export GOCAST_SYNC_ALL=1
+          fi
+          echo "GOCAST_SYNC_ALL=$GOCAST_SYNC_ALL"
+          go test ./...
 
       - name: THIRD_PARTY_NOTICES.md is up to date
         run: go run scripts/gen-third-party-notices.go -check

@@ -97,12 +97,8 @@ func (w *rewriter) macRewrites() {
 }
 
 func TestThirdAnyOrderRewriting(t *testing.T) {
-	first, seeds := 0, 60
-	if v := os.Getenv("GOCAST_SYNC_THIRD"); v != "" {
-		if n, _ := fmt.Sscanf(v, "%d-%d", &first, &seeds); n != 2 {
-			t.Fatal(v)
-		}
-	}
+	t.Parallel()
+	first, seeds := someSeeds(t, "GOCAST_SYNC_THIRD", 60)
 	macToo := os.Getenv("GOCAST_SYNC_MACTOO") != ""
 	var all tallies
 	all.print(t)

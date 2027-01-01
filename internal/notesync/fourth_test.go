@@ -383,6 +383,7 @@ func TestFourthFirstTextOfACopy(t *testing.T) {
 // sync on or off, the Trash failing or not: each note has one file in the
 // Trash with all that was lost, and nothing of it is a note or in iCloud.
 func TestFourthQuitAsGathered(t *testing.T) {
+	t.Parallel()
 	const other = "2026-01-01-000001"
 	for _, off := range []bool{false, true} {
 		for _, again := range []int{0, 1, 2, 4} {
@@ -456,6 +457,7 @@ func TestFourthQuitAsGathered(t *testing.T) {
 // Of a note rewritten hundreds of times in any way, some texts again and
 // again, every text that gave way is kept, or in one kept that has all of it.
 func TestFourthThinned(t *testing.T) {
+	t.Parallel()
 	w, b := shopping(t)
 	var all []string
 	text := "Shopping"

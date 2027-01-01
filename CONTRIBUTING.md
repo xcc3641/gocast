@@ -58,6 +58,14 @@ go test ./...
 go run scripts/gen-third-party-notices.go -check
 ```
 
+`go test ./...` does a tenth of the notes sync's random scenes. After a change
+in `internal/notesync` or `internal/setsync`, run them all, in a minute or
+two, as CI then does too:
+
+```sh
+GOCAST_SYNC_ALL=1 go test ./internal/notesync ./internal/setsync
+```
+
 Changes that touch the UI also need a run of the app in light and dark
 appearance, in English and Simplified Chinese.
 

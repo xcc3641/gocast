@@ -103,6 +103,7 @@ func TestThirdKeptThirtyDays(t *testing.T) {
 // on the iPhone each day for four weeks and then deleted in Gocast. No text is
 // lost whatever the number: it is about what the user finds there.
 func TestThirdHowManyInTheTrash(t *testing.T) {
+	t.Parallel()
 	line := func(day int) string { return fmt.Sprintf("- [ ] thing %c%c of the Mac", 'a'+day/26, 'a'+day%26) }
 	for _, c := range []struct {
 		what   string

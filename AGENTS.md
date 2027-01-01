@@ -50,4 +50,6 @@ go vet ./...
 go test ./...
 ```
 
+`go test ./...` does a tenth of `internal/notesync`'s random scenes, always the same ones, and less of its slowest tests. After a change in `internal/notesync` or `internal/setsync`, run them all, in a minute or two: `GOCAST_SYNC_ALL=1 go test ./internal/notesync ./internal/setsync`. CI does so for such a change and for a release's tag. A new random simulation takes its seeds from `someSeeds`.
+
 `mygo vet` and `go run scripts/gen-third-party-notices.go -check` run in CI too. Run a new UI test with `-count=5`. Fix or delete a flaky test; don't retry it.

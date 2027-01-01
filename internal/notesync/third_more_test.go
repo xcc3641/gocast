@@ -25,6 +25,7 @@ import (
 // makes no whole pass. The text typed here that gave way to another before is
 // to be in the Trash all the same: it is gone after 30 days.
 func TestThirdDeletedWhileNoPassIsMade(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		what string
 		do   func(c *askCloud, s *Sync)
@@ -35,6 +36,7 @@ func TestThirdDeletedWhileNoPassIsMade(t *testing.T) {
 		{"not allowed", func(c *askCloud, s *Sync) { c.err = ErrNoPermission; s.Check() }},
 	} {
 		t.Run(c.what, func(t *testing.T) {
+			t.Parallel()
 			synctest.Test(t, func(t *testing.T) {
 				w, m, s, _ := running(t)
 				m.write("2026-01-01-000001", "another note")
@@ -61,6 +63,10 @@ func TestThirdDeletedWhileNoPassIsMade(t *testing.T) {
 				m.throw(keptNote, m.read(keptNote))
 				m.remove(keptNote)
 				s.Deleted(keptNote)
+				if c.what == "on" && !everything {
+					after(s, time.Minute)
+					m.carryAll() // as long as it is not sent, there is a pass every 15 s
+				}
 				after(s, 31*24*time.Hour)
 				if m.times(keptTyped) != 1 {
 					t.Errorf("a month later %q is in the Trash %d times, kept %v", keptTyped, m.times(keptTyped), m.keptFile(s, keptTyped))
@@ -381,7 +387,8 @@ func TestThirdPrivate(t *testing.T) {
 	var logged bytes.Buffer
 	log.SetOutput(&logged)
 	defer log.SetOutput(os.Stderr)
-	for seed := range int64(30) {
+	first, seeds := someSeeds(t, "GOCAST_SYNC_PRIVATE", 30)
+	for seed := int64(first); seed < int64(seeds); seed++ {
 		w := newMore(t, seed, 2, may{iPhone: true, errs: true, off: true, late: true, buttons: true, asideGone: true})
 		w.lines = true
 		for range 400 {
@@ -453,12 +460,8 @@ func (h harsh) Conflicts(name string) ([]Version, error) {
 // about this one: what was typed on a Mac and is in no note is in that Mac's
 // own Trash, or kept there and its note still there.
 func TestThirdAnyOrderOwnTrash(t *testing.T) {
-	first, seeds := 0, 60
-	if v := os.Getenv("GOCAST_SYNC_OWN"); v != "" {
-		if n, _ := fmt.Sscanf(v, "%d-%d", &first, &seeds); n != 2 {
-			t.Fatal(v)
-		}
-	}
+	t.Parallel()
+	first, seeds := someSeeds(t, "GOCAST_SYNC_OWN", 60)
 	for seed := first; seed < seeds; seed++ {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
 			t.Parallel()
