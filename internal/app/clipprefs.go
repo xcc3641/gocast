@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/sfsymbols"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -75,13 +76,13 @@ func (p *prefsWindow) clipboardPage(k tokens) {
 			setSwitch(k, p.clipKeep, locales.ClipKeep()).OnChange(func() { s.setRecording(p.clipKeep.Peek()) })
 		})
 		g.row(k, locales.ClipRetention(), locales.ClipRetentionHint(), func() {
-			labels := make([]string, len(clipboard.Retentions))
-			for i, r := range clipboard.Retentions {
-				labels[i] = retentionLabel(r)
-			}
-			ui.Select(p.clipRetention, labels).Style(style.Width(120)).Label(locales.ClipRetention()).OnChange(func() {
-				if i := slices.Index(labels, p.clipRetention.Peek()); i >= 0 {
-					s.setRetention(clipboard.Retentions[i])
+			setDropdown(k, locales.ClipRetention(), p.clipRetention.Get, func(m *ui.Menu) {
+				for _, r := range clipboard.Retentions {
+					label := retentionLabel(r)
+					m.Item(label).Radio(label == p.clipRetention.Peek()).OnClick(func() {
+						p.clipRetention.Set(label)
+						s.setRetention(r)
+					})
 				}
 			})
 		})
@@ -105,80 +106,92 @@ func (p *prefsWindow) clipboardPage(k tokens) {
 			setSwitch(k, p.clipPaste, locales.ClipPasteOnEnter()).OnChange(func() { s.setPasteOnReturn(p.clipPaste.Peek()) })
 		})
 	})
-	groupTitle(k, locales.ClipIgnoredTitle(), locales.ClipIgnoredHint())
-	p.ignoredGroup(k)
+	groupTitle(k, locales.ClipIgnoredTitle(), "")
+	p.ignoredTiles(k)
+	setNote(k, locales.ClipIgnoredHint())
 	cannotClear := p.of(func() bool { return s.store == nil || !s.store.CanClear() })
-	ui.Row().Children(func() {
+	ui.Row().Style(style.Margin(groupGap, 0, 0, cardPadX)).Children(func() {
 		setDangerButton(k, locales.ClipClear()).Disabled(cannotClear).OnClick(func() { p.clipConfirm.Set(true) })
 	})
 }
 
-// ignoredInset is the padding of the card of ignored apps, at either side,
-// as it was on the gray block (design.md 4.3).
-const ignoredInset = 14
+// The measures of the tiles of ignored apps, clipTilesRow in a row.
+const (
+	clipTilesRow   = 5
+	clipTileGap    = 12
+	clipTileHeight = 80
+	clipTileIcon   = 46
+	clipTileWidth  = (pageWidth - (clipTilesRow-1)*clipTileGap) / float32(clipTilesRow)
+)
 
-// ignoredGroup lists the ignored apps installed here, one chosen at a
-// time, over a bar adding and removing them.
-func (p *prefsWindow) ignoredGroup(k tokens) {
-	list := p.of(func() []ignoredApp {
-		list := p.installedIgnored()
-		if !slices.ContainsFunc(list, func(a ignoredApp) bool { return a.id == p.clipIgnoredSel }) {
-			p.clipIgnoredSel = ""
-		}
-		return list
-	})
-	card(k).Style(style.Padding(6, ignoredInset, 0, ignoredInset), style.Margin(0, 0, 20, 0)).Children(func() {
-		ui.Column().Role(ui.RoleList).Label(locales.ClipIgnoredTitle()).Children(func() {
-			ui.For(list, func(a ignoredApp) string { return a.id }, func(a ignoredApp) {
-				on := p.of(func() bool { return a.id == p.clipIgnoredSel })
-				ui.Row().Style(style.Height(36), style.Padding(0, 8), style.Margin(0, -8), style.Radius(6), style.Gap(10), style.Align(style.Center),
-					style.Background(func() style.Color { return chosenFill(k, on()) })).
-					Role(ui.RoleListItem).AccessSelected(on).Label(a.name).OnClick(func() {
-					p.clipIgnoredSel = a.id
-					p.changed()
-				}).Children(func() {
-					ui.DynamicOn(p.of(func() *ui.Bitmap { return p.g.launcher.clip.fileIcon(a.path, 20) }), func(b *ui.Bitmap) {
-						if b != nil {
-							ui.Image(b).Style(style.Width(20), style.Height(20), style.NoShrink(true)).AccessHidden(true)
-						}
-					})
-					ui.Text(a.name).Style(style.FontSize(13), style.TextColor(k.text), style.SingleLine(true), style.Shrink(1))
+// ignoredTiles are the ignored apps installed here, a tile each, and a last
+// one adding to them.
+func (p *prefsWindow) ignoredTiles(k tokens) {
+	ui.Row().Style(style.Wrap(true), style.Gap(clipTileGap), style.Align(style.Start)).Role(ui.RoleList).Label(locales.ClipIgnoredTitle()).Children(func() {
+		ui.For(p.of(p.installedIgnored), func(a ignoredApp) string { return a.id }, func(a ignoredApp) { p.ignoredTile(k, a) })
+		never := func() bool { return false }
+		ui.Column().Style(style.Width(clipTileWidth), style.NoShrink(true)).Children(func() {
+			p.clipTiles[""] = ui.ButtonBase().Style(style.Height(clipTileHeight), style.NoShrink(true), tileLook(k, never)).
+				Label(locales.ClipAddApp()).OnClick(p.addIgnoredApp).Children(func() {
+				ui.Box().Style(style.Width(clipTileIcon), style.Height(clipTileIcon), style.Align(style.Center), style.Justify(style.Center)).
+					Draw(func(pt *ui.Painter, r ui.Rect) { pt.StrokeDashed(r, k.setText2, 12, 1.5) }).Children(func() {
+					sfsymbols.Symbol("plus").Size(15).Color(k.setText2)
 				})
 			})
-		})
-		ui.Show(func() bool { return len(list()) > 0 }, func() {
-			ui.Box().Style(style.Height(1), style.Background(k.hairline), style.Margin(6, -ignoredInset, 0, -ignoredInset), style.NoShrink(true))
-		})
-		ui.Row().Style(style.Height(32), style.Gap(2), style.Align(style.Center)).Children(func() {
-			p.barButton(k, "plus", locales.ClipAddApp(), func() bool { return false }, p.addIgnoredApp)
-			p.barButton(k, "minus", locales.ClipRemoveApp(), p.of(func() bool { return p.clipIgnoredSel == "" }), func() {
-				ids := slices.DeleteFunc(p.g.clip.ignoredApps(), func(id string) bool { return id == p.clipIgnoredSel })
-				p.g.clip.setIgnoredApps(ids)
-				p.clipIgnoredSel = ""
-				p.changed()
-			})
+			tileName(k, locales.ClipAddApp(), never)
 		})
 	})
 }
 
-// barButton is a borderless button with a symbol, 24 by 24, of the bar
-// under a list.
-func (p *prefsWindow) barButton(k tokens, symbol, label string, disabled func() bool, act func()) {
-	b := ui.Box().Style(style.Width(24), style.Height(24), style.Radius(5), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).
-		Focusable().Role(ui.RoleButton).Label(label).Tooltip(label).AccessDisabled(disabled).OnClick(func() {
-		if !disabled() {
-			act()
-		}
-	})
-	b.Style(style.When(func() bool { return !disabled() }, style.Pressed(style.Background(k.selection))))
-	b.Children(func() {
-		liveSymbol(symbol, 12, func() style.Color {
-			if disabled() {
-				return k.text.Alpha(0.3)
+// ignoredTile is an ignored app: pointed at, or with the focus, it has an ×
+// in its corner, which removes it, as ⌫ does. It is nothing to choose.
+func (p *prefsWindow) ignoredTile(k tokens, a ignoredApp) {
+	hovered := ui.NewSignal(false)
+	ui.Column().Style(style.Width(clipTileWidth), style.NoShrink(true)).Children(func() {
+		tile := ui.Box().Style(style.Height(clipTileHeight), style.NoShrink(true), style.Radius(setRadius), style.Align(style.Center), style.Justify(style.Center),
+			flat(k), style.Hover(style.Shadow(style.BoxShadow{Spread: 1, Color: k.setRing}))).
+			Focusable().Role(ui.RoleListItem).Label(a.name).OnHover(hovered.Set)
+		p.clipTiles[a.id] = tile
+		remove := func() { p.removeIgnored(a.id, tile.FocusWithin()) }
+		tile.OnKey(func(ev ui.KeyEvent) bool {
+			if ev.Mods != 0 || ev.Key != ui.KeyBackspace && ev.Key != ui.KeyDelete {
+				return false
 			}
-			return k.text
+			remove()
+			return true
 		})
+		tile.Children(func() {
+			ui.DynamicOn(p.of(func() *ui.Bitmap { return p.g.launcher.clip.fileIcon(a.path, clipTileIcon) }), func(b *ui.Bitmap) {
+				if b != nil {
+					ui.Image(b).Style(style.Width(clipTileIcon), style.Height(clipTileIcon), style.NoShrink(true)).AccessHidden(true)
+				}
+			})
+			p.iconButton(k, 18, "xmark", 8, locales.ClipRemoveApp(), false, remove).KeepFocus().
+				Style(style.Position(style.Absolute), style.Top(6), style.Right(6), style.Background(k.setFill2),
+					style.Opacity(func() float32 { return b2f(hovered.Get() || tile.FocusWithin()) }))
+		})
+		tileName(k, a.name, func() bool { return false })
 	})
+}
+
+// removeIgnored has the history keep the copies of the app with the bundle
+// ID again. With focus, its tile's goes to the next one's, else the one's
+// before.
+func (p *prefsWindow) removeIgnored(id string, focus bool) {
+	shown := p.installedIgnored()
+	if i := slices.IndexFunc(shown, func(a ignoredApp) bool { return a.id == id }); focus && i >= 0 {
+		next := "" // the tile adding
+		switch {
+		case i+1 < len(shown):
+			next = shown[i+1].id
+		case i > 0:
+			next = shown[i-1].id
+		}
+		p.clipTiles[next].Focus()
+	}
+	delete(p.clipTiles, id)
+	p.g.clip.setIgnoredApps(slices.DeleteFunc(p.g.clip.ignoredApps(), func(x string) bool { return x == id }))
+	p.changed()
 }
 
 // addIgnoredApp asks for an app, in the Applications folder, whose copies
@@ -203,7 +216,6 @@ func (p *prefsWindow) addIgnoredApp() {
 	if !slices.Contains(ids, id) {
 		p.g.clip.setIgnoredApps(append(ids, id))
 	}
-	p.clipIgnoredSel = id
 	p.changed()
 }
 
