@@ -152,6 +152,19 @@ type updateService struct {
 	autoAfter time.Time
 	// The pill: closed with its × for this run; announced once.
 	pillClosed, pillSaid bool
+
+	idle, every time.Duration // autoIdle and autoEvery, or shorter (autoWaits)
+}
+
+// autoWaits is autoIdle and autoEvery. GOCAST_UPDATE_IDLE=5s (a second or
+// more) shortens both, and never makes them longer: for the checks before a
+// release, which can't wait so long.
+func autoWaits() (idle, every time.Duration) {
+	d, err := time.ParseDuration(os.Getenv("GOCAST_UPDATE_IDLE"))
+	if err != nil || d < time.Second {
+		return autoIdle, autoEvery
+	}
+	return min(d, autoIdle), min(d, autoEvery)
 }
 
 func newUpdateService(g *gocast, now time.Time) *updateService {
@@ -161,6 +174,7 @@ func newUpdateService(g *gocast, now time.Time) *updateService {
 		t := time.AfterFunc(d, func() { u.post(f) })
 		return func() { t.Stop() }
 	}
+	u.idle, u.every = autoWaits()
 	u.enabled = sysUpdatesEnabled()
 	u.dev = !u.enabled && sysDevBuild()
 	return u
@@ -368,7 +382,7 @@ func (u *updateService) armAuto() {
 		return
 	}
 	now := u.now()
-	d := max(autoEvery, u.autoAfter.Sub(now))
+	d := max(u.every, u.autoAfter.Sub(now))
 	gen := u.autoGen
 	u.autoArmed = now
 	u.autoStop = u.after(d, func() {
@@ -405,7 +419,7 @@ func (u *updateService) tryAuto() {
 		u.woke()
 		return
 	}
-	if u.phase != updateIdle || now.Before(u.autoAfter) || u.disturbs() || sysIdleTime() < autoIdle {
+	if u.phase != updateIdle || now.Before(u.autoAfter) || u.disturbs() || sysIdleTime() < u.idle {
 		u.armAuto()
 		return
 	}
