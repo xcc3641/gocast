@@ -65,6 +65,9 @@ func TestMain(m *testing.M) {
 	// is at it (useFakeUpdater sets how long).
 	sysIdleTime = func() time.Duration { return 0 }
 	sysModal = func() bool { return false }
+	// Nor whether Spotlight has ⌘Space, which differs between Macs: it is
+	// free.
+	sysSpotlight = func() bool { return false }
 	// Nor of the system's displays, the pointer and icons, which need the
 	// main loop.
 	sysLocale = func() string { return "en" }

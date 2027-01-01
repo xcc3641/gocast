@@ -240,7 +240,7 @@ var errShortcutTaken = errors.New("shortcut taken")
 // another app has, which Settings › Shortcuts then says; then the hotkeys
 // of apps and presets.
 func (g *gocast) registerShortcuts() {
-	g.spotlight = g.settings.Launcher() == settings.DefaultLauncherShortcut && shortcut.SpotlightHasCmdSpace()
+	g.spotlight = g.settings.Launcher() == settings.DefaultLauncherShortcut && sysSpotlight()
 	for _, row := range ownRows() {
 		accel := g.settings.Shortcut(row)
 		if g.spotlightHas(row) {
@@ -266,6 +266,9 @@ func (g *gocast) registerShortcuts() {
 	g.registerHotkeys()
 }
 
+// sysSpotlight is whether Spotlight opens with ⌘Space; tests have their own.
+var sysSpotlight = shortcut.SpotlightHasCmdSpace
+
 // spotlightHas reports whether Spotlight has the default of the shortcut of
 // the row: the search panel's, for which ⌥⇧Space stands in.
 func (g *gocast) spotlightHas(row int) bool { return g.spotlight && row == settings.LauncherRow }
@@ -275,7 +278,7 @@ func (g *gocast) spotlightHas(row int) bool { return g.spotlight && row == setti
 // search panel when it doesn't (design.md 4.4). It reports whether
 // ⌘Space is the search panel's now.
 func (g *gocast) spotlightChanged() bool {
-	if !g.spotlight || g.prefs.isRecording() || shortcut.SpotlightHasCmdSpace() {
+	if !g.spotlight || g.prefs.isRecording() || sysSpotlight() {
 		return false
 	}
 	g.spotlight = false

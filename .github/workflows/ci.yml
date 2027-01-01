@@ -57,8 +57,10 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
+          # A new branch has no commit before: it is compared with main.
+          [[ "$BASE" =~ ^0*$ ]] && BASE=refs/heads/main
           if ! git fetch -q --depth=1 origin "$BASE" ||
-            ! git diff --quiet "$BASE" HEAD -- internal/notesync internal/setsync; then
+            ! git diff --quiet FETCH_HEAD HEAD -- internal/notesync internal/setsync; then
             export GOCAST_SYNC_ALL=1
           fi
           echo "GOCAST_SYNC_ALL=$GOCAST_SYNC_ALL"

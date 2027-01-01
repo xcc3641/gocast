@@ -764,7 +764,7 @@ func (p *prefsWindow) setOwnShortcut(row int, accel string) error {
 	if o, ok := shortcutOwner(n, own, p.g.settings, settings.Hotkey{}); ok {
 		return &hotkeyConflictError{o}
 	}
-	if row == settings.LauncherRow && shortcut.Same(n, settings.DefaultLauncherShortcut) && shortcut.SpotlightHasCmdSpace() {
+	if row == settings.LauncherRow && shortcut.Same(n, settings.DefaultLauncherShortcut) && sysSpotlight() {
 		return errSpotlightBusy
 	}
 	return p.g.setShortcut(row, accel)
