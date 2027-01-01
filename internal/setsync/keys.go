@@ -524,7 +524,8 @@ func (d Doc) on(u string, was []string) (ids []string) {
 // join is mine, which was never synced, as it goes together with theirs. The
 // presets that are the same as one of theirs but for their IDs take its ID
 // (renamed). sure are the keys that are set by it, whatever theirs has: what
-// was removed there before this Mac had a say, and the presets' order.
+// was removed there before this Mac had a say, the presets' order, and a
+// preset that got more variables.
 func join(mine Doc, theirs items) (d Doc, renamed map[string]string, sure []string) {
 	d, renamed = maps.Clone(mine), map[string]string{}
 	have := theirs.doc()
@@ -568,6 +569,20 @@ func join(mine Doc, theirs items) (d Doc, renamed map[string]string, sure []stri
 		move(shown+from, shown+to)
 		if text(d[keyDefault]) == from {
 			d[keyDefault] = value(to)
+		}
+	}
+	for _, key := range keysOf(d) {
+		// The same preset has the variables of both.
+		var a, b onePreset
+		if kindOf(key) != underOne || json.Unmarshal(d[key], &a) != nil || json.Unmarshal(have[key], &b) != nil ||
+			a.Name != b.Name || a.Dir != b.Dir || a.Command != b.Command {
+			continue
+		}
+		names := sorted(slices.Concat(a.Env, b.Env))
+		if more := !slices.Equal(names, sorted(b.Env)); more {
+			a.Env = names
+			d[key] = carry(key, have[key], value(a))
+			sure = append(sure, key)
 		}
 	}
 	order := list(have[keyOrder])

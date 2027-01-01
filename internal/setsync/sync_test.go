@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -830,6 +831,9 @@ func TestManyMacs(t *testing.T) {
 	if testing.Short() {
 		rounds = 10
 	}
+	if n, err := strconv.Atoi(os.Getenv("GOCAST_ROUNDS")); err == nil {
+		rounds = n
+	}
 	for seed := range rounds {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
 			r := rand.New(rand.NewSource(int64(seed)))
@@ -866,17 +870,24 @@ func TestManyMacs(t *testing.T) {
 					_, _ = m.pass()
 				}
 			}
-			ids := map[string]bool{}
+			had := map[*mac][]presets.Preset{}
 			for _, m := range w.macs {
-				for _, p := range m.a.Presets {
-					ids[p.Name] = true
-				}
+				had[m] = clone(m.a).Presets
 			}
 			w.settle()
 			w.same()
 			w.noSecrets()
-			// A preset that is no more was deleted by someone, or is kept.
 			for _, m := range w.macs {
+				// A preset is as it was, or kept as it was.
+				kept := KeptIn(m.dir, w.clock)
+				for _, p := range had[m] {
+					same := func(q presets.Preset) bool {
+						return q.Name == p.Name && q.Dir == p.Dir && q.Command == p.Command && maps.Equal(q.Env, p.Env)
+					}
+					if !slices.ContainsFunc(m.a.Presets, same) && !slices.ContainsFunc(kept, func(k Kept) bool { return same(k.Preset) }) {
+						t.Fatalf("%s lost %+v", m.name, p)
+					}
+				}
 				used := map[string]string{}
 				for key, v := range m.a.Doc() {
 					if a := accelOf(key, v); a != "" {

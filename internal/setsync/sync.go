@@ -148,6 +148,7 @@ type Sync struct {
 	news    News
 	dismiss []string
 	wake    chan struct{}
+	ended   chan struct{}
 
 	// Of the goroutine that makes the passes alone.
 	st       *state
@@ -179,6 +180,7 @@ func New(o Options) *Sync {
 	return &Sync{
 		o: o, local: o.Local, cloud: o.Cloud, now: o.Now,
 		wake:    make(chan struct{}, 1),
+		ended:   make(chan struct{}),
 		fetched: map[string]time.Time{}, broken: map[string]brokenFile{},
 	}
 }
@@ -253,6 +255,7 @@ func (s *Sync) quit() {
 	s.on, s.over = false, true
 	s.mu.Unlock()
 	s.Look()
+	<-s.ended
 }
 
 func (s *Sync) tell() {
@@ -289,6 +292,7 @@ func (s *Sync) loop() {
 		s.soon = false
 		s.mu.Unlock()
 		if over {
+			close(s.ended)
 			return
 		}
 		if now := s.now(); now.Sub(s.purged) >= day || now.Before(s.purged) {
