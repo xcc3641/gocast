@@ -69,6 +69,46 @@ def shot(name):
 
 # The packages: to is the one checked, from the one before it, back one with a higher number.
 
+def missing(since):
+    """What the release to check still lacks, its files uploaded after since; None once it is whole."""
+    tag = os.environ["TO"]
+    r = run("gh", "release", "view", tag, "-R", REPO, "--json", "assets")
+    if r.returncode:
+        return "%s is not there: %s" % (tag, r.stderr.strip())
+    new = {a["name"]: a for a in json.loads(r.stdout)["assets"] if a["createdAt"] > since and a["state"] == "uploaded"}
+    for name in ("SHA256SUMS", "update-darwin-arm64.json"):
+        if name not in new:
+            return "%s has no new %s" % (tag, name)
+    r = run("gh", "release", "download", tag, "-R", REPO, "-p", "SHA256SUMS", "-O", "-")
+    sums = dict(reversed(l.split()) for l in r.stdout.splitlines())
+    lacks = [n for n, s in sums.items() if n not in new or new[n]["digest"] != "sha256:" + s]
+    dmgs = [n for n in sums if n.endswith(".dmg")]
+    if lacks or not dmgs:
+        return "%s has no new %s as SHA256SUMS says" % (tag, lacks or "disk image")
+    # The build uploads all of it before the disk image is notarized, and this again after.
+    r = run("gh", "release", "download", tag, "-R", REPO, "-D", "to", "-p", dmgs[0], "--clobber")
+    if r.returncode or run("xcrun", "stapler", "validate", "to/" + dmgs[0]).returncode:
+        return "the disk image of %s is not notarized yet" % tag
+
+
+def await_package(minutes=15):
+    """Waits for the package, whose build began about when this run did. An older draft is not taken for it."""
+    since = run("gh", "api", "repos/%s/actions/runs/%s" % (REPO, os.environ["GITHUB_RUN_ID"]), "-q", ".created_at").stdout.strip()
+    assert since, "when did this run begin?"
+    end, last = time.time() + 60 * minutes, ""
+    while True:
+        lacks = missing(since)
+        if not lacks:
+            say("the package is there, uploaded after", since)
+            return
+        if lacks != last:
+            say("waiting:", lacks)
+            last = lacks
+        if time.time() > end:
+            raise SystemExit("Gave up after %d minutes: %s. Start the check again once it is uploaded." % (minutes, lacks))
+        time.sleep(10)
+
+
 @functools.cache
 def fetch(which, *names):
     """Downloads these files of a release, once, and checks their sums."""

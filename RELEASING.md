@@ -35,7 +35,15 @@ anywhere, or keep them in the repository.
    window shows, so write it for users, in Chinese and English.
 3. Make sure the checks in [CONTRIBUTING.md](CONTRIBUTING.md) pass and
    THIRD_PARTY_NOTICES.md is current. Commit, tag `vx.y.z` and push both.
-4. Build and upload with the update signing key:
+4. Once CI is green on the pushed branch, start the check on GitHub's Macs,
+   then the build at once: the check gets its Mac meanwhile, and waits there for
+   the package (see "Checks on GitHub's Macs"):
+
+   ```sh
+   gh workflow run release-check.yml -f to=vx.y.z -f wait=true
+   ```
+
+   Build and upload with the update signing key:
 
    ```sh
    MYGO_UPDATER_PRIVATE_KEY="$(cat path/to/mygo-update.key)" \
@@ -89,8 +97,8 @@ anywhere, or keep them in the repository.
    gh release upload vx.y.z build/darwin-arm64/gocast-x.y.z-arm64.dmg build/darwin-arm64/install.sh build/SHA256SUMS --clobber
    ```
 
-8. Check the draft on GitHub (its notes and assets, and try the disk
-   image), then publish it:
+8. Wait for the check to pass, look at its pictures and at the draft on GitHub
+   (its notes and assets), then publish it:
 
    ```sh
    gh release edit vx.y.z --draft=false --latest
@@ -153,7 +161,8 @@ CI must be green on the pushed branch before the package is built: a test that
 fails later costs a new build, a new notarization and new checks.
 
 ```sh
-gh workflow run release-check.yml -f to=v0.6.1                   # the draft, updated from the latest release
+gh workflow run release-check.yml -f to=v0.6.1 -f wait=true      # before the build: waits for the draft
+gh workflow run release-check.yml -f to=v0.6.1                   # the draft is there, updated from the latest release
 gh workflow run release-check.yml -f to=v0.6.1 -f groups=U       # one group again
 gh workflow run release-check.yml -f to=v0.6.1 -f systems="macos-26 macos-15"
 gh workflow run release-check.yml -f to=v0.6.1 -f from=v0.5.1    # updated from another version
@@ -162,6 +171,12 @@ gh run list -w release-check.yml -L 1                            # its number, f
 gh run watch <number>                                            # its page has the results, group by group
 gh run download <number> -D /tmp/shots                           # look at the pictures
 ```
+
+With `wait` the order is: start the check, then the build at once. Once it has a
+Mac, the check looks every 10 seconds, for 15 minutes at most, until every file
+`SHA256SUMS` names is in the draft, uploaded after the check was started, and the
+disk image is notarized: an older draft of the same version is never tested, nor
+what the build uploads before step 6. If it gives up, start it again.
 
 One Mac for each system runs the groups one after the other, and goes on after
 one that failed. They take a minute or two each, while a free Mac can take ten

@@ -388,6 +388,8 @@ def one(group):
 
 
 if __name__ == "__main__":
+    if os.environ.get("WAIT") == "true":
+        await_package()
     results = []
     for letter in sys.argv[1:]:
         results.append(one(letter))

@@ -16,6 +16,9 @@ on:
       systems:
         description: The systems
         default: macos-26
+      wait:
+        description: Started before the build, it waits for the package, uploaded after this start
+        type: boolean
       split:
         description: A Mac for each group, when many are free
         type: boolean
@@ -47,11 +50,13 @@ jobs:
           GROUPS_: ${{ inputs.groups }}
           SYSTEMS: ${{ inputs.systems }}
           SPLIT: ${{ inputs.split }}
+          WAIT: ${{ inputs.wait }}
         run: |
           export GH_REPO="$GITHUB_REPOSITORY"
           from="${FROM:-$(gh release view --json tagName -q .tagName)}"
           groups="${GROUPS_:-H O U N S${BACK:+ Z}}"
-          for tag in "$TO" "$from" $BACK; do gh release view "$tag" --json tagName,isDraft; done
+          if [[ "$WAIT" != true ]]; then gh release view "$TO" --json tagName,isDraft; fi
+          for tag in "$from" $BACK; do gh release view "$tag" --json tagName,isDraft; done
           if [[ "$groups" == *Z* && -z "$BACK" ]]; then echo "group Z needs a back"; exit 1; fi
           if [[ "$groups" == *H* && "$from" == "$TO" ]]; then echo "from and to are both $TO"; exit 1; fi
           echo "from=$from" >> "$GITHUB_OUTPUT"
@@ -67,7 +72,7 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.jobs) }}
     runs-on: ${{ matrix.system }}
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
       - run: swiftc .github/check/ui.swift -o ui
@@ -76,6 +81,7 @@ jobs:
           TO: ${{ inputs.to }}
           FROM: ${{ needs.plan.outputs.from }}
           BACK: ${{ inputs.back }}
+          WAIT: ${{ inputs.wait }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
