@@ -455,7 +455,7 @@ func (g *gocast) windowShowing() bool {
 	visible := func(w *mygo.Window) bool { return w != nil && w.IsVisible() }
 	l, p, n, t := g.launcher, g.prefs, g.notes, g.term
 	return l != nil && (l.shown || visible(l.win)) ||
-		p != nil && visible(p.win) ||
+		p != nil && (visible(p.win) || p.draftChanged()) || // a preset's changes, to save or cancel
 		n != nil && (n.shown || visible(n.win)) ||
 		t != nil && (t.shown || visible(t.win))
 }

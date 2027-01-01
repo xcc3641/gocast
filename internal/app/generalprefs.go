@@ -6,8 +6,6 @@ import (
 	"log"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/style"
-	"github.com/egoist/mygo/ui"
 
 	"gocast/internal/shortcut"
 	"gocast/locales"
@@ -50,6 +48,8 @@ func (p *prefsWindow) generalPage(k tokens) {
 				p.g.setAutoRelaunch(p.autoRelaunch.Peek())
 			})
 		})
+	})
+	newGroup(k, func(g *group) {
 		// Taken as the panel next shows (design.md 4.4).
 		hint := p.of(func() rowNote { return rowNote{text: searchOnlyHint(p.g.launcherKey, p.g.settings.Launcher())} })
 		g.rowWith(k, locales.GeneralSearchOnly(), hint, nil, func() {
@@ -65,9 +65,9 @@ func (p *prefsWindow) generalPage(k tokens) {
 			})
 		})
 	})
-	// Keep Awake's one switch, a group of its own with no title: at once,
-	// to a session running too, saying nothing (design.md 2.10).
-	newGroup(k, func(g *group) {
+	newGroupNoted(k, locales.GeneralAppearanceHint(), func(g *group) {
+		// Keep Awake's one switch: at once, to a session running too,
+		// saying nothing (design.md 2.10).
 		g.row(k, locales.AwakeScreenOff(), locales.AwakeScreenOffNote(), func() {
 			setSwitch(k, p.screenOff, locales.AwakeScreenOff()).OnChange(func() {
 				if !p.g.setAwakeScreenOff(p.screenOff.Peek()) {
@@ -75,11 +75,6 @@ func (p *prefsWindow) generalPage(k tokens) {
 				}
 			})
 		})
-	})
-	p.cliGroup(k)
-	newGroup(k, func(g *group) {
-		g.row(k, locales.GeneralAppearance(), "", func() {
-			ui.Text(locales.GeneralAppearanceHint()).Style(style.FontSize(12), style.TextColor(k.textSecondary))
-		})
+		p.commandRow(k, g)
 	})
 }

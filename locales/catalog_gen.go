@@ -1544,6 +1544,24 @@ func (msgs Messages) PresetEnvHint() string {
 	return Catalog.Format(msgs.locale, "presetEnvHint", nil)
 }
 
+// PresetEnvSync says "Values aren’t synced, so fill them in on each Mac. Put keys and passwords here, not in the command. Commands are sy…"
+// in the language the app shows.
+//
+// Preset editor, under presetEnvHint, while the settings sync (copy.md
+// 28.4).
+func PresetEnvSync() string {
+	return Catalog.Say("presetEnvSync", nil)
+}
+
+// PresetEnvSync says "Values aren’t synced, so fill them in on each Mac. Put keys and passwords here, not in the command. Commands are sy…"
+// in the language of msgs.
+//
+// Preset editor, under presetEnvHint, while the settings sync (copy.md
+// 28.4).
+func (msgs Messages) PresetEnvSync() string {
+	return Catalog.Format(msgs.locale, "presetEnvSync", nil)
+}
+
 // PresetMakeDefault says "Make Default"
 // in the language the app shows.
 //
@@ -1898,7 +1916,7 @@ func (msgs Messages) GeneralDefaultFolderHome() string {
 	return Catalog.Format(msgs.locale, "generalDefaultFolderHome", nil)
 }
 
-// GeneralDefaultFolderHint says "New terminals start here. Presets still use their own folder; if that one is gone, they start here instead."
+// GeneralDefaultFolderHint says "New terminals start here. Presets still use their own folder."
 // in the language the app shows.
 //
 // Description under Default folder.
@@ -1906,7 +1924,7 @@ func GeneralDefaultFolderHint() string {
 	return Catalog.Say("generalDefaultFolderHint", nil)
 }
 
-// GeneralDefaultFolderHint says "New terminals start here. Presets still use their own folder; if that one is gone, they start here instead."
+// GeneralDefaultFolderHint says "New terminals start here. Presets still use their own folder."
 // in the language of msgs.
 //
 // Description under Default folder.
@@ -2298,36 +2316,20 @@ func (msgs Messages) GeneralHeight() string {
 	return Catalog.Format(msgs.locale, "generalHeight", nil)
 }
 
-// GeneralSizeHint says "Percent of the current screen."
+// GeneralSizeHint says "Percent of the current screen. You can also drag the terminal’s edges. These values update as you do."
 // in the language the app shows.
 //
-// General: under the width and height sliders.
+// Floating Terminal: under the card of the width and height sliders.
 func GeneralSizeHint() string {
 	return Catalog.Say("generalSizeHint", nil)
 }
 
-// GeneralSizeHint says "Percent of the current screen."
+// GeneralSizeHint says "Percent of the current screen. You can also drag the terminal’s edges. These values update as you do."
 // in the language of msgs.
 //
-// General: under the width and height sliders.
+// Floating Terminal: under the card of the width and height sliders.
 func (msgs Messages) GeneralSizeHint() string {
 	return Catalog.Format(msgs.locale, "generalSizeHint", nil)
-}
-
-// GeneralTerminalGroupHint says "You can also drag the terminal's edges. These values update as you do."
-// in the language the app shows.
-//
-// General: under the floating terminal group title, over the group.
-func GeneralTerminalGroupHint() string {
-	return Catalog.Say("generalTerminalGroupHint", nil)
-}
-
-// GeneralTerminalGroupHint says "You can also drag the terminal's edges. These values update as you do."
-// in the language of msgs.
-//
-// General: under the floating terminal group title, over the group.
-func (msgs Messages) GeneralTerminalGroupHint() string {
-	return Catalog.Format(msgs.locale, "generalTerminalGroupHint", nil)
 }
 
 // GeneralPercent says "{n}%"
@@ -2378,34 +2380,18 @@ func (msgs Messages) GeneralHideOnBlurHint() string {
 	return Catalog.Format(msgs.locale, "generalHideOnBlurHint", nil)
 }
 
-// GeneralAppearance says "Appearance"
+// GeneralAppearanceHint says "Gocast follows your Mac’s light or dark appearance."
 // in the language the app shows.
 //
-// General: row label.
-func GeneralAppearance() string {
-	return Catalog.Say("generalAppearance", nil)
-}
-
-// GeneralAppearance says "Appearance"
-// in the language of msgs.
-//
-// General: row label.
-func (msgs Messages) GeneralAppearance() string {
-	return Catalog.Format(msgs.locale, "generalAppearance", nil)
-}
-
-// GeneralAppearanceHint says "Light or dark follows your Mac."
-// in the language the app shows.
-//
-// General: appearance note.
+// General: the note under the last card (copy.md 28.5).
 func GeneralAppearanceHint() string {
 	return Catalog.Say("generalAppearanceHint", nil)
 }
 
-// GeneralAppearanceHint says "Light or dark follows your Mac."
+// GeneralAppearanceHint says "Gocast follows your Mac’s light or dark appearance."
 // in the language of msgs.
 //
-// General: appearance note.
+// General: the note under the last card (copy.md 28.5).
 func (msgs Messages) GeneralAppearanceHint() string {
 	return Catalog.Format(msgs.locale, "generalAppearanceHint", nil)
 }

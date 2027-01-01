@@ -90,7 +90,11 @@ type prefsWindow struct {
 	makeDefault   *ui.Signal[bool]
 	nameProblem   string
 	nameInput     ui.Element
-	confirmDelete bool // the editor asks before deleting
+	cancelButton  ui.Element
+	draftWas      draftFields // the draft as the editor opened
+	drafting      bool        // till it is saved or canceled
+	opened        int         // how many times it opened, for its form to be made anew
+	confirmDelete bool        // the editor asks before deleting
 
 	// Notes: 用 iCloud 同步笔记 (syncprefs.go).
 	syncNotes *ui.Signal[bool]
@@ -437,12 +441,7 @@ func (p *prefsWindow) sidebar(k tokens) {
 // sideAboutItem is what About's item shows: the app's icon, outlined in
 // the dark, where its black goes into the ground; its name and version.
 func sideAboutItem(k tokens) {
-	const edge, corner = prefsSideAppIcon * 100 / 1024.0, prefsSideAppIcon * 185 / 1024.0 // of the icon's drawing
-	ui.Box().Style(style.Width(prefsSideAppIcon), style.Height(prefsSideAppIcon), style.NoShrink(true)).AccessHidden(true).Children(func() {
-		ui.Box().Style(style.Position(style.Absolute), style.Left(edge), style.Top(edge), style.Right(edge), style.Bottom(edge), style.Radius(corner),
-			style.Shadow(style.BoxShadow{Spread: 0.5, Color: k.setIconRing}))
-		ui.Image(appIcon()).Style(style.Width(prefsSideAppIcon), style.Height(prefsSideAppIcon))
-	})
+	ringedIcon(k, prefsSideAppIcon)
 	ui.Column().Style(style.Shrink(1)).Children(func() {
 		ui.Text(appName).Style(style.FontSize(13), style.FontWeight(600), style.TextColor(k.text), style.SingleLine(true))
 		ui.Text(locales.AboutVersion(appVersion())).Style(style.FontSize(11.5), style.TextColor(k.setText2), style.SingleLine(true))

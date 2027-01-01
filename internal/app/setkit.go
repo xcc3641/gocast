@@ -5,6 +5,7 @@ package app
 // keycaps, the switches, the buttons and the fields.
 
 import (
+	"math"
 	"strings"
 	"time"
 
@@ -413,9 +414,8 @@ func modalLook(panel ui.Element) {
 }
 
 // percentSlider is a slider of the floating terminal's size, in steps of
-// settings.SizeStep, with its value at its left, as the font size's;
-// changed gets a new value, which the slider shows snapped. Not
-// ui.StepSlider, which draws a tick at each step.
+// settings.SizeStep, with its value at its left; changed gets a new value,
+// which the slider shows snapped.
 func (p *prefsWindow) percentSlider(k tokens, label string, value *ui.Signal[float64], lo, hi int, changed func(int)) {
 	at := ui.NewSignal(value.Peek()) // the knob, while dragged between steps
 	ui.Watch(value.Get, func(v, _ float64) { at.Set(v) })
@@ -427,10 +427,9 @@ func (p *prefsWindow) percentSlider(k tokens, label string, value *ui.Signal[flo
 			changed(v)
 		}
 	}
-	ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
-		ui.Text(func() string { return locales.GeneralPercent(int(value.Get())) }).
-			Style(style.FontSize(13), style.Font("monospace"), style.TextColor(k.text), style.Width(40), style.TextAlign(style.End))
-		ui.Slider(at, float64(lo), float64(hi)).Style(style.Width(200)).Label(label).Step(settings.SizeStep).
+	ui.Row().Style(style.Gap(12), style.Align(style.Center)).Children(func() {
+		valueText(k, func() string { return locales.GeneralPercent(int(value.Get())) })
+		setSlider(k, at, lo, hi).Label(label).Step(settings.SizeStep).
 			OnChange(func() { set(at.Peek()) }).
 			OnKey(func(ev ui.KeyEvent) bool { // by a step, or a tenth of them all
 				if ev.Mods != 0 {
@@ -450,5 +449,137 @@ func (p *prefsWindow) percentSlider(k tokens, label string, value *ui.Signal[flo
 				}
 				return true
 			})
+	})
+}
+
+// valueText is the number a slider or a stepper at its right sets, in
+// digits of one width.
+func valueText(k tokens, text func() string) ui.Element {
+	return ui.Text(text).Style(style.FontSize(13), style.FontFeatures("tnum"), style.TextColor(k.setText2), style.SingleLine(true), style.NoShrink(true))
+}
+
+// The measures of a slider.
+const sliderWidth, sliderTrack, sliderKnob = 200, 4, 20
+
+// setSlider is a slider of value from lo to hi: a track, in the accent up
+// to its white knob. Label names it.
+func setSlider(k tokens, value *ui.Signal[float64], lo, hi int) ui.Element {
+	// The knob stays within the track's ends: the padding holds its halves.
+	sl := ui.SliderBase(value, lo, hi).Style(style.Width(sliderWidth), style.Height(sliderKnob), style.Padding(0, sliderKnob/2), style.Radius(sliderKnob/2), style.NoShrink(true))
+	sl.Draw(func(p *ui.Painter, r ui.Rect) {
+		at := float32(0)
+		if hi > lo {
+			at = float32(min(max((value.Peek()-float64(lo))/float64(hi-lo), 0), 1))
+		}
+		x := r.X + at*(r.W-sliderKnob)
+		track := ui.Rect{X: r.X, Y: r.Y + (r.H-sliderTrack)/2, W: r.W, H: sliderTrack}
+		p.Fill(track, k.setOff, sliderTrack/2)
+		p.Fill(ui.Rect{X: track.X, Y: track.Y, W: x + sliderKnob/2 - r.X, H: track.H}, p.Theme().Accent, sliderTrack/2)
+		knob := ui.Rect{X: x, Y: r.Y + (r.H-sliderKnob)/2, W: sliderKnob, H: sliderKnob}
+		p.Shadow(knob, sliderKnob/2, 0, 0, 0, 0.5, style.RGBA(0, 0, 0, 0.15))
+		p.Shadow(knob, sliderKnob/2, 0, 1, 3, 0, style.RGBA(0, 0, 0, 0.25))
+		p.Fill(knob, style.RGB(255, 255, 255), sliderKnob/2)
+	})
+	ui.Watch(value.Get, func(_, _ float64) { sl.Repaint() })
+	return sl
+}
+
+// The measures of a stepper, and how long a half of it is held before it
+// steps again, and then between steps, as AppKit's.
+const (
+	stepHalf           = 32
+	stepHold, stepNext = 400 * time.Millisecond, 80 * time.Millisecond
+)
+
+// setStepper is a stepper of value, by 1 from lo to hi: a capsule of two
+// halves, − and +, one stop of Tab, which the arrows step. changed runs as
+// the user stepped it. Label names it.
+func setStepper(k tokens, value *ui.Signal[float64], lo, hi int, changed func()) ui.Element {
+	c := ui.Current()
+	// SliderBase's keys, and its value to assistive technology, which steps
+	// it; the halves take the pointer.
+	st := ui.SliderBase(value, lo, hi, ui.SliderOptions{Step: 1}).Role(ui.RoleStepper).OnChange(changed)
+	half := func(symbol string, by float64) {
+		can := func() bool { v := value.Get() + by; return v > float64(lo)-1 && v < float64(hi)+1 }
+		step := func() {
+			if v := min(max(math.Round(value.Peek()+by), float64(lo)), float64(hi)); v != value.Peek() {
+				value.Set(v)
+				changed()
+			}
+		}
+		var stop func()
+		end := func() {
+			if stop != nil {
+				stop()
+				stop = nil
+			}
+		}
+		var again func()
+		again = func() {
+			step()
+			stop = c.After(stepNext, again)
+		}
+		ui.OnCleanup(end)
+		ui.Box().Style(style.Width(stepHalf), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center),
+			style.When(can, style.Hover(style.Background(k.setFill)), style.Pressed(style.Background(k.setFill2)))).
+			AccessHidden(true).
+			OnPointer(func(ev ui.PointerEvent) {
+				switch ev.Kind {
+				case ui.PointerPress:
+					if ev.Button == 0 {
+						end()
+						st.Focus(ui.FocusOptions{NoRing: true})
+						step()
+						stop = c.After(stepHold, again)
+					}
+				case ui.PointerRelease, ui.PointerCancel:
+					end()
+				}
+			}).Children(func() {
+			liveSymbol(symbol, 11, func() style.Color {
+				if can() {
+					return k.setText2
+				}
+				return k.setText2.Alpha(0.4)
+			})
+		})
+	}
+	return st.Style(style.Direction(style.Horizontal), style.Width(2*stepHalf), style.Height(buttonHeight), style.Radius(buttonHeight/2), style.NoShrink(true), raised(k)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Radius(buttonHeight/2), style.Overflow(style.Clip)).Children(func() {
+			half("minus", -1)
+			half("plus", 1)
+		})
+		ui.Box().Style(style.Position(style.Absolute), style.Left(stepHalf-0.5), style.Top(0), style.Bottom(0), style.Width(1), style.Background(k.setLine)).PassThrough(true)
+	})
+}
+
+// setTile is a tile, tile drawing what it shows, over its name, which
+// chooses it too: the one of chosen that value is, i of the n of a
+// RadioGroup, in a row of them of equal width. picked runs as the user
+// chose it. The arrows stop at the first and the last, where the group's
+// go round.
+func setTile[T comparable](k tokens, chosen *ui.Signal[T], value T, i, n int, name string, height float32, picked func(), tile func(tile ui.Element)) {
+	on := func() bool { return chosen.Get() == value }
+	ui.Column().Style(style.Grow(1), style.Basis(0)).Children(func() {
+		r := ui.RadioBase(chosen, value).Style(style.Width(style.Fill), style.Height(height), tileLook(k, on)).Label(name).OnChange(picked).
+			OnKey(func(ev ui.KeyEvent) bool {
+				if ev.Mods != 0 {
+					return false
+				}
+				switch ev.Key {
+				case ui.KeyLeft, ui.KeyUp:
+					return i == 0
+				case ui.KeyRight, ui.KeyDown:
+					return i == n-1
+				}
+				return false
+			})
+		r.Children(func() { tile(r) })
+		tileName(k, name, on).OnClick(func() {
+			if chosen.Peek() != value {
+				chosen.Set(value)
+				picked()
+			}
+		})
 	})
 }

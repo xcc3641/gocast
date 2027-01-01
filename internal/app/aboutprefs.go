@@ -19,16 +19,27 @@ import (
 // check found on the page (design.md 4.4, 4.5).
 func (p *prefsWindow) aboutPage(k tokens) {
 	st := p.of(p.g.updates.about)
-	// In the middle of the window's room for a page.
+	// In the middle of the window's height: as far from its bottom as from
+	// its top, whatever the page's padding.
 	size := ui.Current().Size()
-	ui.Column().Style(style.MinHeight(func() float32 { return size.Get().Height - pageTop - pageBottom }), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
-		// The app icon, icon.png at 64 (design.md 1.6, 4.2).
-		ui.Image(appIcon()).Style(style.Width(64), style.Height(64), style.NoShrink(true))
-		ui.Text(appName).Style(style.FontSize(20), style.FontWeight(600), style.TextColor(k.text), style.Margin(12, 0, 0, 0))
-		ui.Text(locales.AboutTagline()).Style(style.FontSize(13), style.TextColor(k.textSecondary))
-		ui.Text(locales.AboutVersion(appVersion())).Style(style.FontSize(12), style.TextColor(k.textSecondary), style.Margin(4, 0, 16, 0))
+	ui.Column().Style(style.MinHeight(func() float32 { return size.Get().Height - pageTop - pageBottom }), style.Padding(0, 0, pageTop-pageBottom, 0), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
+		ringedIcon(k, 112)
+		ui.Text(appName).Style(style.FontSize(20), style.FixedLineHeight(24), style.FontWeight(700), style.TextColor(k.text), style.Margin(10, 0, 0, 0))
+		ui.Text(locales.AboutTagline()).Style(style.FontSize(13), style.FixedLineHeight(18), style.TextColor(k.setText2), style.Margin(4, 0, 0, 0))
+		ui.Text(locales.AboutVersion(appVersion())).Style(style.FontSize(12), style.FixedLineHeight(16), style.TextColor(k.setText2), style.Margin(4, 0, 18, 0))
 		p.aboutButton(k, st)
 		p.aboutStatusLine(k, st)
+	})
+}
+
+// ringedIcon is the app's icon in a frame side wide, outlined in the dark,
+// where its black goes into the ground.
+func ringedIcon(k tokens, side float32) {
+	edge, corner := side*100/1024, side*185/1024 // of the icon's drawing
+	ui.Box().Style(style.Width(side), style.Height(side), style.NoShrink(true)).AccessHidden(true).Children(func() {
+		ui.Box().Style(style.Position(style.Absolute), style.Left(edge), style.Top(edge), style.Right(edge), style.Bottom(edge), style.Radius(corner),
+			style.Shadow(style.BoxShadow{Spread: 0.5, Color: k.setIconRing}))
+		ui.Image(appIcon()).Style(style.Width(side), style.Height(side))
 	})
 }
 
@@ -37,8 +48,8 @@ var iconPNG = icon.App
 
 var appIconBitmap *ui.Bitmap
 
-// appIcon is iconPNG as a bitmap, made once; MyGo draws it at 64 from a
-// halved copy, smoothly.
+// appIcon is iconPNG as a bitmap, made once; MyGo draws it smaller from
+// a halved copy, smoothly.
 func appIcon() *ui.Bitmap {
 	if appIconBitmap == nil {
 		appIconBitmap, _ = ui.DecodeBitmap(iconPNG)
@@ -106,7 +117,7 @@ func (p *prefsWindow) aboutStatusLine(k tokens, st func() aboutStatus) {
 	})
 	look := func() statusLook { v := st(); return statusLook{v.icon, v.text, v.version} }
 	link := style.LightDark(linkLight, linkDark)
-	ui.Box().Style(style.Height(aboutStatusHeight), style.Width(aboutStatusWidth), style.NoShrink(true), style.Margin(8, 0, 0, 0)).Children(func() {
+	ui.Box().Style(style.Height(aboutStatusHeight), style.Width(aboutStatusWidth), style.NoShrink(true), style.Margin(10, 0, 0, 0)).Children(func() {
 		ui.DynamicOn(look, func(st statusLook) {
 			if st.text == "" {
 				return

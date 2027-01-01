@@ -442,6 +442,8 @@ func TestHerdrInSettings(t *testing.T) {
 	p.termBackend.Set(backendLabel(settings.BackendGocast))
 	p.checkHerdr()
 	tt.Frame()
+	p.scrollOf(pagePresets).ScrollTo(0, 400) // where the row is
+	tt.Frame()
 	sel, ok := tt.AccessByRole(ui.RolePopUpButton, locales.GeneralTermBackend())
 	if !ok || sel.Value != locales.GeneralTermBackendGocast() {
 		t.Fatalf("the row, herdr installed: %+v, %v", sel, ok)
@@ -773,8 +775,10 @@ func TestBackendIcons(t *testing.T) {
 	p.termBackend.Set(backendLabel(settings.BackendGocast))
 	p.checkHerdr()
 	tt.Frame()
+	p.scrollOf(pagePresets).ScrollTo(0, 400) // where the row is
+	tt.Frame()
 	sel, ok := tt.AccessByRole(ui.RolePopUpButton, locales.GeneralTermBackend())
-	if !ok || sel.Value != locales.GeneralTermBackendGocast() || sel.Bounds.W != 160 {
+	if !ok || sel.Value != locales.GeneralTermBackendGocast() || sel.Bounds.H != buttonHeight {
 		t.Errorf("the drop-down: %+v, %v", sel, ok)
 	}
 }
