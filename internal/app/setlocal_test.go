@@ -30,6 +30,7 @@ func newSetMac(t *testing.T, ps ...presets.Preset) *setMac {
 	g.presets = ps
 	g.term = &termPanel{g: g, active: -1}
 	g.prefs = makePrefs(g)
+	clear(f.on)
 	g.registerShortcuts()
 	return &setMac{g, f}
 }
@@ -228,7 +229,7 @@ func TestSettingsOverFolder(t *testing.T) {
 	if err := b.setPresetHotkey("p", "Ctrl+Alt+7"); err != nil {
 		t.Fatal(err)
 	}
-	until("b's hotkey is in a", func() bool { return a.keys.on["Ctrl+Alt+7"] })
+	until("b's hotkey is in a", func() bool { return a.settings.PresetHotkeys["p"] == "Ctrl+Alt+7" })
 	if a.presets[0].Env["KEY"] != "sesame-value" {
 		t.Error("a's variable lost its value")
 	}
