@@ -3,6 +3,7 @@ package setsync
 import (
 	"encoding/json"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -206,6 +207,19 @@ func carry(key string, old, v json.RawMessage) json.RawMessage {
 	return value(now)
 }
 
+// sameButEnv reports whether v is the preset a or b but for the names of its
+// variables, which are in another file than the rest of it here.
+func sameButEnv(key string, v, a, b json.RawMessage) bool {
+	var p onePreset
+	if kindOf(key) != underOne || v == nil || json.Unmarshal(v, &p) != nil {
+		return false
+	}
+	return slices.ContainsFunc([]json.RawMessage{a, b}, func(o json.RawMessage) bool {
+		var q onePreset
+		return o != nil && json.Unmarshal(o, &q) == nil && p.Name == q.Name && p.Dir == q.Dir && p.Command == q.Command
+	})
+}
+
 // cleaned is d as this Gocast can have it: what it knows, the order having
 // all the presets, and the default one of them.
 func cleaned(d Doc) Doc {
@@ -276,16 +290,32 @@ type All struct {
 	Here     Here
 }
 
+var envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// named are the names of env that may leave this Mac. presets.ParseEnv takes
+// a line without = for a name, as all but the first of a secret of several
+// lines are, or one pasted alone; and the padding such a one ends with for
+// its value.
+func named(env map[string]string) []string {
+	var names []string
+	for n, v := range env {
+		if envName.MatchString(n) && strings.Trim(v, "=") != "" {
+			names = append(names, n)
+		}
+	}
+	return sorted(names)
+}
+
 // envNames are the names of p's variables to sync.
 func (h Here) envNames(p presets.Preset) []string {
-	keys := slices.Collect(maps.Keys(p.Env))
+	keys := named(p.Env)
 	was, ok := h[p.ID]
 	if !ok {
-		return sorted(keys)
+		return keys
 	}
 	var names []string
 	for _, n := range was.Names {
-		if !slices.Contains(was.Keys, n) || slices.Contains(keys, n) || !slices.Contains(keys, n) && slices.Contains(was.Missing, n) {
+		if _, has := p.Env[n]; has || !slices.Contains(was.Keys, n) || slices.Contains(was.Missing, n) {
 			names = append(names, n)
 		}
 	}
@@ -468,10 +498,10 @@ func (a All) With(d Doc, renamed map[string]string) (b All, gone []presets.Prese
 
 // with is h as the preset p has the variables names.
 func (h HerePreset) with(names []string, p presets.Preset) HerePreset {
-	keys := sorted(slices.Collect(maps.Keys(p.Env)))
+	keys := named(p.Env)
 	var missing []string
 	for _, n := range names {
-		if !slices.Contains(keys, n) && (!slices.Contains(h.Names, n) || slices.Contains(h.Missing, n)) {
+		if _, has := p.Env[n]; !has && (!slices.Contains(h.Names, n) || slices.Contains(h.Missing, n)) {
 			missing = append(missing, n)
 		}
 	}

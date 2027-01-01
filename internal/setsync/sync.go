@@ -53,12 +53,17 @@ var (
 	ErrBusy = errors.New("being set just now")
 	// errChanged is something set since the pass looked.
 	errChanged = errors.New("changed meanwhile")
+	// errOff is the sync turned off as a pass was under way.
+	errOff = errors.New("turned off")
+	// ErrLost is, once, that what was set here is lost since the last Now,
+	// and not removed by the user: all of it comes back from iCloud.
+	ErrLost = errors.New("what was set is lost")
 )
 
 // Local is what is set here. Its methods are called on the sync's goroutine.
 type Local interface {
 	// Now is what is set; an error if that is not known (files that can't
-	// be read): nothing is synced then.
+	// be read): nothing is synced then. Or ErrLost.
 	Now() (All, error)
 	// Change puts what change makes of what is set in its place, at once: no
 	// one sets anything meanwhile. Or nothing, with its error or ErrBusy.
@@ -129,6 +134,9 @@ type state struct {
 	// Kinds are the kinds of keys known then.
 	Kinds []string `json:"kinds"`
 	Taken []Taken  `json:"taken,omitempty"`
+	// Changing is that what the sync has put there is being written: should
+	// Gocast quit then, some of it is there, and some not (note).
+	Changing bool `json:"changing,omitempty"`
 }
 
 // Sync keeps what is set the same here and in iCloud Drive while it is on.
@@ -258,6 +266,13 @@ func (s *Sync) quit() {
 	<-s.ended
 }
 
+// stopped reports whether the sync was turned off meanwhile.
+func (s *Sync) stopped() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return !s.on
+}
+
 func (s *Sync) tell() {
 	if s.o.Changed != nil {
 		s.o.Changed()
@@ -314,10 +329,7 @@ func (s *Sync) loop() {
 			continue
 		}
 		st, err := s.pass()
-		s.mu.Lock()
-		off := !s.on
-		s.mu.Unlock()
-		if off {
+		if s.stopped() {
 			s.Look()
 			continue
 		}
@@ -379,11 +391,23 @@ func (s *Sync) noteOff() {
 		return
 	}
 	a, err := s.local.Now()
+	if errors.Is(err, ErrLost) {
+		s.anew()
+	}
 	if err != nil {
 		return
 	}
 	s.note(a.Doc(), s.now())
 	s.save()
+}
+
+// anew has this Mac begin to sync as if it never had.
+func (s *Sync) anew() {
+	log.Print("settings sync: what was set is lost; beginning anew")
+	s.st = &state{Device: newDevice(), Account: s.st.Account}
+	if err := s.save(); err != nil {
+		log.Printf("settings sync: %v", err)
+	}
 }
 
 // pass makes a pass; it may wait for the user to answer the system.
@@ -398,6 +422,9 @@ func (s *Sync) pass() (notesync.Status, error) {
 			return notesync.Status{}, err
 		}
 		s.allowed = true
+		if s.stopped() { // as the system asked
+			return notesync.Status{}, errOff
+		}
 		s.set(notesync.Status{State: notesync.Syncing})
 	}
 	st, err := s.run()
@@ -474,12 +501,19 @@ func (s *Sync) run() (notesync.Status, error) {
 		return notesync.Status{}, err
 	}
 	a, err := s.local.Now()
+	if errors.Is(err, ErrLost) {
+		s.anew()
+		return notesync.Status{}, errChanged // this Mac's file is to be read too
+	}
 	if err != nil {
 		return notesync.Status{}, err
 	}
 	if !s.st.Joined {
 		if r.away {
 			return waiting(), nil // it is to have a say first
+		}
+		if r.broken != nil {
+			return notesync.Status{}, r.broken // likewise
 		}
 		err = s.join(a, r.items, now)
 	} else {
@@ -625,6 +659,9 @@ func (s *Sync) write(r *reading, now time.Time) (bool, error) {
 	if err != nil || bytes.Equal(data, r.mine) {
 		return false, err
 	}
+	if s.stopped() {
+		return false, errOff
+	}
 	s.st.Saying = notes.Sum(data)
 	if err := s.save(); err != nil {
 		return false, err
@@ -659,12 +696,15 @@ func (s *Sync) note(cur Doc, now time.Time) {
 			continue
 		}
 		old, ok := st.Items[key]
+		if st.Changing && sameButEnv(key, cur[key], st.Last[key], old.Value) {
+			continue // Gocast quit as the sync was putting it there
+		}
 		if ok && bytes.Equal(clean(key, old.Value), cur[key]) {
 			continue // put there by the sync, which did not get to say so
 		}
 		st.Items[key] = Item{Value: carry(key, old.Value, cur[key]), At: at, By: st.Device}
 	}
-	st.Last, st.Kinds = cur, kinds()
+	st.Last, st.Kinds, st.Changing = cur, kinds(), false
 	s.taken(slices.DeleteFunc(slices.Clone(st.Taken), func(t Taken) bool { return accelOf(t.Key, cur[t.Key]) != "" }))
 }
 
@@ -711,6 +751,14 @@ func (s *Sync) join(a All, theirs items, now time.Time) error {
 		all[key] = Item{Value: v, At: at, By: s.st.Device, First: !slices.Contains(sure, key)}
 	}
 	all.take(theirs)
+	for _, key := range sure {
+		// Removed there, and its shortcut something else's since: that one
+		// keeps it, as if it had been taken (settle).
+		if by := theirs.owner(accelOf(key, mine[key])); by != "" && by != key {
+			w := theirs[by]
+			all[key] = Item{At: w.At, By: w.By, First: w.First, Took: by}
+		}
+	}
 	all.settle()
 	want := cleaned(all.doc())
 	got, n, backup := cur, 0, ""
@@ -728,7 +776,7 @@ func (s *Sync) join(a All, theirs items, now time.Time) error {
 		n = replaced(cur, mine, got)
 	}
 	st := s.st
-	st.Joined, st.Items, st.Kinds = true, all, kinds()
+	st.Joined, st.Items, st.Kinds, st.Changing = true, all, kinds(), false
 	s.took(mine, got)
 	st.Last, st.Want, st.Got = got, want, got
 	if err := s.save(); err != nil {
@@ -763,6 +811,9 @@ func (s *Sync) change(cur, want Doc, renamed map[string]string, now time.Time) (
 		if !a.Doc().equal(cur) {
 			return a, errChanged
 		}
+		if s.stopped() {
+			return a, errOff
+		}
 		b, gone := a.With(want, renamed)
 		for _, p := range gone {
 			k := Kept{Preset: p, Here: a.Here[p.ID], At: now, Deleted: !want.has(underOne + p.ID)}
@@ -770,9 +821,14 @@ func (s *Sync) change(cur, want Doc, renamed map[string]string, now time.Time) (
 				return a, err
 			}
 		}
+		s.st.Changing = true
+		if err := s.save(); err != nil {
+			return a, err
+		}
 		got = b.Doc()
 		return b, nil
 	})
+	s.st.Changing = false
 	return got, err
 }
 
