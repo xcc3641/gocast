@@ -1762,9 +1762,15 @@ func (p *termPanel) start(s *session) {
 		pr = presets.Preset{}
 	}
 	s.failure, s.announced = "", false
-	if s.waits = p.g.presetWaits(pr, s.without); s.waits != waitNone {
-		return
+	if s.waits = p.g.presetWaits(pr, s.without); s.waits == waitNone {
+		startPreset(p, s, pr)
 	}
+}
+
+// startPreset runs pr in the pane s; a fake in tests.
+var startPreset = (*termPanel).startPreset
+
+func (p *termPanel) startPreset(s *session, pr presets.Preset) {
 	dir := p.g.workDir(pr)
 	if !isDir(dir) {
 		dir = presets.ExpandHome("~")

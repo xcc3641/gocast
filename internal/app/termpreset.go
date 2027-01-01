@@ -68,9 +68,10 @@ func (p *termPanel) runAgain(s *session) bool {
 	}
 	s.preset = p.g.presets[i]
 	s.waits = p.g.presetWaits(s.preset, s.without)
-	s.pending = s.waits == waitNone
-	p.changed()
-	return s.pending
+	runs := s.waits == waitNone
+	s.pending = runs
+	p.changed() // may start it at once
+	return runs
 }
 
 // chooseFolder is Choose Folder…: what is chosen is the preset's folder on
@@ -198,6 +199,7 @@ func nameList(names []string) string {
 // The measures of what a waiting tab says (settings-design.md 6).
 const (
 	waitIcon      = 28
+	waitFolderAt  = 34 // the size that draws the folder, and its badge, as large
 	waitTextWidth = 400
 )
 
@@ -241,15 +243,17 @@ func (p *termPanel) presetEmpty(k tokens) {
 	}
 	emptyState(func() {
 		ui.DynamicOn(say, func(now presetSay) {
-			symbol, first, second := "folder.badge.questionmark", locales.PresetChooseFolder(), locales.NotesTryAgain()
+			symbol, size := "folder.badge.questionmark", float32(waitFolderAt)
+			first, second := locales.PresetChooseFolder(), locales.NotesTryAgain()
 			switch now.wait {
 			case waitNone:
 				return
 			case waitValues:
-				symbol, first, second = "curlybraces", locales.PresetFillIn(), locales.PresetRunWithout()
+				symbol, size = "curlybraces", waitIcon
+				first, second = locales.PresetFillIn(), locales.PresetRunWithout()
 			}
 			ui.Box().Style(style.Height(waitIcon), style.Align(style.Center), style.Justify(style.Center), style.Margin(0, 0, 14, 0)).AccessHidden(true).Children(func() {
-				sfsymbols.Symbol(symbol).Size(waitIcon).Color(icon)
+				sfsymbols.Symbol(symbol).Size(size).Color(icon)
 			})
 			ui.Text(now.title).Style(style.FontSize(15), style.FontWeight(600), style.TextColor(k.text), style.TextAlign(style.Center)).Role(ui.RoleHeading)
 			ui.Text(now.text).Style(style.FontSize(13), style.FixedLineHeight(19), style.TextColor(text), style.TextAlign(style.Center), style.MaxWidth(waitTextWidth), style.Margin(8, 0, 0, 0))
