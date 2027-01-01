@@ -1,4 +1,10 @@
-# Gocast 界面文案 v1.63（搜索面板 · 悬浮终端 · 笔记 · 设置）
+# Gocast 界面文案 v1.66（搜索面板 · 悬浮终端 · 笔记 · 设置）
+
+v1.66 改动：对过设置页新样子的图（Colo 3113），只改一句：28.5 通用页最下面的外观说明，没了「外观」这个名字，句子里要自己说清是 Gocast。
+
+v1.65 改动：笔记窗口左上角加关闭圆点，读屏用已有的「关闭 / Close」，没有提示气泡（Colo 3094）；「另一份」标记的新规则提前到 0.5.1。
+
+v1.64 改动：加第 28 节「同步」页（笔记，快捷键和设置）、第 29 节 0.6.0 发版当天官网、隐私页和 README 要换的话（Hugo 3076，Ato 3083）；25.4「另一份」的标记改成删掉其中一篇或标题不一样了才去掉（Colo 3072）。
 
 v1.63 改动：换掉的内容一律留底，不只是被别处换掉的：25.8 说明第一句、27.2 隐私页跟着改（Pluso 3063）；27.2 不说保证不丢字。
 
@@ -1736,7 +1742,7 @@ herdr 没有 App 可开，Gocast 用到时自己在后台把它起起来，所�
 
 说明分两段，第二段另起一行。在两台真 Mac 上试过以后，去掉「（试用）」「(Beta)」，第二段只留后一句。官网和隐私页提到这个开关时不带「（试用）」。
 
-默认关。放在设置侧边栏单独一页，页名「笔记 / Notes」。
+默认关。放在设置侧边栏单独一页，页名「笔记 / Notes」。0.6.0 起这一页改成「同步 / Sync」，见第 28 节。
 
 ### 25.2 开关下面的一行状态
 
@@ -1779,7 +1785,7 @@ herdr 没有 App 可开，Gocast 用到时自己在后台把它起起来，所�
 | 浏览列表里，另一份那行的小字前面 | 另一份 · {修改时间} | Other copy · {modified} | |
 
 - 写「别处」：可能是另一台 Mac、iPhone 的“文件”，也可能是这台 Mac 上别的应用。没开同步的人也会看到，不能说「两台设备」。
-- 不改笔记里的字，标题后面也不加“2”“副本”。两份标题一样，靠列表里的「另一份」分清；删掉其中一篇，或者两篇标题不一样了，这三个字才去掉，只改正文不去掉。
+- 不改笔记里的字，标题后面也不加“2”“副本”。两份标题一样，靠列表里的「另一份」分清；删掉其中一篇，或两篇标题不一样了，这三个字才去掉（0.5.1 起）。
 - 「留了两份」的胶囊不自己消失，规则见 design.md 11.14。「删掉了」那条照 16.6，4 秒淡出、不加句号；没有标题的写「未命名 / Untitled」。
 
 ### 25.5 系统弹窗里的用途说明（接第 5 节）
@@ -2166,3 +2172,194 @@ README 不写「Homebrew 装的自带」：以前用 Homebrew 装的人靠 Gocas
 > 终端命令 gocast 只在这台 Mac 上工作，不开网络端口。你让脚本或 AI 助手用它时，它们能读到你的笔记，之后怎么处理由那些工具决定。
 
 > The gocast terminal command works only on this Mac and opens no network port. Scripts and AI assistants you let use it can read your notes, and what they do with them is up to those tools.
+
+## 28. 「同步」页：笔记，快捷键和设置（v1.64，0.6.0；需求见 gocast-同步和设置页-需求，位置和样子以 design.md 为准）
+
+跟 0.6.0 一起上线。25.1、25.2 里和这里不一样的，以这里为准；25.3 到 25.8 其余照旧。
+
+### 28.0 用词
+
+- 页名「同步 / Sync」，侧边栏和页标题一样。
+- 第二个开关叫「快捷键和设置 / Shortcuts and settings」。终端预设写在说明里，不进名字。
+- 环境变量一律说「环境变量的值不同步」，不说「环境变量不同步」：变量名会跟着预设过去，另一台才知道要填什么。
+- 指别的 Mac 时说「其他 Mac / your other Macs」，指这台时说「这台 Mac / this Mac」。
+
+### 28.1 页面
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 侧边栏、页标题 | 同步 | Sync |
+| 两个开关上面的组标题（「试用」只在这里出现） | 用 iCloud 同步（试用） | Sync with iCloud (Beta) |
+| 共用说明，第一段 | 打开的内容会放进你 iCloud 云盘的“Gocast”文件夹，每台要同步的 Mac 都要打开。关掉后，这台 Mac 和 iCloud 里的都会留着。 | What you turn on goes in the “Gocast” folder in your iCloud Drive. Turn it on for each Mac you want to sync. If you turn it off, everything stays both on this Mac and in iCloud. |
+| 共用说明，第二段（另起，跟上一段多空 6） | 还没在两台 Mac 之间实际试过。第一次打开时，会先把这台 Mac 上现有的另存一份。 | Not yet tested between two real Macs. The first time you turn something on, Gocast saves a copy of what’s on this Mac first. |
+| 开关 1 | 笔记 | Notes |
+| 开关 1 说明 | 在 iPhone 的“文件”里也能看到。 | You can also see them in Files on your iPhone. |
+| 开关 2 | 快捷键和设置 | Shortcuts and settings |
+| 开关 2 说明，第一段 | 包括终端预设的文件夹和命令。第一次打开时，两边不一样的用 iCloud 里的。 | Includes terminal presets, with their folders and commands. The first time you turn this on, anything that differs uses what’s in iCloud. |
+| 开关 2 说明，第二段 | 只留在各台 Mac 上的：剪贴板历史和保留多久，环境变量的值，终端的默认文件夹、大小和运行方式，自动更新。 | These stay on each Mac: clipboard history and how long it’s kept, environment variable values, the terminal’s default folder, size and where it runs, and automatic updates. |
+
+在两台真 Mac 上试过以后，去掉「（试用）」「(Beta)」，共用说明第二段只留后一句。
+
+第二个开关第一次打开后，如果这台有设置换成了 iCloud 里的，开关下面出一行，离开这页就不再出：
+
+| 情况 | 中文 | English | 按钮 |
+|---|---|---|---|
+| 换了几项 | 有 {n} 项换成了 iCloud 里的。这台 Mac 原来的另存了一份，留 30 天。 | {n} settings now match iCloud. What this Mac had before is saved for 30 days.<br>一项：1 setting now matches iCloud. What this Mac had before is saved for 30 days. | 在访达中显示 / Show in Finder |
+
+### 28.2 状态
+
+两个开关共用一行，放在两个开关下面。都关着时不出。两项都同步好才写「已同步」。
+
+| 情况 | 中文 | English |
+|---|---|---|
+| 等系统弹窗、正在同步、已同步、没网、没打开 iCloud 云盘、空间满了 | 照 25.2，字不变 | Same as 25.2 |
+| 没给权限 | 中文照 25.2 | Gocast can’t access iCloud Drive, so nothing is syncing. Allow it in System Settings › Privacy & Security › Files & Folders. |
+
+只关一项的事，出在那个开关下面，不影响另一项：
+
+| 情况 | 中文 | English | 按钮 |
+|---|---|---|---|
+| iCloud 里少了笔记 | 照 25.2，但「同步已暂停」改成「笔记同步已暂停」：iCloud 里少了 {n} 篇笔记，笔记同步已暂停。这台 Mac 上还留着。 | {n} notes are missing from iCloud, so note syncing is paused. They’re still on this Mac.<br>一篇：1 note is missing from iCloud, so note syncing is paused. It’s still on this Mac. | 照 25.2 |
+| 笔记没能同步 | 笔记没能同步，稍后会再试。这台 Mac 上的都还在。 | Couldn’t sync notes. Gocast will try again later. The notes on this Mac are safe. | 再试一次 / Try Again |
+| 快捷键和设置没能同步（文件坏了、没下载完、读不了） | 快捷键和设置没能同步，稍后会再试。这台 Mac 上的不变，照常能用。 | Couldn’t sync shortcuts and settings. Gocast will try again later. Nothing on this Mac has changed. | 再试一次 / Try Again |
+
+iCloud 里有这个版本看不懂的设置时，不出提示。
+
+### 28.3 快捷键（设置 › 搜索与快捷键）
+
+| 情况 | 中文 | English |
+|---|---|---|
+| 同步来的快捷键在这台被占了，行下面 | 在这台 Mac 上被占用了，用不了。 | Taken on this Mac, so it won’t work here. |
+| 同上 · 鼠标停留 | 在这里换一个，其他 Mac 也会跟着换。 | If you change it here, it changes on your other Macs too. |
+| 合完撞了，被清空的那行下面 | 原来的 {快捷键} 已用于“{另一项}”。 | {shortcut} is now used for “{other}”. |
+| 同上，下次打开搜索面板时左下角胶囊，只出一次 | 同步后，{快捷键} 已用于“{另一项}”，“{这项}”没有快捷键了。<br>按钮：重新设置 | After syncing, {shortcut} is used for “{other}”. “{this}” no longer has a shortcut.<br>按钮：Set Shortcut |
+| 几项一起 | 同步后，有 {n} 项的快捷键跟别的重复，已经清空。<br>按钮：去看看 | After syncing, {n} shortcuts were removed because they were already in use.<br>按钮：Show |
+
+- 不分「被系统占用」和「被别的应用占用」：分不清时说错更糟。
+- 「原来的…」那句留到用户给这行设了新的，或点它右边的 ×（读屏：知道了 / Dismiss）为止。
+- 按钮都打开设置 › 搜索与快捷键，停在那一行；几项时停在第一项。
+
+### 28.4 预设
+
+文件夹在这台没有（悬浮终端里的空状态，样子同 21.5；命令没有运行）：
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 标题 | 这台 Mac 上没有这个文件夹 | This Folder Isn’t on This Mac |
+| 说明 · 有命令 | “{预设}”要用 {文件夹}，所以命令还没运行。选一个文件夹，以后在这台 Mac 上都用它。 | “{preset}” uses {folder}, so its command hasn’t run. Choose a folder to use on this Mac from now on. |
+| 说明 · 没有命令 | “{预设}”要用 {文件夹}。选一个文件夹，以后在这台 Mac 上都用它。 | “{preset}” uses {folder}. Choose a folder to use on this Mac from now on. |
+| 主按钮 | 选择文件夹… | Choose Folder… |
+| 次按钮（外接硬盘没插时，插上再点） | 再试一次 | Try Again |
+| 编辑预设，文件夹下面 | 只在这台 Mac 上用这个文件夹，其他 Mac 用 {文件夹}。 | Used only on this Mac. Your other Macs use {folder}. |
+
+环境变量的值要在这台填（同一种空状态；命令没有运行）：
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 标题 | 先填环境变量的值 | Fill In Environment Variables |
+| 说明 | “{预设}”用到 {变量名}。它的值不会从其他 Mac 同步过来，所以命令还没运行。 | “{preset}” uses {names}. Values aren’t synced from your other Macs, so its command hasn’t run. |
+| {变量名} 有几个时 | 两三个都写出来，用顿号隔开；更多时写「{第一个} 等 {n} 个变量」，说明里的「它的值」改成「它们的值」 | Two or three: list them all. More: “{first} and {n} others” |
+| 主按钮（打开编辑预设，环境变量那栏展开） | 去填写 | Fill In |
+| 次按钮（已经在 shell 里设过的人用） | 不填，直接运行 | Run Without Them |
+| 预设列表里，那一行的小字 | 环境变量的值要在这台 Mac 上填 | Environment variables need values on this Mac |
+| 编辑预设，环境变量的格式提示下面（第二个开关开着时才出） | 值不会同步，每台 Mac 各填各的。密钥请写在这里，不要写进命令：命令会同步。 | Values aren’t synced, so fill them in on each Mac. Put keys and passwords here, not in the command. Commands are synced. |
+
+删除预设（第二个开关开着时），4.2 的确认说明后面加一句：
+
+> 其他打开了同步的 Mac 上也会删掉。
+
+> It will also be deleted from your other syncing Macs.
+
+找回删掉的预设（悬浮终端页，预设列表最下面一行，点开才列出来；一个都没有时不出，Ato 3087）：
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 那一行 | 最近删除 | Recently Deleted |
+| 点开后的说明 | 在这台 Mac 上留 30 天。 | Kept on this Mac for 30 days. |
+| 每个预设的小字 | 还剩 {n} 天 | {n} days left<br>一天：1 day left |
+| 按钮 | 放回 | Put Back |
+| 放回时，已经有同名的预设 | 放回后叫“{名称} 2”，现在那个不动 | Put back as “{name} 2”; the current one stays |
+
+「放回」会同步到其他 Mac，点了就生效，不弹确认。被其他 Mac 上的改动换掉的预设只留在本机文件夹里，不列在这里。
+
+### 28.5 跟着改的旧字
+
+| 位置 | 改成（中文） | English |
+|---|---|---|
+| 默认文件夹说明（generalDefaultFolderHint） | 新开的终端都从这里开始。预设还是用它自己的文件夹。 | New terminals start here. Presets still use their own folder. |
+| 「找不到文件夹 {文件夹}，已在你的默认文件夹里打开。」（termFolderMissing） | 预设不再出这句，改用 28.4；别处还用得到就留着 | Same |
+| 通用页最下面的外观说明（generalAppearanceHint） | Gocast 的深色或浅色跟着系统走。 | Gocast follows your Mac’s light or dark appearance. |
+| 系统弹窗里的用途说明（25.5） | 同步笔记、快捷键和设置，或者悬浮终端里的命令要用 iCloud 云盘里的文件时，需要这个权限。 | Gocast needs this to sync your notes, shortcuts and settings, or when commands in the floating terminal use files in iCloud Drive. |
+| 「看看原因」（25.3） | 字不变，打开设置 › 同步 | Same |
+| 浏览列表的「另一份」（25.4） | 字不变；新规则 0.5.1 已经有了 | Same |
+
+剪贴板那句「只存在这台 Mac 上，不会上传。」不变。
+
+### 28.6 读屏
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 两个开关 | 用 iCloud 同步笔记；用 iCloud 同步快捷键和设置 | Sync notes with iCloud; Sync shortcuts and settings with iCloud |
+| 被占用的快捷键那行 | {名称}，快捷键 {快捷键}，在这台 Mac 上被占用了，用不了 | {name}, shortcut {shortcut}, taken on this Mac, won’t work here |
+| 状态行 | 照 25.6 | Same as 25.6 |
+
+## 29. 官网、隐私页、README：0.6.0 发版当天换（v1.64）
+
+没写到的不动。隐私页生效日期改成上线当天。首页第 4 项笔记介绍不变。
+
+### 29.1 官网首页
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 三步最后一条 · 小字 | 没有账号，想同步就用你自己的 iCloud（试用） | No account. If you want sync, it uses your own iCloud (beta) |
+| 常见问题「我的数据存在哪？」 | 都存在这台 Mac 上。剪贴板历史不会上传。笔记，还有快捷键、设置和终端预设，只有你打开 iCloud 同步后，才会也放进你自己的 iCloud 云盘。除此之外，Gocast 只在检查更新和每天取一次汇率时联网，两样都能关。<a href="{privacy}">隐私政策 →</a> | It’s all on this Mac. Clipboard history is never uploaded. Notes, and your shortcuts, settings and terminal presets, also go in your own iCloud Drive only if you turn on iCloud sync. Other than that, Gocast only goes online to check for updates and fetch exchange rates once a day; both can be turned off. <a href="{privacy}">Privacy →</a> |
+| 常见问题 · 同步 · 问 | 能同步到另一台 Mac 吗？ | Can I sync with another Mac? |
+| 同上 · 答 | 能，不过还在试用，我们还没在两台 Mac 之间实际试过。能同步的有笔记，还有快捷键、设置和终端预设。两台 Mac 登录同一个 Apple 账户，都在设置 › 同步里打开想同步的那项。同一篇笔记在两边都改过时，两份都会留下；同一项设置在两边都改过时，用后改的。笔记是 iCloud 云盘“Gocast”文件夹里的 Markdown 文件，在 iPhone 的“文件”里也能看到。剪贴板历史和预设里环境变量的值不同步。第一次打开时，Gocast 会先把这台 Mac 上现有的另存一份。<a href="{privacy}">存在哪、留多久 →</a> | Yes, but it’s in beta, and we haven’t tested it between two real Macs yet. You can sync notes, and your shortcuts, settings and terminal presets. Sign in to the same Apple Account on both Macs, then turn on what you want in Settings › Sync on each. If a note was edited on both, both copies are kept. If a setting was changed on both, the later change is used. Notes are Markdown files in the “Gocast” folder in iCloud Drive, so you can see them in Files on your iPhone too. Clipboard history and the values of environment variables in presets aren’t synced. The first time you turn something on, Gocast saves a copy of what’s on this Mac first. <a href="{privacy}">Where it’s kept, and for how long →</a> |
+
+### 29.2 隐私页
+
+**存在你 Mac 上的东西**，第一段里「除了你选择用 iCloud 同步的笔记，都不会上传。」换成：
+
+> 除了你选择用 iCloud 同步的内容，都不会上传；剪贴板历史在任何情况下都不上传。
+
+> None of them are uploaded, except what you choose to sync with iCloud. Clipboard history is never uploaded.
+
+**整节换掉：用 iCloud 同步 / Syncing with iCloud**
+
+> 同步默认关着。在设置 › 同步里有两个开关，各开各的。打开后，Gocast 把这些内容放进你 iCloud 云盘的“Gocast”文件夹，由 macOS 传到你的 iCloud，再到你其他也打开了同步的 Mac：<ul><li><strong>笔记</strong>：笔记，以及哪些置顶了。</li><li><strong>快捷键和设置</strong>：你设的快捷键，搜索、终端、剪贴板和笔记的部分设置（包括你指定不记录哪些应用），以及终端预设的名字、文件夹、命令和环境变量的名字。</li></ul>
+>
+> 环境变量的值不会同步。预设里的命令会原样同步，所以密钥请填在环境变量里，不要写进命令。剪贴板历史、使用记录，以及只跟一台 Mac 有关的设置（比如默认文件夹和自动更新）也不同步。
+>
+> Gocast 没有自己的服务器，我们看不到这些内容。它们存在 Apple 那里，按 Apple 的隐私政策处理。
+>
+> 打开同步时删掉一篇笔记，其他同步的 Mac 上也会移到废纸篓；删掉一个预设，其他同步的 Mac 上也会删掉。iCloud 可能会把删掉的文件再留最多 30 天。关掉同步不会删除 iCloud 里的内容；不想留着，就在 iCloud 云盘里删掉“Gocast”文件夹。
+>
+> 为了出问题时能找回，Gocast 还会在这台 Mac 上多留几样东西，都在 `~/Library/Application Support/com.hugo.gocast/` 里，没有加密，也不会上传：<ul><li>第一次打开笔记同步前，把当时的笔记另存一份，放在名字以 `notes-backup-` 开头的文件夹里，第一次同步全部完成后再留 30 天，然后自动删除。</li><li>同步时被换掉的笔记内容，在 `notes-kept` 文件夹里留 30 天。后来删掉原来那篇笔记的话，别处找不到的那些内容会一起放进废纸篓。</li><li>第一次打开快捷键和设置的同步前，把当时的设置和预设另存一份，放在名字以 `settings-backup-` 开头的文件夹里，留 30 天。删掉的预设，以及被其他 Mac 上的改动换掉的预设，在 `settings-kept` 文件夹里留 30 天。这两处可能有你在预设里填的环境变量的值。</li></ul>
+
+> Syncing is off by default. Settings › Sync has two switches, and you can turn on either one. Gocast then puts the following in the “Gocast” folder in your iCloud Drive. macOS uploads it to your iCloud, and from there it reaches your other Macs with syncing on:<ul><li><strong>Notes</strong>: your notes, and which ones are pinned.</li><li><strong>Shortcuts and settings</strong>: the shortcuts you set; some settings for search, the terminal, the clipboard and notes, including the apps you chose not to record; and your terminal presets’ names, folders, commands and the names of their environment variables.</li></ul>
+>
+> The values of environment variables are not synced. Commands in presets are synced exactly as written, so put keys and passwords in environment variables, not in commands. Clipboard history, the record of what you open, and settings that only concern one Mac, such as the default folder and automatic updates, are not synced either.
+>
+> Gocast has no server of its own, and we can’t see any of this. Apple stores it under its own privacy policy.
+>
+> When you delete a note with syncing on, it moves to the Trash on your other syncing Macs too. When you delete a preset, it’s also deleted from them. iCloud may keep deleted files for up to 30 more days. Turning syncing off doesn’t delete what’s in iCloud. If you don’t want it there, delete the “Gocast” folder in iCloud Drive.
+>
+> So you can get things back if something goes wrong, Gocast also keeps the following on this Mac, in `~/Library/Application Support/com.hugo.gocast/`. None of it is encrypted, and it’s never uploaded:<ul><li>Before syncing notes for the first time, it saves a copy of them in a folder whose name starts with `notes-backup-`, which is deleted automatically 30 days after that first sync finishes.</li><li>Note text replaced during syncing is kept for 30 days in the `notes-kept` folder. If you later delete the note it came from, any of that text that isn’t found elsewhere goes to the Trash too.</li><li>Before syncing shortcuts and settings for the first time, it saves a copy of your settings and presets for 30 days in a folder whose name starts with `settings-backup-`. Presets that are deleted, or replaced by a change from another Mac, are kept for 30 days in the `settings-kept` folder. Both can include values you entered for environment variables.</li></ul>
+
+**其他几处**：
+
+| 位置 | 中文 | English |
+|---|---|---|
+| 什么时候联网，最后一句 | 打开 iCloud 同步后，你选的内容由 macOS 上传到你的 iCloud。 | If you turn on iCloud sync, macOS uploads what you chose to your iCloud. |
+| 第三方，后半句 | 打开同步后，你选的内容还会存进你自己的 iCloud。 | If you turn on syncing, what you chose is also stored in your own iCloud. |
+| 撤回同意 | 不变 | “iCloud sync in Settings › Notes” 改成 “iCloud sync in Settings › Sync” |
+
+### 29.3 两份 README
+
+「你的数据」整段：
+
+> Gocast 只在检查更新（有新版本时会下载）和每天取一次汇率时联网，两样都能关。预设、设置、笔记、剪贴板历史，还有你从搜索里打开过什么、用哪个词打开的（用来把常用的排前面，搜索词只留 17 天），都在 `~/Library/Application Support/com.hugo.gocast/`，默认都不上传。打开 iCloud 同步（试用）后，你选的内容也会放进你自己的 iCloud 云盘：笔记，或者快捷键、设置和终端预设。剪贴板历史、打开记录和环境变量的值不会同步。[隐私政策 →](https://gocast.yichenlab.com/zh/privacy/)
+
+> Gocast only goes online to check for updates (and download them when there is one) and to fetch exchange rates once a day, and both can be turned off. Your presets, settings, notes, clipboard history, and a record of what you open from search and the words you typed to find it (so your usual picks come first; the words are kept for 17 days) are all in `~/Library/Application Support/com.hugo.gocast/`, and none of it is uploaded by default. If you turn on iCloud sync (beta), what you choose also goes in your own iCloud Drive: notes, or your shortcuts, settings and terminal presets. Clipboard history, the record of what you open, and the values of environment variables are never synced. [Privacy policy →](https://gocast.yichenlab.com/privacy/)
+
+`--zap` 后面那句改成：「iCloud 云盘里的内容不会删。」/ “Anything in iCloud Drive is not deleted.”
