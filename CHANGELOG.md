@@ -10,10 +10,10 @@ English.
 
 ## [0.6.3] - 2027-01-03
 
-- 没允许 Gocast 访问 iCloud 云盘时，可以在设置 › 同步里点「允许访问…」，重新弹出系统的授权窗口。
+- 没允许 Gocast 访问 iCloud 云盘时，可以在设置 › 同步里点「允许访问…」，Gocast 会重新打开，再弹出系统的授权窗口。
 - 「同步」页的说明缩短了，只留用得上的。
 
-- If Gocast isn’t allowed to access iCloud Drive, you can now click Allow Access… in Settings › Sync to bring back the system’s permission request.
+- If Gocast isn’t allowed to access iCloud Drive, you can now click Allow Access… in Settings › Sync. Gocast relaunches, and the system asks for permission again.
 - The text on the Sync page is shorter and keeps only what you need.
 
 ## [0.6.2] - 2027-01-02
