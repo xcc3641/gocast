@@ -312,6 +312,21 @@ def N():
     until("the folder is read again, by itself", lambda: notes(CLOUD) == notes(), 90, lambda: len(notes(CLOUD)))
     shows(label("syncSynced"))
     quit_()
+
+    # Refused from the start: Allow Access… opens Gocast again. The system
+    # has no question for a plain folder, which leaves System Settings.
+    os.chmod(CLOUD, 0)
+    start(**env)
+    sync_page("refused", "syncAllow")
+    was = pids()
+    press(label("syncAllow"))
+    until("Allow Access… opens it again", lambda: pids() and pids() != was, 40, pids)
+    shows(label("syncNoPermission"), 40)
+    shot("asked-no-one")
+    check("the system forgot its answer", "asking again" not in gocast_log(), gocast_log())
+    os.chmod(CLOUD, 0o755)
+    shows(label("syncSynced"), 90)
+    quit_()
     run("launchctl", "unsetenv", "GOCAST_ICLOUD")
 
     shutil.rmtree(DATA)
