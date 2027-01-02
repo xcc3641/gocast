@@ -310,7 +310,7 @@ def N():
     shot("still-lost")
     os.chmod(CLOUD, 0o755)
     until("the folder is read again, by itself", lambda: notes(CLOUD) == notes(), 90, lambda: len(notes(CLOUD)))
-    shows(label("syncSynced"))
+    shows(whole("syncSynced"))
     quit_()
 
     # Refused from the start: Allow Access… opens Gocast again. The system
@@ -325,7 +325,7 @@ def N():
     shot("asked-no-one")
     check("the system forgot its answer", "asking again" not in gocast_log(), gocast_log())
     os.chmod(CLOUD, 0o755)
-    shows(label("syncSynced"), 90)
+    shows(whole("syncSynced"), 90)
     quit_()
     run("launchctl", "unsetenv", "GOCAST_ICLOUD")
 
@@ -343,11 +343,17 @@ def stops():
     return [l for l in gocast_log().splitlines() if "sync: stopped:" in l]
 
 
+def whole(key):
+    """A text as ui.swift prints it where it is all there is: not as a part of
+    another, as "Synced" is of the text under the switches."""
+    return '"%s"' % label(key)
+
+
 def sync_page(name, says):
     """Settings' page of the sync, and what it says there."""
     open_settings()
     press(label("pageSync"))
-    shows(label(says), 40)
+    shows(whole(says), 40)
     shot(name)
 
 
