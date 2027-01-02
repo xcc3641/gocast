@@ -104,12 +104,17 @@ var (
 	}
 )
 
-// reopenToRead quits Gocast and opens it again, asking first where that ends
-// commands of the floating terminal.
+// reopenToRead quits Gocast and opens it again, if it may.
 func (g *gocast) reopenToRead() {
-	if g.term == nil || !g.term.runsHere() || sysConfirmReopen() {
+	if g.mayReopen() {
 		sysReopenToRead()
 	}
+}
+
+// mayReopen asks the user whether Gocast may quit and open again, where that
+// ends commands of the floating terminal.
+func (g *gocast) mayReopen() bool {
+	return g.term == nil || !g.term.runsHere() || sysConfirmReopen()
 }
 
 // statusLine is a line of the status card: its icon, an SF Symbol or
@@ -159,13 +164,11 @@ func (g *gocast) statusLines() []statusLine {
 	switch {
 	case any(notesync.NoDrive):
 		return []statusLine{warn(locales.SyncNoDrive(), openAccountPane)}
-	case g.cloudAsk.asking:
-		return []statusLine{{icon: "info.circle", text: locales.SyncAsking()}}
 	case any(notesync.Lost):
 		return []statusLine{warn(locales.SyncLost(), reopenToRead)}
 	case any(notesync.NoPermission) && sysReopenedToRead():
 		return []statusLine{warn(locales.SyncStillLost(), openFilesPane)}
-	case any(notesync.NoPermission) && g.cloudAsk.failed:
+	case any(notesync.NoPermission) && g.askInVain():
 		return []statusLine{warn(locales.SyncNoPermission(), openFilesPane)}
 	case any(notesync.NoPermission):
 		return []statusLine{warn(locales.SyncRefused(), allowICloud)}
@@ -238,7 +241,6 @@ func (g *gocast) setSyncSettings(on bool) {
 	g.settings.SyncSettings = on
 	g.setSynced = g.setSynced || on
 	g.saveSettings()
-	g.cloudAsk.turnedOn = on
 	g.steerSettingsSync(on, func(s settingsSync) { s.SetOn(on) })
 }
 

@@ -2,94 +2,62 @@ package app
 
 // Asking for iCloud Drive again (design.md 4.4). The system asks the user
 // once whether Gocast may read it, and keeps the answer: after a no it only
-// refuses. Having Gocast's own answer forgotten (tccutil, which needs no
-// password for that) has it ask once more.
+// refuses. tccutil has it forget Gocast's answer, with no password. A
+// process once refused stays so even then (tried on macOS 26, January 2027),
+// so Gocast opens again, and is asked about as it first looks.
 
 import (
 	"context"
-	"errors"
 	"log"
+	"os"
 	"os/exec"
+	"slices"
 	"time"
 
 	"github.com/egoist/mygo"
-
-	"gocast/internal/notesync"
 )
 
-// cloudAsk is how the question of iCloud Drive stands. The zero value: not
-// asked again.
-type cloudAsk struct {
-	asking bool // the system asks, as Gocast asked it to
-	// failed: the system refused and asked no one: System Settings is what
-	// is left.
-	failed bool
-	// turnedOn: a switch was just turned on. Refused without the user being
-	// asked, Gocast asks by itself.
-	turnedOn bool
-}
+// reopenedToAskArg tells a Gocast that Allow Access… opened it: it shows
+// Settings › Sync again.
+const reopenedToAskArg = "--relaunched-to-ask"
 
-// sysAskICloud has the system forget what the user said of iCloud Drive and
-// reads it, for the system to ask, off the main thread. asked is whether it
-// took as long as it takes the user to answer.
-var sysAskICloud = func(done func(asked bool, err error)) {
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		out, err := exec.CommandContext(ctx, "/usr/bin/tccutil", "reset", "FileProviderDomain", identifier).CombinedOutput()
-		if err != nil {
-			log.Printf("icloud: asking again: %v: %s", err, out)
-		}
-		start := time.Now()
-		cloud, _ := iCloudFolder()
-		if err = cloud.Open(false); !errors.Is(err, notesync.ErrNoPermission) {
-			err = nil // what else is wrong, the syncs say
-		}
-		asked := time.Since(start) >= syncPaceFor
-		mygo.RunOnMain(func() { done(asked, err) })
-	}()
-}
+var (
+	sysReopenedToAsk = func() bool { return slices.Contains(os.Args[1:], reopenedToAskArg) }
+	sysReopenToAsk   = func() { mygo.App.Relaunch(reopenedToAskArg) }
+	// sysForgetICloud has the system forget what the user said of iCloud
+	// Drive, off the main thread.
+	sysForgetICloud = func(done func(error)) {
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			out, err := exec.CommandContext(ctx, "/usr/bin/tccutil", "reset", "FileProviderDomain", identifier).CombinedOutput()
+			if err != nil {
+				log.Printf("icloud: asking again: %v: %s", err, out)
+			}
+			mygo.RunOnMain(func() { done(err) })
+		}()
+	}
+)
 
-// askICloud is Allow Access…: the system asks again, and the syncs go on
-// from the answer.
+// askICloud is Allow Access…: Gocast opens again, and the system asks. The
+// user is asked first where that ends commands of the floating terminal.
 func (g *gocast) askICloud() {
-	if g.cloudAsk.asking {
+	if g.askingCloud || !g.mayReopen() {
 		return
 	}
-	g.cloudAsk = cloudAsk{asking: true}
-	g.prefsChanged()
-	sysAskICloud(func(asked bool, err error) {
-		g.cloudAsk = cloudAsk{failed: err != nil && !asked}
-		if err == nil {
-			now := sysSyncNow()
-			if g.settings.SyncNotes {
-				g.sync.pace.begin(now)
-			}
-			if g.settings.SyncSettings {
-				g.settingsShow.pace.begin(now)
-			}
+	g.askingCloud = true
+	sysForgetICloud(func(err error) {
+		g.askingCloud = false
+		if g.askFailed = err != nil; g.askFailed {
+			g.prefsChanged()
+			return
 		}
-		g.checkSync()
+		sysReopenToAsk()
 	})
 }
 
-// followAsk follows what the syncs say of iCloud Drive: with it refused as a
-// switch is turned on, and no one asked, the no is an old one.
-func (g *gocast) followAsk() {
-	refused, waiting := false, false
-	for _, s := range []*syncShow{&g.sync, &g.settingsShow} {
-		refused = refused || s.pace.raw.State == notesync.NoPermission && !s.pace.answered
-		waiting = waiting || s.pace.raw.State == notesync.Asking
-	}
-	a := &g.cloudAsk
-	switch {
-	case a.asking, waiting, !a.turnedOn:
-	case refused:
-		g.askICloud()
-	default:
-		// Off, a sync says nothing: the switch is on, its sync not begun.
-		if g.sync.pace.raw.State != notesync.Off || g.settingsShow.pace.raw.State != notesync.Off {
-			a.turnedOn = false
-		}
-	}
+// askInVain reports whether the system asks no one, whatever Allow Access…
+// does: System Settings is what is left.
+func (g *gocast) askInVain() bool {
+	return g.askFailed || sysReopenedToAsk() && !g.sync.pace.answered && !g.settingsShow.pace.answered
 }

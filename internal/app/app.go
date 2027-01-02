@@ -60,7 +60,8 @@ type gocast struct {
 	sync         syncShow     // what is shown of it (syncshow.go)
 	settingsSync settingsSync // the settings in iCloud Drive (setlocal.go)
 	settingsShow syncShow     // what is shown of it (syncstate.go)
-	cloudAsk     cloudAsk     // asking for iCloud Drive again
+	askingCloud  bool         // Allow Access… is at work (syncask.go)
+	askFailed    bool         // it could not have the system ask
 	kept         keptPresets  // the presets deleted (presethere.go)
 	setSynced    bool         // the settings synced once, if not now (presetsShared)
 	cliInstall   cliInstaller // the gocast command; nil in tests (cliinstall.go)
@@ -435,7 +436,7 @@ func (g *gocast) ready() {
 			return
 		}
 	}
-	if sysReopenedToRead() && !g.showWhenReady {
+	if (sysReopenedToRead() || sysReopenedToAsk()) && !g.showWhenReady {
 		g.openSettings(pageSync)
 		return
 	}

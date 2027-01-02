@@ -24,8 +24,8 @@ type syncPace struct {
 	// since is when raw became this state, busy when it became busy
 	// (Asking or Syncing), as long as it is.
 	since, busy time.Time
-	// answered: the system took its time to refuse (NoPermission): it asked
-	// the user, who said no just now.
+	// answered: the system took its time to let Gocast read iCloud Drive,
+	// or to refuse: it asked the user, since Gocast opened.
 	answered bool
 	shown    notesync.Status
 	shownAt  time.Time // when shown became this state
@@ -37,7 +37,7 @@ func busyState(s notesync.State) bool { return s == notesync.Asking || s == note
 // feed takes how the sync stands now.
 func (p *syncPace) feed(st notesync.Status, now time.Time) {
 	if st.State != p.raw.State {
-		p.answered = p.raw.State == notesync.Asking && now.Sub(p.since) >= syncPaceFor
+		p.answered = p.answered || p.raw.State == notesync.Asking && now.Sub(p.since) >= syncPaceFor
 		p.since = now
 		if busyState(st.State) && !busyState(p.raw.State) {
 			p.busy = now
